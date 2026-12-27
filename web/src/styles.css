@@ -448,6 +448,24 @@ body,
   padding-top: 6px;
 }
 
+.drawer-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.group-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 0;
+  margin-top: 4px;
+  border-top: 1px solid rgba(110, 152, 194, 0.16);
+  cursor: pointer;
+  user-select: none;
+}
+
 .error-banner {
   color: var(--danger);
   font-family: var(--mono);

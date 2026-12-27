@@ -1,0 +1,83 @@
+{
+  "updated_at": "2026-12-27T09:44:05.037339+00:00",
+  "jobs": {
+    "opensky": {
+      "interval_sec": 240,
+      "status": "ok",
+      "message": "OpenSkySnapshotStats(artifact_id='5a5a332aa07f7ee55223b0aae3035178579c216f5e115ec1e2c258103c9a2d9f', artifact_deduplicated=False, partition_relpath='opensky_states/dt=2026-12-27/opensky_states_d88ca41ef841baeb.parquet', partition_deduplicated=False, total_states=4, valid_rows=4, malformed_states=0, ",
+      "last_utc": "2026-12-27T09:43:26.979106+00:00"
+    },
+    "digitraffic_ais": {
+      "interval_sec": 180,
+      "status": "ok",
+      "message": "DigitrafficStats(artifact_id='3761b59bba6031727ef97689ccc37315d51a847e9eebb5cdb878ccd99386a6dc', partition_relpath='digitraffic_ais/dt=2026-12-26/digitraffic_ais_ed7abc92fbde732b.parquet', total_features=884, valid_rows=884, dropped_invalid=0, deduplicated=False)",
+      "last_utc": "2026-12-27T09:43:27.400881+00:00"
+    },
+    "ign_quakes": {
+      "interval_sec": 600,
+      "status": "ok",
+      "message": "IngestStats(source_id='ign_eq', artifact_id='cdd3a99e2aff691564c0dbc32de31b74f922e1c71555f926840e8bb9e95aee62', artifact_deduplicated=False, events_inserted=12, events_superseded=0, events_unchanged=0, entities_upserted=0, identifiers_upserted=0, outbox_enqueued=12, dlq_recorded=0)",
+      "last_utc": "2026-12-27T09:43:27.541773+00:00"
+    },
+    "usgs_quakes": {
+      "interval_sec": 900,
+      "status": "ok",
+      "message": "IngestStats(source_id='usgs_eq', artifact_id='d3575ec6b2f6c5dff158eac239cac383dce980f65c7e992168457236b9592aa9', artifact_deduplicated=False, events_inserted=0, events_superseded=0, events_unchanged=0, entities_upserted=0, identifiers_upserted=0, outbox_enqueued=0, dlq_recorded=0)",
+      "last_utc": "2026-12-27T09:43:28.274510+00:00"
+    },
+    "open_meteo": {
+      "interval_sec": 1800,
+      "status": "ok",
+      "message": "WeatherIngestStats(artifact_id='eb7952d1f0ca5e5772e5924205c9841890d689d4c865ab8a09051c71e850e299', partition_relpath='weather_grid/dt=2026-12-27/weather_grid_941926ee4e5d7853.parquet', grid_points=20, deduplicated=False)",
+      "last_utc": "2026-12-27T09:43:29.074305+00:00"
+    },
+    "gdelt_latest": {
+      "interval_sec": 900,
+      "status": "ok",
+      "message": "[GdeltSliceStats(uri='https://data.gdeltproject.org/gdeltv2/20261227093000.export.CSV.zip', artifact_id='7ccf30af309b988f5a734d3f30fe24abd4e41f63a42112afb17337454f1fdcaf', artifact_deduplicated=False, total_rows_parsed=589, rows_in_aoi=0, rows_outside_aoi=565, skipped_unknown_geo=24, malformed_rows=",
+      "last_utc": "2026-12-27T09:43:29.526901+00:00"
+    },
+    "celestrak": {
+      "interval_sec": 21600,
+      "status": "ok",
+      "message": "SatelliteIngestStats(artifact_id='2c4c3a70449b8ff49d4fcc9f2c9c441c81c7a4895048f03a8555b3d39a184a0d', tles_inserted=6, satellites_parsed=6)",
+      "last_utc": "2026-12-27T09:43:40.425260+00:00"
+    },
+    "cyber": {
+      "interval_sec": 1800,
+      "status": "ok",
+      "message": "CyberIngestStats(cisa_artifact_id='a3f9e35384b410faf0a31248ec922163be10495022af76ba2086c2890a20ca4b', advisories_inserted=40, ioda_artifact_id='cb5f2aff1aeafb0bf0651fc3bba1558aa99a8884d9f90500dea9003faeda79b1', outages_inserted=0)",
+      "last_utc": "2026-12-27T09:43:47.153184+00:00"
+    },
+    "firms": {
+      "interval_sec": 1800,
+      "status": "ok",
+      "message": "SKIPPED (missing FIRMS_MAP_KEY)",
+      "last_utc": "2026-12-27T09:43:47.157321+00:00"
+    },
+    "osm_dense": {
+      "interval_sec": 86400,
+      "status": "ok",
+      "message": "{'osm_geometries_inserted': 1583, 'osm_entities_upserted': 7, 'cables_inserted': 71}",
+      "last_utc": "2026-12-27T09:44:01.123162+00:00"
+    },
+    "sentinel2": {
+      "interval_sec": 86400,
+      "status": "ok",
+      "message": "Sentinel2IngestResult(scene_id='S2B_MSIL2A_20261226T111409_N0513_R137_T30STE_20261226T132721', acquisition_time='2026-12-26T11:14:09.024000+00:00', cloud_cover_pct=0.01, platform='sentinel-2b', bbox=(-6.33240658759656, 35.11016547706432, -5.092949871009083, 36.12624261200447), content_type='image/jp",
+      "last_utc": "2026-12-27T09:44:03.232913+00:00"
+    },
+    "sentinel1_quicklook_cfar": {
+      "interval_sec": 86400,
+      "status": "error",
+      "message": "column \"pixel_bbox\" is of type int4range[] but expression is of type numrange[]\nLINE 7: ...UES ($1, $2, 'ship_cfar', $3, $4, $5, $6, $7, $8, $9, $10, $...\n                                                             ^\nHINT:  You will need to rewrite or cast the expression.",
+      "last_utc": "2026-12-27T09:44:04.999705+00:00"
+    },
+    "outbox_worker": {
+      "interval_sec": 60,
+      "status": "ok",
+      "message": "WorkerStats(claimed=12, succeeded=12, retried=0, dead_lettered=0, clusters_created=0, clusters_superseded=0, cluster_links_created=0, infra_links_created=0, cooc_links_created=0)",
+      "last_utc": "2026-12-27T09:44:05.037302+00:00"
+    }
+  }
+}

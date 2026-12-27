@@ -22,6 +22,9 @@ dependencies = [
     "websockets==17.4",
     "fastapi==0.168.5",
     "uvicorn==0.58.0",
+    "sgp4==2.27",
+    "numpy==2.5.5",
+    "scipy==1.18.1",
 ]
 
 [project.optional-dependencies]

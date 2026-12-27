@@ -10,7 +10,7 @@ POSTGRES_DB ?= neton_geo
 POSTGRES_PORT ?= 5434
 NETON_TEST_DSN ?= postgresql://$(POSTGRES_USER):neton_local_dev@127.0.0.1:$(POSTGRES_PORT)/$(POSTGRES_DB)
 
-.PHONY: help up down db-logs migrate verify-bronze verify-lake lint typecheck test-phase0 test-phase1 test-phase1b test-phase1c test-phase3 ingest-usgs ingest-firms ingest-gdelt ingest-opensky ingest-ais ingest-sentinel2 seed-infra run-worker api web build-web
+.PHONY: help up down db-logs migrate verify-bronze verify-lake lint typecheck test-phase0 test-phase1 test-phase1b test-phase1c test-phase1d test-phase3 ingest-usgs ingest-firms ingest-gdelt ingest-opensky ingest-ais ingest-sentinel2 seed-infra run-worker poll-once poll-live api web build-web
 
 help:
 	@echo "Neton targets:"
@@ -71,6 +71,15 @@ seed-infra:
 
 run-worker:
 	NETON_DATABASE_URL="$(NETON_TEST_DSN)" $(PYTHON) -m pipeline.worker --once
+
+poll-once:
+	NETON_DATABASE_URL="$(NETON_TEST_DSN)" $(PYTHON) -m pipeline.scheduler --once
+
+poll-live:
+	NETON_DATABASE_URL="$(NETON_TEST_DSN)" $(PYTHON) -m pipeline.scheduler
+
+test-phase1d:
+	NETON_TEST_DSN="$(NETON_TEST_DSN)" $(PYTEST) -v tests/phase1d
 
 lint:
 	$(RUFF) check db contracts lake pipeline collectors api tests/phase0 tests/phase1 tests/phase1b tests/phase1c tests/phase3

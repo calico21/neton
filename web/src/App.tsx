@@ -14,11 +14,12 @@ import {
 import { H3HexagonLayer, TileLayer } from "@deck.gl/geo-layers";
 import { feature } from "topojson-client";
 import type { Topology, GeometryCollection } from "topojson-specification";
-import type { FeatureCollection } from "geojson";
+import type { Feature, FeatureCollection } from "geojson";
 import worldAtlas from "world-atlas/countries-50m.json";
 import { getEntityIcon, ICONS } from "./icons";
 import type {
   AoiInfo,
+  AreaDossierResponse,
   ArtifactResponse,
   BasemapMode,
   Bookmark,
@@ -29,9 +30,13 @@ import type {
   HealthResponse,
   ImageryLatestResponse,
   ImageryScene,
+  IntelFeedResponse,
+  OrbitSat,
+  SarDetection,
   Selection,
   SnapshotResponse,
   TrackItem,
+  WeatherPoint,
 } from "./types";
 
 const COUNTRIES_GEOJSON = feature(
@@ -46,10 +51,26 @@ const ESRI_LABELS_URL =
 const CARTO_DARK_URL = "https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png";
 const CARTO_LABELS_URL = "https://basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}.png";
 
-const DEFAULT_VIEW = {
+const GIBRALTAR_VIEW = {
   longitude: -5.42,
   latitude: 36.12,
   zoom: 8.1,
+  minZoom: 0.8,
+  maxZoom: 14,
+};
+
+const BALTIC_VIEW = {
+  longitude: 23.8,
+  latitude: 60.4,
+  zoom: 6.4,
+  minZoom: 0.8,
+  maxZoom: 14,
+};
+
+const GLOBAL_ORBIT_VIEW = {
+  longitude: 5.0,
+  latitude: 24.0,
+  zoom: 1.5,
   minZoom: 0.8,
   maxZoom: 14,
 };
@@ -59,15 +80,7 @@ const OCEAN_SPHERE = {
   properties: {},
   geometry: {
     type: "Polygon" as const,
-    coordinates: [
-      [
-        [-180, -85],
-        [180, -85],
-        [180, 85],
-        [-180, 85],
-        [-180, -85],
-      ],
-    ],
+    coordinates: [[[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]]],
   },
 };
 
@@ -79,7 +92,8 @@ const MAJOR_NODE_NAMES = new Set([
   "Strait of Gibraltar TSS Center",
   "Gibraltar International Airport",
   "Royal Air Force Gibraltar",
-  "Puerto Pesquero",
+  "Port of Helsinki",
+  "Port of Turku",
 ]);
 
 function toIsoInput(iso: string): string {
@@ -90,13 +104,6 @@ function stepIso(iso: string, deltaMinutes: number): string {
   const dt = new Date(iso);
   if (Number.isNaN(dt.getTime())) return iso;
   return new Date(dt.getTime() + deltaMinutes * 60_000).toISOString().slice(0, 19) + "Z";
-}
-
-function shortBookmarkLabel(bm: Bookmark): string {
-  if (bm.id === "latest_usgs") return "2026-02-13 · USGS M4.0 Cortes";
-  if (bm.id === "latest_gdelt") return bm.label.replace("GDELT", "· GDELT");
-  if (bm.id === "latest_opensky") return bm.label.replace("OpenSky", "· OpenSky");
-  return bm.label;
 }
 
 function formatFlightLevel(altM: number | null): string {
@@ -113,42 +120,62 @@ export function App() {
   const [showLabelsOverlay, setShowLabelsOverlay] = useState<boolean>(true);
   const [s2Scene, setS2Scene] = useState<ImageryScene | null>(null);
   const [s2Enabled, setS2Enabled] = useState<boolean>(true);
-  const [s2Opacity, setS2Opacity] = useState<number>(0.65);
+  const [s2Opacity, setS2Opacity] = useState<number>(0.6);
   const [railCollapsed, setRailCollapsed] = useState<boolean>(false);
+  const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
+  const [drawerTab, setDrawerTab] = useState<"inspector" | "dossier" | "feed">("inspector");
 
-  const [tV, setTV] = useState<string>("2026-12-27T09:04:43Z");
-  const [tK, setTK] = useState<string>("2026-12-27T09:10:00Z");
+  const [tV, setTV] = useState<string>("2026-12-27T09:40:00Z");
+  const [tK, setTK] = useState<string>("2026-12-27T09:50:00Z");
   const [lockTk, setLockTk] = useState<boolean>(false);
-  const [trackWindowMin, setTrackWindowMin] = useState<number>(30);
+  const [trackWindowMin, setTrackWindowMin] = useState<number>(60);
   const [eventWindowMode, setEventWindowMode] = useState<"all" | "1" | "7" | "30">("all");
   const [playing, setPlaying] = useState<boolean>(false);
 
   const [snapshot, setSnapshot] = useState<SnapshotResponse | null>(null);
+  const [vectors, setVectors] = useState<FeatureCollection | null>(null);
+  const [vectorCounts, setVectorCounts] = useState<Record<string, number>>({});
+  const [orbits, setOrbits] = useState<OrbitSat[]>([]);
+  const [weather, setWeather] = useState<WeatherPoint[]>([]);
+  const [sarDetections, setSarDetections] = useState<SarDetection[]>([]);
+  const [intelFeed, setIntelFeed] = useState<IntelFeedResponse | null>(null);
+  const [dossier, setDossier] = useState<AreaDossierResponse | null>(null);
+
   const [apiError, setApiError] = useState<string | null>(null);
-  const [viewState, setViewState] = useState(DEFAULT_VIEW);
+  const [viewState, setViewState] = useState(GIBRALTAR_VIEW);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [artifact, setArtifact] = useState<ArtifactResponse | null>(null);
   const [artifactError, setArtifactError] = useState<string | null>(null);
   const [copiedSha, setCopiedSha] = useState<boolean>(false);
   const [hoverInfo, setHoverInfo] = useState<{ x: number; y: number; text: string } | null>(null);
 
-  const [layersEnabled, setLayersEnabled] = useState({
-    infra: true,
-    usgs: true,
-    gdelt: true,
-    firms: true,
+  const [layers, setLayers] = useState({
     opensky: true,
     ais: true,
+    trails: true,
+    orbits: true,
+    quakes: true,
+    gdelt: true,
+    firms: true,
+    sar: true,
+    cyber: true,
+    uncertaintyRings: false,
+    cables: true,
+    pipelines: true,
+    powerLines: false,
+    transport: false,
+    zones: true,
+    infraCore: true,
+    powerPoints: false,
+    weather: true,
     infraArcs: true,
     eventArcs: true,
-    aoiBox: true,
     h3Hex: false,
-    uncertaintyRings: false, // Default OFF so Strait of Gibraltar stays crystal clear.
+    aoiBox: true,
   });
 
-  const toggleLayer = (key: keyof typeof layersEnabled) => {
-    setLayersEnabled((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
+  const toggle = (k: keyof typeof layers) => setLayers((p) => ({ ...p, [k]: !p[k] }));
+  const effectiveTk = lockTk ? tV : tK;
 
   useEffect(() => {
     let active = true;
@@ -160,13 +187,13 @@ export function App() {
         if (!active) return;
         setHealth(h);
         setAois(a.aois);
-        const latestBm =
+        if (h.data_bounds.max_ingested_at) {
+          setTK(toIsoInput(h.data_bounds.max_ingested_at));
+        }
+        const bm =
           h.timeline_bookmarks.find((b) => b.id === "latest_opensky") ??
           h.timeline_bookmarks[h.timeline_bookmarks.length - 1];
-        if (latestBm) {
-          setTV(toIsoInput(latestBm.t_v));
-          setTK(toIsoInput(latestBm.t_k));
-        }
+        if (bm) setTV(toIsoInput(bm.t_v));
       })
       .catch((err: unknown) => {
         if (active) setApiError(`API bootstrap failed: ${String(err)}`);
@@ -176,57 +203,66 @@ export function App() {
     };
   }, []);
 
-  useEffect(() => {
-    let active = true;
-    const effectiveTk = lockTk ? tV : tK;
-    const params = new URLSearchParams({ aoi_id: selectedAoi, t_k: effectiveTk, limit: "3" });
-    fetch(`/api/imagery/latest?${params.toString()}`)
-      .then((r) => (r.ok ? (r.json() as Promise<ImageryLatestResponse>) : null))
-      .then((data) => {
-        if (active && data) setS2Scene(data.latest);
-      })
-      .catch(() => {
-        if (active) setS2Scene(null);
-      });
-    return () => {
-      active = false;
-    };
-  }, [selectedAoi, tV, tK, lockTk]);
-
-  const fetchSnapshot = useCallback(async () => {
-    const effectiveTk = lockTk ? tV : tK;
-    const params = new URLSearchParams({
+  const fetchAll = useCallback(async () => {
+    const base = new URLSearchParams({ t_v: tV, t_k: effectiveTk });
+    const snapParams = new URLSearchParams({
       t_v: tV,
       t_k: effectiveTk,
       aoi_id: selectedAoi,
       track_window_min: String(trackWindowMin),
     });
-    if (eventWindowMode === "all") {
-      params.set("all_events_up_to_tv", "true");
-    } else {
-      params.set("event_window_days", eventWindowMode);
-    }
+    if (eventWindowMode === "all") snapParams.set("all_events_up_to_tv", "true");
+    else snapParams.set("event_window_days", eventWindowMode);
+
     try {
-      const resp = await fetch(`/api/snapshot?${params.toString()}`);
-      if (!resp.ok) {
-        const text = await resp.text();
-        setApiError(`Snapshot HTTP ${resp.status}: ${text.slice(0, 180)}`);
-        return;
+      const [sRes, vRes, oRes, wRes, sarRes, imgRes, fRes] = await Promise.all([
+        fetch(`/api/snapshot?${snapParams.toString()}`),
+        fetch(`/api/vectors?aoi_id=${encodeURIComponent(selectedAoi)}&t_k=${encodeURIComponent(effectiveTk)}`),
+        fetch(`/api/orbits?${base.toString()}`),
+        fetch(`/api/weather?aoi_id=${encodeURIComponent(selectedAoi)}&t_k=${encodeURIComponent(effectiveTk)}`),
+        fetch(`/api/sar?aoi_id=${encodeURIComponent(selectedAoi)}&t_k=${encodeURIComponent(effectiveTk)}`),
+        fetch(`/api/imagery/latest?aoi_id=${encodeURIComponent(selectedAoi)}&t_k=${encodeURIComponent(effectiveTk)}`),
+        fetch(`/api/intel/feed?t_k=${encodeURIComponent(effectiveTk)}&limit=25`),
+      ]);
+      if (sRes.ok) {
+        setSnapshot((await sRes.json()) as SnapshotResponse);
+        setApiError(null);
+      } else {
+        setApiError(`Snapshot HTTP ${sRes.status}`);
       }
-      const data = (await resp.json()) as SnapshotResponse;
-      setApiError(null);
-      setSnapshot(data);
+      if (vRes.ok) {
+        const vd = (await vRes.json()) as FeatureCollection & { counts_by_layer?: Record<string, number> };
+        setVectors(vd);
+        setVectorCounts(vd.counts_by_layer ?? {});
+      }
+      if (oRes.ok) {
+        const od = (await oRes.json()) as { satellites: OrbitSat[] };
+        setOrbits(od.satellites ?? []);
+      }
+      if (wRes.ok) {
+        const wd = (await wRes.json()) as { points: WeatherPoint[] };
+        setWeather(wd.points ?? []);
+      }
+      if (sarRes.ok) {
+        const sd = (await sarRes.json()) as { detections: SarDetection[] };
+        setSarDetections(sd.detections ?? []);
+      }
+      if (imgRes.ok) {
+        const id = (await imgRes.json()) as ImageryLatestResponse;
+        setS2Scene(id.latest);
+      }
+      if (fRes.ok) {
+        setIntelFeed((await fRes.json()) as IntelFeedResponse);
+      }
     } catch (err: unknown) {
-      setApiError(`Snapshot fetch failed: ${String(err)}`);
+      setApiError(String(err));
     }
-  }, [tV, tK, lockTk, selectedAoi, trackWindowMin, eventWindowMode]);
+  }, [tV, effectiveTk, selectedAoi, trackWindowMin, eventWindowMode]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      void fetchSnapshot();
-    }, 100);
+    const timer = window.setTimeout(() => void fetchAll(), 120);
     return () => window.clearTimeout(timer);
-  }, [fetchSnapshot]);
+  }, [fetchAll]);
 
   useEffect(() => {
     if (!playing) return;
@@ -236,16 +272,22 @@ export function App() {
         if (lockTk) setTK(next);
         return next;
       });
-    }, 1200);
+    }, 1500);
     return () => window.clearInterval(id);
   }, [playing, lockTk]);
 
-  const jumpToBookmark = (bm: Bookmark) => {
-    setPlaying(false);
-    setSelectedAoi(bm.aoi_id);
-    setTV(toIsoInput(bm.t_v));
-    setTK(toIsoInput(bm.t_k));
-    setEventWindowMode("all");
+  const loadAreaDossier = async (lat: number, lon: number) => {
+    setDrawerOpen(true);
+    setDrawerTab("dossier");
+    const params = new URLSearchParams({
+      lat: lat.toFixed(4),
+      lon: lon.toFixed(4),
+      radius_km: "25",
+      t_v: tV,
+      t_k: effectiveTk,
+    });
+    const resp = await fetch(`/api/area-dossier?${params.toString()}`);
+    if (resp.ok) setDossier((await resp.json()) as AreaDossierResponse);
   };
 
   const inspectArtifact = async (sha256: string | null, ev?: EventItem) => {
@@ -253,7 +295,7 @@ export function App() {
     setArtifact(null);
     setArtifactError(null);
     setCopiedSha(false);
-    const params = new URLSearchParams({ t_k: lockTk ? tV : tK });
+    const params = new URLSearchParams({ t_k: effectiveTk });
     if (ev?.provenance_locator) {
       const loc = ev.provenance_locator;
       if (typeof loc.csv_row === "number") params.set("row_index", String(loc.csv_row));
@@ -262,62 +304,62 @@ export function App() {
         if (match) params.set("feature_index", match[1]);
       }
     }
-    try {
-      const resp = await fetch(`/api/artifacts/${sha256}?${params.toString()}`);
-      if (!resp.ok) {
-        setArtifactError(`HTTP ${resp.status}: ${await resp.text()}`);
-        return;
-      }
-      setArtifact((await resp.json()) as ArtifactResponse);
-    } catch (err: unknown) {
-      setArtifactError(String(err));
-    }
+    const resp = await fetch(`/api/artifacts/${sha256}?${params.toString()}`);
+    if (!resp.ok) setArtifactError(`HTTP ${resp.status}`);
+    else setArtifact((await resp.json()) as ArtifactResponse);
   };
 
-  const copyText = (text: string) => {
-    void navigator.clipboard?.writeText(text).then(() => {
-      setCopiedSha(true);
-      window.setTimeout(() => setCopiedSha(false), 1500);
-    });
+  const jumpToBookmark = (bm: Bookmark) => {
+    setPlaying(false);
+    setSelectedAoi(bm.aoi_id);
+    setTV(toIsoInput(bm.t_v));
+    setTK(toIsoInput(bm.t_k));
+    if (bm.aoi_id === "baltic_ais") setViewState(BALTIC_VIEW);
+    else setViewState(GIBRALTAR_VIEW);
   };
 
   const visibleEvents = useMemo(() => {
     if (!snapshot) return [];
     return snapshot.events.filter((e) => {
       if (e.lat === null || e.lon === null) return false;
-      if (e.source_id === "usgs_eq") return layersEnabled.usgs;
-      if (e.source_id === "gdelt_events") return layersEnabled.gdelt;
-      if (e.source_id === "nasa_firms") return layersEnabled.firms;
+      if (e.source_id === "usgs_eq" || e.source_id === "ign_eq") return layers.quakes;
+      if (e.source_id === "gdelt_events") return layers.gdelt;
+      if (e.source_id === "nasa_firms") return layers.firms;
+      if (e.event_type === "cyber_outage" || e.event_type === "internet_outage") return layers.cyber;
       return true;
     });
-  }, [snapshot, layersEnabled]);
+  }, [snapshot, layers]);
 
   const coarseEvents = useMemo(
-    () =>
-      visibleEvents.filter(
-        (e) => e.geo_precision === "country" || e.geo_precision === "admin1"
-      ),
+    () => visibleEvents.filter((e) => e.geo_precision === "country" || e.geo_precision === "admin1"),
     [visibleEvents]
   );
 
+  const visibleEntities = useMemo(() => {
+    if (!snapshot) return [];
+    return snapshot.entities.filter((e) => {
+      const isPower = e.entity_type === "power_plant" || e.entity_type === "substation";
+      return isPower ? layers.powerPoints : layers.infraCore;
+    });
+  }, [snapshot, layers.infraCore, layers.powerPoints]);
+
   const visibleTracks = useMemo(() => {
     if (!snapshot) return [];
-    return snapshot.tracks.filter((tr) =>
-      tr.kind === "aircraft" ? layersEnabled.opensky : layersEnabled.ais
-    );
-  }, [snapshot, layersEnabled]);
+    return snapshot.tracks.filter((tr) => (tr.kind === "aircraft" ? layers.opensky : layers.ais));
+  }, [snapshot, layers.opensky, layers.ais]);
 
-  const h3Counts = useMemo(() => {
-    const map = new Map<string, number>();
-    if (!snapshot) return [];
-    for (const e of visibleEvents) {
-      if (e.h3_r5) map.set(e.h3_r5, (map.get(e.h3_r5) ?? 0) + 1);
-    }
-    for (const tr of visibleTracks) {
-      if (tr.h3_r5) map.set(tr.h3_r5, (map.get(tr.h3_r5) ?? 0) + 1);
-    }
-    return Array.from(map.entries()).map(([hex, count]) => ({ hex, count }));
-  }, [snapshot, visibleEvents, visibleTracks]);
+  const filteredVectorFeatures = useMemo(() => {
+    if (!vectors) return [];
+    return vectors.features.filter((f: Feature) => {
+      const lt = String((f.properties as Record<string, unknown> | null)?.layer_type ?? "");
+      if (lt === "submarine_cable") return layers.cables;
+      if (lt === "pipeline") return layers.pipelines;
+      if (lt === "power_line") return layers.powerLines;
+      if (lt === "rail" || lt === "highway") return layers.transport;
+      if (lt === "anchorage" || lt === "military_zone") return layers.zones;
+      return false;
+    });
+  }, [vectors, layers.cables, layers.pipelines, layers.powerLines, layers.transport, layers.zones]);
 
   const aoiBoxFeature = useMemo(() => {
     const aoi = aois.find((a) => a.aoi_id === selectedAoi);
@@ -325,28 +367,26 @@ export function App() {
     const [minLon, minLat, maxLon, maxLat] = aoi.bbox;
     return {
       type: "Feature" as const,
-      properties: { name: aoi.name },
+      properties: {},
       geometry: {
         type: "Polygon" as const,
-        coordinates: [
-          [
-            [minLon, minLat],
-            [maxLon, minLat],
-            [maxLon, maxLat],
-            [minLon, maxLat],
-            [minLon, minLat],
-          ],
-        ],
+        coordinates: [[[minLon, minLat], [maxLon, minLat], [maxLon, maxLat], [minLon, maxLat], [minLon, minLat]]],
       },
     };
   }, [aois, selectedAoi]);
+
+  const h3Counts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const e of visibleEvents) if (e.h3_r5) map.set(e.h3_r5, (map.get(e.h3_r5) ?? 0) + 1);
+    for (const tr of visibleTracks) if (tr.h3_r5) map.set(tr.h3_r5, (map.get(tr.h3_r5) ?? 0) + 1);
+    return Array.from(map.entries()).map(([hex, count]) => ({ hex, count }));
+  }, [visibleEvents, visibleTracks]);
 
   const globeView = useMemo(() => new GlobeView({ id: "globe", resolution: 10 }), []);
 
   const deckLayers = useMemo<LayersList>(() => {
     const out: LayersList = [];
 
-    // 1. Basemap: real satellite imagery or dark tiles on GlobeView, or offline local vectors
     if (basemap === "satellite" || basemap === "dark") {
       const tileUrl = basemap === "satellite" ? ESRI_IMAGERY_URL : CARTO_DARK_URL;
       const labelsUrl = basemap === "satellite" ? ESRI_LABELS_URL : CARTO_LABELS_URL;
@@ -358,125 +398,186 @@ export function App() {
           maxZoom: 16,
           tileSize: 256,
           renderSubLayers: (props) => {
-            const { boundingBox } = props.tile;
-            const [[west, south], [east, north]] = boundingBox;
-            return new BitmapLayer(props, {
-              data: undefined,
-              image: props.data,
-              bounds: [west, south, east, north],
-            });
+            const [[west, south], [east, north]] = props.tile.boundingBox;
+            return new BitmapLayer(props, { data: undefined, image: props.data, bounds: [west, south, east, north] });
           },
         })
       );
       if (showLabelsOverlay) {
         out.push(
           new TileLayer({
-            id: `basemap-labels-${basemap}`,
+            id: `labels-${basemap}`,
             data: labelsUrl,
             minZoom: 0,
             maxZoom: 16,
             tileSize: 256,
-            opacity: basemap === "satellite" ? 0.8 : 0.72,
+            opacity: 0.78,
             renderSubLayers: (props) => {
-              const { boundingBox } = props.tile;
-              const [[west, south], [east, north]] = boundingBox;
-              return new BitmapLayer(props, {
-                data: undefined,
-                image: props.data,
-                bounds: [west, south, east, north],
-              });
+              const [[west, south], [east, north]] = props.tile.boundingBox;
+              return new BitmapLayer(props, { data: undefined, image: props.data, bounds: [west, south, east, north] });
             },
           })
         );
       }
     } else {
       out.push(
-        new GeoJsonLayer({
-          id: "offline-ocean",
-          data: OCEAN_SPHERE,
-          filled: true,
-          stroked: false,
-          getFillColor: [6, 14, 24, 255],
-          pickable: false,
-        }),
-        new GeoJsonLayer({
-          id: "offline-land",
-          data: COUNTRIES_GEOJSON,
-          filled: true,
-          stroked: true,
-          getFillColor: [18, 29, 42, 255],
-          getLineColor: [68, 104, 138, 200],
-          lineWidthMinPixels: 1,
-          pickable: false,
-        })
+        new GeoJsonLayer({ id: "ocean", data: OCEAN_SPHERE, filled: true, stroked: false, getFillColor: [6, 14, 24, 255] }),
+        new GeoJsonLayer({ id: "land", data: COUNTRIES_GEOJSON, filled: true, stroked: true, getFillColor: [18, 29, 42, 255], getLineColor: [68, 104, 138, 200], lineWidthMinPixels: 1 })
       );
     }
 
-    // 2. Real latest Sentinel-2 L2A AOI true-color overlay
     if (s2Enabled && s2Scene) {
-      const effectiveTk = lockTk ? tV : tK;
-      const imgUrl = `/api/imagery/${s2Scene.artifact_id}/image?t_k=${encodeURIComponent(effectiveTk)}`;
       out.push(
         new BitmapLayer({
-          id: `s2-overlay-${s2Scene.scene_id}`,
-          image: imgUrl,
+          id: `s2-${s2Scene.scene_id}`,
+          image: `/api/imagery/${s2Scene.artifact_id}/image?t_k=${encodeURIComponent(effectiveTk)}`,
           bounds: s2Scene.bbox,
           opacity: s2Opacity,
-          pickable: false,
         })
       );
     }
 
-    // 3. AOI Bounding Box
-    if (layersEnabled.aoiBox && aoiBoxFeature) {
+    if (filteredVectorFeatures.length > 0) {
       out.push(
         new GeoJsonLayer({
-          id: "aoi-box",
-          data: aoiBoxFeature,
-          filled: false,
+          id: "infra-vectors",
+          data: { type: "FeatureCollection", features: filteredVectorFeatures },
+          filled: true,
           stroked: true,
-          getLineColor: [56, 189, 248, 200],
+          getFillColor: (f) => {
+            const lt = String((f.properties as Record<string, unknown> | null)?.layer_type ?? "");
+            if (lt === "military_zone") return [244, 63, 94, 34];
+            if (lt === "anchorage") return [56, 189, 248, 28];
+            return [0, 0, 0, 0];
+          },
+          getLineColor: (f) => {
+            const lt = String((f.properties as Record<string, unknown> | null)?.layer_type ?? "");
+            if (lt === "submarine_cable") return [34, 211, 238, 220];
+            if (lt === "pipeline") return [245, 158, 11, 215];
+            if (lt === "power_line") return [253, 224, 71, 150];
+            if (lt === "military_zone") return [244, 63, 94, 185];
+            if (lt === "anchorage") return [56, 189, 248, 175];
+            if (lt === "rail") return [167, 139, 250, 155];
+            return [148, 163, 184, 120];
+          },
           lineWidthMinPixels: 1.5,
-          pickable: false,
+          pickable: true,
+          onHover: (info: PickingInfo<Feature>) => {
+            const p = info.object?.properties as Record<string, unknown> | undefined;
+            setHoverInfo(p ? { x: info.x, y: info.y, text: `${String(p.name ?? p.layer_type)}\n[${String(p.layer_type)}]` } : null);
+          },
         })
       );
     }
 
-    // 4. Optional H3 r5 Density Hexagons
-    if (layersEnabled.h3Hex && h3Counts.length > 0) {
+    if (layers.aoiBox && aoiBoxFeature) {
+      out.push(new GeoJsonLayer({ id: "aoi-box", data: aoiBoxFeature, filled: false, stroked: true, getLineColor: [56, 189, 248, 185], lineWidthMinPixels: 1.5 }));
+    }
+
+    if (layers.h3Hex && h3Counts.length > 0) {
+      out.push(new H3HexagonLayer<{ hex: string; count: number }>({ id: "h3-hex", data: h3Counts, getHexagon: (d) => d.hex, getFillColor: (d) => [56, 189, 248, Math.min(130, 30 + d.count * 20)], getLineColor: [56, 189, 248, 160], lineWidthMinPixels: 1, extruded: false }));
+    }
+
+    if (layers.uncertaintyRings && coarseEvents.length > 0) {
+      out.push(new ScatterplotLayer<EventItem>({ id: "coarse-rings", data: coarseEvents, getPosition: (d) => [d.lon as number, d.lat as number], getRadius: (d) => Math.min(d.geo_radius_m ?? 75_000, 120_000), filled: false, stroked: true, getLineColor: [245, 158, 11, 150], lineWidthMinPixels: 1.5 }));
+    }
+
+    if (layers.weather && weather.length > 0) {
       out.push(
-        new H3HexagonLayer<{ hex: string; count: number }>({
-          id: "h3-density",
-          data: h3Counts,
-          getHexagon: (d) => d.hex,
-          getFillColor: (d) => [56, 189, 248, Math.min(150, 35 + d.count * 22)],
-          getLineColor: [56, 189, 248, 180],
+        new IconLayer<WeatherPoint>({
+          id: "weather-wind",
+          data: weather,
+          getPosition: (d) => [d.lon, d.lat],
+          getIcon: () => ICONS.windArrow,
+          getAngle: (d) => -((d.wind_direction_10m_deg ?? 0) + 180),
+          getSize: (d) => 16 + Math.min(14, (d.wind_speed_10m_ms ?? 0) * 1.2),
+          sizeMinPixels: 14,
+          sizeMaxPixels: 28,
+          pickable: true,
+          onHover: (info: PickingInfo<WeatherPoint>) => {
+            if (!info.object) { setHoverInfo(null); return; }
+            const w = info.object;
+            setHoverInfo({ x: info.x, y: info.y, text: `WIND ${w.wind_speed_10m_ms?.toFixed(1) ?? "?"} m/s @ ${Math.round(w.wind_direction_10m_deg ?? 0)}°\nWAVE ${w.wave_height_m?.toFixed(2) ?? "—"}m · SST ${w.sea_surface_temp_c?.toFixed(1) ?? "—"}°C\nNO2 ${w.no2?.toFixed(1) ?? "—"} · PM2.5 ${w.pm2_5?.toFixed(1) ?? "—"}` });
+          },
+        })
+      );
+    }
+
+    if (layers.orbits && orbits.length > 0) {
+      const orbitSegs = orbits.flatMap((s) =>
+        s.ground_track_segments.map((seg) => ({ name: s.name, seg, constellation: s.constellation }))
+      );
+      out.push(
+        new PathLayer<{ name: string; seg: [number, number][]; constellation: string }>({
+          id: "orbit-tracks",
+          data: orbitSegs,
+          getPath: (d) => d.seg,
+          getColor: (d) => (d.constellation === "sar" ? [244, 114, 182, 165] : [56, 189, 248, 150]),
+          widthMinPixels: 1.5,
+        }),
+        new ScatterplotLayer<OrbitSat>({
+          id: "orbit-footprints",
+          data: orbits,
+          getPosition: (d) => [d.lon, d.lat],
+          getRadius: (d) => d.footprint_radius_m,
+          filled: true,
+          stroked: true,
+          getFillColor: (d) => (d.constellation === "sar" ? [244, 114, 182, 22] : [56, 189, 248, 20]),
+          getLineColor: (d) => (d.constellation === "sar" ? [244, 114, 182, 145] : [56, 189, 248, 145]),
           lineWidthMinPixels: 1,
-          extruded: false,
-          pickable: false,
+        }),
+        new IconLayer<OrbitSat>({
+          id: "orbit-sats",
+          data: orbits,
+          getPosition: (d) => [d.lon, d.lat],
+          getIcon: () => ICONS.satellite,
+          getSize: 28,
+          sizeMinPixels: 20,
+          sizeMaxPixels: 34,
+          pickable: true,
+          onHover: (info: PickingInfo<OrbitSat>) => {
+            if (!info.object) { setHoverInfo(null); return; }
+            const s = info.object;
+            setHoverInfo({ x: info.x, y: info.y, text: `${s.name} (NORAD ${s.norad_id})\nalt=${s.alt_km} km · v=${s.vel_kms} km/s` });
+          },
+        }),
+        new TextLayer<OrbitSat>({
+          id: "orbit-labels",
+          data: orbits,
+          getPosition: (d) => [d.lon, d.lat],
+          getText: (d) => `${d.name} · ${d.alt_km}km`,
+          getSize: 10,
+          getColor: [224, 242, 254, 240],
+          getBackgroundColor: [3, 10, 20, 185],
+          background: true,
+          backgroundPadding: [3, 1],
+          getPixelOffset: [0, -20],
+          fontFamily: "ui-monospace, monospace",
         })
       );
     }
 
-    // 5. Coarse Geo Precision Uncertainty Rings (DEFAULT OFF, outline-only)
-    if (layersEnabled.uncertaintyRings && coarseEvents.length > 0) {
+    if (layers.sar && sarDetections.length > 0) {
       out.push(
-        new ScatterplotLayer<EventItem>({
-          id: "event-uncertainty-rings",
-          data: coarseEvents,
-          getPosition: (d) => [d.lon as number, d.lat as number],
-          getRadius: (d) => Math.min(d.geo_radius_m ?? 75_000, 120_000),
-          filled: false,
-          stroked: true,
-          getLineColor: [245, 158, 11, 150],
-          lineWidthMinPixels: 1.5,
-          pickable: false,
+        new IconLayer<SarDetection>({
+          id: "sar-detections",
+          data: sarDetections,
+          getPosition: (d) => [d.lon, d.lat],
+          getIcon: () => ICONS.sarTarget,
+          getSize: 20,
+          sizeMinPixels: 14,
+          sizeMaxPixels: 24,
+          pickable: true,
+          onHover: (info: PickingInfo<SarDetection>) => {
+            if (!info.object) { setHoverInfo(null); return; }
+            const d = info.object;
+            setHoverInfo({ x: info.x, y: info.y, text: `SAR CFAR Target\nsnr=${d.snr_db ?? "?"} dB · score=${d.score}\n${d.detector_version}` });
+          },
         })
       );
     }
 
-    // 6. Sleek grounded typed arcs (height 0.09-0.12)
-    if (layersEnabled.infraArcs && snapshot) {
+    if (layers.infraArcs && snapshot) {
       out.push(
         new ArcLayer<EventEntityLinkItem>({
           id: "infra-arcs",
@@ -489,31 +590,13 @@ export function App() {
           getHeight: 0.1,
           pickable: true,
           onClick: (info: PickingInfo<EventEntityLinkItem>) => {
-            if (info.object) {
-              setSelection({ kind: "entity_link", data: info.object });
-              setArtifact(null);
-            }
-          },
-          onHover: (info: PickingInfo<EventEntityLinkItem>) => {
-            if (!info.object) {
-              setHoverInfo(null);
-              return;
-            }
-            const distKm =
-              typeof info.object.evidence.haversine_m === "number"
-                ? `${(info.object.evidence.haversine_m / 1000).toFixed(2)} km`
-                : "n/a";
-            setHoverInfo({
-              x: info.x,
-              y: info.y,
-              text: `${info.object.relation_type}\n→ ${info.object.entity_name} [${info.object.entity_type}]\nscore=${info.object.score.toFixed(2)} · dist=${distKm}`,
-            });
+            if (info.object) { setSelection({ kind: "entity_link", data: info.object }); setDrawerTab("inspector"); setDrawerOpen(true); setArtifact(null); }
           },
         })
       );
     }
 
-    if (layersEnabled.eventArcs && snapshot) {
+    if (layers.eventArcs && snapshot) {
       out.push(
         new ArcLayer<EventLinkItem>({
           id: "event-arcs",
@@ -526,293 +609,129 @@ export function App() {
           getHeight: 0.12,
           pickable: true,
           onClick: (info: PickingInfo<EventLinkItem>) => {
-            if (info.object) {
-              setSelection({ kind: "event_link", data: info.object });
-              setArtifact(null);
-            }
-          },
-          onHover: (info: PickingInfo<EventLinkItem>) => {
-            setHoverInfo(
-              info.object
-                ? {
-                    x: info.x,
-                    y: info.y,
-                    text: `${info.object.relation_type}\nscore=${info.object.score.toFixed(2)} · ${info.object.method_version}`,
-                  }
-                : null
-            );
+            if (info.object) { setSelection({ kind: "event_link", data: info.object }); setDrawerTab("inspector"); setDrawerOpen(true); setArtifact(null); }
           },
         })
       );
     }
 
-    // 7. Static OSM Infrastructure (IconLayer + zoom-aware labels)
-    if (layersEnabled.infra && snapshot) {
+    if (visibleEntities.length > 0) {
       out.push(
         new IconLayer<EntityItem>({
           id: "osm-infra-icons",
-          data: snapshot.entities,
+          data: visibleEntities,
           getPosition: (d) => [d.lon, d.lat],
           getIcon: (d) => getEntityIcon(d.entity_type),
-          sizeScale: 1,
           getSize: (d) => (MAJOR_NODE_NAMES.has(d.name) ? 24 : 18),
           sizeMinPixels: 14,
           sizeMaxPixels: 28,
           pickable: true,
           onClick: (info: PickingInfo<EntityItem>) => {
-            if (info.object) {
-              setSelection({ kind: "entity", data: info.object });
-              setArtifact(null);
-            }
+            if (info.object) { setSelection({ kind: "entity", data: info.object }); setDrawerTab("inspector"); setDrawerOpen(true); setArtifact(null); }
           },
           onHover: (info: PickingInfo<EntityItem>) => {
-            setHoverInfo(
-              info.object
-                ? {
-                    x: info.x,
-                    y: info.y,
-                    text: `${info.object.name}\n${info.object.entity_type.toUpperCase()} · ${info.object.lat.toFixed(3)}, ${info.object.lon.toFixed(3)}`,
-                  }
-                : null
-            );
+            setHoverInfo(info.object ? { x: info.x, y: info.y, text: `${info.object.name}\n${info.object.entity_type.toUpperCase()}` } : null);
           },
         })
       );
-
-      const labeledInfra = snapshot.entities.filter((e) =>
-        viewState.zoom >= 9.2 ? true : MAJOR_NODE_NAMES.has(e.name)
-      );
-      if (viewState.zoom >= 6.8 && labeledInfra.length > 0) {
+      if (viewState.zoom >= 6.2) {
+        const lbls = visibleEntities.filter((e) => viewState.zoom >= 9.5 || MAJOR_NODE_NAMES.has(e.name));
         out.push(
           new TextLayer<EntityItem>({
-            id: "osm-infra-labels",
-            data: labeledInfra,
+            id: "osm-labels",
+            data: lbls,
             getPosition: (d) => [d.lon, d.lat],
             getText: (d) => d.name.replace("Port of ", "").replace(" International Airport", " Intl"),
             getSize: 10.5,
             getColor: [216, 232, 248, 225],
-            getBackgroundColor: [4, 10, 18, 170],
+            getBackgroundColor: [4, 10, 18, 175],
             background: true,
             backgroundPadding: [3, 1],
             getPixelOffset: [0, 18],
             fontFamily: "ui-monospace, monospace",
-            pickable: false,
           })
         );
       }
     }
 
-    // 8. World Events (IconLayer + labels)
     if (visibleEvents.length > 0) {
       out.push(
         new IconLayer<EventItem>({
-          id: "world-events-icons",
+          id: "events-icons",
           data: visibleEvents,
           getPosition: (d) => [d.lon as number, d.lat as number],
           getIcon: (d) => {
-            if (d.source_id === "usgs_eq") return ICONS.earthquake;
+            if (d.source_id === "usgs_eq" || d.source_id === "ign_eq") return ICONS.earthquake;
             if (d.source_id === "nasa_firms") return ICONS.thermal;
+            if (d.event_type === "cyber_outage" || d.event_type === "internet_outage") return ICONS.cyberAlert;
             return ICONS.news;
           },
-          getSize: (d) => (d.source_id === "usgs_eq" ? 30 : 24),
-          sizeMinPixels: 20,
-          sizeMaxPixels: 38,
+          getSize: (d) => (d.source_id === "usgs_eq" || d.source_id === "ign_eq" ? 28 : 24),
+          sizeMinPixels: 18,
+          sizeMaxPixels: 36,
           pickable: true,
           onClick: (info: PickingInfo<EventItem>) => {
-            if (info.object) {
-              setSelection({ kind: "event", data: info.object });
-              setArtifact(null);
-            }
+            if (info.object) { setSelection({ kind: "event", data: info.object }); setDrawerTab("inspector"); setDrawerOpen(true); setArtifact(null); }
           },
           onHover: (info: PickingInfo<EventItem>) => {
-            setHoverInfo(
-              info.object
-                ? {
-                    x: info.x,
-                    y: info.y,
-                    text: `${info.object.source_id.toUpperCase()} [${info.object.geo_precision}]\n${info.object.summary ?? info.object.logical_key}\n${info.object.event_time.slice(0, 19)}Z`,
-                  }
-                : null
-            );
+            setHoverInfo(info.object ? { x: info.x, y: info.y, text: `${info.object.source_id.toUpperCase()} [${info.object.geo_precision}]\n${info.object.summary ?? info.object.logical_key}` } : null);
           },
         })
       );
-
-      if (viewState.zoom >= 6.5) {
-        // Show distinct USGS titles and 1 representative label per GDELT cluster location.
-        const eventLabels = visibleEvents.filter((e, idx, arr) => {
-          if (e.source_id !== "gdelt_events") return true;
-          return arr.findIndex((o) => o.source_id === "gdelt_events" && o.lat === e.lat && o.lon === e.lon) === idx;
-        });
-        out.push(
-          new TextLayer<EventItem>({
-            id: "event-labels",
-            data: eventLabels,
-            getPosition: (d) => [d.lon as number, d.lat as number],
-            getText: (d) => {
-              if (d.source_id === "usgs_eq") return (d.summary ?? "EQ").slice(0, 22);
-              if (d.source_id === "gdelt_events") {
-                const count = visibleEvents.filter((o) => o.source_id === "gdelt_events" && o.lat === d.lat && o.lon === d.lon).length;
-                return count > 1 ? `GDELT cluster (${count})` : "GDELT";
-              }
-              return d.event_type;
-            },
-            getSize: 10.5,
-            getColor: [255, 232, 178, 240],
-            getBackgroundColor: [18, 10, 6, 190],
-            background: true,
-            backgroundPadding: [4, 2],
-            getPixelOffset: [0, -22],
-            fontFamily: "ui-monospace, monospace",
-            pickable: false,
-          })
-        );
-      }
     }
 
-    // 9. Oriented Transponder Tracks + Trails
     if (visibleTracks.length > 0) {
-      const trails = visibleTracks.filter((tr) => tr.trail.length >= 2);
-      if (trails.length > 0) {
-        out.push(
-          new PathLayer<TrackItem>({
-            id: "track-trails",
-            data: trails,
-            getPath: (d) => d.trail,
-            getColor: (d) => (d.kind === "aircraft" ? [16, 185, 129, 210] : [56, 189, 248, 210]),
-            widthMinPixels: 2.2,
-            pickable: false,
-          })
-        );
+      if (layers.trails) {
+        const trails = visibleTracks.filter((tr) => tr.trail.length >= 2);
+        if (trails.length > 0) {
+          out.push(
+            new PathLayer<TrackItem>({
+              id: "track-trails",
+              data: trails,
+              getPath: (d) => d.trail,
+              getColor: (d) => (d.kind === "aircraft" ? [16, 185, 129, 210] : [56, 189, 248, 210]),
+              widthMinPixels: 2,
+            })
+          );
+        }
       }
       out.push(
         new IconLayer<TrackItem>({
-          id: "live-tracks-icons",
+          id: "track-icons",
           data: visibleTracks,
           getPosition: (d) => [d.lon, d.lat],
           getIcon: (d) => {
             if (d.kind === "vessel") return ICONS.vessel;
-            return d.squawk && EMERGENCY_SQUAWKS.has(d.squawk)
-              ? ICONS.aircraftAlert
-              : ICONS.aircraftNormal;
+            return d.squawk && EMERGENCY_SQUAWKS.has(d.squawk) ? ICONS.aircraftAlert : ICONS.aircraftNormal;
           },
           getAngle: (d) => -d.heading_deg,
-          getSize: 26,
-          sizeMinPixels: 18,
-          sizeMaxPixels: 32,
+          getSize: (d) => (d.kind === "vessel" ? 18 : 26),
+          sizeMinPixels: 13,
+          sizeMaxPixels: 30,
           pickable: true,
           onClick: (info: PickingInfo<TrackItem>) => {
-            if (info.object) {
-              setSelection({ kind: "track", data: info.object });
-              setArtifact(null);
-            }
+            if (info.object) { setSelection({ kind: "track", data: info.object }); setDrawerTab("inspector"); setDrawerOpen(true); setArtifact(null); }
           },
           onHover: (info: PickingInfo<TrackItem>) => {
-            if (!info.object) {
-              setHoverInfo(null);
-              return;
-            }
-            const spd =
-              info.object.kind === "aircraft"
-                ? `${Math.round(info.object.velocity * 1.94384)} kt`
-                : `${info.object.velocity.toFixed(1)} kn`;
-            setHoverInfo({
-              x: info.x,
-              y: info.y,
-              text: `${info.object.label} (${info.object.track_id})\n${info.object.kind === "aircraft" ? formatFlightLevel(info.object.altitude_m) : "SEA"} · ${spd} · hdg ${Math.round(info.object.heading_deg)}°\n${info.object.event_time.slice(11, 19)}Z`,
-            });
+            if (!info.object) { setHoverInfo(null); return; }
+            const t = info.object;
+            const spd = t.kind === "aircraft" ? `${Math.round(t.velocity * 1.94384)} kt` : `${t.velocity.toFixed(1)} kn`;
+            setHoverInfo({ x: info.x, y: info.y, text: `${t.label} (${t.track_id})\n${t.kind === "aircraft" ? formatFlightLevel(t.altitude_m) : "AIS"} · ${spd} · hdg ${Math.round(t.heading_deg)}°` });
           },
         })
       );
-
-      if (viewState.zoom >= 6.8) {
-        out.push(
-          new TextLayer<TrackItem>({
-            id: "track-labels",
-            data: visibleTracks,
-            getPosition: (d) => [d.lon, d.lat],
-            getText: (d) =>
-              d.kind === "aircraft"
-                ? `${d.label} ${formatFlightLevel(d.altitude_m)}`
-                : d.label,
-            getSize: 10,
-            getColor: [167, 243, 208, 245],
-            getBackgroundColor: [4, 20, 14, 185],
-            background: true,
-            backgroundPadding: [3, 1],
-            getPixelOffset: [0, -18],
-            fontFamily: "ui-monospace, monospace",
-            pickable: false,
-          })
-        );
-      }
     }
 
     return out;
-  }, [
-    basemap,
-    showLabelsOverlay,
-    s2Enabled,
-    s2Scene,
-    s2Opacity,
-    lockTk,
-    tV,
-    tK,
-    layersEnabled,
-    aoiBoxFeature,
-    h3Counts,
-    coarseEvents,
-    visibleEvents,
-    visibleTracks,
-    snapshot,
-    viewState.zoom,
-  ]);
+  }, [basemap, showLabelsOverlay, s2Enabled, s2Scene, s2Opacity, effectiveTk, filteredVectorFeatures, layers, aoiBoxFeature, h3Counts, coarseEvents, weather, orbits, sarDetections, snapshot, visibleEntities, visibleEvents, visibleTracks, viewState.zoom]);
 
   const counts = snapshot?.meta.counts ?? {};
-  const usgsCount = snapshot?.events.filter((e) => e.source_id === "usgs_eq").length ?? 0;
-  const gdeltCount = snapshot?.events.filter((e) => e.source_id === "gdelt_events").length ?? 0;
-  const firmsCount = snapshot?.events.filter((e) => e.source_id === "nasa_firms").length ?? 0;
-  const openskyCount = snapshot?.tracks.filter((t) => t.kind === "aircraft").length ?? 0;
-  const aisCount = snapshot?.tracks.filter((t) => t.kind === "vessel").length ?? 0;
-
-  const activeCluster = useMemo(() => {
-    if (!selection || selection.kind !== "event" || !snapshot) return null;
-    return (
-      snapshot.clusters.find(
-        (c) =>
-          c.representative_event_id === selection.data.id ||
-          c.member_keys.includes(selection.data.logical_key)
-      ) ?? null
-    );
-  }, [selection, snapshot]);
-
-  const eventEntityRels = useMemo(() => {
-    if (!selection || selection.kind !== "event" || !snapshot) return [];
-    return snapshot.event_entity_links.filter((l) => l.event_id === selection.data.id);
-  }, [selection, snapshot]);
-
-  const entityEventRels = useMemo(() => {
-    if (!selection || selection.kind !== "entity" || !snapshot) return [];
-    return snapshot.event_entity_links.filter((l) => l.entity_id === selection.data.entity_id);
-  }, [selection, snapshot]);
-
-  const jumpToEntity = (entityId: string) => {
-    const ent = snapshot?.entities.find((e) => e.entity_id === entityId);
-    if (!ent) return;
-    setSelection({ kind: "entity", data: ent });
-    setArtifact(null);
-    setViewState((prev) => ({ ...prev, longitude: ent.lon, latitude: ent.lat, zoom: Math.max(prev.zoom, 9.2) }));
-  };
-
-  const jumpToEvent = (eventId: string) => {
-    const ev = snapshot?.events.find((e) => e.id === eventId);
-    if (!ev) return;
-    setSelection({ kind: "event", data: ev });
-    setArtifact(null);
-    if (ev.lon !== null && ev.lat !== null) {
-      setViewState((prev) => ({ ...prev, longitude: ev.lon as number, latitude: ev.lat as number, zoom: Math.max(prev.zoom, 8.8) }));
-    }
-  };
+  const openskyCnt = snapshot?.tracks.filter((t) => t.kind === "aircraft").length ?? 0;
+  const aisCnt = snapshot?.tracks.filter((t) => t.kind === "vessel").length ?? 0;
+  const quakeCnt = snapshot?.events.filter((e) => e.source_id === "usgs_eq" || e.source_id === "ign_eq").length ?? 0;
+  const gdeltCnt = snapshot?.events.filter((e) => e.source_id === "gdelt_events").length ?? 0;
+  const powerCnt = snapshot?.entities.filter((e) => e.entity_type === "power_plant" || e.entity_type === "substation").length ?? 0;
+  const coreInfraCnt = (counts.entities ?? 0) - powerCnt;
 
   return (
     <div className="app-shell">
@@ -820,15 +739,18 @@ export function App() {
         <DeckGL
           views={globeView}
           viewState={viewState}
-          onViewStateChange={({ viewState: next }: { viewState: unknown }) =>
-            setViewState(next as typeof DEFAULT_VIEW)
-          }
+          onViewStateChange={({ viewState: next }: { viewState: unknown }) => setViewState(next as typeof GIBRALTAR_VIEW)}
           controller={true}
           layers={deckLayers}
+          onClick={(info) => {
+            if (!info.object && info.coordinate && info.coordinate.length >= 2) {
+              void loadAreaDossier(info.coordinate[1], info.coordinate[0]);
+            }
+          }}
         />
       </div>
 
-      {/* Top HUD Bar */}
+      {/* Top HUD */}
       <div className="hud-top">
         <div className="hud-pill">
           <span className="dot-live" />
@@ -836,524 +758,268 @@ export function App() {
           <span>{selectedAoi}</span>
         </div>
         <div className="hud-pill">
-          <span>{basemap.toUpperCase()}</span>
-          {s2Scene && (
-            <span>
-              · S-2 {s2Scene.acquisition_time.slice(0, 10)} ({s2Scene.cloud_cover_pct?.toFixed(1) ?? "?"}%)
-            </span>
-          )}
+          <button className={`btn btn-compact ${selectedAoi === "gibraltar_wmed" ? "btn-active" : ""}`} onClick={() => { setSelectedAoi("gibraltar_wmed"); setViewState(GIBRALTAR_VIEW); }}>Gibraltar</button>
+          <button className={`btn btn-compact ${selectedAoi === "baltic_ais" ? "btn-active" : ""}`} onClick={() => { setSelectedAoi("baltic_ais"); setViewState(BALTIC_VIEW); }}>Baltic AIS</button>
+          <button className="btn btn-compact" onClick={() => setViewState(GLOBAL_ORBIT_VIEW)}>Orbits</button>
         </div>
         <div className="hud-pill">
-          <span>ENT {counts.entities ?? 0}</span>
+          <span>AIR {openskyCnt}</span>
+          <span>SEA {aisCnt}</span>
+          <span>SAT {orbits.length}</span>
+          <span>SAR {sarDetections.length}</span>
           <span>EVT {counts.events ?? 0}</span>
-          <span>TRK {counts.tracks ?? 0}</span>
-          <span>ARC {(counts.event_links ?? 0) + (counts.event_entity_links ?? 0)}</span>
           <span>{snapshot ? `${snapshot.meta.query_ms}ms` : "..."}</span>
         </div>
+        <button className="hud-pill btn btn-compact" onClick={() => { setDrawerOpen(true); setDrawerTab("feed"); }}>
+          Global Feed ({intelFeed?.advisories.length ?? 0})
+        </button>
         {apiError && <div className="hud-pill error-banner">{apiError}</div>}
       </div>
 
-      {/* Camera Zoom Controls */}
+      {/* Camera controls */}
       <div className="camera-controls">
-        <button
-          className="cam-btn"
-          title="Zoom in"
-          onClick={() => setViewState((v) => ({ ...v, zoom: Math.min(v.maxZoom, v.zoom + 0.8) }))}
-        >
-          +
-        </button>
-        <button
-          className="cam-btn"
-          title="Zoom out"
-          onClick={() => setViewState((v) => ({ ...v, zoom: Math.max(v.minZoom, v.zoom - 0.8) }))}
-        >
-          −
-        </button>
-        <button
-          className="cam-btn"
-          title="Reset Gibraltar"
-          onClick={() => setViewState(DEFAULT_VIEW)}
-        >
-          ⌖
-        </button>
+        <button className="cam-btn" onClick={() => setViewState((v) => ({ ...v, zoom: Math.min(v.maxZoom, v.zoom + 0.8) }))}>+</button>
+        <button className="cam-btn" onClick={() => setViewState((v) => ({ ...v, zoom: Math.max(v.minZoom, v.zoom - 0.8) }))}>−</button>
+        <button className="cam-btn" onClick={() => setViewState(selectedAoi === "baltic_ais" ? BALTIC_VIEW : GIBRALTAR_VIEW)}>⌖</button>
       </div>
 
-      {/* Left Control Rail */}
+      {/* Left Grouped Layer Rail */}
       <aside className={`left-rail ${railCollapsed ? "collapsed" : ""}`}>
         <div className="rail-header">
-          <span className="section-title" style={{ margin: 0 }}>
-            {railCollapsed ? "Controls" : "Basemap & Layers"}
-          </span>
-          <button
-            className="btn btn-compact"
-            onClick={() => setRailCollapsed((c) => !c)}
-          >
-            {railCollapsed ? "▸" : "◂"}
-          </button>
+          <span className="section-title" style={{ margin: 0 }}>{railCollapsed ? "Layers" : "Multi-Domain Layers"}</span>
+          <button className="btn btn-compact" onClick={() => setRailCollapsed((c) => !c)}>{railCollapsed ? "▸" : "◂"}</button>
         </div>
-
         {!railCollapsed && (
           <>
-            <div>
-              <div className="segmented">
-                {(["satellite", "dark", "offline"] as const).map((mode) => (
-                  <button
-                    key={mode}
-                    className={`seg-btn ${basemap === mode ? "active" : ""}`}
-                    onClick={() => setBasemap(mode)}
-                  >
-                    {mode === "satellite" ? "Satellite" : mode === "dark" ? "Dark" : "Offline"}
-                  </button>
-                ))}
-              </div>
-              {basemap !== "offline" && (
-                <label className="layer-row" style={{ marginTop: 4, fontSize: 11 }}>
-                  <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                    <input
-                      type="checkbox"
-                      checked={showLabelsOverlay}
-                      onChange={(e) => setShowLabelsOverlay(e.target.checked)}
-                    />
-                    Place &amp; Border Labels
-                  </span>
-                </label>
-              )}
+            <div className="segmented">
+              {(["satellite", "dark", "offline"] as const).map((m) => (
+                <button key={m} className={`seg-btn ${basemap === m ? "active" : ""}`} onClick={() => setBasemap(m)}>
+                  {m === "satellite" ? "Sat" : m === "dark" ? "Dark" : "Offline"}
+                </button>
+              ))}
             </div>
+            {basemap !== "offline" && (
+              <label className="layer-row" style={{ fontSize: 11 }}>
+                <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <input type="checkbox" checked={showLabelsOverlay} onChange={(e) => setShowLabelsOverlay(e.target.checked)} />
+                  Labels Overlay
+                </span>
+              </label>
+            )}
 
             <div className="imagery-card">
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <span className="section-title" style={{ margin: 0 }}>Sentinel-2 L2A</span>
-                {s2Scene && (
-                  <input
-                    type="checkbox"
-                    checked={s2Enabled}
-                    onChange={(e) => setS2Enabled(e.target.checked)}
-                  />
-                )}
+                {s2Scene && <input type="checkbox" checked={s2Enabled} onChange={(e) => setS2Enabled(e.target.checked)} />}
               </div>
               {s2Scene ? (
                 <>
                   <div style={{ fontFamily: "var(--mono)", fontSize: 10, color: "var(--muted)" }}>
-                    {s2Scene.platform.toUpperCase()} · {s2Scene.acquisition_time.slice(0, 16).replace("T", " ")}Z
-                    <br />
-                    Cloud: {s2Scene.cloud_cover_pct?.toFixed(2) ?? "?"}% · {(s2Scene.byte_size / 1024).toFixed(1)} KB
+                    {s2Scene.platform.toUpperCase()} · {s2Scene.acquisition_time.slice(0, 10)} · {s2Scene.cloud_cover_pct?.toFixed(1) ?? "?"}% cloud
                   </div>
-                  <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 10 }}>
-                    <span>Opacity</span>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      value={Math.round(s2Opacity * 100)}
-                      onChange={(e) => setS2Opacity(Number(e.target.value) / 100)}
-                      style={{ flex: 1 }}
-                    />
-                    <span>{Math.round(s2Opacity * 100)}%</span>
-                  </label>
+                  <input type="range" min={0} max={100} value={Math.round(s2Opacity * 100)} onChange={(e) => setS2Opacity(Number(e.target.value) / 100)} />
                 </>
               ) : (
-                <div style={{ fontSize: 10, color: "var(--muted)" }}>
-                  No scene yet — run <code>make ingest-sentinel2</code>
-                </div>
+                <div style={{ fontSize: 10, color: "var(--muted)" }}>Run <code>make ingest-sentinel2</code></div>
               )}
             </div>
 
-            <div>
-              <h3 className="section-title">Layers</h3>
-              {(
-                [
-                  ["infra", "OSM Infrastructure", ICONS.port.url, counts.entities ?? 0],
-                  ["usgs", "USGS Earthquakes", ICONS.earthquake.url, usgsCount],
-                  ["gdelt", "GDELT Incidents", ICONS.news.url, gdeltCount],
-                  ["opensky", "OpenSky ADS-B", ICONS.aircraftNormal.url, openskyCount],
-                  ["ais", "AIS Maritime", ICONS.vessel.url, aisCount],
-                  ["firms", "FIRMS Thermal", ICONS.thermal.url, firmsCount],
-                  ["infraArcs", "Infra Exposure Arcs", null, counts.event_entity_links ?? 0],
-                  ["eventArcs", "Cluster/Cooc Arcs", null, counts.event_links ?? 0],
-                  ["uncertaintyRings", "Coarse Geo Rings", null, coarseEvents.length],
-                  ["h3Hex", "H3 r5 Density", null, h3Counts.length],
-                  ["aoiBox", "AOI Boundary", null, 1],
-                ] as const
-              ).map(([key, label, iconUrl, cnt]) => (
-                <div key={key} className="layer-row" onClick={() => toggleLayer(key)}>
-                  <label onClick={(e) => e.stopPropagation()}>
-                    <input
-                      type="checkbox"
-                      checked={layersEnabled[key]}
-                      onChange={() => toggleLayer(key)}
-                    />
-                    {iconUrl ? (
-                      <img src={iconUrl} alt="" className="layer-icon" />
-                    ) : (
-                      <span
-                        className="legend-line"
-                        style={{
-                          width: 12,
-                          background:
-                            key === "infraArcs"
-                              ? "#f43f5e"
-                              : key === "eventArcs" || key === "uncertaintyRings"
-                                ? "#f59e0b"
-                                : "#38bdf8",
-                        }}
-                      />
-                    )}
-                    <span>{label}</span>
-                  </label>
-                  <span className="count-pill">{cnt}</span>
-                </div>
+            <div className="section-title" style={{ marginBottom: 2 }}>Live Moving</div>
+            {([
+              ["opensky", "OpenSky ADS-B", ICONS.aircraftNormal.url, openskyCnt],
+              ["ais", "Digitraffic Live AIS", ICONS.vessel.url, aisCnt],
+              ["orbits", "Satellite Orbits (sgp4)", ICONS.satellite.url, orbits.length],
+              ["trails", "Track Trails", null, visibleTracks.filter((t) => t.trail.length >= 2).length],
+            ] as const).map(([k, lbl, ic, c]) => (
+              <div key={k} className="layer-row" onClick={() => toggle(k)}>
+                <label onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={layers[k]} onChange={() => toggle(k)} />{ic ? <img src={ic} alt="" className="layer-icon" /> : <span className="legend-line" style={{ width: 12, background: "#10b981" }} />}<span>{lbl}</span></label>
+                <span className="count-pill">{c}</span>
+              </div>
+            ))}
+
+            <div className="section-title" style={{ marginTop: 6, marginBottom: 2 }}>Events &amp; SAR</div>
+            {([
+              ["quakes", "USGS + IGN Quakes", ICONS.earthquake.url, quakeCnt],
+              ["gdelt", "GDELT Incidents", ICONS.news.url, gdeltCnt],
+              ["sar", "Sentinel-1 CFAR", ICONS.sarTarget.url, sarDetections.length],
+              ["cyber", "Cyber / IODA Outages", ICONS.cyberAlert.url, intelFeed?.advisories.length ?? 0],
+              ["firms", "FIRMS Thermal", ICONS.thermal.url, snapshot?.events.filter((e) => e.source_id === "nasa_firms").length ?? 0],
+              ["weather", "Open-Meteo Wind/Wave", ICONS.windArrow.url, weather.length],
+              ["uncertaintyRings", "Coarse Geo Rings", null, coarseEvents.length],
+            ] as const).map(([k, lbl, ic, c]) => (
+              <div key={k} className="layer-row" onClick={() => toggle(k)}>
+                <label onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={layers[k]} onChange={() => toggle(k)} />{ic ? <img src={ic} alt="" className="layer-icon" /> : <span className="legend-line" style={{ width: 12, background: "#f59e0b" }} />}<span>{lbl}</span></label>
+                <span className="count-pill">{c}</span>
+              </div>
+            ))}
+
+            <div className="section-title" style={{ marginTop: 6, marginBottom: 2 }}>Networks &amp; Infra</div>
+            {([
+              ["infraCore", "Ports/Air/Refinery", ICONS.port.url, coreInfraCnt],
+              ["powerPoints", "Power/Substations", ICONS.power_plant.url, powerCnt],
+              ["cables", "Submarine Cables", null, vectorCounts.submarine_cable ?? 0],
+              ["pipelines", "Pipelines", null, vectorCounts.pipeline ?? 0],
+              ["zones", "Anchorages/Military", null, (vectorCounts.anchorage ?? 0) + (vectorCounts.military_zone ?? 0)],
+              ["powerLines", "Power Lines", null, vectorCounts.power_line ?? 0],
+              ["transport", "Rail & Highways", null, (vectorCounts.rail ?? 0) + (vectorCounts.highway ?? 0)],
+              ["infraArcs", "Infra Exposure Arcs", null, counts.event_entity_links ?? 0],
+              ["eventArcs", "Cluster/Cooc Arcs", null, counts.event_links ?? 0],
+              ["h3Hex", "H3 r5 Density", null, h3Counts.length],
+              ["aoiBox", "AOI Boundary", null, 1],
+            ] as const).map(([k, lbl, ic, c]) => (
+              <div key={k} className="layer-row" onClick={() => toggle(k)}>
+                <label onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={layers[k]} onChange={() => toggle(k)} />{ic ? <img src={ic} alt="" className="layer-icon" /> : <span className="legend-line" style={{ width: 12, background: k === "cables" ? "#22d3ee" : k === "pipelines" ? "#f59e0b" : k === "infraArcs" ? "#f43f5e" : "#38bdf8" }} />}<span>{lbl}</span></label>
+                <span className="count-pill">{c}</span>
+              </div>
+            ))}
+
+            <div className="section-title" style={{ marginTop: 6, marginBottom: 2 }}>Bookmarks</div>
+            <div className="bookmark-list">
+              {(health?.timeline_bookmarks ?? []).map((bm) => (
+                <button key={bm.id} className="btn btn-compact" onClick={() => jumpToBookmark(bm)}>{bm.label}</button>
               ))}
             </div>
 
-            <div>
-              <h3 className="section-title">Data Bookmarks</h3>
-              <div className="bookmark-list">
-                <button className="btn" onClick={() => setViewState(DEFAULT_VIEW)}>
-                  ⌖ Strait of Gibraltar
-                </button>
-                {(health?.timeline_bookmarks ?? []).map((bm) => (
-                  <button key={bm.id} className="btn" onClick={() => jumpToBookmark(bm)}>
-                    {shortBookmarkLabel(bm)}
-                  </button>
-                ))}
-              </div>
-            </div>
-
             <div className="status-note">
-              <div>AIS: {health?.silver_row_counts?.ais_positions ?? 0} rows {!(health?.silver_row_counts?.ais_positions) ? "(env key)" : ""}</div>
-              <div>FIRMS: {health?.source_counts?.nasa_firms ?? 0} rows {!(health?.source_counts?.nasa_firms) ? "(env key)" : ""}</div>
-              <div>Window: {snapshot?.meta.event_window_mode ?? "..."}</div>
+              <div>Live AIS: Digitraffic Finland (aisstream.io deprecated 2026-12-31)</div>
+              <div>Click empty map for Area Dossier (25 km)</div>
             </div>
           </>
         )}
       </aside>
 
-      {/* Bottom-Left Symbology Legend */}
-      <div className="legend-box">
-        <span className="legend-item"><img src={ICONS.aircraftNormal.url} alt="" className="legend-icon" />Aircraft</span>
-        <span className="legend-item"><img src={ICONS.vessel.url} alt="" className="legend-icon" />Vessel</span>
-        <span className="legend-item"><img src={ICONS.port.url} alt="" className="legend-icon" />Port</span>
-        <span className="legend-item"><img src={ICONS.airport.url} alt="" className="legend-icon" />Airport</span>
-        <span className="legend-item"><img src={ICONS.power_plant.url} alt="" className="legend-icon" />Power</span>
-        <span className="legend-item"><img src={ICONS.refinery.url} alt="" className="legend-icon" />Refinery</span>
-        <span className="legend-item"><img src={ICONS.earthquake.url} alt="" className="legend-icon" />Quake</span>
-        <span className="legend-item"><img src={ICONS.news.url} alt="" className="legend-icon" />GDELT</span>
-        <span className="legend-item"><span className="legend-line" style={{ background: "#f43f5e" }} />Infra Arc</span>
-        <span className="legend-item"><span className="legend-line" style={{ background: "#f59e0b" }} />Cluster Arc</span>
-      </div>
-
-      {/* Required Basemap Attribution */}
-      <div className="attribution">
-        {basemap === "satellite" && "Tiles © Esri World Imagery · Labels © Esri · EO © Copernicus Sentinel-2"}
-        {basemap === "dark" && "Tiles © CARTO / OpenStreetMap · EO © Copernicus Sentinel-2"}
-        {basemap === "offline" && "Offline Vectors © Natural Earth / world-atlas · EO © Copernicus Sentinel-2"}
-      </div>
-
-      {/* Right Provenance & Relation Inspector */}
-      {selection && (
+      {/* Right Drawer: Inspector | Area Dossier | Global Feed */}
+      {drawerOpen && (
         <aside className="right-drawer">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <h3 className="section-title" style={{ margin: 0 }}>
-              Inspector · {selection.kind}
-            </h3>
-            <button className="btn btn-compact" onClick={() => setSelection(null)}>
-              ✕
-            </button>
+            <div className="drawer-tabs" style={{ flex: 1, marginRight: 6 }}>
+              <button className={`seg-btn ${drawerTab === "inspector" ? "active" : ""}`} onClick={() => setDrawerTab("inspector")}>Inspector</button>
+              <button className={`seg-btn ${drawerTab === "dossier" ? "active" : ""}`} onClick={() => setDrawerTab("dossier")}>Dossier</button>
+              <button className={`seg-btn ${drawerTab === "feed" ? "active" : ""}`} onClick={() => setDrawerTab("feed")}>Feed</button>
+            </div>
+            <button className="btn btn-compact" onClick={() => setDrawerOpen(false)}>✕</button>
           </div>
 
-          {selection.kind === "event" && (
-            <>
-              <div className="card">
-                <div className="section-title">Identity &amp; Position</div>
-                <table className="kv-table">
-                  <tbody>
-                    <tr><td>key</td><td>{selection.data.logical_key}</td></tr>
-                    <tr><td>source</td><td>{selection.data.source_id} ({selection.data.event_type})</td></tr>
-                    <tr><td>summary</td><td>{selection.data.summary ?? "—"}</td></tr>
-                    <tr><td>precision</td><td>{selection.data.geo_precision} ({selection.data.lat?.toFixed(4)}, {selection.data.lon?.toFixed(4)})</td></tr>
-                    <tr><td>h3_r5</td><td>{selection.data.h3_r5 ?? "—"}</td></tr>
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="card">
-                <div className="section-title">Bitemporal Timestamps</div>
-                <table className="kv-table">
-                  <tbody>
-                    <tr><td>T_v event</td><td>{selection.data.event_time} ({selection.data.time_precision})</td></tr>
-                    <tr><td>src_time</td><td>{selection.data.source_event_time ?? "—"}</td></tr>
-                    <tr><td>T_k ingest</td><td>{selection.data.ingested_at} (v{selection.data.revision_no})</td></tr>
-                  </tbody>
-                </table>
-              </div>
-
-              {activeCluster && (
-                <div className="card">
-                  <div className="section-title">Anti-Echo Cluster</div>
-                  <table className="kv-table">
-                    <tbody>
-                      <tr><td>members</td><td>{activeCluster.member_count}</td></tr>
-                      <tr><td>domains</td><td>{activeCluster.unique_source_count} ({activeCluster.domains.join(", ")})</td></tr>
-                      <tr><td>method</td><td>{activeCluster.method_version}</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              )}
-
-              {eventEntityRels.length > 0 && (
-                <div className="card">
-                  <div className="section-title">Connected Infrastructure ({eventEntityRels.length})</div>
-                  {eventEntityRels.map((rel) => (
-                    <div
-                      key={rel.id}
-                      className="rel-item"
-                      onClick={() => jumpToEntity(rel.entity_id)}
-                    >
-                      <span>{rel.entity_name}</span>
-                      <span style={{ color: "var(--muted)" }}>
-                        {typeof rel.evidence.haversine_m === "number"
-                          ? `${(rel.evidence.haversine_m / 1000).toFixed(1)}km`
-                          : ""}{" "}
-                        · {rel.score.toFixed(2)} →
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <button
-                className="btn btn-active"
-                onClick={() => void inspectArtifact(selection.data.artifact_id, selection.data)}
-              >
-                Load Raw Bronze Provenance
-              </button>
-            </>
-          )}
-
-          {selection.kind === "entity" && (
-            <>
-              <div className="card">
-                <table className="kv-table">
-                  <tbody>
-                    <tr><td>name</td><td>{selection.data.name}</td></tr>
-                    <tr><td>type</td><td>{selection.data.entity_type}</td></tr>
-                    <tr><td>coords</td><td>{selection.data.lat.toFixed(4)}, {selection.data.lon.toFixed(4)}</td></tr>
-                    <tr><td>h3_r5</td><td>{selection.data.h3_r5 ?? "—"}</td></tr>
-                    <tr><td>ids</td><td>{selection.data.identifiers.map((i) => `${i.scheme}:${i.value}`).join(", ")}</td></tr>
-                  </tbody>
-                </table>
-              </div>
-              {entityEventRels.length > 0 && (
-                <div className="card">
-                  <div className="section-title">Linked Events ({entityEventRels.length})</div>
-                  {entityEventRels.map((rel) => (
-                    <div
-                      key={rel.id}
-                      className="rel-item"
-                      onClick={() => jumpToEvent(rel.event_id)}
-                    >
-                      <span>{rel.logical_key}</span>
-                      <span style={{ color: "var(--muted)" }}>{rel.relation_type} →</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {selection.data.artifact_id && (
-                <button
-                  className="btn btn-active"
-                  onClick={() => void inspectArtifact(selection.data.artifact_id)}
-                >
+          {drawerTab === "inspector" && selection && (
+            <div className="card">
+              <div className="section-title">{selection.kind}</div>
+              <pre className="raw-pre" style={{ maxHeight: 220 }}>{JSON.stringify(selection.data, null, 2)}</pre>
+              {"artifact_id" in selection.data && selection.data.artifact_id && (
+                <button className="btn btn-active" style={{ marginTop: 6, width: "100%" }} onClick={() => void inspectArtifact(selection.data.artifact_id as string, selection.kind === "event" ? selection.data : undefined)}>
                   Load Raw Bronze Provenance
                 </button>
               )}
-            </>
+              {artifactError && <div className="error-banner">{artifactError}</div>}
+              {artifact && (
+                <div style={{ marginTop: 8 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
+                    <span style={{ fontSize: 10, color: "var(--muted)" }}>{artifact.artifact_id.slice(0, 12)} ({artifact.raw_size_bytes} B)</span>
+                    <button className="btn btn-compact" onClick={() => { void navigator.clipboard?.writeText(artifact.artifact_id); setCopiedSha(true); }}>{copiedSha ? "Copied" : "Copy SHA"}</button>
+                  </div>
+                  <pre className="raw-pre">{artifact.snippet}</pre>
+                </div>
+              )}
+            </div>
           )}
 
-          {selection.kind === "track" && (
+          {drawerTab === "dossier" && (
+            dossier ? (
+              <>
+                <div className="card">
+                  <div className="section-title">Area Dossier ({dossier.query.lat.toFixed(3)}, {dossier.query.lon.toFixed(3)} · {dossier.query.radius_km} km)</div>
+                  {dossier.weather && (
+                    <div style={{ fontFamily: "var(--mono)", fontSize: 10.5, color: "#67e8f9" }}>
+                      Wind {dossier.weather.wind_speed_10m_ms?.toFixed(1) ?? "?"} m/s · Wave {dossier.weather.wave_height_m?.toFixed(2) ?? "—"} m · SST {dossier.weather.sea_surface_temp_c?.toFixed(1) ?? "—"} °C
+                    </div>
+                  )}
+                </div>
+                <div className="card"><div className="section-title">Infra ({dossier.entities.length})</div>{dossier.entities.slice(0, 8).map((e) => <div key={e.entity_id} className="rel-item"><span>{e.name} ({e.entity_type})</span><span>{e.distance_km} km</span></div>)}</div>
+                <div className="card"><div className="section-title">Tracks ({dossier.tracks.length})</div>{dossier.tracks.slice(0, 8).map((t) => <div key={`${t.dataset}-${t.track_id}`} className="rel-item"><span>{t.label}</span><span>{t.distance_km} km</span></div>)}</div>
+                <div className="card"><div className="section-title">Events ({dossier.events.length})</div>{dossier.events.slice(0, 6).map((e) => <div key={e.event_id} className="rel-item"><span>{e.summary ?? e.logical_key}</span><span>{e.distance_km} km</span></div>)}</div>
+                <div className="card"><div className="section-title">Overhead Sats ({dossier.overhead_satellites.length})</div>{dossier.overhead_satellites.map((s) => <div key={s.name} className="rel-item"><span>{s.name} ({s.alt_km} km)</span><span>{s.distance_km} km</span></div>)}</div>
+              </>
+            ) : <div className="card">Click anywhere on the globe to generate a 25 km Area Dossier.</div>
+          )}
+
+          {drawerTab === "feed" && intelFeed && (
             <>
               <div className="card">
-                <table className="kv-table">
-                  <tbody>
-                    <tr><td>id</td><td>{selection.data.track_id}</td></tr>
-                    <tr><td>label</td><td>{selection.data.label}</td></tr>
-                    <tr><td>kind</td><td>{selection.data.kind}</td></tr>
-                    <tr><td>coords</td><td>{selection.data.lat.toFixed(4)}, {selection.data.lon.toFixed(4)}</td></tr>
-                    <tr><td>alt</td><td>{selection.data.kind === "aircraft" ? formatFlightLevel(selection.data.altitude_m) : "SEA"}</td></tr>
-                    <tr><td>speed</td><td>{selection.data.kind === "aircraft" ? `${Math.round(selection.data.velocity * 1.94384)} kt` : `${selection.data.velocity.toFixed(1)} kn`}</td></tr>
-                    <tr><td>heading</td><td>{Math.round(selection.data.heading_deg)}°</td></tr>
-                    <tr><td>squawk</td><td>{selection.data.squawk ?? "—"}</td></tr>
-                    <tr><td>event_time</td><td>{selection.data.event_time}</td></tr>
-                    <tr><td>ingested_at</td><td>{selection.data.ingested_at}</td></tr>
-                  </tbody>
-                </table>
+                <div className="section-title">CISA KEV Advisories ({intelFeed.advisories.length})</div>
+                {intelFeed.advisories.slice(0, 12).map((a) => (
+                  <div key={a.advisory_id} className="rel-item" style={{ flexDirection: "column", alignItems: "flex-start" }}>
+                    <strong>{a.advisory_id} · {a.vendor ?? ""}</strong>
+                    <span style={{ color: "var(--muted)" }}>{a.title.slice(0, 72)}</span>
+                  </div>
+                ))}
               </div>
-              <button
-                className="btn btn-active"
-                onClick={() => void inspectArtifact(selection.data.artifact_id)}
-              >
-                Load Raw Bronze Provenance
-              </button>
+              {intelFeed.scheduler && (
+                <div className="card">
+                  <div className="section-title">Scheduler Heartbeat</div>
+                  {Object.entries(intelFeed.scheduler.jobs).map(([name, j]) => (
+                    <div key={name} className="rel-item"><span>{name}</span><span style={{ color: j.status === "ok" ? "var(--emerald)" : "var(--danger)" }}>{j.status}</span></div>
+                  ))}
+                </div>
+              )}
             </>
-          )}
-
-          {selection.kind === "entity_link" && (
-            <div className="card">
-              <div className="section-title">Infrastructure Exposure Arc</div>
-              <table className="kv-table">
-                <tbody>
-                  <tr><td>relation</td><td>{selection.data.relation_type}</td></tr>
-                  <tr><td>entity</td><td>{selection.data.entity_name}</td></tr>
-                  <tr><td>score</td><td>{selection.data.score.toFixed(3)}</td></tr>
-                  <tr><td>ring_k</td><td>{String(selection.data.evidence.ring_k ?? "—")}</td></tr>
-                  <tr><td>haversine_m</td><td>{String(selection.data.evidence.haversine_m ?? "—")}</td></tr>
-                  <tr><td>method</td><td>{selection.data.method_version}</td></tr>
-                </tbody>
-              </table>
-              <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
-                <button className="btn" onClick={() => jumpToEvent(selection.data.event_id)}>
-                  Jump → Event
-                </button>
-                <button className="btn" onClick={() => jumpToEntity(selection.data.entity_id)}>
-                  Jump → Entity
-                </button>
-              </div>
-            </div>
-          )}
-
-          {selection.kind === "event_link" && (
-            <div className="card">
-              <div className="section-title">Event Relation Arc</div>
-              <table className="kv-table">
-                <tbody>
-                  <tr><td>relation</td><td>{selection.data.relation_type}</td></tr>
-                  <tr><td>score</td><td>{selection.data.score.toFixed(3)}</td></tr>
-                  <tr><td>method</td><td>{selection.data.method_version}</td></tr>
-                  <tr><td>evidence</td><td>{JSON.stringify(selection.data.evidence)}</td></tr>
-                </tbody>
-              </table>
-              <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
-                <button className="btn" onClick={() => jumpToEvent(selection.data.src_event_id)}>
-                  Jump → Source
-                </button>
-                <button className="btn" onClick={() => jumpToEvent(selection.data.dst_event_id)}>
-                  Jump → Target
-                </button>
-              </div>
-            </div>
-          )}
-
-          {artifactError && <div className="error-banner">{artifactError}</div>}
-          {artifact && (
-            <div className="card">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-                <span className="section-title" style={{ margin: 0 }}>
-                  Bronze {artifact.artifact_id.slice(0, 12)} ({artifact.raw_size_bytes} B)
-                </span>
-                <button className="btn btn-compact" onClick={() => copyText(artifact.artifact_id)}>
-                  {copiedSha ? "Copied" : "Copy SHA"}
-                </button>
-              </div>
-              <pre className="raw-pre">{artifact.snippet}</pre>
-            </div>
           )}
         </aside>
       )}
+
+      {/* Bottom Legend + Attribution */}
+      <div className="legend-box">
+        <span className="legend-item"><img src={ICONS.aircraftNormal.url} alt="" className="legend-icon" />Aircraft</span>
+        <span className="legend-item"><img src={ICONS.vessel.url} alt="" className="legend-icon" />Vessel</span>
+        <span className="legend-item"><img src={ICONS.satellite.url} alt="" className="legend-icon" />Orbit</span>
+        <span className="legend-item"><img src={ICONS.sarTarget.url} alt="" className="legend-icon" />SAR CFAR</span>
+        <span className="legend-item"><img src={ICONS.earthquake.url} alt="" className="legend-icon" />Quake</span>
+        <span className="legend-item"><img src={ICONS.windArrow.url} alt="" className="legend-icon" />Wind</span>
+        <span className="legend-item"><span className="legend-line" style={{ background: "#22d3ee" }} />Cable</span>
+        <span className="legend-item"><span className="legend-line" style={{ background: "#f59e0b" }} />Pipeline</span>
+      </div>
+      <div className="attribution">
+        {basemap === "satellite" ? "© Esri World Imagery" : basemap === "dark" ? "© CARTO/OSM" : "© Natural Earth"} · © Copernicus S-1/S-2 · © Digitraffic · © Open-Meteo · © CelesTrak
+      </div>
 
       {/* Bottom Dual-Time Scrubber */}
       <footer className="bottom-bar">
         <div className="time-row">
           <div className="time-group">
             <span>T_v</span>
-            <input
-              className="time-input"
-              value={tV}
-              onChange={(e) => {
-                setTV(e.target.value);
-                if (lockTk) setTK(e.target.value);
-              }}
-              size={21}
-            />
+            <input className="time-input" value={tV} onChange={(e) => { setTV(e.target.value); if (lockTk) setTK(e.target.value); }} size={21} />
             <button className="btn btn-compact" onClick={() => setTV((p) => stepIso(p, -15))}>-15m</button>
             <button className="btn btn-compact" onClick={() => setTV((p) => stepIso(p, 15))}>+15m</button>
           </div>
-
           <div className="time-group">
             <span>T_k</span>
-            <input
-              className="time-input"
-              value={lockTk ? tV : tK}
-              disabled={lockTk}
-              onChange={(e) => setTK(e.target.value)}
-              size={21}
-            />
+            <input className="time-input" value={lockTk ? tV : tK} disabled={lockTk} onChange={(e) => setTK(e.target.value)} size={21} />
             <label style={{ display: "flex", alignItems: "center", gap: 4 }}>
-              <input
-                type="checkbox"
-                checked={lockTk}
-                onChange={(e) => {
-                  setLockTk(e.target.checked);
-                  if (e.target.checked) setTK(tV);
-                }}
-              />
-              Lock T_k=T_v
+              <input type="checkbox" checked={lockTk} onChange={(e) => { setLockTk(e.target.checked); if (e.target.checked) setTK(tV); }} />
+              Lock
             </label>
           </div>
-
-          <button className="btn btn-active btn-compact" onClick={() => setPlaying((p) => !p)}>
-            {playing ? "Pause" : "Play"}
-          </button>
-          <button
-            className="btn btn-compact"
-            onClick={() => {
-              const now = new Date().toISOString().slice(0, 19) + "Z";
-              setTV(now);
-              setTK(now);
-            }}
-          >
-            Now
-          </button>
+          <button className="btn btn-active btn-compact" onClick={() => setPlaying((p) => !p)}>{playing ? "Pause" : "Play"}</button>
+          <button className="btn btn-compact" onClick={() => { const n = new Date().toISOString().slice(0, 19) + "Z"; setTV(n); setTK(n); }}>Now</button>
         </div>
-
         <div className="time-row">
           <div className="time-group">
-            <span>Track window</span>
-            <select
-              className="select-input"
-              value={trackWindowMin}
-              onChange={(e) => setTrackWindowMin(Number(e.target.value))}
-            >
-              <option value={5}>5m</option>
-              <option value={30}>30m</option>
-              <option value={120}>2h</option>
-              <option value={1440}>24h</option>
+            <span>Tracks</span>
+            <select className="select-input" value={trackWindowMin} onChange={(e) => setTrackWindowMin(Number(e.target.value))}>
+              <option value={5}>5m</option><option value={30}>30m</option><option value={60}>1h</option><option value={120}>2h</option><option value={1440}>24h</option>
             </select>
           </div>
           <div className="time-group">
-            <span>Event window</span>
-            <select
-              className="select-input"
-              value={eventWindowMode}
-              onChange={(e) => setEventWindowMode(e.target.value as "all" | "1" | "7" | "30")}
-            >
-              <option value="all">All ≤ T_v</option>
-              <option value="1">24h</option>
-              <option value="7">7d</option>
-              <option value="30">30d</option>
+            <span>Events</span>
+            <select className="select-input" value={eventWindowMode} onChange={(e) => setEventWindowMode(e.target.value as "all" | "1" | "7" | "30")}>
+              <option value="all">All ≤ T_v</option><option value="1">24h</option><option value="7">7d</option><option value="30">30d</option>
             </select>
           </div>
           <div className="time-group" style={{ marginLeft: "auto", color: "var(--muted)" }}>
-            <span>Coarse rings: {coarseEvents.length}</span>
-            <span>·</span>
-            <span>Zoom: {viewState.zoom.toFixed(1)}</span>
+            <span>Coarse rings: {coarseEvents.length}</span> · <span>Zoom: {viewState.zoom.toFixed(1)}</span>
           </div>
         </div>
       </footer>
 
-      {hoverInfo && (
-        <div className="tooltip-box" style={{ left: hoverInfo.x + 14, top: hoverInfo.y + 14 }}>
-          {hoverInfo.text}
-        </div>
-      )}
+      {hoverInfo && <div className="tooltip-box" style={{ left: hoverInfo.x + 14, top: hoverInfo.y + 14 }}>{hoverInfo.text}</div>}
     </div>
   );
 }

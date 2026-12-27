@@ -23,9 +23,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from psycopg.rows import dict_row
 
+from collectors.celestrak import propagate_satellites_at
 from collectors.core.archive import ZipSafetyError, safe_extract_single_zip_member
 from lake.bronze import BronzeIntegrityError, BronzeNotFoundError, BronzeStore
 from lake.silver import SilverStore
+from pipeline.spatial import haversine_m
 
 DEFAULT_DSN = "postgresql://neton:neton_local_dev@127.0.0.1:5434/neton_geo"
 DEFAULT_BRONZE_DIR = Path("data/bronze")
@@ -319,6 +321,47 @@ def create_app(
                         "label": f"{os_ts}Z OpenSky ({os_bm['row_count']} tracks)",
                         "t_v": _iso(os_bm["max_event_time"]),
                         "t_k": _iso(os_bm["ingested_at"]),
+                        "aoi_id": "gibraltar_wmed",
+                        "event_window_days": 30,
+                    }
+                )
+            cur.execute(
+                """
+                SELECT max_event_time, ingested_at, row_count, aoi_id
+                FROM silver_partitions
+                WHERE dataset = 'digitraffic_ais' AND row_count > 0
+                ORDER BY max_event_time DESC LIMIT 1
+                """
+            )
+            dt_bm = cur.fetchone()
+            if dt_bm and dt_bm.get("max_event_time"):
+                dt_ts = dt_bm["max_event_time"].strftime("%Y-%m-%d %H:%M")
+                bookmarks.append(
+                    {
+                        "id": "latest_baltic_ais",
+                        "label": f"{dt_ts}Z Baltic AIS ({dt_bm['row_count']} ships)",
+                        "t_v": _iso(dt_bm["max_event_time"]),
+                        "t_k": _iso(dt_bm["ingested_at"]),
+                        "aoi_id": str(dt_bm["aoi_id"]),
+                        "event_window_days": 30,
+                    }
+                )
+            cur.execute(
+                """
+                SELECT event_time, ingested_at, summary
+                FROM events
+                WHERE source_id = 'ign_eq' AND record_kind <> 'retract'
+                ORDER BY event_time DESC LIMIT 1
+                """
+            )
+            ign_bm = cur.fetchone()
+            if ign_bm:
+                bookmarks.append(
+                    {
+                        "id": "latest_ign",
+                        "label": f"{ign_bm['event_time'].strftime('%Y-%m-%d')} IGN Quake"[:48],
+                        "t_v": _iso(ign_bm["event_time"]),
+                        "t_k": _iso(ign_bm["ingested_at"]),
                         "aoi_id": "gibraltar_wmed",
                         "event_window_days": 30,
                     }
@@ -675,6 +718,7 @@ def create_app(
             for dataset, id_field, kind in (
                 ("opensky_states", "icao24", "aircraft"),
                 ("ais_positions", "mmsi", "vessel"),
+                ("digitraffic_ais", "mmsi", "vessel"),
             ):
                 raw_rows = silver.query_at(
                     conn,
@@ -904,6 +948,368 @@ def create_app(
             media_type=ref.content_type,
             headers={"Cache-Control": "public, max-age=86400, immutable"},
         )
+
+    @app.get("/api/vectors")
+    def get_vectors(
+        aoi_id: str | None = Query(default=None),
+        t_k: str | None = Query(default=None),
+    ) -> dict[str, Any]:
+        tk_dt = _parse_utc_iso(t_k, "t_k") if t_k is not None else None
+        with _connect() as conn, conn.cursor(row_factory=dict_row) as cur:
+            clauses: list[str] = []
+            params: list[Any] = []
+            if aoi_id:
+                clauses.append("aoi_id = %s")
+                params.append(aoi_id)
+            if tk_dt is not None:
+                clauses.append("ingested_at <= %s")
+                params.append(tk_dt)
+            where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+            cur.execute(
+                f"""
+                SELECT geom_id, source_id, aoi_id, layer_type, name,
+                       geometry_json, properties, artifact_id, ingested_at
+                FROM infra_geometries
+                {where}
+                ORDER BY layer_type ASC, geom_id ASC
+                LIMIT 4000
+                """,
+                params,
+            )
+            rows = cur.fetchall()
+        features = [
+            {
+                "type": "Feature",
+                "id": r["geom_id"],
+                "geometry": r["geometry_json"],
+                "properties": {
+                    "geom_id": r["geom_id"],
+                    "source_id": r["source_id"],
+                    "layer_type": r["layer_type"],
+                    "name": r["name"],
+                    "artifact_id": str(r["artifact_id"]).strip(),
+                    "ingested_at": _iso(r["ingested_at"]),
+                    **(r["properties"] or {}),
+                },
+            }
+            for r in rows
+        ]
+        by_layer: dict[str, int] = {}
+        for f in features:
+            lt = str(f["properties"]["layer_type"])
+            by_layer[lt] = by_layer.get(lt, 0) + 1
+        return {"type": "FeatureCollection", "features": features, "counts_by_layer": by_layer}
+
+    @app.get("/api/orbits")
+    def get_orbits(
+        t_v: str = Query(...),
+        t_k: str = Query(...),
+    ) -> dict[str, Any]:
+        tv_dt = _parse_utc_iso(t_v, "t_v")
+        tk_dt = _parse_utc_iso(t_k, "t_k")
+        with _connect() as conn:
+            sats = propagate_satellites_at(conn, t_v=tv_dt, t_k=tk_dt)
+        return {"t_v": tv_dt.isoformat(), "t_k": tk_dt.isoformat(), "satellites": sats}
+
+    @app.get("/api/weather")
+    def get_weather(
+        aoi_id: str = Query(default="gibraltar_wmed"),
+        t_v: str | None = Query(default=None),
+        t_k: str = Query(...),
+    ) -> dict[str, Any]:
+        tk_dt = _parse_utc_iso(t_k, "t_k")
+        _ = _parse_utc_iso(t_v, "t_v") if t_v else None
+        with _connect() as conn:
+            raw = silver.query_at(conn, dataset="weather_grid", t_k=tk_dt, aoi_id=aoi_id)
+        latest_by_grid: dict[str, dict[str, Any]] = {}
+        for r in raw:
+            latest_by_grid[str(r["grid_id"])] = {
+                "grid_id": str(r["grid_id"]),
+                "lat": float(r["lat"]),
+                "lon": float(r["lon"]),
+                "event_time": _iso(r["event_time"]),
+                "ingested_at": _iso(r["ingested_at"]),
+                "wind_speed_10m_ms": r.get("wind_speed_10m_ms"),
+                "wind_direction_10m_deg": r.get("wind_direction_10m_deg"),
+                "wind_gusts_10m_ms": r.get("wind_gusts_10m_ms"),
+                "surface_pressure_hpa": r.get("surface_pressure_hpa"),
+                "visibility_m": r.get("visibility_m"),
+                "precipitation_mm": r.get("precipitation_mm"),
+                "wave_height_m": r.get("wave_height_m"),
+                "wave_direction_deg": r.get("wave_direction_deg"),
+                "wave_period_s": r.get("wave_period_s"),
+                "sea_surface_temp_c": r.get("sea_surface_temp_c"),
+                "pm2_5": r.get("pm2_5"),
+                "no2": r.get("no2"),
+                "so2": r.get("so2"),
+                "artifact_id": str(r["artifact_id"]).strip(),
+            }
+        return {"aoi_id": aoi_id, "points": list(latest_by_grid.values())}
+
+    @app.get("/api/sar")
+    def get_sar(
+        aoi_id: str = Query(default="gibraltar_wmed"),
+        t_k: str = Query(...),
+    ) -> dict[str, Any]:
+        tk_dt = _parse_utc_iso(t_k, "t_k")
+        with _connect() as conn, conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                """
+                SELECT scene_id, platform, product_type, acquired_at,
+                       bbox_min_lon, bbox_min_lat, bbox_max_lon, bbox_max_lat,
+                       artifact_id, status
+                FROM sar_scenes
+                WHERE aoi_id = %s AND ingested_at <= %s
+                ORDER BY acquired_at DESC LIMIT 10
+                """,
+                (aoi_id, tk_dt),
+            )
+            scenes = [
+                {
+                    "scene_id": r["scene_id"],
+                    "platform": r["platform"],
+                    "product_type": r["product_type"],
+                    "acquired_at": _iso(r["acquired_at"]),
+                    "bbox": [
+                        float(r["bbox_min_lon"]),
+                        float(r["bbox_min_lat"]),
+                        float(r["bbox_max_lon"]),
+                        float(r["bbox_max_lat"]),
+                    ],
+                    "artifact_id": str(r["artifact_id"]).strip(),
+                    "status": r["status"],
+                }
+                for r in cur.fetchall()
+            ]
+            cur.execute(
+                """
+                SELECT d.detection_id, d.scene_id, d.detector_version, d.detection_kind,
+                       d.lat, d.lon, d.snr_db, d.score, d.artifact_id, d.ingested_at
+                FROM sar_detections d
+                JOIN sar_scenes s ON s.scene_id = d.scene_id
+                WHERE s.aoi_id = %s AND d.ingested_at <= %s
+                ORDER BY d.snr_db DESC NULLS LAST LIMIT 200
+                """,
+                (aoi_id, tk_dt),
+            )
+            detections = [
+                {
+                    "detection_id": str(r["detection_id"]),
+                    "scene_id": r["scene_id"],
+                    "detector_version": r["detector_version"],
+                    "detection_kind": r["detection_kind"],
+                    "lat": float(r["lat"]),
+                    "lon": float(r["lon"]),
+                    "snr_db": float(r["snr_db"]) if r["snr_db"] is not None else None,
+                    "score": float(r["score"]),
+                    "artifact_id": str(r["artifact_id"]).strip(),
+                    "ingested_at": _iso(r["ingested_at"]),
+                }
+                for r in cur.fetchall()
+            ]
+        return {"aoi_id": aoi_id, "scenes": scenes, "detections": detections}
+
+    @app.get("/api/intel/feed")
+    def get_intel_feed(
+        t_k: str | None = Query(default=None),
+        limit: int = Query(default=30, ge=1, le=100),
+    ) -> dict[str, Any]:
+        tk_dt = _parse_utc_iso(t_k, "t_k") if t_k is not None else datetime.now(UTC)
+        with _connect() as conn, conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                """
+                SELECT advisory_id, title, vendor, product, date_added,
+                       ransomware_use, severity, artifact_id, ingested_at
+                FROM cyber_advisories
+                WHERE ingested_at <= %s
+                ORDER BY date_added DESC NULLS LAST, ingested_at DESC
+                LIMIT %s
+                """,
+                (tk_dt, limit),
+            )
+            advisories = [
+                {
+                    "advisory_id": r["advisory_id"],
+                    "title": r["title"],
+                    "vendor": r["vendor"],
+                    "product": r["product"],
+                    "date_added": r["date_added"].isoformat() if r["date_added"] else None,
+                    "ransomware_use": r["ransomware_use"],
+                    "artifact_id": str(r["artifact_id"]).strip(),
+                }
+                for r in cur.fetchall()
+            ]
+            cur.execute(
+                """
+                WITH latest AS (
+                    SELECT DISTINCT ON (logical_key) *
+                    FROM events WHERE ingested_at <= %s
+                    ORDER BY logical_key, ingested_at DESC, revision_no DESC, id DESC
+                )
+                SELECT logical_key, source_id, event_type, summary, event_time, geo_precision
+                FROM latest WHERE record_kind <> 'retract'
+                ORDER BY event_time DESC LIMIT %s
+                """,
+                (tk_dt, limit),
+            )
+            recent_events = [
+                {
+                    "logical_key": r["logical_key"],
+                    "source_id": r["source_id"],
+                    "event_type": r["event_type"],
+                    "summary": r["summary"],
+                    "event_time": _iso(r["event_time"]),
+                    "geo_precision": r["geo_precision"],
+                }
+                for r in cur.fetchall()
+            ]
+        hb_path = Path("data/scheduler_heartbeat.json")
+        heartbeat = json.loads(hb_path.read_text(encoding="utf-8")) if hb_path.exists() else None
+        return {
+            "advisories": advisories,
+            "recent_events": recent_events,
+            "scheduler": heartbeat,
+        }
+
+    @app.get("/api/area-dossier")
+    def get_area_dossier(
+        lat: float = Query(..., ge=-90.0, le=90.0),
+        lon: float = Query(..., ge=-180.0, le=180.0),
+        radius_km: float = Query(default=25.0, gt=0.0, le=500.0),
+        t_v: str = Query(...),
+        t_k: str = Query(...),
+    ) -> dict[str, Any]:
+        tv_dt = _parse_utc_iso(t_v, "t_v")
+        tk_dt = _parse_utc_iso(t_k, "t_k")
+        max_m = radius_km * 1000.0
+        with _connect() as conn, conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                "SELECT entity_id, entity_type, canonical_name, lat, lon "
+                "FROM entities WHERE lat IS NOT NULL AND lon IS NOT NULL"
+            )
+            nearby_entities = []
+            for r in cur.fetchall():
+                dm = haversine_m(lat, lon, float(r["lat"]), float(r["lon"]))
+                if dm <= max_m:
+                    nearby_entities.append(
+                        {
+                            "entity_id": str(r["entity_id"]),
+                            "entity_type": r["entity_type"],
+                            "name": r["canonical_name"],
+                            "distance_km": round(dm / 1000.0, 2),
+                        }
+                    )
+            nearby_entities.sort(key=lambda x: x["distance_km"])
+
+            cur.execute(
+                """
+                WITH latest AS (
+                    SELECT DISTINCT ON (logical_key) *
+                    FROM events WHERE ingested_at <= %s
+                    ORDER BY logical_key, ingested_at DESC, revision_no DESC, id DESC
+                )
+                SELECT id, logical_key, source_id, event_type, summary,
+                       event_time, lat, lon, geo_precision
+                FROM latest
+                WHERE record_kind <> 'retract' AND lat IS NOT NULL AND lon IS NOT NULL
+                """,
+                (tk_dt,),
+            )
+            nearby_events = []
+            for r in cur.fetchall():
+                dm = haversine_m(lat, lon, float(r["lat"]), float(r["lon"]))
+                if dm <= max_m:
+                    nearby_events.append(
+                        {
+                            "event_id": str(r["id"]),
+                            "logical_key": r["logical_key"],
+                            "source_id": r["source_id"],
+                            "event_type": r["event_type"],
+                            "summary": r["summary"],
+                            "event_time": _iso(r["event_time"]),
+                            "geo_precision": r["geo_precision"],
+                            "distance_km": round(dm / 1000.0, 2),
+                        }
+                    )
+            nearby_events.sort(key=lambda x: x["distance_km"])
+
+            cur.execute(
+                "SELECT detection_id, scene_id, detection_kind, lat, lon, snr_db "
+                "FROM sar_detections WHERE ingested_at <= %s",
+                (tk_dt,),
+            )
+            nearby_sar = []
+            for r in cur.fetchall():
+                dm = haversine_m(lat, lon, float(r["lat"]), float(r["lon"]))
+                if dm <= max_m:
+                    nearby_sar.append(
+                        {
+                            "detection_id": str(r["detection_id"]),
+                            "scene_id": r["scene_id"],
+                            "detection_kind": r["detection_kind"],
+                            "snr_db": r["snr_db"],
+                            "distance_km": round(dm / 1000.0, 2),
+                        }
+                    )
+
+            nearby_tracks: list[dict[str, Any]] = []
+            for ds, id_k in (("opensky_states", "icao24"), ("digitraffic_ais", "mmsi")):
+                for r in silver.query_at(conn, dataset=ds, t_k=tk_dt):  # type: ignore[arg-type]
+                    dm = haversine_m(lat, lon, float(r["lat"]), float(r["lon"]))
+                    if dm <= max_m:
+                        nearby_tracks.append(
+                            {
+                                "track_id": str(r[id_k]),
+                                "dataset": ds,
+                                "label": r.get("callsign") or r.get("ship_name") or str(r[id_k]),
+                                "distance_km": round(dm / 1000.0, 2),
+                                "event_time": _iso(r["event_time"]),
+                            }
+                        )
+            nearby_tracks.sort(key=lambda x: x["distance_km"])
+
+            weather_rows = silver.query_at(conn, dataset="weather_grid", t_k=tk_dt)
+            nearest_weather = None
+            if weather_rows:
+                w = min(
+                    weather_rows,
+                    key=lambda r: haversine_m(lat, lon, float(r["lat"]), float(r["lon"])),
+                )
+                nearest_weather = {
+                    "wind_speed_10m_ms": w.get("wind_speed_10m_ms"),
+                    "wind_direction_10m_deg": w.get("wind_direction_10m_deg"),
+                    "wave_height_m": w.get("wave_height_m"),
+                    "surface_pressure_hpa": w.get("surface_pressure_hpa"),
+                    "sea_surface_temp_c": w.get("sea_surface_temp_c"),
+                    "distance_km": round(
+                        haversine_m(lat, lon, float(w["lat"]), float(w["lon"])) / 1000.0, 2
+                    ),
+                }
+
+            sats = propagate_satellites_at(conn, t_v=tv_dt, t_k=tk_dt, track_half_min=5)
+            overhead_sats = []
+            for s in sats:
+                dm = haversine_m(lat, lon, float(s["lat"]), float(s["lon"]))
+                if dm <= 2500_000.0:
+                    overhead_sats.append(
+                        {
+                            "name": s["name"],
+                            "constellation": s["constellation"],
+                            "alt_km": s["alt_km"],
+                            "distance_km": round(dm / 1000.0, 1),
+                        }
+                    )
+            overhead_sats.sort(key=lambda x: x["distance_km"])
+
+        return {
+            "query": {"lat": lat, "lon": lon, "radius_km": radius_km, "t_v": tv_dt.isoformat(), "t_k": tk_dt.isoformat()},
+            "entities": nearby_entities[:20],
+            "events": nearby_events[:20],
+            "tracks": nearby_tracks[:20],
+            "sar_detections": nearby_sar[:20],
+            "weather": nearest_weather,
+            "overhead_satellites": overhead_sats[:10],
+        }
 
     @app.get("/api/entities/{entity_id}")
     def get_entity(

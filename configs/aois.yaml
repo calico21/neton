@@ -51,6 +51,31 @@ aois:
         lon: -5.3497
         icao: LXGB
 
+  - aoi_id: baltic_ais
+    name: Baltic Sea Live AIS (Digitraffic Finland)
+    status: active
+    priority: 2
+    description: >
+      Open real-time coastal AIS validation slice backed by Finland Digitraffic Marine
+      (zero-key replacement for stream.aisstream.io sunset on 2026-12-31).
+    bbox: [18.50, 58.50, 29.00, 66.00]
+    h3_cover_resolution: 5
+    max_sar_tile_mb: 256
+    sar_enabled: false
+    enabled_layers:
+      - digitraffic_ais
+    key_nodes:
+      - name: Port of Helsinki
+        kind: port
+        lat: 60.1536
+        lon: 24.9225
+        unlocode: FIHEL
+      - name: Port of Turku
+        kind: port
+        lat: 60.4352
+        lon: 22.2215
+        unlocode: FITKU
+
   - aoi_id: suez_canal
     name: Suez Canal & Northern Red Sea Approaches
     status: planned

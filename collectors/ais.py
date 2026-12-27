@@ -1,9 +1,10 @@
-"""AIS Maritime collector: AISStream.io WebSocket (env-gated) + generic CSV archive importer.
+"""AIS Maritime collector: generic open-archive CSV importer + deprecated AISStream.io WS.
 
-Note on live verification:
-- `wss://stream.aisstream.io/v0/stream` live wire behavior is UNCONFIRMED in this
-  environment because `AISSTREAM_API_KEY` is not set in `.env`.
-- Zero synthetic/mock ships are generated when the key is missing.
+IMPORTANT (ADR-0007):
+- `wss://stream.aisstream.io/v0/stream` permanently shuts down on **2026-12-31**.
+- For live $0 AIS streaming, use `collectors/digitraffic_ais.py` (Finland Digitraffic Marine).
+- For physical ship detection independent of AIS, use `sar/sentinel1_cfar.py`.
+- The generic CSV importer (`ingest_ais_csv`) remains active for open historical archives.
 """
 
 from __future__ import annotations

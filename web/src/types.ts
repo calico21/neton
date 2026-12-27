@@ -194,6 +194,98 @@ export interface ImageryLatestResponse {
   scenes: ImageryScene[];
 }
 
+export interface OrbitSat {
+  norad_id: number;
+  name: string;
+  constellation: string;
+  lat: number;
+  lon: number;
+  alt_km: number;
+  vel_kms: number;
+  footprint_radius_m: number;
+  ground_track_segments: [number, number][][];
+  epoch: string;
+  ingested_at: string;
+  artifact_id: string;
+}
+
+export interface WeatherPoint {
+  grid_id: string;
+  lat: number;
+  lon: number;
+  event_time: string;
+  wind_speed_10m_ms: number | null;
+  wind_direction_10m_deg: number | null;
+  wave_height_m: number | null;
+  surface_pressure_hpa: number | null;
+  sea_surface_temp_c: number | null;
+  pm2_5: number | null;
+  no2: number | null;
+  so2: number | null;
+  artifact_id: string;
+}
+
+export interface SarDetection {
+  detection_id: string;
+  scene_id: string;
+  detector_version: string;
+  detection_kind: string;
+  lat: number;
+  lon: number;
+  snr_db: number | null;
+  score: number;
+  artifact_id: string;
+  ingested_at: string;
+}
+
+export interface IntelFeedResponse {
+  advisories: {
+    advisory_id: string;
+    title: string;
+    vendor: string | null;
+    product: string | null;
+    date_added: string | null;
+    ransomware_use: string | null;
+    artifact_id: string;
+  }[];
+  recent_events: {
+    logical_key: string;
+    source_id: string;
+    event_type: string;
+    summary: string | null;
+    event_time: string;
+    geo_precision: string;
+  }[];
+  scheduler: {
+    updated_at: string;
+    jobs: Record<string, { status: string; message: string; last_utc: string | null }>;
+  } | null;
+}
+
+export interface AreaDossierResponse {
+  query: { lat: number; lon: number; radius_km: number; t_v: string; t_k: string };
+  entities: { entity_id: string; entity_type: string; name: string; distance_km: number }[];
+  events: {
+    event_id: string;
+    logical_key: string;
+    source_id: string;
+    event_type: string;
+    summary: string | null;
+    distance_km: number;
+  }[];
+  tracks: { track_id: string; dataset: string; label: string; distance_km: number }[];
+  sar_detections: { detection_id: string; scene_id: string; snr_db: number | null; distance_km: number }[];
+  weather: {
+    wind_speed_10m_ms: number | null;
+    wind_direction_10m_deg: number | null;
+    wave_height_m: number | null;
+    surface_pressure_hpa: number | null;
+    sea_surface_temp_c: number | null;
+    distance_km: number;
+  } | null;
+  overhead_satellites: { name: string; constellation: string; alt_km: number; distance_km: number }[];
+}
+
 export type BasemapMode = "satellite" | "dark" | "offline";
 
 export type Selection =

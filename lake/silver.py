@@ -24,7 +24,16 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from psycopg.types.json import Jsonb
 
-SilverDataset = Literal["opensky_states", "ais_positions", "ais_static"]
+SilverDataset = Literal[
+    "opensky_states",
+    "ais_positions",
+    "ais_static",
+    "digitraffic_ais",
+    "weather_grid",
+    "air_quality_grid",
+    "cyber_outages",
+    "sar_detections_silver",
+]
 
 _TS_UTC = pa.timestamp("us", tz="UTC")
 
@@ -100,10 +109,43 @@ AIS_STATIC_SCHEMA = pa.schema(
     ]
 )
 
+WEATHER_GRID_SCHEMA = pa.schema(
+    [
+        ("grid_id", pa.string()),
+        ("event_time", _TS_UTC),
+        ("ingested_at", _TS_UTC),
+        ("lat", pa.float64()),
+        ("lon", pa.float64()),
+        ("wind_speed_10m_ms", pa.float64()),
+        ("wind_direction_10m_deg", pa.float64()),
+        ("wind_gusts_10m_ms", pa.float64()),
+        ("surface_pressure_hpa", pa.float64()),
+        ("visibility_m", pa.float64()),
+        ("precipitation_mm", pa.float64()),
+        ("wave_height_m", pa.float64()),
+        ("wave_direction_deg", pa.float64()),
+        ("wave_period_s", pa.float64()),
+        ("sea_surface_temp_c", pa.float64()),
+        ("pm2_5", pa.float64()),
+        ("no2", pa.float64()),
+        ("so2", pa.float64()),
+        ("h3_r3", pa.int64()),
+        ("h3_r4", pa.int64()),
+        ("h3_r5", pa.int64()),
+        ("h3_r6", pa.int64()),
+        ("h3_r7", pa.int64()),
+        ("source_id", pa.string()),
+        ("artifact_id", pa.string()),
+    ]
+)
+
 DATASET_SCHEMAS: dict[SilverDataset, pa.Schema] = {
     "opensky_states": OPENSKY_SCHEMA,
     "ais_positions": AIS_POSITIONS_SCHEMA,
     "ais_static": AIS_STATIC_SCHEMA,
+    "digitraffic_ais": AIS_POSITIONS_SCHEMA,
+    "weather_grid": WEATHER_GRID_SCHEMA,
+    "air_quality_grid": WEATHER_GRID_SCHEMA,
 }
 
 

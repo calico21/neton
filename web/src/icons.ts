@@ -35,6 +35,18 @@ export const ICONS = {
   vessel: makeIcon(
     `<path d="M16 3 L23 13 L21 28 L11 28 L9 13 Z" fill="#38bdf8" stroke="#04101a" stroke-width="2.2" stroke-linejoin="round"/><circle cx="16" cy="18" r="2.2" fill="#e0f2fe"/>`
   ),
+  satellite: makeIcon(
+    `<rect x="12" y="12" width="8" height="8" rx="1" fill="#e0f2fe" stroke="#020617" stroke-width="1.6"/><rect x="2" y="13" width="9" height="6" rx="1" fill="#38bdf8" stroke="#020617" stroke-width="1.2"/><rect x="21" y="13" width="9" height="6" rx="1" fill="#38bdf8" stroke="#020617" stroke-width="1.2"/><line x1="16" y1="20" x2="16" y2="27" stroke="#e0f2fe" stroke-width="2"/><circle cx="16" cy="27" r="2" fill="#38bdf8"/>`
+  ),
+  sarTarget: makeIcon(
+    `<rect x="6" y="6" width="20" height="20" rx="3" fill="rgba(236,72,153,0.22)" stroke="#f472b6" stroke-width="2.2"/><circle cx="16" cy="16" r="4" fill="#f472b6" stroke="#fff" stroke-width="1.2"/>`
+  ),
+  cyberAlert: makeIcon(
+    `<polygon points="16,3 29,26 3,26" fill="rgba(168,85,247,0.28)" stroke="#c084fc" stroke-width="2.2"/><rect x="14.6" y="11" width="2.8" height="8" rx="1" fill="#f3e8ff"/><circle cx="16" cy="22.2" r="1.7" fill="#f3e8ff"/>`
+  ),
+  windArrow: makeIcon(
+    `<path d="M16 4 L22 22 L16 18 L10 22 Z" fill="#67e8f9" stroke="#04121d" stroke-width="1.6" stroke-linejoin="round"/>`
+  ),
   port: makeIcon(
     `<circle cx="16" cy="16" r="13" fill="rgba(6,16,28,0.88)" stroke="#38bdf8" stroke-width="2"/><path d="M16 7 v14 M12 11 h8 M9 18 c0 4 3 6 7 6 s7-2 7-6" fill="none" stroke="#7dd3fc" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="7.5" r="2" fill="#38bdf8"/>`
   ),
@@ -43,6 +55,9 @@ export const ICONS = {
   ),
   power_plant: makeIcon(
     `<circle cx="16" cy="16" r="12.5" fill="rgba(22,16,6,0.9)" stroke="#fbbf24" stroke-width="2"/><path d="M17.5 6 L10 17 h5.5 L14 26 L22 14.5 h-5.5 Z" fill="#fde047"/>`
+  ),
+  substation: makeIcon(
+    `<circle cx="16" cy="16" r="10" fill="rgba(22,16,6,0.88)" stroke="#fcd34d" stroke-width="1.8"/><circle cx="16" cy="16" r="3.5" fill="#fde047"/>`
   ),
   refinery: makeIcon(
     `<circle cx="16" cy="16" r="12.5" fill="rgba(24,11,5,0.9)" stroke="#f97316" stroke-width="2"/><path d="M16 6.5 C16 6.5 23 14.2 23 19 a7 7 0 0 1 -14 0 c0 -4.8 7 -12.5 7 -12.5 Z" fill="#fb923c"/>`
@@ -65,6 +80,7 @@ export function getEntityIcon(entityType: string): IconSpec {
   if (entityType === "port") return ICONS.port;
   if (entityType === "airport") return ICONS.airport;
   if (entityType === "power_plant") return ICONS.power_plant;
+  if (entityType === "substation") return ICONS.substation;
   if (entityType === "refinery") return ICONS.refinery;
   if (entityType === "chokepoint") return ICONS.chokepoint;
   return ICONS.port;
