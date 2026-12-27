@@ -7,12 +7,14 @@ from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 import psycopg
 import pytest
 
 from collectors.opensky import ingest_opensky_payload
 from contracts.core import load_aoi_configs
+from db.migrate import apply_migrations
 from lake.bronze import BronzeStore
 from lake.silver import SilverStore
 from pipeline.track_events import promote_opensky_squawk_anomalies
@@ -27,15 +29,20 @@ pytestmark = pytest.mark.postgres
 
 @pytest.fixture
 def pg_tx() -> Iterator[psycopg.Connection[Any]]:
+    schema = f"test_osky_{uuid4().hex[:8]}"
     try:
         conn = psycopg.connect(TEST_DSN, autocommit=False, connect_timeout=3)
     except Exception as exc:
         pytest.skip(f"PostgreSQL unreachable ({exc})")
     try:
+        apply_migrations(conn, REPO_ROOT / "db" / "migrations", schema=schema)
         with conn.transaction(force_rollback=True):
             yield conn
     finally:
+        conn.rollback()
         conn.close()
+        with psycopg.connect(TEST_DSN, autocommit=True) as admin:
+            admin.execute(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE')
 
 
 def test_opensky_parse_idempotency_and_squawk_promotion(
