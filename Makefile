@@ -10,21 +10,24 @@ POSTGRES_DB ?= neton_geo
 POSTGRES_PORT ?= 5434
 NETON_TEST_DSN ?= postgresql://$(POSTGRES_USER):neton_local_dev@127.0.0.1:$(POSTGRES_PORT)/$(POSTGRES_DB)
 
-.PHONY: help up down db-logs migrate verify-bronze lint typecheck test-phase0 test-phase1 ingest-usgs ingest-firms seed-infra
+.PHONY: help up down db-logs migrate verify-bronze lint typecheck test-phase0 test-phase1 test-phase1b ingest-usgs ingest-firms ingest-gdelt seed-infra run-worker
 
 help:
 	@echo "Neton targets:"
 	@echo "  up            Start isolated pgvector/pg16 container (port $(POSTGRES_PORT))"
 	@echo "  down          Stop neton-geo compose services (preserves volume)"
-	@echo "  migrate       Apply 0001 and 0002 SQL migrations in sequence"
+	@echo "  migrate       Apply pending SQL migrations via db.migrate (SHA-256 checked)"
 	@echo "  verify-bronze Cross-check PostgreSQL artifacts against Bronze files on disk"
 	@echo "  ingest-usgs   Fetch USGS earthquakes for active Gibraltar AOI"
 	@echo "  ingest-firms  Fetch NASA FIRMS active fires (env-gated FIRMS_MAP_KEY)"
+	@echo "  ingest-gdelt  Fetch GDELT 2.0 15-min slices filtered to Gibraltar AOI"
 	@echo "  seed-infra    Seed static Gibraltar infrastructure from Overpass + aois.yaml"
+	@echo "  run-worker    Drain pending outbox_jobs (clustering + infra/co-occurrence links)"
 	@echo "  lint          Run ruff lint & format check"
 	@echo "  typecheck     Run mypy on core packages"
 	@echo "  test-phase0   Run Phase 0 test suite against real Postgres"
 	@echo "  test-phase1   Run Phase 1A test suite against real Postgres"
+	@echo "  test-phase1b  Run Phase 1B test suite against real Postgres"
 
 up:
 	docker compose --profile core up -d postgres
@@ -38,8 +41,7 @@ db-logs:
 	docker compose --profile core logs -f postgres
 
 migrate:
-	docker exec -i $(DB_CONTAINER) psql -v ON_ERROR_STOP=1 -U $(POSTGRES_USER) -d $(POSTGRES_DB) < db/migrations/0001_neton_core.sql
-	docker exec -i $(DB_CONTAINER) psql -v ON_ERROR_STOP=1 -U $(POSTGRES_USER) -d $(POSTGRES_DB) < db/migrations/0002_bitemporal_hardening.sql
+	NETON_DATABASE_URL="$(NETON_TEST_DSN)" $(PYTHON) -m db.migrate
 
 verify-bronze:
 	NETON_DATABASE_URL="$(NETON_TEST_DSN)" $(PYTHON) -m lake.verify --strict
@@ -50,18 +52,27 @@ ingest-usgs:
 ingest-firms:
 	NETON_DATABASE_URL="$(NETON_TEST_DSN)" $(PYTHON) -m collectors.cli firms
 
+ingest-gdelt:
+	NETON_DATABASE_URL="$(NETON_TEST_DSN)" $(PYTHON) -m collectors.cli gdelt --slices 96
+
 seed-infra:
 	NETON_DATABASE_URL="$(NETON_TEST_DSN)" $(PYTHON) -m collectors.cli infra
 
+run-worker:
+	NETON_DATABASE_URL="$(NETON_TEST_DSN)" $(PYTHON) -m pipeline.worker --once
+
 lint:
-	$(RUFF) check contracts lake pipeline collectors tests/phase0 tests/phase1
-	$(RUFF) format --check contracts lake pipeline collectors tests/phase0 tests/phase1
+	$(RUFF) check db contracts lake pipeline collectors tests/phase0 tests/phase1 tests/phase1b
+	$(RUFF) format --check db contracts lake pipeline collectors tests/phase0 tests/phase1 tests/phase1b
 
 typecheck:
-	$(MYPY) contracts lake pipeline collectors
+	$(MYPY) db contracts lake pipeline collectors
 
 test-phase0:
 	NETON_TEST_DSN="$(NETON_TEST_DSN)" $(PYTEST) -v tests/phase0
 
 test-phase1:
 	NETON_TEST_DSN="$(NETON_TEST_DSN)" $(PYTEST) -v tests/phase1
+
+test-phase1b:
+	NETON_TEST_DSN="$(NETON_TEST_DSN)" $(PYTEST) -v tests/phase1b

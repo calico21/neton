@@ -10,6 +10,7 @@ All decisions reflect Turn-1 audit facts (WSL2 Ubuntu 24.04.4 LTS, i7-13620H, 23
 | ADR-0004 | 2026-12-27 | Lock Python `>=3.12,<3.13` based on verified PyPI `x86_64` wheels and WSL2 host Python 3.12.3 | Accepted | [0004-python-and-host-isolation.md](docs/adr/0004-python-and-host-isolation.md) |
 | ADR-0005 | 2026-12-27 | H3 `BIGINT` resolutions `3..7` with mandatory `grid_disk` neighbor joins and `geo_precision` gating (anti-centroid/anti-echo discipline) | Accepted | [0005-h3-spatial-indexing-and-gdelt-noise.md](docs/adr/0005-h3-spatial-indexing-and-gdelt-noise.md) |
 | ADR-0006 | 2026-12-27 | `Deck.gl` (`GlobeView`) default 3D UI; `CesiumJS` deferred unless 3D DEM terrain extrusion is required | Accepted | Deferred to Phase 3 |
+| ADR-0007 | 2026-12-27 | `GDELT 2.0 Events` uses HTTPS (`lastupdate.txt` lists `http://` links, upgraded to `https://` directly — verified HTTP/2 200 over TLS); `ActionGeo_Type` verified live (`1=country`, `2/5=admin1`, `3/4=admin2`, `0=unknown`); `event_entity_links` added in `0003` instead of overloading `event_links` | Accepted | [0006-link-endpoint-revision-semantics.md](docs/adr/0006-link-endpoint-revision-semantics.md) |
 
 ## Host Collision Finding (Turn-1 Audit)
 During Turn-1 audit, an unrelated Docker Compose stack named `neton` (working dir `/home/alexr/neton`, lowercase) was detected running `/neton-postgres-1` on `127.0.0.1:5433`, and `ouroboros_db` was bound to `0.0.0.0:5432`. To guarantee zero interference:

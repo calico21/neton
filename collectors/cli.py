@@ -11,6 +11,7 @@ from pathlib import Path
 import psycopg
 
 from collectors.firms import fetch_and_ingest_firms
+from collectors.gdelt import fetch_and_ingest_gdelt
 from collectors.osm_infra import fetch_and_ingest_overpass, seed_aoi_key_nodes
 from collectors.usgs import fetch_and_ingest_usgs
 from contracts.core import AoiConfig, load_aoi_configs
@@ -54,6 +55,12 @@ def main(argv: list[str] | None = None) -> int:
     p_firms.add_argument("--product", default="VIIRS_SNPP_NRT")
     p_firms.add_argument("--day-range", type=int, default=2)
 
+    p_gdelt = sub.add_parser("gdelt", help="Fetch GDELT 2.0 15-min export slices filtered to AOI")
+    p_gdelt.add_argument("--slices", type=int, default=1)
+    p_gdelt.add_argument("--start", help="UTC ISO start time (optional)")
+    p_gdelt.add_argument("--end", help="UTC ISO end time (optional)")
+    p_gdelt.add_argument("--margin-deg", type=float, default=0.0)
+
     p_infra = sub.add_parser("infra", help="Seed AOI key nodes + Overpass static infrastructure")
     p_infra.add_argument("--skip-overpass", action="store_true")
 
@@ -81,6 +88,34 @@ def main(argv: list[str] | None = None) -> int:
                 print("FIRMS: SKIPPED (missing FIRMS_MAP_KEY in environment)")
                 return 0
             print(f"FIRMS: {res}")
+            return 0
+
+        if args.command == "gdelt":
+            gdelt_start = _parse_iso_utc(args.start) if args.start else None
+            gdelt_end = _parse_iso_utc(args.end) if args.end else None
+            slice_stats = fetch_and_ingest_gdelt(
+                aoi=aoi,
+                bronze=bronze,
+                conn=conn,
+                slices=args.slices,
+                start=gdelt_start,
+                end=gdelt_end,
+                margin_deg=args.margin_deg,
+            )
+            tot_parsed = sum(s.total_rows_parsed for s in slice_stats)
+            tot_in = sum(s.rows_in_aoi for s in slice_stats)
+            tot_out = sum(s.rows_outside_aoi for s in slice_stats)
+            tot_ins = sum(s.events_inserted for s in slice_stats)
+            tot_unch = sum(s.events_unchanged for s in slice_stats)
+            tot_mal = sum(s.malformed_rows for s in slice_stats)
+            tot_unk = sum(s.skipped_unknown_geo for s in slice_stats)
+            tot_dlq = sum(s.dlq_recorded for s in slice_stats)
+            print(
+                f"GDELT: slices_fetched={len(slice_stats)} total_rows_parsed={tot_parsed} "
+                f"rows_in_aoi={tot_in} rows_outside_aoi={tot_out} "
+                f"skipped_unknown_geo={tot_unk} malformed={tot_mal} "
+                f"inserted={tot_ins} unchanged={tot_unch} dlq={tot_dlq}"
+            )
             return 0
 
         if args.command == "infra":

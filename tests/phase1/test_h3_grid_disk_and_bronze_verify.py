@@ -74,8 +74,8 @@ def test_lake_verify_detects_missing_and_corrupt_blob(
     )
     upsert_artifact_tx(pg_tx, ref)
 
-    ok_report = audit_bronze(bronze, pg_tx)
-    assert ok_report.verified_ok >= 1
+    ok_report = audit_bronze(bronze, pg_tx, artifact_ids={ref.artifact_id})
+    assert ok_report.verified_ok == 1
     assert not ok_report.has_integrity_failure
 
     blob_path = bronze.root / ref.storage_relpath
@@ -86,10 +86,10 @@ def test_lake_verify_detects_missing_and_corrupt_blob(
     corrupted = bytearray(original_bytes)
     corrupted[-1] ^= 0xFF
     blob_path.write_bytes(bytes(corrupted))
-    bad_report = audit_bronze(bronze, pg_tx)
+    bad_report = audit_bronze(bronze, pg_tx, artifact_ids={ref.artifact_id})
     assert len(bad_report.corrupt_on_disk) == 1
 
     # Remove blob -> missing detected.
     blob_path.unlink()
-    miss_report = audit_bronze(bronze, pg_tx)
+    miss_report = audit_bronze(bronze, pg_tx, artifact_ids={ref.artifact_id})
     assert len(miss_report.missing_on_disk) == 1

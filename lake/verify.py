@@ -46,19 +46,37 @@ class AuditReport:
         return self.has_integrity_failure or bool(self.unregistered_blobs_in_db)
 
 
-def audit_bronze(store: BronzeStore, conn: psycopg.Connection[object]) -> AuditReport:
-    """Verify every `artifacts` DB row against disk and detect orphan/unregistered blobs."""
+def audit_bronze(
+    store: BronzeStore,
+    conn: psycopg.Connection[object],
+    *,
+    artifact_ids: set[str] | None = None,
+) -> AuditReport:
+    """Verify `artifacts` DB rows against disk and detect orphan/unregistered blobs."""
     report = AuditReport()
     db_relpaths: set[str] = set()
 
     with conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(
-            """
-            SELECT artifact_id, storage_relpath, raw_size_bytes, stored_size_bytes, stored_sha256
-            FROM artifacts
-            ORDER BY ingested_at ASC, artifact_id ASC
-            """
-        )
+        if artifact_ids is not None:
+            cur.execute(
+                """
+                SELECT artifact_id, storage_relpath, raw_size_bytes,
+                       stored_size_bytes, stored_sha256
+                FROM artifacts
+                WHERE artifact_id = ANY(%s)
+                ORDER BY ingested_at ASC, artifact_id ASC
+                """,
+                (sorted(artifact_ids),),
+            )
+        else:
+            cur.execute(
+                """
+                SELECT artifact_id, storage_relpath, raw_size_bytes,
+                       stored_size_bytes, stored_sha256
+                FROM artifacts
+                ORDER BY ingested_at ASC, artifact_id ASC
+                """
+            )
         rows = cur.fetchall()
 
     for row in rows:

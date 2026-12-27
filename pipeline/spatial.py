@@ -10,7 +10,7 @@ import h3
 from contracts.core import GeoPrecision, H3Cells, compute_h3_cells
 
 FINE_LINK_BLOCKED_PRECISIONS: frozenset[GeoPrecision] = frozenset(
-    {"country", "centroid_fallback", "unknown"}
+    {"country", "admin1", "centroid_fallback", "unknown"}
 )
 
 

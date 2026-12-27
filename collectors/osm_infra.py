@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -25,6 +26,7 @@ from lake.bronze import BronzeStore
 OSM_SOURCE_ID = "osm_infra"
 CONFIG_AOIS_SOURCE_ID = "config_aois"
 OVERPASS_ENDPOINT = "https://overpass-api.de/api/interpreter"
+_LOG = logging.getLogger(__name__)
 
 
 def build_overpass_query(aoi: AoiConfig) -> str:
@@ -141,6 +143,14 @@ def ingest_overpass_payload(
             )
 
         elements = doc.get("elements") if isinstance(doc, dict) else None
+        if isinstance(doc, dict) and doc.get("remark"):
+            _LOG.warning("Overpass returned remark for AOI %s: %s", aoi.aoi_id, doc["remark"])
+        if isinstance(elements, list) and len(elements) >= 500:
+            _LOG.warning(
+                "Overpass returned %d elements for AOI %s (hit 500 cap; results may be truncated)",
+                len(elements),
+                aoi.aoi_id,
+            )
         if not isinstance(elements, list):
             record_schema_drift_dlq(
                 conn,
