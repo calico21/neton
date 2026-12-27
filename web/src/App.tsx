@@ -55,9 +55,17 @@ const CARTO_DARK_URL = "https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png";
 const CARTO_LABELS_URL = "https://basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}.png";
 
 const GIBRALTAR_VIEW = {
-  longitude: -5.42,
-  latitude: 36.12,
-  zoom: 8.1,
+  longitude: -5.45,
+  latitude: 36.02,
+  zoom: 9.0,
+  minZoom: 0.8,
+  maxZoom: 14,
+};
+
+const IBERIA_VIEW = {
+  longitude: -4.2,
+  latitude: 38.8,
+  zoom: 4.8,
   minZoom: 0.8,
   maxZoom: 14,
 };
@@ -86,6 +94,7 @@ const BLACK_SEA_VIEW = { longitude: 34.0, latitude: 42.5, zoom: 5.0, minZoom: 0.
 
 const CAMERA_PRESETS = [
   { id: "global", label: "Orbits", aoi: "gibraltar_wmed", view: GLOBAL_ORBIT_VIEW },
+  { id: "iberia", label: "Iberia/WMed", aoi: "gibraltar_wmed", view: IBERIA_VIEW },
   { id: "gibraltar_wmed", label: "Gibraltar", aoi: "gibraltar_wmed", view: GIBRALTAR_VIEW },
   { id: "eu_core", label: "EU MilAir", aoi: "eu_core", view: EU_MILAIR_VIEW },
   { id: "baltic_ais", label: "Baltic AIS", aoi: "baltic_ais", view: BALTIC_VIEW },
@@ -149,8 +158,10 @@ export function App() {
   const [tK, setTK] = useState<string>("2026-12-27T09:50:00Z");
   const [lockTk, setLockTk] = useState<boolean>(false);
   const [trackWindowMin, setTrackWindowMin] = useState<number>(60);
-  const [eventWindowMode, setEventWindowMode] = useState<"all" | "1" | "7" | "30">("all");
+  const [eventWindowMode, setEventWindowMode] = useState<"all" | "1" | "7" | "30">("7");
   const [playing, setPlaying] = useState<boolean>(false);
+  const [hoveredGeomId, setHoveredGeomId] = useState<string | null>(null);
+  const [focusedAlert, setFocusedAlert] = useState<FusionAlert | null>(null);
 
   const [snapshot, setSnapshot] = useState<SnapshotResponse | null>(null);
   const [vectors, setVectors] = useState<FeatureCollection | null>(null);
@@ -244,13 +255,13 @@ export function App() {
         fetch(`/api/snapshot?${snapParams.toString()}`),
         fetch(`/api/vectors?aoi_id=${encodeURIComponent(selectedAoi)}&t_k=${encodeURIComponent(effectiveTk)}`),
         fetch(`/api/orbits?${base.toString()}`),
-        fetch(`/api/weather?aoi_id=${encodeURIComponent(selectedAoi)}&t_k=${encodeURIComponent(effectiveTk)}`),
-        fetch(`/api/sar?aoi_id=${encodeURIComponent(selectedAoi)}&t_k=${encodeURIComponent(effectiveTk)}`),
+        fetch(`/api/weather?aoi_id=${encodeURIComponent(selectedAoi)}&${base.toString()}`),
+        fetch(`/api/sar?aoi_id=${encodeURIComponent(selectedAoi)}&${base.toString()}`),
         fetch(`/api/imagery/latest?aoi_id=${encodeURIComponent(selectedAoi)}&t_k=${encodeURIComponent(effectiveTk)}`),
         fetch(`/api/intel/feed?t_k=${encodeURIComponent(effectiveTk)}&limit=25`),
-        fetch(`/api/alerts?t_k=${encodeURIComponent(effectiveTk)}&include_suppressed=true`),
+        fetch(`/api/alerts?${base.toString()}&include_suppressed=true`),
         fetch(`/api/sources`),
-        fetch(`/api/layers/extra?t_k=${encodeURIComponent(effectiveTk)}`),
+        fetch(`/api/layers/extra?${base.toString()}`),
       ]);
       if (sRes.ok) {
         setSnapshot((await sRes.json()) as SnapshotResponse);
@@ -450,7 +461,7 @@ export function App() {
             minZoom: 0,
             maxZoom: 16,
             tileSize: 256,
-            opacity: 0.78,
+            opacity: basemap === "satellite" ? 0.45 : 0.65,
             renderSubLayers: (props) => {
               const [[west, south], [east, north]] = props.tile.boundingBox;
               return new BitmapLayer(props, { data: undefined, image: props.data, bounds: [west, south, east, north] });
@@ -476,6 +487,9 @@ export function App() {
       );
     }
 
+    const isFocused = selection !== null || focusedAlert !== null;
+    const dim = (activeMatch: boolean) => (!isFocused || activeMatch ? 1.0 : 0.2);
+
     if (filteredVectorFeatures.length > 0) {
       out.push(
         new GeoJsonLayer({
@@ -485,24 +499,40 @@ export function App() {
           stroked: true,
           getFillColor: (f) => {
             const lt = String((f.properties as Record<string, unknown> | null)?.layer_type ?? "");
-            if (lt === "military_zone") return [244, 63, 94, 34];
-            if (lt === "anchorage") return [56, 189, 248, 28];
+            if (lt === "military_zone") return [244, 63, 94, Math.round(32 * dim(false))];
+            if (lt === "anchorage") return [56, 189, 248, Math.round(28 * dim(false))];
             return [0, 0, 0, 0];
           },
           getLineColor: (f) => {
-            const lt = String((f.properties as Record<string, unknown> | null)?.layer_type ?? "");
-            if (lt === "submarine_cable") return [34, 211, 238, 220];
-            if (lt === "pipeline") return [245, 158, 11, 215];
-            if (lt === "power_line") return [253, 224, 71, 150];
-            if (lt === "military_zone") return [244, 63, 94, 185];
-            if (lt === "anchorage") return [56, 189, 248, 175];
-            if (lt === "rail") return [167, 139, 250, 155];
-            return [148, 163, 184, 120];
+            const p = f.properties as Record<string, unknown> | null;
+            const lt = String(p?.layer_type ?? "");
+            const gid = String(p?.geom_id ?? "");
+            const isHov = hoveredGeomId !== null && gid === hoveredGeomId;
+            if (lt === "submarine_cable") {
+              return isHov ? [34, 211, 238, 245] : [34, 211, 238, Math.round(77 * dim(false))];
+            }
+            if (lt === "pipeline") {
+              return isHov ? [251, 191, 36, 245] : [245, 158, 11, Math.round(140 * dim(false))];
+            }
+            if (lt === "power_line") return [253, 224, 71, Math.round(140 * dim(false))];
+            if (lt === "military_zone") return [244, 63, 94, Math.round(170 * dim(false))];
+            if (lt === "anchorage") return [56, 189, 248, Math.round(150 * dim(false))];
+            if (lt === "rail") return [167, 139, 250, Math.round(145 * dim(false))];
+            return [148, 163, 184, Math.round(115 * dim(false))];
           },
-          lineWidthMinPixels: 1.5,
+          getLineWidth: (f) => {
+            const p = f.properties as Record<string, unknown> | null;
+            const lt = String(p?.layer_type ?? "");
+            const gid = String(p?.geom_id ?? "");
+            if (hoveredGeomId !== null && gid === hoveredGeomId) return 2.8;
+            return lt === "submarine_cable" ? 1.0 : 1.5;
+          },
+          lineWidthMinPixels: 1,
+          updateTriggers: { getLineColor: [hoveredGeomId, isFocused], getLineWidth: [hoveredGeomId] },
           pickable: true,
           onHover: (info: PickingInfo<Feature>) => {
             const p = info.object?.properties as Record<string, unknown> | undefined;
+            setHoveredGeomId(p ? String(p.geom_id ?? "") : null);
             setHoverInfo(p ? { x: info.x, y: info.y, text: `${String(p.name ?? p.layer_type)}\n[${String(p.layer_type)}]` } : null);
           },
         })
@@ -521,11 +551,12 @@ export function App() {
       out.push(new ScatterplotLayer<EventItem>({ id: "coarse-rings", data: coarseEvents, getPosition: (d) => [d.lon as number, d.lat as number], getRadius: (d) => Math.min(d.geo_radius_m ?? 75_000, 120_000), filled: false, stroked: true, getLineColor: [245, 158, 11, 150], lineWidthMinPixels: 1.5 }));
     }
 
-    if (layers.weather && weather.length > 0) {
+    if (layers.weather && weather.length > 0 && viewState.zoom >= 5.5) {
       out.push(
         new IconLayer<WeatherPoint>({
           id: "weather-wind",
           data: weather,
+          opacity: dim(false),
           getPosition: (d) => [d.lon, d.lat],
           getIcon: () => ICONS.windArrow,
           getAngle: (d) => -((d.wind_direction_10m_deg ?? 0) + 180),
@@ -550,9 +581,10 @@ export function App() {
         new PathLayer<{ name: string; seg: [number, number][]; constellation: string }>({
           id: "orbit-tracks",
           data: orbitSegs,
+          opacity: dim(false),
           getPath: (d) => d.seg,
-          getColor: (d) => (d.constellation === "sar" ? [244, 114, 182, 165] : [56, 189, 248, 150]),
-          widthMinPixels: 1.5,
+          getColor: (d) => (d.constellation === "sar" ? [244, 114, 182, 220] : [56, 189, 248, 210]),
+          widthMinPixels: viewState.zoom < 4.5 ? 2.4 : 1.8,
         }),
         new ScatterplotLayer<OrbitSat>({
           id: "orbit-footprints",
@@ -601,6 +633,7 @@ export function App() {
         new IconLayer<SarDetection>({
           id: "sar-detections",
           data: sarDetections,
+          opacity: dim(false),
           getPosition: (d) => [d.lon, d.lat],
           getIcon: () => ICONS.sarTarget,
           getSize: 20,
@@ -621,6 +654,7 @@ export function App() {
         new ArcLayer<EventEntityLinkItem>({
           id: "infra-arcs",
           data: snapshot.event_entity_links,
+          opacity: dim(selection?.kind === "entity_link" || selection?.kind === "entity" || selection?.kind === "event"),
           getSourcePosition: (d) => d.src_pos,
           getTargetPosition: (d) => d.dst_pos,
           getSourceColor: [244, 63, 94, 225],
@@ -640,6 +674,7 @@ export function App() {
         new ArcLayer<EventLinkItem>({
           id: "event-arcs",
           data: snapshot.event_links,
+          opacity: dim(selection?.kind === "event_link" || selection?.kind === "event"),
           getSourcePosition: (d) => d.src_pos,
           getTargetPosition: (d) => d.dst_pos,
           getSourceColor: [245, 158, 11, 220],
@@ -659,6 +694,7 @@ export function App() {
         new IconLayer<EntityItem>({
           id: "osm-infra-icons",
           data: visibleEntities,
+          opacity: dim(selection?.kind === "entity"),
           getPosition: (d) => [d.lon, d.lat],
           getIcon: (d) => getEntityIcon(d.entity_type),
           getSize: (d) => (MAJOR_NODE_NAMES.has(d.name) ? 24 : 18),
@@ -694,10 +730,41 @@ export function App() {
     }
 
     if (visibleEvents.length > 0) {
+      const tvMs = new Date(tV).getTime();
+      const quakes = visibleEvents.filter((e) => e.source_id === "usgs_eq" || e.source_id === "ign_eq");
+      const ageAlpha = (iso: string): number => {
+        const dtMs = tvMs - new Date(iso).getTime();
+        if (dtMs <= 86_400_000) return 235; // <24h crisp
+        if (dtMs <= 7 * 86_400_000) return 155; // 1-7d medium
+        return 75; // >7d subtle
+      };
+      if (quakes.length > 0) {
+        out.push(
+          new ScatterplotLayer<EventItem>({
+            id: "quake-rings",
+            data: quakes,
+            opacity: dim(selection?.kind === "event"),
+            getPosition: (d) => [d.lon as number, d.lat as number],
+            getRadius: (d) => {
+              const mag = Number((d.payload as Record<string, unknown>)?.mag ?? 2.0);
+              return Math.max(2500, Math.pow(Math.max(1, mag), 2.15) * 1600);
+            },
+            radiusMinPixels: 6,
+            radiusMaxPixels: 42,
+            filled: true,
+            stroked: true,
+            getFillColor: (d) => [245, 158, 11, Math.round(ageAlpha(d.event_time) * 0.25)],
+            getLineColor: (d) => [251, 146, 60, ageAlpha(d.event_time)],
+            lineWidthMinPixels: 1.5,
+            pickable: false,
+          })
+        );
+      }
       out.push(
         new IconLayer<EventItem>({
           id: "events-icons",
           data: visibleEvents,
+          opacity: dim(selection?.kind === "event"),
           getPosition: (d) => [d.lon as number, d.lat as number],
           getIcon: (d) => {
             if (d.source_id === "usgs_eq" || d.source_id === "ign_eq") return ICONS.earthquake;
@@ -705,12 +772,22 @@ export function App() {
             if (d.event_type === "cyber_outage" || d.event_type === "internet_outage") return ICONS.cyberAlert;
             return ICONS.news;
           },
+          getColor: (d) => [255, 255, 255, ageAlpha(d.event_time)],
           getSize: (d) => (d.source_id === "usgs_eq" || d.source_id === "ign_eq" ? 28 : 24),
           sizeMinPixels: 18,
           sizeMaxPixels: 36,
           pickable: true,
           onClick: (info: PickingInfo<EventItem>) => {
-            if (info.object) { setSelection({ kind: "event", data: info.object }); setDrawerTab("inspector"); setDrawerOpen(true); setArtifact(null); }
+            if (info.object) {
+              setSelection({ kind: "event", data: info.object });
+              setFocusedAlert(null);
+              setDrawerTab("inspector");
+              setDrawerOpen(true);
+              setArtifact(null);
+              if (info.object.lat !== null && info.object.lon !== null) {
+                setViewState((v) => ({ ...v, latitude: info.object!.lat as number, longitude: info.object!.lon as number, zoom: Math.max(v.zoom, 7.5) }));
+              }
+            }
           },
           onHover: (info: PickingInfo<EventItem>) => {
             setHoverInfo(info.object ? { x: info.x, y: info.y, text: `${info.object.source_id.toUpperCase()} [${info.object.geo_precision}]\n${info.object.summary ?? info.object.logical_key}` } : null);
@@ -738,6 +815,7 @@ export function App() {
         new IconLayer<TrackItem>({
           id: "track-icons",
           data: visibleTracks,
+          opacity: dim(selection?.kind === "track"),
           getPosition: (d) => [d.lon, d.lat],
           getIcon: (d) => {
             if (d.kind === "vessel") return ICONS.vessel;
@@ -766,6 +844,7 @@ export function App() {
         new ScatterplotLayer({
           id: "adsb-mil-layer",
           data: extraLayers.adsb_aircraft,
+          opacity: focusedAlert?.alert_type === "ew_jamming_candidate" ? 1.0 : dim(false),
           getPosition: (d) => [d.lon, d.lat],
           getFillColor: (d) =>
             d.squawk && EMERGENCY_SQUAWKS.has(d.squawk)
@@ -798,17 +877,18 @@ export function App() {
         new H3HexagonLayer({
           id: "gpsjam-h3-layer",
           data: extraLayers.gpsjam_cells,
+          opacity: focusedAlert?.alert_type === "ew_jamming_candidate" ? 1.0 : dim(false),
           getHexagon: (d) => d.h3_hex,
           extruded: false,
           filled: true,
           stroked: true,
           getFillColor: (d) => [
             239,
-            Math.max(40, Math.round(200 - d.score * 190)),
-            40,
-            Math.min(180, Math.round(50 + d.score * 150)),
+            Math.max(45, Math.round(190 - d.score * 175)),
+            35,
+            Math.min(205, Math.round(85 + d.score * 130)),
           ],
-          getLineColor: [251, 113, 133, 140],
+          getLineColor: [251, 191, 36, 185],
           lineWidthMinPixels: 1,
           pickable: true,
           onHover: (info) => {
@@ -824,8 +904,26 @@ export function App() {
       );
     }
 
+    if (focusedAlert && focusedAlert.lat !== null && focusedAlert.lon !== null) {
+      out.push(
+        new ScatterplotLayer<FusionAlert>({
+          id: "focused-alert-beacon",
+          data: [focusedAlert],
+          getPosition: (d) => [d.lon as number, d.lat as number],
+          getRadius: 45_000,
+          radiusMinPixels: 18,
+          radiusMaxPixels: 60,
+          filled: true,
+          stroked: true,
+          getFillColor: [244, 63, 94, 55],
+          getLineColor: [251, 113, 133, 255],
+          lineWidthMinPixels: 2.5,
+        })
+      );
+    }
+
     return out;
-  }, [basemap, showLabelsOverlay, s2Enabled, s2Scene, s2Opacity, effectiveTk, filteredVectorFeatures, layers, aoiBoxFeature, h3Counts, coarseEvents, weather, orbits, sarDetections, snapshot, visibleEntities, visibleEvents, visibleTracks, extraLayers, viewState.zoom]);
+  }, [basemap, showLabelsOverlay, s2Enabled, s2Scene, s2Opacity, tV, effectiveTk, filteredVectorFeatures, layers, aoiBoxFeature, h3Counts, coarseEvents, weather, orbits, sarDetections, snapshot, visibleEntities, visibleEvents, visibleTracks, extraLayers, hoveredGeomId, selection, focusedAlert, viewState.zoom]);
 
   const counts = snapshot?.meta.counts ?? {};
   const openskyCnt = snapshot?.tracks.filter((t) => t.kind === "aircraft").length ?? 0;
@@ -884,6 +982,14 @@ export function App() {
         <button className="hud-pill btn btn-compact" onClick={() => { setDrawerOpen(true); setDrawerTab("sources"); }}>
           Sources ({sources.length})
         </button>
+        {(selection || focusedAlert) && (
+          <button
+            className="hud-pill btn btn-active btn-compact"
+            onClick={() => { setSelection(null); setFocusedAlert(null); }}
+          >
+            Clear Focus ✕
+          </button>
+        )}
         {apiError && <div className="hud-pill error-banner">{apiError}</div>}
       </div>
 
@@ -937,15 +1043,22 @@ export function App() {
 
             <div className="section-title" style={{ marginBottom: 2 }}>Live Moving</div>
             {([
-              ["opensky", "OpenSky ADS-B", ICONS.aircraftNormal.url, openskyCnt],
-              ["adsbMil", "adsb.lol Military", ICONS.aircraftAlert.url, extraLayers?.adsb_aircraft.filter((a) => a.is_military).length ?? 0],
-              ["gpsjam", "GPSJam (H3 r4)", null, extraLayers?.gpsjam_cells.length ?? 0],
-              ["ais", "Digitraffic Live AIS", ICONS.vessel.url, aisCnt],
-              ["orbits", "Satellite Orbits (sgp4)", ICONS.satellite.url, orbits.length],
-              ["trails", "Track Trails", null, visibleTracks.filter((t) => t.trail.length >= 2).length],
+              ["opensky", "OpenSky ADS-B", ICONS.aircraftNormal.url, String(openskyCnt)],
+              ["adsbMil", "adsb.lol Military", ICONS.aircraftAlert.url, String(extraLayers?.adsb_aircraft.filter((a) => a.is_military).length ?? 0)],
+              [
+                "gpsjam",
+                "GPSJam (H3 r4)",
+                null,
+                extraLayers && extraLayers.gpsjam_cells.length > 0
+                  ? `${extraLayers.gpsjam_cells.length} cells`
+                  : "0 in view",
+              ],
+              ["ais", "Digitraffic Live AIS", ICONS.vessel.url, String(aisCnt)],
+              ["orbits", "Satellite Orbits (sgp4)", ICONS.satellite.url, String(orbits.length)],
+              ["trails", "Track Trails", null, String(visibleTracks.filter((t) => t.trail.length >= 2).length)],
             ] as const).map(([k, lbl, ic, c]) => (
               <div key={k} className="layer-row" onClick={() => toggle(k)}>
-                <label onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={layers[k]} onChange={() => toggle(k)} />{ic ? <img src={ic} alt="" className="layer-icon" /> : <span className="legend-line" style={{ width: 12, background: "#10b981" }} />}<span>{lbl}</span></label>
+                <label onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={layers[k]} onChange={() => toggle(k)} />{ic ? <img src={ic} alt="" className="layer-icon" /> : <span className="legend-line" style={{ width: 12, background: k === "gpsjam" ? "#f59e0b" : "#10b981" }} />}<span>{lbl}</span></label>
                 <span className="count-pill">{c}</span>
               </div>
             ))}
@@ -954,7 +1067,7 @@ export function App() {
             {([
               ["quakes", "USGS + IGN Quakes", ICONS.earthquake.url, quakeCnt],
               ["gdelt", "GDELT Incidents", ICONS.news.url, gdeltCnt],
-              ["sar", "Sentinel-1 CFAR", ICONS.sarTarget.url, sarDetections.length],
+              ["sar", "S-1 CFAR (Preview)", ICONS.sarTarget.url, sarDetections.length],
               ["cyber", "Cyber / IODA Outages", ICONS.cyberAlert.url, intelFeed?.advisories.length ?? 0],
               ["firms", "FIRMS Thermal", ICONS.thermal.url, snapshot?.events.filter((e) => e.source_id === "nasa_firms").length ?? 0],
               ["weather", "Open-Meteo Wind/Wave", ICONS.windArrow.url, weather.length],
@@ -969,10 +1082,10 @@ export function App() {
             <div className="section-title" style={{ marginTop: 6, marginBottom: 2 }}>Networks &amp; Infra</div>
             {([
               ["infraCore", "Ports/Air/Refinery", ICONS.port.url, coreInfraCnt],
-              ["powerPoints", "Power/Substations", ICONS.power_plant.url, powerCnt],
+              ["powerPoints", "Power / Substations", ICONS.power_plant.url, powerCnt],
               ["cables", "Submarine Cables", null, vectorCounts.submarine_cable ?? 0],
               ["pipelines", "Pipelines", null, vectorCounts.pipeline ?? 0],
-              ["zones", "Anchorages/Military", null, (vectorCounts.anchorage ?? 0) + (vectorCounts.military_zone ?? 0)],
+              ["zones", "Anchorages / Restricted Zones", null, (vectorCounts.anchorage ?? 0) + (vectorCounts.military_zone ?? 0)],
               ["powerLines", "Power Lines", null, vectorCounts.power_line ?? 0],
               ["transport", "Rail & Highways", null, (vectorCounts.rail ?? 0) + (vectorCounts.highway ?? 0)],
               ["infraArcs", "Infra Exposure Arcs", null, counts.event_entity_links ?? 0],
@@ -1063,7 +1176,18 @@ export function App() {
                 <div style={{ fontSize: 11, color: "var(--muted)" }}>No alerts generated yet. Run <code>make fusion-once</code>.</div>
               ) : (
                 alerts.slice(0, 30).map((al) => (
-                  <div key={al.id} className="rel-item" style={{ flexDirection: "column", alignItems: "flex-start", gap: 2 }}>
+                  <div
+                    key={al.id}
+                    className="rel-item"
+                    style={{ flexDirection: "column", alignItems: "flex-start", gap: 2, borderColor: focusedAlert?.id === al.id ? "var(--accent)" : undefined }}
+                    onClick={() => {
+                      setFocusedAlert(al);
+                      setSelection(null);
+                      if (al.lat !== null && al.lon !== null) {
+                        setViewState((v) => ({ ...v, latitude: al.lat as number, longitude: al.lon as number, zoom: Math.max(v.zoom, 5.5) }));
+                      }
+                    }}
+                  >
                     <div style={{ display: "flex", justifyContent: "space-between", width: "100%" }}>
                       <strong style={{ fontSize: 11 }}>{al.title}</strong>
                       <span className="count-pill">{Math.round(al.score)}</span>
@@ -1132,14 +1256,17 @@ export function App() {
 
       {/* Bottom Legend + Attribution */}
       <div className="legend-box">
-        <span className="legend-item"><img src={ICONS.aircraftNormal.url} alt="" className="legend-icon" />Aircraft</span>
+        <span className="legend-item"><img src={ICONS.aircraftNormal.url} alt="" className="legend-icon" />Civil Air</span>
+        <span className="legend-item"><span className="legend-swatch" style={{ background: "#fb923c" }} />Mil Air</span>
         <span className="legend-item"><img src={ICONS.vessel.url} alt="" className="legend-icon" />Vessel</span>
         <span className="legend-item"><img src={ICONS.satellite.url} alt="" className="legend-icon" />Orbit</span>
-        <span className="legend-item"><img src={ICONS.sarTarget.url} alt="" className="legend-icon" />SAR CFAR</span>
+        <span className="legend-item"><img src={ICONS.sarTarget.url} alt="" className="legend-icon" />SAR (Preview)</span>
         <span className="legend-item"><img src={ICONS.earthquake.url} alt="" className="legend-icon" />Quake</span>
+        <span className="legend-item"><span className="legend-swatch" style={{ background: "#ef4444" }} />GPSJam</span>
+        <span className="legend-item"><img src={ICONS.cyberAlert.url} alt="" className="legend-icon" />Cyber/IODA</span>
         <span className="legend-item"><img src={ICONS.windArrow.url} alt="" className="legend-icon" />Wind</span>
-        <span className="legend-item"><span className="legend-line" style={{ background: "#22d3ee" }} />Cable</span>
-        <span className="legend-item"><span className="legend-line" style={{ background: "#f59e0b" }} />Pipeline</span>
+        <span className="legend-item"><span className="legend-line" style={{ background: "rgba(34, 211, 238, 0.55)" }} />Cable</span>
+        <span className="legend-item"><span className="legend-line" style={{ background: "rgba(245, 158, 11, 0.75)" }} />Pipeline</span>
       </div>
       <div className="attribution">
         {basemap === "satellite" ? "© Esri World Imagery" : basemap === "dark" ? "© CARTO/OSM" : "© Natural Earth"} · © Copernicus S-1/S-2 · © Digitraffic · © Open-Meteo · © CelesTrak
@@ -1163,7 +1290,18 @@ export function App() {
             </label>
           </div>
           <button className="btn btn-active btn-compact" onClick={() => setPlaying((p) => !p)}>{playing ? "Pause" : "Play"}</button>
-          <button className="btn btn-compact" onClick={() => { const n = new Date().toISOString().slice(0, 19) + "Z"; setTV(n); setTK(n); }}>Now</button>
+          <button
+            className="btn btn-active btn-compact"
+            onClick={() => {
+              const n = new Date().toISOString().slice(0, 19) + "Z";
+              setPlaying(false);
+              setLockTk(false);
+              setTV(n);
+              setTK(n);
+            }}
+          >
+            Sync Live
+          </button>
         </div>
         <div className="time-row">
           <div className="time-group">

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import math
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -205,7 +206,7 @@ def _split_antimeridian(pts: list[list[float]]) -> list[list[list[float]]]:
     if not pts:
         return []
     segs: list[list[list[float]]] = [[pts[0]]]
-    for prev, cur in zip(pts, pts[1:], strict=False):
+    for prev, cur in itertools.pairwise(pts):
         if abs(cur[0] - prev[0]) > 180.0:
             segs.append([cur])
         else:

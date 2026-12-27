@@ -28,7 +28,9 @@ TELEGEO_CABLES_URL = "https://www.submarinecablemap.com/api/v3/cable/cable-geo.j
 _LOG = logging.getLogger(__name__)
 
 
-def _tile_bbox(bbox: tuple[float, float, float, float], nx: int = 2, ny: int = 2) -> list[tuple[float, float, float, float]]:
+def _tile_bbox(
+    bbox: tuple[float, float, float, float], nx: int = 2, ny: int = 2
+) -> list[tuple[float, float, float, float]]:
     min_lon, min_lat, max_lon, max_lat = bbox
     dx = (max_lon - min_lon) / nx
     dy = (max_lat - min_lat) / ny
@@ -176,7 +178,8 @@ def ingest_dense_overpass_bytes(
         upsert_artifact_tx(conn, ref, ingested_at=fetched_at)
 
         doc = json.loads(raw_bytes.decode("utf-8"))
-        elements = doc.get("elements") if isinstance(doc, dict) else []
+        raw_elems = doc.get("elements") if isinstance(doc, dict) else None
+        elements: list[Any] = raw_elems if isinstance(raw_elems, list) else []
         if isinstance(doc, dict) and doc.get("remark"):
             _LOG.warning("Dense Overpass remark: %s", doc["remark"])
         if len(elements) >= 400:
@@ -218,20 +221,24 @@ def ingest_dense_overpass_bytes(
                 ]
                 if len(coords) < 2:
                     continue
-                is_poly = layer_type in ("military_zone", "anchorage") and coords[0] == coords[-1] and len(coords) >= 4
+                is_poly = (
+                    layer_type in ("military_zone", "anchorage")
+                    and coords[0] == coords[-1]
+                    and len(coords) >= 4
+                )
                 geom_json = (
                     {"type": "Polygon", "coordinates": [coords]}
                     if is_poly
                     else {"type": "LineString", "coordinates": coords}
                 )
-                name = str(tags.get("name") or tags.get("ref") or "").strip() or None
+                layer_name = str(tags.get("name") or tags.get("ref") or "").strip() or None
                 if _insert_geom_tx(
                     conn,
                     geom_id=f"osm:{etype}:{eid}",
                     source_id=OSM_DENSE_SOURCE_ID,
                     aoi_id=aoi.aoi_id,
                     layer_type=layer_type,
-                    name=name,
+                    name=layer_name,
                     geometry_json=geom_json,
                     properties=tags,
                     bbox=_coords_bbox(coords),
@@ -263,7 +270,12 @@ def ingest_telegeography_cables_bytes(
         knowledge_mode="static_reference",
     )
     min_lon, min_lat, max_lon, max_lat = aoi.bbox
-    expanded = (min_lon - margin_deg, min_lat - margin_deg, max_lon + margin_deg, max_lat + margin_deg)
+    expanded = (
+        min_lon - margin_deg,
+        min_lat - margin_deg,
+        max_lon + margin_deg,
+        max_lat + margin_deg,
+    )
     inserted = 0
 
     with conn.transaction():
@@ -370,4 +382,8 @@ def fetch_and_ingest_dense_infra(
         if own:
             http.close()
 
-    return {"osm_geometries_inserted": total_geoms, "osm_entities_upserted": total_ents, "cables_inserted": cables}
+    return {
+        "osm_geometries_inserted": total_geoms,
+        "osm_entities_upserted": total_ents,
+        "cables_inserted": cables,
+    }

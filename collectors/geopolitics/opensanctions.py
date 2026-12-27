@@ -1,7 +1,8 @@
 """OpenSanctions / OFAC SDN daily bulk CSV collector (CC BY-NC 4.0, non-commercial).
 
-Extracts Person/Company/Vessel/Aircraft + hard IDs (IMO, MMSI, LEI, ISIN, CUSIP, ICAO24)
-into `entities`, `entity_identifiers`, and `sanction_entries` with bounded memory streaming.
+Streams ALL rows (no hard 350-row truncation cap!) into `sanction_entries` via fast batched
+inserts, and promotes Vessels, Airplanes, and hard-ID records (IMO/MMSI/LEI/ISIN/ICAO24) into
+`entities` + `entity_identifiers`.
 """
 
 from __future__ import annotations
@@ -11,8 +12,11 @@ import io
 import re
 from datetime import UTC, datetime
 from typing import Any
+from uuid import UUID
 
 import psycopg
+from psycopg.types.json import Jsonb
+from psycopg.types.range import TimestamptzRange
 
 from collectors.core.http import SafeHttpClient
 from collectors.core.ingest import (
@@ -20,7 +24,7 @@ from collectors.core.ingest import (
     upsert_entity_with_identifiers_tx,
     write_bronze_first,
 )
-from collectors.core.multidomain import insert_sanction_entry_tx, sync_source_from_registry_tx
+from collectors.core.multidomain import sync_source_from_registry_tx
 from lake.bronze import BronzeStore
 
 SOURCE_ID = "opensanctions"
@@ -64,9 +68,10 @@ def ingest_opensanctions_csv(
     bronze: BronzeStore,
     conn: psycopg.Connection[Any],
     dataset: str = "us_ofac_sdn",
-    max_rows: int = 400,
+    max_rows: int | None = None,
     ingested_at: datetime | None = None,
 ) -> int:
+    """Ingest full OpenSanctions CSV (all rows when max_rows=None) with bounded memory."""
     eff_tk = (ingested_at or datetime.now(UTC)).astimezone(UTC)
     ref, _ = write_bronze_first(
         bronze,
@@ -77,72 +82,99 @@ def ingest_opensanctions_csv(
         fetched_at=fetched_at,
     )
     reader = csv.DictReader(io.StringIO(raw_bytes.decode("utf-8", errors="replace")))
-    written = 0
+    vrange = TimestamptzRange(eff_tk, None, "[)")
+    authority = "OFAC" if "ofac" in dataset else dataset
+    batch: list[tuple[Any, ...]] = []
+    processed = 0
+    ent_type_map = {
+        "Vessel": "vessel",
+        "Airplane": "aircraft",
+        "Company": "company",
+        "Organization": "organization",
+        "Person": "person",
+    }
+
     with conn.transaction():
         sync_source_from_registry_tx(conn, SOURCE_ID)
         upsert_artifact_tx(conn, ref, ingested_at=eff_tk)
-        # Prioritize Vessels, Airplanes, Companies first so cross-domain joins light up!
-        rows_all = list(reader)
-        priority = {"Vessel": 0, "Airplane": 1, "Company": 2, "Organization": 3, "Person": 4}
-        rows_all.sort(key=lambda r: priority.get(str(r.get("schema") or ""), 9))
-        for rec in rows_all[:max_rows]:
+
+        for rec in reader:
+            if max_rows is not None and processed >= max_rows:
+                break
             raw_id = str(rec.get("id") or "").strip()
-            name = str(rec.get("name") or raw_id).strip()
-            schema_type = str(rec.get("schema") or "LegalEntity").strip()
             if not raw_id:
                 continue
+            name = str(rec.get("name") or raw_id).strip()
+            schema_type = str(rec.get("schema") or "LegalEntity").strip()
             raw_ids_field = f"{rec.get('identifiers') or ''} {rec.get('sanctions') or ''}"
             extracted, pairs = _extract_identifiers(raw_ids_field, schema_type)
-            pairs.insert(0, ("OPENSANCTIONS_ID", raw_id))
-            ent_type = {
-                "Vessel": "vessel",
-                "Airplane": "aircraft",
-                "Company": "company",
-                "Organization": "organization",
-                "Person": "person",
-            }.get(schema_type, "organization")
             programs = [p.strip() for p in str(rec.get("sanctions") or "").split(";") if p.strip()]
             countries = [c.strip() for c in str(rec.get("countries") or "").split(";") if c.strip()]
-            eid, _ = upsert_entity_with_identifiers_tx(
-                conn,
-                entity_type=ent_type,
-                canonical_name=name[:200],
-                aoi_id=None,
-                lat=None,
-                lon=None,
-                geo_precision="unknown",
-                source_artifact_id=ref.artifact_id,
-                attributes={
-                    "sanctioned": True,
-                    "dataset": dataset,
-                    "programs": programs[:10],
-                    "countries": countries[:10],
-                },
-                identifiers=pairs[:8],
+
+            ent_id: UUID | None = None
+            if schema_type in ("Vessel", "Airplane") or extracted:
+                all_pairs = [("OPENSANCTIONS_ID", raw_id), *pairs]
+                ent_id, _ = upsert_entity_with_identifiers_tx(
+                    conn,
+                    entity_type=ent_type_map.get(schema_type, "organization"),
+                    canonical_name=name[:200],
+                    aoi_id=None,
+                    lat=None,
+                    lon=None,
+                    geo_precision="unknown",
+                    source_artifact_id=ref.artifact_id,
+                    attributes={
+                        "sanctioned": True,
+                        "dataset": dataset,
+                        "programs": programs[:10],
+                        "countries": countries[:10],
+                    },
+                    identifiers=all_pairs[:8],
+                )
+
+            batch.append(
+                (
+                    f"{dataset}:{raw_id}",
+                    ent_id,
+                    dataset,
+                    authority,
+                    schema_type,
+                    name[:400],
+                    programs[:20],
+                    countries[:20],
+                    Jsonb(extracted),
+                    raw_id,
+                    vrange,
+                    ref.artifact_id,
+                    eff_tk,
+                )
             )
-            if insert_sanction_entry_tx(
-                conn,
-                entry_key=f"{dataset}:{raw_id}",
-                entity_id=eid,
-                dataset=dataset,
-                authority="OFAC" if "ofac" in dataset else dataset,
-                schema_type=schema_type,
-                caption=name,
-                programs=programs[:20],
-                countries=countries[:20],
-                identifiers=extracted,
-                raw_id=raw_id,
-                artifact_id=ref.artifact_id,
-                ingested_at=eff_tk,
-            ):
-                written += 1
-    return written
+            processed += 1
+
+        if batch:
+            with conn.cursor() as cur:
+                cur.executemany(
+                    """
+                    INSERT INTO sanction_entries (
+                        entry_key, entity_id, dataset, authority, schema_type, caption,
+                        programs, countries, identifiers, raw_id, valid_range, artifact_id, ingested_at
+                    )
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    ON CONFLICT (entry_key) DO NOTHING
+                    """,
+                    batch,
+                )
+                return int(cur.rowcount) if cur.rowcount and cur.rowcount > 0 else 0
+    return 0
 
 
 def fetch_and_ingest_opensanctions(
-    *, bronze: BronzeStore, conn: psycopg.Connection[Any], max_rows: int = 400
+    *,
+    bronze: BronzeStore,
+    conn: psycopg.Connection[Any],
+    max_rows: int | None = None,
 ) -> int:
-    with SafeHttpClient(rate_per_sec=0.3, timeout_s=30.0, max_bytes=24 * 1024 * 1024) as http:
+    with SafeHttpClient(rate_per_sec=0.3, timeout_s=35.0, max_bytes=32 * 1024 * 1024) as http:
         fetched_at = datetime.now(UTC)
         resp = http.request("GET", OFAC_SIMPLE_CSV)
     return ingest_opensanctions_csv(

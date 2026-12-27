@@ -63,7 +63,8 @@ def ingest_cisa_kev_bytes(
         knowledge_mode="live",
     )
     doc = json.loads(raw_bytes.decode("utf-8"))
-    vulns = doc.get("vulnerabilities") if isinstance(doc, dict) else []
+    raw_vulns = doc.get("vulnerabilities") if isinstance(doc, dict) else None
+    vulns: list[Any] = raw_vulns if isinstance(raw_vulns, list) else []
     recent = sorted(
         (v for v in vulns if isinstance(v, dict) and v.get("cveID")),
         key=lambda v: str(v.get("dateAdded") or ""),

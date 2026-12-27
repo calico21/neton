@@ -464,7 +464,7 @@ def _build_jobs(
             86400,
             _int_job(
                 "opensanctions",
-                lambda c: fetch_and_ingest_opensanctions(bronze=bronze, conn=c, max_rows=350),
+                lambda c: fetch_and_ingest_opensanctions(bronze=bronze, conn=c),
             ),
         ),
         JobSpec(

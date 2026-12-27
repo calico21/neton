@@ -98,6 +98,8 @@ def run_fusion(
     silver: SilverStore,
     *,
     as_of_tk: datetime | None = None,
+    min_gpsjam_obs: int = 10,
+    require_adsb_overlap: bool = False,
 ) -> dict[str, int]:
     """Run all 6 deterministic cross-domain fusion rules strictly at ingested_at <= as_of_tk."""
     tk = (as_of_tk or datetime.now(UTC)).astimezone(UTC)
@@ -225,9 +227,10 @@ def run_fusion(
         suppressed = "solar_geomagnetic_storm" if max_recent_kp >= 5.0 else None
         for g in sorted(
             gpsjam_rows, key=lambda x: float(x.get("interference_score") or 0), reverse=True
-        )[:12]:
+        ):
             score_raw = float(g.get("interference_score") or 0.0)
-            if score_raw < 0.15:
+            n_obs = int(g.get("good_count") or 0) + int(g.get("bad_count") or 0)
+            if score_raw < 0.15 or n_obs < min_gpsjam_obs:
                 continue
             glat, glon = float(g["lat"]), float(g["lon"])
             nearby_low_nacp = [
@@ -235,25 +238,38 @@ def run_fusion(
                 for a in low_nacp_mil
                 if _haversine_km(glat, glon, float(a["lat"]), float(a["lon"])) <= 250.0
             ]
+            if require_adsb_overlap and not nearby_low_nacp:
+                continue
+            corroborated = len(nearby_low_nacp) > 0
             ev_t = g["event_time"]
             if isinstance(ev_t, datetime) and ev_t.tzinfo is None:
                 ev_t = ev_t.replace(tzinfo=UTC)
-            sev = (
-                "info"
-                if suppressed
-                else ("high" if score_raw >= 0.35 or nearby_low_nacp else "medium")
-            )
+            if suppressed:
+                sev = "info"
+                title = (
+                    f"GPSJam elevated {score_raw * 100:.0f}% (n={n_obs}, H3 {g['h3_hex']}) "
+                    "[SUPPRESSED: Kp>=5]"
+                )
+            elif corroborated:
+                sev = "high"
+                title = (
+                    f"EW jamming candidate {score_raw * 100:.0f}% (n={n_obs}, "
+                    f"+{len(nearby_low_nacp)} low-NACp)"
+                )
+            else:
+                sev = "medium" if score_raw >= 0.40 else "info"
+                title = f"GPSJam daily elevated {score_raw * 100:.0f}% (n={n_obs}, single-source)"
             if _insert_alert_tx(
                 conn,
-                alert_key=f"ew:{g['h3_hex']}:{ev_t.strftime('%Y%m%d')}",
+                alert_key=f"ew:v2:{g['h3_hex']}:{ev_t.strftime('%Y%m%d')}",
                 alert_type="ew_jamming_candidate",
                 severity=sev,
                 score=min(95.0, score_raw * 100.0 + len(nearby_low_nacp) * 8.0),
-                title=f"GNSS interference {score_raw * 100:.0f}% (H3 {g['h3_hex']})"
-                + (" [SUPPRESSED: Kp>=5]" if suppressed else ""),
+                title=title,
                 summary=(
-                    f"GPSJam daily aggregate bad={g['bad_count']}/good={g['good_count']}, "
-                    f"nearby low-NACp aircraft={len(nearby_low_nacp)}, max SWPC Kp={max_recent_kp:.2f}."
+                    f"GPSJam daily aggregate bad={g['bad_count']}/good={g['good_count']} "
+                    f"(n={n_obs} >= {min_gpsjam_obs}), nearby low-NACp aircraft={len(nearby_low_nacp)}, "
+                    f"max SWPC Kp={max_recent_kp:.2f}."
                 ),
                 aoi_id=None,
                 lat=glat,
@@ -261,8 +277,11 @@ def run_fusion(
                 valid_from=ev_t,
                 valid_to=ev_t + timedelta(days=1),
                 evidence={
+                    "rule_version": "v2",
                     "gpsjam_hex": g["h3_hex"],
                     "score": score_raw,
+                    "n_obs": n_obs,
+                    "corroborated_by_adsb": corroborated,
                     "kp_index": max_recent_kp,
                     "low_nacp_aircraft": len(nearby_low_nacp),
                     "artifact_id": g.get("artifact_id"),
@@ -271,6 +290,8 @@ def run_fusion(
                 ingested_at=tk,
             ):
                 counts["ew_jamming_candidate"] += 1
+            if counts["ew_jamming_candidate"] >= 20:
+                break
 
         # ---------------- Rule 3: Subsea Cable Exposure ----------------
         with conn.cursor(row_factory=dict_row) as cur:
@@ -511,10 +532,17 @@ def main(argv: list[str] | None = None) -> int:
         "--silver-dir", type=Path, default=Path(os.environ.get("NETON_SILVER_DIR", "data/silver"))
     )
     parser.add_argument("--once", action="store_true")
+    parser.add_argument("--min-gpsjam-obs", type=int, default=10)
+    parser.add_argument("--require-adsb-overlap", action="store_true")
     args = parser.parse_args(argv)
     silver = SilverStore(args.silver_dir)
     with psycopg.connect(args.dsn, autocommit=False) as conn:
-        res = run_fusion(conn, silver)
+        res = run_fusion(
+            conn,
+            silver,
+            min_gpsjam_obs=args.min_gpsjam_obs,
+            require_adsb_overlap=args.require_adsb_overlap,
+        )
     print(f"Fusion complete: {res}")
     return 0
 

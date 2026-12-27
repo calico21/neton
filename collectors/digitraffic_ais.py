@@ -64,7 +64,8 @@ def ingest_digitraffic_geojson(
     )
 
     doc = json.loads(raw_bytes.decode("utf-8"))
-    features = doc.get("features") if isinstance(doc, dict) else []
+    raw_feats = doc.get("features") if isinstance(doc, dict) else None
+    features: list[Any] = raw_feats if isinstance(raw_feats, list) else []
     rows: list[dict[str, Any]] = []
     dropped = 0
     for feat in features[:max_rows]:
@@ -75,11 +76,7 @@ def ingest_digitraffic_geojson(
         props = feat.get("properties") or {}
         coords = geom.get("coordinates")
         mmsi_raw = props.get("mmsi", feat.get("mmsi"))
-        if (
-            not isinstance(coords, list)
-            or len(coords) < 2
-            or mmsi_raw is None
-        ):
+        if not isinstance(coords, list) or len(coords) < 2 or mmsi_raw is None:
             dropped += 1
             continue
         try:

@@ -88,7 +88,8 @@ def ingest_gie_json(
             artifact_id=ref.artifact_id, rows_written=0, corrupt_dropped=0, auth_error=True
         )
 
-    items = doc.get("data") if isinstance(doc.get("data"), list) else []
+    raw_data = doc.get("data")
+    items: list[Any] = raw_data if isinstance(raw_data, list) else []
     rows: list[dict[str, Any]] = []
     corrupt = 0
     with conn.transaction():

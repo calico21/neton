@@ -37,13 +37,14 @@ def fetch_and_ingest_rainviewer(
     host = doc.get("host") or "https://tilecache.rainviewer.com"
     tile_path = latest.get("path")
     tile_ts = int(latest.get("time") or fetched_at.timestamp())
-    meta = {
+    tile_url: str | None = (
+        f"{host}{tile_path}/256/{{z}}/{{x}}/{{y}}/2/1_1.png" if tile_path else None
+    )
+    meta: dict[str, Any] = {
         "host": host,
         "latest_path": tile_path,
         "latest_time": tile_ts,
-        "tile_url_template": f"{host}{tile_path}/256/{{z}}/{{x}}/{{y}}/2/1_1.png"
-        if tile_path
-        else None,
+        "tile_url_template": tile_url,
         "frames_count": len(past),
     }
     with conn.transaction():
@@ -56,7 +57,7 @@ def fetch_and_ingest_rainviewer(
             domain="earth",
             severity="info",
             title=f"RainViewer radar frame updated ({len(past)} past frames)",
-            summary=meta["tile_url_template"],
+            summary=tile_url,
             url=RAINVIEWER_URL,
             tags=["rainviewer", "radar", "weather"],
             source_event_time=datetime.fromtimestamp(tile_ts, tz=UTC),

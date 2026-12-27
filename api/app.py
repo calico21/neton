@@ -959,7 +959,7 @@ def create_app(
             clauses: list[str] = []
             params: list[Any] = []
             if aoi_id:
-                clauses.append("aoi_id = %s")
+                clauses.append("(aoi_id = %s OR aoi_id IS NULL)")
                 params.append(aoi_id)
             if tk_dt is not None:
                 clauses.append("ingested_at <= %s")
@@ -1018,9 +1018,11 @@ def create_app(
         t_k: str = Query(...),
     ) -> dict[str, Any]:
         tk_dt = _parse_utc_iso(t_k, "t_k")
-        _ = _parse_utc_iso(t_v, "t_v") if t_v else None
+        tv_dt = _parse_utc_iso(t_v, "t_v") if t_v else tk_dt
         with _connect() as conn:
-            raw = silver.query_at(conn, dataset="weather_grid", t_k=tk_dt, aoi_id=aoi_id)
+            raw = silver.query_at(
+                conn, dataset="weather_grid", t_k=tk_dt, t_v_end=tv_dt, aoi_id=aoi_id
+            )
         latest_by_grid: dict[str, dict[str, Any]] = {}
         for r in raw:
             latest_by_grid[str(r["grid_id"])] = {
@@ -1049,21 +1051,36 @@ def create_app(
     @app.get("/api/sar")
     def get_sar(
         aoi_id: str = Query(default="gibraltar_wmed"),
+        t_v: str | None = Query(default=None),
         t_k: str = Query(...),
     ) -> dict[str, Any]:
         tk_dt = _parse_utc_iso(t_k, "t_k")
+        tv_dt = _parse_utc_iso(t_v, "t_v") if t_v else None
         with _connect() as conn, conn.cursor(row_factory=dict_row) as cur:
-            cur.execute(
-                """
-                SELECT scene_id, platform, product_type, acquired_at,
-                       bbox_min_lon, bbox_min_lat, bbox_max_lon, bbox_max_lat,
-                       artifact_id, status
-                FROM sar_scenes
-                WHERE aoi_id = %s AND ingested_at <= %s
-                ORDER BY acquired_at DESC LIMIT 10
-                """,
-                (aoi_id, tk_dt),
-            )
+            if tv_dt is not None:
+                cur.execute(
+                    """
+                    SELECT scene_id, platform, product_type, acquired_at,
+                           bbox_min_lon, bbox_min_lat, bbox_max_lon, bbox_max_lat,
+                           artifact_id, status
+                    FROM sar_scenes
+                    WHERE aoi_id = %s AND ingested_at <= %s AND acquired_at <= %s
+                    ORDER BY acquired_at DESC LIMIT 10
+                    """,
+                    (aoi_id, tk_dt, tv_dt),
+                )
+            else:
+                cur.execute(
+                    """
+                    SELECT scene_id, platform, product_type, acquired_at,
+                           bbox_min_lon, bbox_min_lat, bbox_max_lon, bbox_max_lat,
+                           artifact_id, status
+                    FROM sar_scenes
+                    WHERE aoi_id = %s AND ingested_at <= %s
+                    ORDER BY acquired_at DESC LIMIT 10
+                    """,
+                    (aoi_id, tk_dt),
+                )
             scenes = [
                 {
                     "scene_id": r["scene_id"],
@@ -1081,17 +1098,30 @@ def create_app(
                 }
                 for r in cur.fetchall()
             ]
-            cur.execute(
-                """
-                SELECT d.detection_id, d.scene_id, d.detector_version, d.detection_kind,
-                       d.lat, d.lon, d.snr_db, d.score, d.artifact_id, d.ingested_at
-                FROM sar_detections d
-                JOIN sar_scenes s ON s.scene_id = d.scene_id
-                WHERE s.aoi_id = %s AND d.ingested_at <= %s
-                ORDER BY d.snr_db DESC NULLS LAST LIMIT 200
-                """,
-                (aoi_id, tk_dt),
-            )
+            if tv_dt is not None:
+                cur.execute(
+                    """
+                    SELECT d.detection_id, d.scene_id, d.detector_version, d.detection_kind,
+                           d.lat, d.lon, d.snr_db, d.score, d.artifact_id, d.ingested_at
+                    FROM sar_detections d
+                    JOIN sar_scenes s ON s.scene_id = d.scene_id
+                    WHERE s.aoi_id = %s AND d.ingested_at <= %s AND s.acquired_at <= %s
+                    ORDER BY d.snr_db DESC NULLS LAST LIMIT 200
+                    """,
+                    (aoi_id, tk_dt, tv_dt),
+                )
+            else:
+                cur.execute(
+                    """
+                    SELECT d.detection_id, d.scene_id, d.detector_version, d.detection_kind,
+                           d.lat, d.lon, d.snr_db, d.score, d.artifact_id, d.ingested_at
+                    FROM sar_detections d
+                    JOIN sar_scenes s ON s.scene_id = d.scene_id
+                    WHERE s.aoi_id = %s AND d.ingested_at <= %s
+                    ORDER BY d.snr_db DESC NULLS LAST LIMIT 200
+                    """,
+                    (aoi_id, tk_dt),
+                )
             detections = [
                 {
                     "detection_id": str(r["detection_id"]),
@@ -1453,13 +1483,20 @@ def create_app(
     def get_sources(
         non_commercial_only: bool | None = Query(default=None),
         domain: str | None = Query(default=None),
+        include_legacy: bool = Query(default=False),
     ) -> dict[str, Any]:
-        """Return full canonical source registry with latest collector_runs & missing env names."""
+        """Return canonical 53-source registry (pass ?include_legacy=true for legacy aliases)."""
         import os as _os
 
+        from collectors.registry import SOURCE_BY_ID
+
+        canonical_ids = list(SOURCE_BY_ID.keys())
+
         with _connect() as conn, conn.cursor(row_factory=dict_row) as cur:
+            where_sql = "" if include_legacy else "WHERE s.source_id = ANY(%s)"
+            params_sql: tuple[Any, ...] = () if include_legacy else (canonical_ids,)
             cur.execute(
-                """
+                f"""
                 WITH latest_run AS (
                     SELECT DISTINCT ON (source_id)
                         source_id, status, http_status, rows_in, rows_written,
@@ -1478,8 +1515,10 @@ def create_app(
                        lr.error_msg AS last_error_msg, lr.finished_at AS last_finished_at
                 FROM sources s
                 LEFT JOIN latest_run lr ON lr.source_id = s.source_id
+                {where_sql}
                 ORDER BY s.domain, s.ring, s.source_id
-                """
+                """,
+                params_sql,
             )
             rows = cur.fetchall()
 
@@ -1528,37 +1567,38 @@ def create_app(
 
     @app.get("/api/alerts")
     def get_alerts(
+        t_v: str | None = Query(default=None),
         t_k: str | None = Query(default=None),
         include_suppressed: bool = Query(default=True),
+        rule_version: str | None = Query(default=None),
         limit: int = Query(default=100, ge=1, le=500),
     ) -> dict[str, Any]:
-        """Strictly bitemporal cross-domain fusion alerts (with suppressed_reason visibility)."""
+        """Strictly bitemporal cross-domain fusion alerts (with T_v/T_k & suppressed_reason)."""
         tk_dt = _parse_utc_iso(t_k, "t_k") if t_k else datetime.now(UTC)
+        tv_dt = _parse_utc_iso(t_v, "t_v") if t_v else None
+        clauses = ["ingested_at <= %s"]
+        params: list[Any] = [tk_dt]
+        if tv_dt is not None:
+            clauses.append("lower(valid_range) <= %s")
+            params.append(tv_dt)
+        if not include_suppressed:
+            clauses.append("suppressed_reason IS NULL")
+        if rule_version:
+            clauses.append("evidence->>'rule_version' = %s")
+            params.append(rule_version)
+        params.append(limit)
         with _connect() as conn, conn.cursor(row_factory=dict_row) as cur:
-            if include_suppressed:
-                cur.execute(
-                    """
-                    SELECT id, alert_key, alert_type, severity, score, title, summary,
-                           aoi_id, h3_r5, lat, lon, evidence, suppressed_reason, ingested_at
-                    FROM fusion_alerts
-                    WHERE ingested_at <= %s
-                    ORDER BY score DESC, ingested_at DESC
-                    LIMIT %s
-                    """,
-                    (tk_dt, limit),
-                )
-            else:
-                cur.execute(
-                    """
-                    SELECT id, alert_key, alert_type, severity, score, title, summary,
-                           aoi_id, h3_r5, lat, lon, evidence, suppressed_reason, ingested_at
-                    FROM fusion_alerts
-                    WHERE ingested_at <= %s AND suppressed_reason IS NULL
-                    ORDER BY score DESC, ingested_at DESC
-                    LIMIT %s
-                    """,
-                    (tk_dt, limit),
-                )
+            cur.execute(
+                f"""
+                SELECT id, alert_key, alert_type, severity, score, title, summary,
+                       aoi_id, h3_r5, lat, lon, evidence, suppressed_reason, ingested_at
+                FROM fusion_alerts
+                WHERE {" AND ".join(clauses)}
+                ORDER BY score DESC, ingested_at DESC
+                LIMIT %s
+                """,
+                params,
+            )
             rows = cur.fetchall()
         alerts = [
             {
@@ -1583,25 +1623,27 @@ def create_app(
 
     @app.get("/api/layers/extra")
     def get_extra_layers(
+        t_v: str | None = Query(default=None),
         t_k: str | None = Query(default=None),
     ) -> dict[str, Any]:
-        """Strictly bitemporal adsb.lol military aircraft, GPSJam H3 r4, space weather & feed_items."""
+        """Strictly bitemporal (T_v, T_k) adsb.lol mil, GPSJam H3 r4, space weather & feed_items."""
         tk_dt = _parse_utc_iso(t_k, "t_k") if t_k else datetime.now(UTC)
+        tv_dt = _parse_utc_iso(t_v, "t_v") if t_v else tk_dt
         with _connect() as conn:
-            adsb_rows = silver.query_at(conn, dataset="adsb_states", t_k=tk_dt)
-            gpsjam_rows = silver.query_at(conn, dataset="gpsjam_h3", t_k=tk_dt)
-            swpc_rows = silver.query_at(conn, dataset="space_weather", t_k=tk_dt)
+            adsb_rows = silver.query_at(conn, dataset="adsb_states", t_k=tk_dt, t_v_end=tv_dt)
+            gpsjam_rows = silver.query_at(conn, dataset="gpsjam_h3", t_k=tk_dt, t_v_end=tv_dt)
+            swpc_rows = silver.query_at(conn, dataset="space_weather", t_k=tk_dt, t_v_end=tv_dt)
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
                     """
                     SELECT logical_key, source_id, domain, severity, title, summary, url,
                            tags, source_event_time, metadata, artifact_id, ingested_at
                     FROM feed_items
-                    WHERE ingested_at <= %s
+                    WHERE ingested_at <= %s AND source_event_time <= %s
                     ORDER BY source_event_time DESC, ingested_at DESC
                     LIMIT 80
                     """,
-                    (tk_dt,),
+                    (tk_dt, tv_dt),
                 )
                 feed = [
                     {
