@@ -226,6 +226,13 @@ def create_app(
                 """
             )
             sv_b = cur.fetchone() or {}
+            extra_ing_bounds: list[Any] = []
+            for ing_tbl in ("sanction_entries", "fusion_alerts", "feed_items", "corporate_edges"):
+                cur.execute(
+                    f"SELECT min(ingested_at) AS min_ing, max(ingested_at) AS max_ing FROM {ing_tbl}"
+                )
+                ib = cur.fetchone() or {}
+                extra_ing_bounds.extend([ib.get("min_ing"), ib.get("max_ing")])
 
             ev_times = [
                 x
@@ -244,6 +251,7 @@ def create_app(
                     ev_b.get("max_ing"),
                     sv_b.get("min_ing"),
                     sv_b.get("max_ing"),
+                    *extra_ing_bounds,
                 )
                 if x is not None
             ]
@@ -1411,6 +1419,8 @@ def create_app(
         except ValueError as exc:
             raise HTTPException(status_code=422, detail="entity_id must be a valid UUID") from exc
 
+        tk_dt = _parse_utc_iso(t_k, "t_k") if t_k is not None else datetime.now(UTC)
+
         with _connect() as conn, conn.cursor(row_factory=dict_row) as cur:
             cur.execute("SELECT * FROM entities WHERE entity_id = %s", (ent_uuid,))
             ent = cur.fetchone()
@@ -1425,7 +1435,6 @@ def create_app(
 
             linked_events: list[dict[str, Any]] = []
             if t_k is not None:
-                tk_dt = _parse_utc_iso(t_k, "t_k")
                 cur.execute(
                     """
                     WITH latest_links AS (
@@ -1464,6 +1473,69 @@ def create_app(
                     for r in cur.fetchall()
                 ]
 
+            cur.execute(
+                """
+                SELECT ce.id, ce.logical_key, ce.src_entity_id, ce.dst_entity_id,
+                       ce.relation_type, ce.label_value, ce.properties,
+                       ce.artifact_id, ce.ingested_at,
+                       s.canonical_name AS src_name, s.entity_type AS src_type,
+                       d.canonical_name AS dst_name, d.entity_type AS dst_type
+                FROM corporate_edges ce
+                JOIN entities s ON s.entity_id = ce.src_entity_id
+                LEFT JOIN entities d ON d.entity_id = ce.dst_entity_id
+                WHERE (ce.src_entity_id = %s OR ce.dst_entity_id = %s)
+                  AND ce.ingested_at <= %s
+                ORDER BY ce.ingested_at DESC
+                LIMIT 50
+                """,
+                (ent_uuid, ent_uuid, tk_dt),
+            )
+            corporate_edges = [
+                {
+                    "id": str(r["id"]),
+                    "logical_key": r["logical_key"],
+                    "src_entity_id": str(r["src_entity_id"]),
+                    "src_name": r["src_name"],
+                    "src_type": r["src_type"],
+                    "dst_entity_id": str(r["dst_entity_id"]) if r["dst_entity_id"] else None,
+                    "dst_name": r["dst_name"],
+                    "dst_type": r["dst_type"],
+                    "relation_type": r["relation_type"],
+                    "label_value": r["label_value"],
+                    "properties": r["properties"] or {},
+                    "artifact_id": str(r["artifact_id"]).strip(),
+                    "ingested_at": _iso(r["ingested_at"]),
+                }
+                for r in cur.fetchall()
+            ]
+
+            cur.execute(
+                """
+                SELECT entry_key, dataset, authority, schema_type, caption,
+                       programs, countries, identifiers, artifact_id, ingested_at
+                FROM sanction_entries
+                WHERE entity_id = %s AND ingested_at <= %s
+                ORDER BY ingested_at DESC
+                LIMIT 20
+                """,
+                (ent_uuid, tk_dt),
+            )
+            sanctions = [
+                {
+                    "entry_key": r["entry_key"],
+                    "dataset": r["dataset"],
+                    "authority": r["authority"],
+                    "schema_type": r["schema_type"],
+                    "caption": r["caption"],
+                    "programs": list(r["programs"] or []),
+                    "countries": list(r["countries"] or []),
+                    "identifiers": r["identifiers"] or {},
+                    "artifact_id": str(r["artifact_id"]).strip(),
+                    "ingested_at": _iso(r["ingested_at"]),
+                }
+                for r in cur.fetchall()
+            ]
+
         return {
             "entity_id": str(ent["entity_id"]),
             "entity_type": ent["entity_type"],
@@ -1472,11 +1544,14 @@ def create_app(
             "lat": float(ent["lat"]) if ent["lat"] is not None else None,
             "lon": float(ent["lon"]) if ent["lon"] is not None else None,
             "h3_r5": _h3_hex(ent["h3_r5"]),
+            "attributes": ent["attributes"] or {},
             "artifact_id": str(ent["source_artifact_id"]).strip()
             if ent["source_artifact_id"]
             else None,
             "identifiers": ids,
             "linked_events": linked_events,
+            "corporate_edges": corporate_edges,
+            "sanctions": sanctions,
         }
 
     @app.get("/api/sources")
@@ -1706,6 +1781,812 @@ def create_app(
             if latest_kp
             else None,
             "feed_items": feed,
+        }
+
+    @app.get("/api/graph")
+    def get_graph(
+        t_v: str = Query(..., description="UTC ISO-8601 valid time"),
+        t_k: str = Query(..., description="UTC ISO-8601 knowledge cutoff time"),
+        aoi_id: str | None = Query(default=None),
+        limit: int = Query(default=250, ge=10, le=600),
+    ) -> dict[str, Any]:
+        """Strictly bitemporal cross-domain link analysis graph (T_v, T_k)."""
+        tv_dt = _parse_utc_iso(t_v, "t_v")
+        tk_dt = _parse_utc_iso(t_k, "t_k")
+
+        nodes_by_id: dict[str, dict[str, Any]] = {}
+        edges: list[dict[str, Any]] = []
+        edge_seen: set[str] = set()
+
+        def _add_node(node: dict[str, Any]) -> None:
+            nid = str(node["id"])
+            if nid not in nodes_by_id and len(nodes_by_id) < limit:
+                nodes_by_id[nid] = node
+
+        def _add_edge(
+            src: str,
+            dst: str,
+            relation: str,
+            *,
+            group: str,
+            score: float | None = None,
+            artifact_id: str | None = None,
+            evidence: dict[str, Any] | None = None,
+        ) -> None:
+            if src not in nodes_by_id or dst not in nodes_by_id or src == dst:
+                return
+            ekey = f"{src}|{relation}|{dst}"
+            if ekey in edge_seen:
+                return
+            edge_seen.add(ekey)
+            edges.append(
+                {
+                    "id": ekey,
+                    "source": src,
+                    "target": dst,
+                    "relation": relation,
+                    "group": group,
+                    "score": score,
+                    "artifact_id": artifact_id,
+                    "evidence": evidence or {},
+                }
+            )
+
+        with _connect() as conn, conn.cursor(row_factory=dict_row) as cur:
+            # 1. Sanctions registry summary (strictly gated by t_k)
+            cur.execute(
+                """
+                SELECT count(*) AS total,
+                       count(*) FILTER (WHERE entity_id IS NOT NULL) AS linked
+                FROM sanction_entries
+                WHERE ingested_at <= %s
+                """,
+                (tk_dt,),
+            )
+            s_tot = cur.fetchone() or {"total": 0, "linked": 0}
+            cur.execute(
+                """
+                SELECT schema_type, count(*) AS c
+                FROM sanction_entries
+                WHERE ingested_at <= %s
+                GROUP BY schema_type
+                ORDER BY c DESC
+                """,
+                (tk_dt,),
+            )
+            by_schema = {str(r["schema_type"]): int(r["c"]) for r in cur.fetchall()}
+            cur.execute(
+                """
+                SELECT COALESCE(authority, 'UNKNOWN') AS auth, count(*) AS c
+                FROM sanction_entries
+                WHERE ingested_at <= %s
+                GROUP BY 1
+                ORDER BY c DESC
+                """,
+                (tk_dt,),
+            )
+            by_auth = {str(r["auth"]): int(r["c"]) for r in cur.fetchall()}
+            sanctions_summary = {
+                "total_entries": int(s_tot["total"]),
+                "linked_entities": int(s_tot["linked"]),
+                "by_schema_type": by_schema,
+                "by_authority": by_auth,
+            }
+
+            # 2. Fusion alerts (sanctions + EW jamming)
+            alert_clauses = ["ingested_at <= %s", "lower(valid_range) <= %s"]
+            alert_params: list[Any] = [tk_dt, tv_dt]
+            if aoi_id:
+                alert_clauses.append("(aoi_id = %s OR aoi_id IS NULL)")
+                alert_params.append(aoi_id)
+            cur.execute(
+                f"""
+                SELECT id, alert_key, alert_type, severity, score, title, summary,
+                       aoi_id, h3_r5, lat, lon, evidence, suppressed_reason, ingested_at
+                FROM fusion_alerts
+                WHERE {" AND ".join(alert_clauses)}
+                ORDER BY score DESC, ingested_at DESC
+                LIMIT 40
+                """,
+                alert_params,
+            )
+            alert_rows = cur.fetchall()
+            sanction_keys = [
+                str((r["evidence"] or {}).get("sanction_key"))
+                for r in alert_rows
+                if (r["evidence"] or {}).get("sanction_key")
+            ]
+            sanc_by_key: dict[str, dict[str, Any]] = {}
+            if sanction_keys:
+                cur.execute(
+                    """
+                    SELECT entry_key, dataset, authority, schema_type, caption,
+                           programs, countries, identifiers, artifact_id, ingested_at
+                    FROM sanction_entries
+                    WHERE entry_key = ANY(%s) AND ingested_at <= %s
+                    """,
+                    (sanction_keys, tk_dt),
+                )
+                for sr in cur.fetchall():
+                    sanc_by_key[str(sr["entry_key"])] = dict(sr)
+
+            for r in alert_rows:
+                ev = r["evidence"] or {}
+                is_sanc = r["alert_type"] == "sanctioned_or_dark_vessel"
+                grp = "sanctions" if is_sanc else "ew"
+                aid = f"alert:{r['id']}"
+                art_id = ev.get("artifact_id") or ev.get("ais_artifact")
+                _add_node(
+                    {
+                        "id": aid,
+                        "kind": "alert",
+                        "group": grp,
+                        "label": r["title"],
+                        "sublabel": f"{r['alert_type']} · {round(float(r['score']))}",
+                        "severity": r["severity"],
+                        "score": float(r["score"]),
+                        "lat": float(r["lat"]) if r["lat"] is not None else None,
+                        "lon": float(r["lon"]) if r["lon"] is not None else None,
+                        "suppressed_reason": r["suppressed_reason"],
+                        "artifact_id": str(art_id).strip() if art_id else None,
+                        "ingested_at": _iso(r["ingested_at"]),
+                        "meta": {
+                            "alert_id": str(r["id"]),
+                            "alert_key": r["alert_key"],
+                            "alert_type": r["alert_type"],
+                            "summary": r["summary"],
+                            "h3_r5": _h3_hex(r["h3_r5"]),
+                            "evidence": ev,
+                        },
+                    }
+                )
+                skey = ev.get("sanction_key")
+                if skey and str(skey) in sanc_by_key:
+                    sr = sanc_by_key[str(skey)]
+                    sid = f"sanction:{skey}"
+                    _add_node(
+                        {
+                            "id": sid,
+                            "kind": "sanction",
+                            "group": "sanctions",
+                            "label": sr["caption"],
+                            "sublabel": f"{sr['authority'] or sr['dataset']} · {sr['schema_type']}",
+                            "severity": "critical",
+                            "score": 100.0,
+                            "lat": None,
+                            "lon": None,
+                            "suppressed_reason": None,
+                            "artifact_id": str(sr["artifact_id"]).strip(),
+                            "ingested_at": _iso(sr["ingested_at"]),
+                            "meta": {
+                                "entry_key": sr["entry_key"],
+                                "dataset": sr["dataset"],
+                                "authority": sr["authority"],
+                                "schema_type": sr["schema_type"],
+                                "programs": list(sr["programs"] or []),
+                                "countries": list(sr["countries"] or []),
+                                "identifiers": sr["identifiers"] or {},
+                            },
+                        }
+                    )
+                    _add_edge(
+                        aid,
+                        sid,
+                        "SANCTION_MATCH",
+                        group="sanctions",
+                        score=1.0,
+                        artifact_id=str(sr["artifact_id"]).strip(),
+                        evidence={"sanction_key": skey},
+                    )
+                mmsi = ev.get("mmsi")
+                if mmsi:
+                    vid = f"vessel:{mmsi}"
+                    _add_node(
+                        {
+                            "id": vid,
+                            "kind": "vessel",
+                            "group": "sanctions",
+                            "label": f"MMSI {mmsi}",
+                            "sublabel": "Live AIS track hit",
+                            "severity": "critical" if is_sanc else "info",
+                            "score": float(r["score"]),
+                            "lat": float(r["lat"]) if r["lat"] is not None else None,
+                            "lon": float(r["lon"]) if r["lon"] is not None else None,
+                            "suppressed_reason": None,
+                            "artifact_id": str(ev["ais_artifact"]).strip()
+                            if ev.get("ais_artifact")
+                            else None,
+                            "ingested_at": _iso(r["ingested_at"]),
+                            "meta": {"mmsi": str(mmsi), "ais_artifact": ev.get("ais_artifact")},
+                        }
+                    )
+                    _add_edge(
+                        aid,
+                        vid,
+                        "TRACK_HIT",
+                        group="sanctions",
+                        score=float(r["score"]) / 100.0,
+                        artifact_id=str(ev["ais_artifact"]).strip()
+                        if ev.get("ais_artifact")
+                        else None,
+                        evidence={"mmsi": str(mmsi)},
+                    )
+                ghex = ev.get("gpsjam_hex")
+                if ghex:
+                    gid = f"gpsjam:{ghex}"
+                    _add_node(
+                        {
+                            "id": gid,
+                            "kind": "gpsjam",
+                            "group": "ew",
+                            "label": f"H3 {str(ghex)[:10]}",
+                            "sublabel": (
+                            f"Kp {ev.get('kp_index', '?')} · "
+                            f"{round(float(ev.get('score') or 0) * 100)}%"
+                        ),
+                            "severity": r["severity"],
+                            "score": float(r["score"]),
+                            "lat": float(r["lat"]) if r["lat"] is not None else None,
+                            "lon": float(r["lon"]) if r["lon"] is not None else None,
+                            "suppressed_reason": r["suppressed_reason"],
+                            "artifact_id": str(art_id).strip() if art_id else None,
+                            "ingested_at": _iso(r["ingested_at"]),
+                            "meta": {
+                                "h3_hex": str(ghex),
+                                "score": ev.get("score"),
+                                "kp_index": ev.get("kp_index"),
+                                "n_obs": ev.get("n_obs"),
+                            },
+                        }
+                    )
+                    _add_edge(
+                        aid,
+                        gid,
+                        "EW_INTERFERENCE",
+                        group="ew",
+                        score=float(ev.get("score") or 0.5),
+                        artifact_id=str(art_id).strip() if art_id else None,
+                        evidence=ev,
+                    )
+
+            # 3. Event links & Event-Entity links (latest <= t_k before retract drop)
+            cur.execute(
+                """
+                WITH latest_events AS (
+                    SELECT DISTINCT ON (e.logical_key) e.*
+                    FROM events e
+                    WHERE e.ingested_at <= %s
+                    ORDER BY e.logical_key, e.ingested_at DESC, e.revision_no DESC, e.id DESC
+                )
+                SELECT id, logical_key, source_id, event_type, summary, event_time,
+                       lat, lon, geo_precision, aoi_id, artifact_id, ingested_at
+                FROM latest_events
+                WHERE record_kind <> 'retract'
+                  AND event_time <= %s
+                  AND (%s::text IS NULL OR aoi_id = %s::text)
+                """,
+                (tk_dt, tv_dt, aoi_id, aoi_id),
+            )
+            active_ev_map = {str(r["id"]): dict(r) for r in cur.fetchall()}
+            active_ev_ids = list(active_ev_map.keys())
+            if active_ev_ids:
+                cur.execute(
+                    """
+                    WITH latest_links AS (
+                        SELECT DISTINCT ON (el.logical_key) el.*
+                        FROM event_links el
+                        WHERE el.ingested_at <= %s
+                        ORDER BY el.logical_key, el.ingested_at DESC,
+                                 el.revision_no DESC, el.id DESC
+                    )
+                    SELECT * FROM latest_links
+                    WHERE record_kind <> 'retract'
+                      AND src_event_id = ANY(%s::uuid[])
+                      AND dst_event_id = ANY(%s::uuid[])
+                    ORDER BY logical_key ASC
+                    """,
+                    (tk_dt, active_ev_ids, active_ev_ids),
+                )
+                for r in cur.fetchall():
+                    s_ev = active_ev_map[str(r["src_event_id"])]
+                    d_ev = active_ev_map[str(r["dst_event_id"])]
+                    for ev_row in (s_ev, d_ev):
+                        _add_node(
+                            {
+                                "id": f"event:{ev_row['id']}",
+                                "kind": "event",
+                                "group": "clusters",
+                                "label": (ev_row["summary"] or ev_row["logical_key"])[:48],
+                                "sublabel": f"{ev_row['source_id']} · {ev_row['geo_precision']}",
+                                "severity": "medium",
+                                "score": None,
+                                "lat": float(ev_row["lat"]) if ev_row["lat"] is not None else None,
+                                "lon": float(ev_row["lon"]) if ev_row["lon"] is not None else None,
+                                "suppressed_reason": None,
+                                "artifact_id": str(ev_row["artifact_id"]).strip(),
+                                "ingested_at": _iso(ev_row["ingested_at"]),
+                                "meta": {
+                                    "event_id": str(ev_row["id"]),
+                                    "logical_key": ev_row["logical_key"],
+                                    "source_id": ev_row["source_id"],
+                                    "event_type": ev_row["event_type"],
+                                    "event_time": _iso(ev_row["event_time"]),
+                                    "geo_precision": ev_row["geo_precision"],
+                                },
+                            }
+                        )
+                    _add_edge(
+                        f"event:{s_ev['id']}",
+                        f"event:{d_ev['id']}",
+                        r["relation_type"],
+                        group="clusters",
+                        score=float(r["score"]),
+                        artifact_id=str(r["artifact_id"]).strip(),
+                        evidence=r["evidence"] or {},
+                    )
+
+                cur.execute(
+                    """
+                    WITH latest_links AS (
+                        SELECT DISTINCT ON (el.logical_key) el.*
+                        FROM event_entity_links el
+                        WHERE el.ingested_at <= %s
+                        ORDER BY el.logical_key, el.ingested_at DESC,
+                                 el.revision_no DESC, el.id DESC
+                    )
+                    SELECT ll.*, ent.canonical_name AS entity_name, ent.entity_type,
+                           ent.lat AS ent_lat, ent.lon AS ent_lon,
+                           ent.source_artifact_id AS ent_artifact_id
+                    FROM latest_links ll
+                    JOIN entities ent ON ent.entity_id = ll.entity_id
+                    WHERE ll.record_kind <> 'retract'
+                      AND ll.event_id = ANY(%s::uuid[])
+                    ORDER BY ll.logical_key ASC
+                    """,
+                    (tk_dt, active_ev_ids),
+                )
+                for r in cur.fetchall():
+                    matched_ev = active_ev_map.get(str(r["event_id"]))
+                    if not matched_ev:
+                        continue
+                    _add_node(
+                        {
+                            "id": f"event:{matched_ev['id']}",
+                            "kind": "event",
+                            "group": "seismic_infra",
+                            "label": (matched_ev["summary"] or matched_ev["logical_key"])[:48],
+                            "sublabel": f"{matched_ev['source_id']} · {matched_ev['event_type']}",
+                            "severity": "high",
+                            "score": None,
+                            "lat": float(matched_ev["lat"])
+                            if matched_ev["lat"] is not None
+                            else None,
+                            "lon": float(matched_ev["lon"])
+                            if matched_ev["lon"] is not None
+                            else None,
+                            "suppressed_reason": None,
+                            "artifact_id": str(matched_ev["artifact_id"]).strip(),
+                            "ingested_at": _iso(matched_ev["ingested_at"]),
+                            "meta": {
+                                "event_id": str(matched_ev["id"]),
+                                "logical_key": matched_ev["logical_key"],
+                                "source_id": matched_ev["source_id"],
+                                "event_type": matched_ev["event_type"],
+                                "event_time": _iso(matched_ev["event_time"]),
+                                "geo_precision": matched_ev["geo_precision"],
+                            },
+                        }
+                    )
+                    _add_node(
+                        {
+                            "id": f"entity:{r['entity_id']}",
+                            "kind": "entity",
+                            "group": "seismic_infra",
+                            "label": r["entity_name"],
+                            "sublabel": r["entity_type"],
+                            "severity": "info",
+                            "score": float(r["score"]) * 100.0,
+                            "lat": float(r["ent_lat"]) if r["ent_lat"] is not None else None,
+                            "lon": float(r["ent_lon"]) if r["ent_lon"] is not None else None,
+                            "suppressed_reason": None,
+                            "artifact_id": str(r["ent_artifact_id"]).strip()
+                            if r["ent_artifact_id"]
+                            else None,
+                            "ingested_at": _iso(r["ingested_at"]),
+                            "meta": {
+                                "entity_id": str(r["entity_id"]),
+                                "entity_type": r["entity_type"],
+                            },
+                        }
+                    )
+                    _add_edge(
+                        f"event:{matched_ev['id']}",
+                        f"entity:{r['entity_id']}",
+                        r["relation_type"],
+                        group="seismic_infra",
+                        score=float(r["score"]),
+                        artifact_id=str(r["artifact_id"]).strip(),
+                        evidence=r["evidence"] or {},
+                    )
+
+            # 4. Corporate & Supply Chain graph (corporate_edges + SEC filings + GLEIF LEIs)
+            cur.execute(
+                """
+                SELECT ce.id, ce.logical_key, ce.src_entity_id, ce.dst_entity_id,
+                       ce.relation_type, ce.label_value, ce.properties,
+                       ce.artifact_id, ce.ingested_at,
+                       e.canonical_name AS src_name, e.entity_type AS src_type,
+                       e.attributes AS src_attrs, e.source_artifact_id AS src_art,
+                       COALESCE(
+                           jsonb_agg(DISTINCT jsonb_build_object(
+                               'scheme', ei.id_scheme, 'value', ei.id_value
+                           )) FILTER (WHERE ei.id_scheme IS NOT NULL),
+                           '[]'::jsonb
+                       ) AS src_ids
+                FROM corporate_edges ce
+                JOIN entities e ON e.entity_id = ce.src_entity_id
+                LEFT JOIN entity_identifiers ei
+                  ON ei.entity_id = e.entity_id AND ei.ingested_at <= %s
+                WHERE ce.ingested_at <= %s
+                GROUP BY ce.id, e.entity_id
+                ORDER BY ce.ingested_at DESC
+                LIMIT 60
+                """,
+                (tk_dt, tk_dt),
+            )
+            corp_rows = cur.fetchall()
+            corp_entity_ids: list[str] = []
+            corp_tokens: dict[str, str] = {}
+            for r in corp_rows:
+                cid = f"company:{r['src_entity_id']}"
+                corp_entity_ids.append(str(r["src_entity_id"]))
+                attrs = r["src_attrs"] or {}
+                first_tok = str(r["src_name"]).split()[0].upper()
+                if len(first_tok) >= 3:
+                    corp_tokens[first_tok] = cid
+                _add_node(
+                    {
+                        "id": cid,
+                        "kind": "company",
+                        "group": "corporate",
+                        "label": r["src_name"],
+                        "sublabel": (
+                            f"CIK {attrs.get('cik') or (r['properties'] or {}).get('cik') or '?'} · "
+                            f"{attrs.get('ticker') or r['label_value'] or ''}"
+                        ),
+                        "severity": "info",
+                        "score": None,
+                        "lat": None,
+                        "lon": None,
+                        "suppressed_reason": None,
+                        "artifact_id": str(r["src_art"] or r["artifact_id"]).strip(),
+                        "ingested_at": _iso(r["ingested_at"]),
+                        "meta": {
+                            "entity_id": str(r["src_entity_id"]),
+                            "entity_type": r["src_type"],
+                            "attributes": attrs,
+                            "identifiers": r["src_ids"],
+                        },
+                    }
+                )
+                if r["label_value"]:
+                    tid = f"ticker:{r['label_value']}"
+                    exch = (r["properties"] or {}).get("exchange") or "EQ"
+                    _add_node(
+                        {
+                            "id": tid,
+                            "kind": "ticker",
+                            "group": "corporate",
+                            "label": str(r["label_value"]),
+                            "sublabel": f"{exch} · EOD_DELAYED",
+                            "severity": "info",
+                            "score": None,
+                            "lat": None,
+                            "lon": None,
+                            "suppressed_reason": None,
+                            "artifact_id": str(r["artifact_id"]).strip(),
+                            "ingested_at": _iso(r["ingested_at"]),
+                            "meta": {
+                                "ticker": str(r["label_value"]),
+                                "exchange": exch,
+                                "data_tier": "EOD_DELAYED",
+                                "properties": r["properties"] or {},
+                            },
+                        }
+                    )
+                    _add_edge(
+                        cid,
+                        tid,
+                        r["relation_type"],
+                        group="corporate",
+                        score=1.0,
+                        artifact_id=str(r["artifact_id"]).strip(),
+                        evidence=r["properties"] or {},
+                    )
+
+            if corp_entity_ids:
+                cur.execute(
+                    """
+                    SELECT logical_key, title, source_event_time, related_entity_ids,
+                           metadata, artifact_id, ingested_at
+                    FROM feed_items
+                    WHERE source_id = 'sec_edgar'
+                      AND ingested_at <= %s
+                      AND source_event_time <= %s
+                      AND related_entity_ids && %s::uuid[]
+                    ORDER BY source_event_time DESC
+                    LIMIT 40
+                    """,
+                    (tk_dt, tv_dt, corp_entity_ids),
+                )
+                per_corp: dict[str, int] = {}
+                for fr in cur.fetchall():
+                    rel_ids = [str(u) for u in (fr["related_entity_ids"] or [])]
+                    matched = next((u for u in rel_ids if u in corp_entity_ids), None)
+                    if not matched or per_corp.get(matched, 0) >= 4:
+                        continue
+                    per_corp[matched] = per_corp.get(matched, 0) + 1
+                    fid = f"filing:{fr['logical_key']}"
+                    meta = fr["metadata"] or {}
+                    _add_node(
+                        {
+                            "id": fid,
+                            "kind": "filing",
+                            "group": "corporate",
+                            "label": fr["title"],
+                            "sublabel": f"Form {meta.get('form', '?')} · SEC EDGAR",
+                            "severity": "info",
+                            "score": None,
+                            "lat": None,
+                            "lon": None,
+                            "suppressed_reason": None,
+                            "artifact_id": str(fr["artifact_id"]).strip(),
+                            "ingested_at": _iso(fr["ingested_at"]),
+                            "meta": {
+                                "logical_key": fr["logical_key"],
+                                "source_id": "sec_edgar",
+                                "source_event_time": _iso(fr["source_event_time"]),
+                                **meta,
+                            },
+                        }
+                    )
+                    _add_edge(
+                        f"company:{matched}",
+                        fid,
+                        "FILED",
+                        group="corporate",
+                        score=0.9,
+                        artifact_id=str(fr["artifact_id"]).strip(),
+                        evidence=meta,
+                    )
+
+            if corp_tokens:
+                cur.execute(
+                    """
+                    SELECT e.entity_id, e.canonical_name, e.attributes,
+                           e.source_artifact_id, e.created_at,
+                           COALESCE(
+                               jsonb_agg(DISTINCT jsonb_build_object(
+                                   'scheme', ei.id_scheme, 'value', ei.id_value
+                               )) FILTER (WHERE ei.id_scheme IS NOT NULL),
+                               '[]'::jsonb
+                           ) AS ids
+                    FROM entities e
+                    LEFT JOIN entity_identifiers ei
+                      ON ei.entity_id = e.entity_id AND ei.ingested_at <= %s
+                    WHERE e.attributes->>'source_id' = 'gleif'
+                      AND e.created_at <= %s
+                    GROUP BY e.entity_id
+                    ORDER BY e.canonical_name
+                    LIMIT 20
+                    """,
+                    (tk_dt, tk_dt),
+                )
+                for lr in cur.fetchall():
+                    cname_up = str(lr["canonical_name"]).upper()
+                    parent_nid = next(
+                        (cid for tok, cid in corp_tokens.items() if tok in cname_up), None
+                    )
+                    if not parent_nid:
+                        continue
+                    lid = f"lei:{lr['entity_id']}"
+                    attrs = lr["attributes"] or {}
+                    _add_node(
+                        {
+                            "id": lid,
+                            "kind": "lei_entity",
+                            "group": "corporate",
+                            "label": lr["canonical_name"][:46],
+                            "sublabel": (
+                                f"GLEIF · {attrs.get('jurisdiction', '?')} · "
+                                f"{attrs.get('status', '')}"
+                            ),
+                            "severity": "info",
+                            "score": None,
+                            "lat": None,
+                            "lon": None,
+                            "suppressed_reason": None,
+                            "artifact_id": str(lr["source_artifact_id"]).strip()
+                            if lr["source_artifact_id"]
+                            else None,
+                            "ingested_at": _iso(lr["created_at"]),
+                            "meta": {
+                                "entity_id": str(lr["entity_id"]),
+                                "attributes": attrs,
+                                "identifiers": lr["ids"],
+                            },
+                        }
+                    )
+                    _add_edge(
+                        parent_nid,
+                        lid,
+                        "LEI_AFFILIATE",
+                        group="corporate",
+                        score=0.7,
+                        artifact_id=str(lr["source_artifact_id"]).strip()
+                        if lr["source_artifact_id"]
+                        else None,
+                        evidence={"jurisdiction": attrs.get("jurisdiction")},
+                    )
+
+        return {
+            "t_v": tv_dt.isoformat(),
+            "t_k": tk_dt.isoformat(),
+            "stats": {
+                "node_count": len(nodes_by_id),
+                "edge_count": len(edges),
+                "sanctions_summary": sanctions_summary,
+            },
+            "nodes": list(nodes_by_id.values()),
+            "edges": edges,
+        }
+
+    @app.get("/api/macro")
+    def get_macro(
+        t_v: str = Query(..., description="UTC ISO-8601 valid time"),
+        t_k: str = Query(..., description="UTC ISO-8601 knowledge cutoff time"),
+    ) -> dict[str, Any]:
+        """Strictly bitemporal (T_v, T_k) Silver space weather, energy, macro EOD, COT & cyber."""
+        tv_dt = _parse_utc_iso(t_v, "t_v")
+        tk_dt = _parse_utc_iso(t_k, "t_k")
+
+        with _connect() as conn:
+            swpc_rows = silver.query_at(conn, dataset="space_weather", t_k=tk_dt, t_v_end=tv_dt)
+            eg_rows = silver.query_at(conn, dataset="energy_grid", t_k=tk_dt, t_v_end=tv_dt)
+            mkt_rows = silver.query_at(conn, dataset="market_ohlcv", t_k=tk_dt, t_v_end=tv_dt)
+            cot_rows = silver.query_at(conn, dataset="cftc_cot", t_k=tk_dt, t_v_end=tv_dt)
+            cy_rows = silver.query_at(conn, dataset="cyber_outages", t_k=tk_dt, t_v_end=tv_dt)
+
+        space_weather_series = [
+            {
+                "event_time": _iso(r["event_time"]),
+                "kp_index": float(r["kp_index"]) if r.get("kp_index") is not None else 0.0,
+                "a_running": float(r["a_running"]) if r.get("a_running") is not None else None,
+                "storm_level": r.get("storm_level") or "G0",
+                "artifact_id": str(r["artifact_id"]).strip(),
+            }
+            for r in sorted(swpc_rows, key=lambda x: str(x.get("event_time") or ""))
+        ]
+
+        eg_groups: dict[tuple[str, str, str, str], dict[str, dict[str, Any]]] = {}
+        for r in sorted(eg_rows, key=lambda x: str(x.get("event_time") or "")):
+            gkey = (
+                str(r.get("country_code") or ""),
+                str(r.get("source_id") or ""),
+                str(r.get("metric") or ""),
+                str(r.get("unit") or ""),
+            )
+            fuel = str(r.get("fuel_or_zone") or "Unknown")
+            eg_groups.setdefault(gkey, {})[fuel] = {
+                "fuel_or_zone": fuel,
+                "value": float(r["value"]) if r.get("value") is not None else 0.0,
+                "event_time": _iso(r["event_time"]),
+                "artifact_id": str(r["artifact_id"]).strip(),
+            }
+        energy_grid = []
+        for (cc, src_id, metric, unit), fuel_map in sorted(eg_groups.items()):
+            items = sorted(fuel_map.values(), key=lambda x: x["value"], reverse=True)
+            total = round(sum(max(0.0, x["value"]) for x in items), 2)
+            latest_time = max((x["event_time"] or "" for x in items), default="")
+            art_id = items[0]["artifact_id"] if items else None
+            energy_grid.append(
+                {
+                    "country_code": cc,
+                    "source_id": src_id,
+                    "metric": metric,
+                    "unit": unit,
+                    "total": total,
+                    "latest_time": latest_time or None,
+                    "artifact_id": art_id,
+                    "breakdown": items,
+                }
+            )
+
+        mkt_by_sym: dict[str, list[dict[str, Any]]] = {}
+        for r in sorted(mkt_rows, key=lambda x: str(x.get("trading_date") or "")):
+            sym = str(r.get("symbol") or "")
+            if sym:
+                mkt_by_sym.setdefault(sym, []).append(r)
+        market_eod = []
+        for sym, srows in sorted(mkt_by_sym.items()):
+            latest = srows[-1]
+            prev = srows[-2] if len(srows) >= 2 else None
+            lclose = float(latest["close"]) if latest.get("close") is not None else 0.0
+            pclose = float(prev["close"]) if prev and prev.get("close") is not None else None
+            chg_pct = (
+                round(((lclose - pclose) / pclose) * 100.0, 2)
+                if pclose is not None and pclose != 0
+                else None
+            )
+            market_eod.append(
+                {
+                    "symbol": sym,
+                    "data_tier": "EOD_DELAYED",
+                    "latest_close": lclose,
+                    "prev_close": pclose,
+                    "change_pct": chg_pct,
+                    "latest_date": str(latest.get("trading_date") or ""),
+                    "volume": float(latest["volume"]) if latest.get("volume") is not None else 0.0,
+                    "artifact_id": str(latest["artifact_id"]).strip(),
+                    "series": [
+                        {
+                            "date": str(p.get("trading_date") or ""),
+                            "close": float(p["close"]) if p.get("close") is not None else 0.0,
+                        }
+                        for p in srows
+                    ],
+                }
+            )
+
+        cftc_cot = [
+            {
+                "market_name": str(r.get("market_name") or ""),
+                "cftc_contract_code": str(r.get("cftc_contract_code") or ""),
+                "report_date": str(r.get("report_date") or ""),
+                "open_interest": float(r["open_interest"])
+                if r.get("open_interest") is not None
+                else 0.0,
+                "noncomm_long": float(r["noncomm_long"])
+                if r.get("noncomm_long") is not None
+                else 0.0,
+                "noncomm_short": float(r["noncomm_short"])
+                if r.get("noncomm_short") is not None
+                else 0.0,
+                "comm_long": float(r["comm_long"]) if r.get("comm_long") is not None else 0.0,
+                "comm_short": float(r["comm_short"]) if r.get("comm_short") is not None else 0.0,
+                "net_noncomm": float(r["net_noncomm"])
+                if r.get("net_noncomm") is not None
+                else 0.0,
+                "artifact_id": str(r["artifact_id"]).strip(),
+            }
+            for r in sorted(
+                cot_rows,
+                key=lambda x: float(x.get("open_interest") or 0.0),
+                reverse=True,
+            )[:25]
+        ]
+
+        cyber_outages = [
+            {
+                "country_code": str(r.get("country_code") or ""),
+                "datasource": str(r.get("datasource") or ""),
+                "metric": str(r.get("metric") or ""),
+                "value": float(r["value"]) if r.get("value") is not None else 0.0,
+                "severity": str(r.get("severity") or "info"),
+                "event_time": _iso(r["event_time"]),
+                "artifact_id": str(r["artifact_id"]).strip(),
+            }
+            for r in cy_rows
+        ]
+
+        return {
+            "t_v": tv_dt.isoformat(),
+            "t_k": tk_dt.isoformat(),
+            "space_weather_series": space_weather_series,
+            "energy_grid": energy_grid,
+            "market_eod": market_eod,
+            "cftc_cot": cftc_cot,
+            "cyber_outages": cyber_outages,
         }
 
     return app

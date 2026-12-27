@@ -1,3 +1,6 @@
+export type WorkspaceMode = "globe" | "graph" | "signals" | "sources";
+export type BasemapMode = "dark" | "satellite" | "offline";
+
 export interface Bookmark {
   id: string;
   label: string;
@@ -30,6 +33,13 @@ export interface AoiInfo {
   bbox: [number, number, number, number];
   center: { lat: number; lon: number };
   default_view: { latitude: number; longitude: number; zoom: number };
+  sar_enabled?: boolean;
+  enabled_layers?: string[];
+}
+
+export interface IdentifierPair {
+  scheme: string;
+  value: string;
 }
 
 export interface EntityItem {
@@ -42,7 +52,76 @@ export interface EntityItem {
   h3_r5: string | null;
   geo_precision: string;
   artifact_id: string | null;
-  identifiers: { scheme: string; value: string }[];
+  identifiers: IdentifierPair[];
+}
+
+export interface CorporateEdgeItem {
+  id: string;
+  logical_key: string;
+  src_entity_id: string;
+  src_name: string;
+  src_type: string;
+  dst_entity_id: string | null;
+  dst_name: string | null;
+  dst_type: string | null;
+  relation_type: string;
+  label_value: string | null;
+  properties: Record<string, unknown>;
+  artifact_id: string;
+  ingested_at: string | null;
+}
+
+export interface SanctionRecord {
+  entry_key: string;
+  dataset: string;
+  authority: string | null;
+  schema_type: string;
+  caption: string;
+  programs: string[];
+  countries?: string[];
+  identifiers: Record<string, unknown>;
+  artifact_id?: string;
+  ingested_at?: string | null;
+}
+
+export interface EntityDetailResponse {
+  entity_id: string;
+  entity_type: string;
+  name: string;
+  aoi_id: string | null;
+  lat: number | null;
+  lon: number | null;
+  h3_r5: string | null;
+  attributes: Record<string, unknown>;
+  artifact_id: string | null;
+  identifiers: IdentifierPair[];
+  linked_events: {
+    event_id: string;
+    logical_key: string;
+    event_type: string;
+    event_time: string | null;
+    summary: string | null;
+    relation_type: string;
+    score: number;
+    evidence: Record<string, unknown>;
+  }[];
+  corporate_edges: CorporateEdgeItem[];
+  sanctions: SanctionRecord[];
+}
+
+export interface EntitySearchResponse {
+  query: string;
+  t_k: string;
+  entities: {
+    entity_id: string;
+    entity_type: string;
+    name: string;
+    lat: number | null;
+    lon: number | null;
+    sanctioned: boolean;
+    identifiers: IdentifierPair[];
+  }[];
+  sanctions: SanctionRecord[];
 }
 
 export interface EventItem {
@@ -216,8 +295,12 @@ export interface WeatherPoint {
   event_time: string;
   wind_speed_10m_ms: number | null;
   wind_direction_10m_deg: number | null;
+  wind_gusts_10m_ms?: number | null;
   wave_height_m: number | null;
+  wave_direction_deg?: number | null;
+  wave_period_s?: number | null;
   surface_pressure_hpa: number | null;
+  visibility_m?: number | null;
   sea_surface_temp_c: number | null;
   pm2_5: number | null;
   no2: number | null;
@@ -236,6 +319,16 @@ export interface SarDetection {
   score: number;
   artifact_id: string;
   ingested_at: string;
+}
+
+export interface SarScene {
+  scene_id: string;
+  platform: string;
+  product_type: string;
+  acquired_at: string | null;
+  bbox: [number, number, number, number];
+  artifact_id: string;
+  status: string;
 }
 
 export interface IntelFeedResponse {
@@ -271,10 +364,24 @@ export interface AreaDossierResponse {
     source_id: string;
     event_type: string;
     summary: string | null;
+    event_time?: string | null;
+    geo_precision?: string;
     distance_km: number;
   }[];
-  tracks: { track_id: string; dataset: string; label: string; distance_km: number }[];
-  sar_detections: { detection_id: string; scene_id: string; snr_db: number | null; distance_km: number }[];
+  tracks: {
+    track_id: string;
+    dataset: string;
+    label: string;
+    distance_km: number;
+    event_time?: string | null;
+  }[];
+  sar_detections: {
+    detection_id: string;
+    scene_id: string;
+    detection_kind?: string;
+    snr_db: number | null;
+    distance_km: number;
+  }[];
   weather: {
     wind_speed_10m_ms: number | null;
     wind_direction_10m_deg: number | null;
@@ -283,7 +390,12 @@ export interface AreaDossierResponse {
     sea_surface_temp_c: number | null;
     distance_km: number;
   } | null;
-  overhead_satellites: { name: string; constellation: string; alt_km: number; distance_km: number }[];
+  overhead_satellites: {
+    name: string;
+    constellation: string;
+    alt_km: number;
+    distance_km: number;
+  }[];
 }
 
 export interface SourceInfo {
@@ -380,11 +492,151 @@ export interface ExtraLayersResponse {
   feed_items: FeedItem[];
 }
 
-export type BasemapMode = "satellite" | "dark" | "offline";
+export type GraphGroup = "sanctions" | "ew" | "corporate" | "seismic_infra" | "clusters";
+
+export interface GraphNode {
+  id: string;
+  kind:
+    | "alert"
+    | "sanction"
+    | "vessel"
+    | "gpsjam"
+    | "event"
+    | "entity"
+    | "company"
+    | "ticker"
+    | "filing"
+    | "lei_entity";
+  group: GraphGroup;
+  label: string;
+  sublabel: string;
+  severity: string;
+  score: number | null;
+  lat: number | null;
+  lon: number | null;
+  suppressed_reason: string | null;
+  artifact_id: string | null;
+  ingested_at: string | null;
+  meta: Record<string, unknown>;
+}
+
+export interface GraphEdge {
+  id: string;
+  source: string;
+  target: string;
+  relation: string;
+  group: GraphGroup;
+  score: number | null;
+  artifact_id: string | null;
+  evidence: Record<string, unknown>;
+}
+
+export interface SanctionsSummary {
+  total_entries: number;
+  linked_entities: number;
+  by_schema_type: Record<string, number>;
+  by_authority: Record<string, number>;
+}
+
+export interface GraphResponse {
+  t_v: string;
+  t_k: string;
+  stats: {
+    node_count: number;
+    edge_count: number;
+    sanctions_summary: SanctionsSummary;
+  };
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+}
+
+export interface SpaceWeatherPoint {
+  event_time: string | null;
+  kp_index: number;
+  a_running: number | null;
+  storm_level: string;
+  artifact_id: string;
+}
+
+export interface EnergyGridGroup {
+  country_code: string;
+  source_id: string;
+  metric: string;
+  unit: string;
+  total: number;
+  latest_time: string | null;
+  artifact_id: string | null;
+  breakdown: {
+    fuel_or_zone: string;
+    value: number;
+    event_time: string | null;
+    artifact_id: string;
+  }[];
+}
+
+export interface MarketEodItem {
+  symbol: string;
+  data_tier: "EOD_DELAYED";
+  latest_close: number;
+  prev_close: number | null;
+  change_pct: number | null;
+  latest_date: string;
+  volume: number;
+  artifact_id: string;
+  series: { date: string; close: number }[];
+}
+
+export interface CftcCotRow {
+  market_name: string;
+  cftc_contract_code: string;
+  report_date: string;
+  open_interest: number;
+  noncomm_long: number;
+  noncomm_short: number;
+  comm_long: number;
+  comm_short: number;
+  net_noncomm: number;
+  artifact_id: string;
+}
+
+export interface CyberOutageRow {
+  country_code: string;
+  datasource: string;
+  metric: string;
+  value: number;
+  severity: string;
+  event_time: string | null;
+  artifact_id: string;
+}
+
+export interface MacroResponse {
+  t_v: string;
+  t_k: string;
+  space_weather_series: SpaceWeatherPoint[];
+  energy_grid: EnergyGridGroup[];
+  market_eod: MarketEodItem[];
+  cftc_cot: CftcCotRow[];
+  cyber_outages: CyberOutageRow[];
+}
 
 export type Selection =
   | { kind: "entity"; data: EntityItem }
   | { kind: "event"; data: EventItem }
   | { kind: "track"; data: TrackItem }
+  | { kind: "adsb"; data: AdsbAircraft }
+  | { kind: "sar"; data: SarDetection }
+  | { kind: "orbit"; data: OrbitSat }
   | { kind: "event_link"; data: EventLinkItem }
-  | { kind: "entity_link"; data: EventEntityLinkItem };
+  | { kind: "entity_link"; data: EventEntityLinkItem }
+  | { kind: "alert"; data: FusionAlert }
+  | { kind: "graph_node"; data: GraphNode }
+  | { kind: "sanction"; data: SanctionRecord }
+  | { kind: "feed_item"; data: FeedItem };
+
+export interface ViewState {
+  longitude: number;
+  latitude: number;
+  zoom: number;
+  minZoom: number;
+  maxZoom: number;
+}

@@ -1,0 +1,433 @@
+import { useCallback, useEffect, useRef } from "react";
+import type { FeatureCollection } from "geojson";
+import { BALTIC_VIEW, GIBRALTAR_VIEW, GLOBAL_VIEW, stepIso, toIsoInput } from "../lib/presets";
+import { useTerminalStore } from "../store/useTerminalStore";
+import type {
+  AoiInfo,
+  AreaDossierResponse,
+  ArtifactResponse,
+  Bookmark,
+  EntityDetailResponse,
+  ExtraLayersResponse,
+  FusionAlert,
+  GraphResponse,
+  HealthResponse,
+  ImageryLatestResponse,
+  IntelFeedResponse,
+  MacroResponse,
+  OrbitSat,
+  SarDetection,
+  SarScene,
+  SnapshotResponse,
+  SourceInfo,
+  WeatherPoint,
+} from "../types/api";
+
+export function useNetonData() {
+  const store = useTerminalStore();
+  const {
+    tV,
+    tK,
+    lockTk,
+    playing,
+    selectedAoi,
+    globalScope,
+    trackWindowMin,
+    eventWindowMode,
+    bootstrapped,
+    patchData,
+    setTV,
+    setTK,
+    setPlaying,
+    setLockTk,
+    setSelectedAoi,
+    setGlobalScope,
+    setViewState,
+    setWorkspace,
+    setSelection,
+    setFocusedAlert,
+    setInspectorOpen,
+    setInspectorTab,
+    setArtifactState,
+    setDossierState,
+    setEntityDetailState,
+    setCommandPaletteOpen,
+    clearFocus,
+  } = store;
+
+  const effectiveTk = lockTk ? tV : tK;
+  const abortRef = useRef<AbortController | null>(null);
+
+  // Bootstrap once on mount
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      fetch("/api/health").then((r) => {
+        if (!r.ok) throw new Error(`Health HTTP ${r.status}`);
+        return r.json() as Promise<HealthResponse>;
+      }),
+      fetch("/api/aois").then((r) => {
+        if (!r.ok) throw new Error(`AOIs HTTP ${r.status}`);
+        return r.json() as Promise<{ aois: AoiInfo[] }>;
+      }),
+      fetch("/api/sources").then((r) => {
+        if (!r.ok) throw new Error(`Sources HTTP ${r.status}`);
+        return r.json() as Promise<{ sources: SourceInfo[] }>;
+      }),
+    ])
+      .then(([h, a, s]) => {
+        if (!active) return;
+        const ceilIso = (raw: string | null | undefined, fallback: string): string => {
+          if (!raw) return fallback;
+          const ms = new Date(raw).getTime();
+          if (Number.isNaN(ms)) return fallback;
+          return new Date(Math.ceil(ms / 1000) * 1000 + 1000).toISOString().slice(0, 19) + "Z";
+        };
+        const nowIso = toIsoInput(new Date().toISOString());
+        const maxTk = ceilIso(h.data_bounds.max_ingested_at, nowIso);
+        const maxTv = ceilIso(h.data_bounds.max_event_time, maxTk);
+        patchData({
+          health: h,
+          aois: a.aois ?? [],
+          sources: s.sources ?? [],
+          tK: maxTk,
+          tV: maxTv,
+          bootstrapped: true,
+          apiError: null,
+        });
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        patchData({
+          apiError: `API bootstrap failed: ${String(err)}`,
+          bootstrapped: true,
+        });
+      });
+    return () => {
+      active = false;
+    };
+  }, [patchData]);
+
+  const fetchAll = useCallback(async () => {
+    abortRef.current?.abort();
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+    const { signal } = ctrl;
+
+    patchData({ isFetching: true });
+
+    const base = new URLSearchParams({ t_v: tV, t_k: effectiveTk });
+    const snapParams = new URLSearchParams({
+      t_v: tV,
+      t_k: effectiveTk,
+      track_window_min: String(trackWindowMin),
+    });
+    if (!globalScope) snapParams.set("aoi_id", selectedAoi);
+    if (eventWindowMode === "all") snapParams.set("all_events_up_to_tv", "true");
+    else snapParams.set("event_window_days", eventWindowMode);
+
+    const vecParams = new URLSearchParams({ t_k: effectiveTk });
+    if (!globalScope) vecParams.set("aoi_id", selectedAoi);
+
+    try {
+      const [sRes, vRes, oRes, wRes, sarRes, imgRes, fRes, alRes, exRes, gRes, mRes] =
+        await Promise.all([
+          fetch(`/api/snapshot?${snapParams.toString()}`, { signal }),
+          fetch(`/api/vectors?${vecParams.toString()}`, { signal }),
+          fetch(`/api/orbits?${base.toString()}`, { signal }),
+          fetch(`/api/weather?aoi_id=${encodeURIComponent(selectedAoi)}&${base.toString()}`, {
+            signal,
+          }),
+          fetch(`/api/sar?aoi_id=${encodeURIComponent(selectedAoi)}&${base.toString()}`, {
+            signal,
+          }),
+          fetch(
+            `/api/imagery/latest?aoi_id=${encodeURIComponent(selectedAoi)}&t_k=${encodeURIComponent(effectiveTk)}`,
+            { signal }
+          ),
+          fetch(`/api/intel/feed?t_k=${encodeURIComponent(effectiveTk)}&limit=35`, { signal }),
+          fetch(`/api/alerts?${base.toString()}&include_suppressed=true&limit=100`, { signal }),
+          fetch(`/api/layers/extra?${base.toString()}`, { signal }),
+          fetch(`/api/graph?${base.toString()}`, { signal }),
+          fetch(`/api/macro?${base.toString()}`, { signal }),
+        ]);
+
+      if (signal.aborted) return;
+
+      const patch: Partial<ReturnType<typeof useTerminalStore.getState>> = {
+        isFetching: false,
+      };
+
+      if (sRes.ok) {
+        patch.snapshot = (await sRes.json()) as SnapshotResponse;
+        patch.apiError = null;
+      } else {
+        patch.apiError = `Snapshot HTTP ${sRes.status}`;
+      }
+      if (vRes.ok) {
+        const vd = (await vRes.json()) as FeatureCollection & {
+          counts_by_layer?: Record<string, number>;
+        };
+        patch.vectors = vd;
+        patch.vectorCounts = vd.counts_by_layer ?? {};
+      }
+      if (oRes.ok) {
+        const od = (await oRes.json()) as { satellites: OrbitSat[] };
+        patch.orbits = od.satellites ?? [];
+      }
+      if (wRes.ok) {
+        const wd = (await wRes.json()) as { points: WeatherPoint[] };
+        patch.weather = wd.points ?? [];
+      }
+      if (sarRes.ok) {
+        const sd = (await sarRes.json()) as {
+          scenes: SarScene[];
+          detections: SarDetection[];
+        };
+        patch.sarScenes = sd.scenes ?? [];
+        patch.sarDetections = sd.detections ?? [];
+      }
+      if (imgRes.ok) {
+        const id = (await imgRes.json()) as ImageryLatestResponse;
+        patch.s2Scene = id.latest;
+      }
+      if (fRes.ok) {
+        patch.intelFeed = (await fRes.json()) as IntelFeedResponse;
+      }
+      if (alRes.ok) {
+        const ad = (await alRes.json()) as { alerts: FusionAlert[] };
+        patch.alerts = ad.alerts ?? [];
+      }
+      if (exRes.ok) {
+        patch.extraLayers = (await exRes.json()) as ExtraLayersResponse;
+      }
+      if (gRes.ok) {
+        patch.graphData = (await gRes.json()) as GraphResponse;
+      }
+      if (mRes.ok) {
+        patch.macroData = (await mRes.json()) as MacroResponse;
+      }
+
+      if (!signal.aborted) patchData(patch);
+    } catch (err: unknown) {
+      if ((err as { name?: string })?.name === "AbortError") return;
+      patchData({ isFetching: false, apiError: String(err) });
+    }
+  }, [tV, effectiveTk, selectedAoi, globalScope, trackWindowMin, eventWindowMode, patchData]);
+
+  useEffect(() => {
+    if (!bootstrapped) return;
+    const timer = window.setTimeout(() => {
+      void fetchAll();
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [bootstrapped, fetchAll]);
+
+  // Playback timer
+  useEffect(() => {
+    if (!playing) return;
+    const id = window.setInterval(() => {
+      setTV((prev) => stepIso(prev, 5));
+    }, 1500);
+    return () => window.clearInterval(id);
+  }, [playing, setTV]);
+
+  // Global keyboard shortcuts
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const inInput =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCommandPaletteOpen(!useTerminalStore.getState().commandPaletteOpen);
+        return;
+      }
+      if (e.key === "Escape") {
+        if (useTerminalStore.getState().commandPaletteOpen) {
+          setCommandPaletteOpen(false);
+        } else if (
+          useTerminalStore.getState().selection ||
+          useTerminalStore.getState().focusedAlert
+        ) {
+          clearFocus();
+        }
+        return;
+      }
+      if (inInput) return;
+      if (e.key === "/") {
+        e.preventDefault();
+        setCommandPaletteOpen(true);
+      } else if (e.key === "1") {
+        setWorkspace("globe");
+      } else if (e.key === "2") {
+        setWorkspace("graph");
+      } else if (e.key === "3") {
+        setWorkspace("signals");
+      } else if (e.key === "4") {
+        setWorkspace("sources");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [setCommandPaletteOpen, clearFocus, setWorkspace]);
+
+  const loadAreaDossier = useCallback(
+    async (lat: number, lon: number, radiusKm = 25) => {
+      setInspectorOpen(true);
+      setInspectorTab("dossier");
+      setDossierState({ dossierLoading: true });
+      const params = new URLSearchParams({
+        lat: lat.toFixed(4),
+        lon: lon.toFixed(4),
+        radius_km: String(radiusKm),
+        t_v: useTerminalStore.getState().tV,
+        t_k: useTerminalStore.getState().lockTk
+          ? useTerminalStore.getState().tV
+          : useTerminalStore.getState().tK,
+      });
+      try {
+        const resp = await fetch(`/api/area-dossier?${params.toString()}`);
+        if (resp.ok) {
+          const data = (await resp.json()) as AreaDossierResponse;
+          setDossierState({ dossier: data, dossierLoading: false });
+        } else {
+          setDossierState({ dossierLoading: false });
+        }
+      } catch {
+        setDossierState({ dossierLoading: false });
+      }
+    },
+    [setInspectorOpen, setInspectorTab, setDossierState]
+  );
+
+  const inspectArtifact = useCallback(
+    async (
+      sha256: string | null | undefined,
+      opts?: { csvRow?: number; featureIndex?: number }
+    ) => {
+      if (!sha256) return;
+      setArtifactState({ artifact: null, artifactLoading: true, artifactError: null });
+      const st = useTerminalStore.getState();
+      const tkNow = st.lockTk ? st.tV : st.tK;
+      const params = new URLSearchParams({ t_k: tkNow });
+      if (typeof opts?.csvRow === "number") params.set("row_index", String(opts.csvRow));
+      if (typeof opts?.featureIndex === "number")
+        params.set("feature_index", String(opts.featureIndex));
+      try {
+        const resp = await fetch(`/api/artifacts/${sha256}?${params.toString()}`);
+        if (!resp.ok) {
+          setArtifactState({
+            artifactLoading: false,
+            artifactError: `Bronze HTTP ${resp.status}`,
+          });
+        } else {
+          const art = (await resp.json()) as ArtifactResponse;
+          setArtifactState({ artifact: art, artifactLoading: false, artifactError: null });
+        }
+      } catch (err: unknown) {
+        setArtifactState({ artifactLoading: false, artifactError: String(err) });
+      }
+    },
+    [setArtifactState]
+  );
+
+  const loadEntityDetail = useCallback(
+    async (entityId: string) => {
+      setEntityDetailState({ entityDetail: null, entityDetailLoading: true });
+      const st = useTerminalStore.getState();
+      const tkNow = st.lockTk ? st.tV : st.tK;
+      try {
+        const resp = await fetch(
+          `/api/entities/${encodeURIComponent(entityId)}?t_v=${encodeURIComponent(st.tV)}&t_k=${encodeURIComponent(tkNow)}`
+        );
+        if (resp.ok) {
+          const data = (await resp.json()) as EntityDetailResponse;
+          setEntityDetailState({ entityDetail: data, entityDetailLoading: false });
+        } else {
+          setEntityDetailState({ entityDetailLoading: false });
+        }
+      } catch {
+        setEntityDetailState({ entityDetailLoading: false });
+      }
+    },
+    [setEntityDetailState]
+  );
+
+  const jumpToBookmark = useCallback(
+    (bm: Bookmark) => {
+      setPlaying(false);
+      setLockTk(false);
+      setSelectedAoi(bm.aoi_id);
+      setGlobalScope(false);
+      setTV(toIsoInput(bm.t_v));
+      setTK(toIsoInput(bm.t_k));
+      setWorkspace("globe");
+      if (bm.aoi_id === "baltic_ais") setViewState(BALTIC_VIEW);
+      else setViewState(GIBRALTAR_VIEW);
+    },
+    [setPlaying, setLockTk, setSelectedAoi, setGlobalScope, setTV, setTK, setWorkspace, setViewState]
+  );
+
+  const focusAlertOnGlobe = useCallback(
+    (al: FusionAlert) => {
+      setFocusedAlert(al);
+      setSelection({ kind: "alert", data: al }, true);
+      setInspectorTab("detail");
+      setInspectorOpen(true);
+      if (al.lat !== null && al.lon !== null) {
+        const isBaltic = al.lat > 56 && al.lon > 18 && al.lon < 32;
+        if (isBaltic) {
+          setSelectedAoi("baltic_ais");
+          setGlobalScope(false);
+        } else {
+          setGlobalScope(true);
+        }
+        setViewState({
+          latitude: al.lat,
+          longitude: al.lon,
+          zoom: al.alert_type === "sanctioned_or_dark_vessel" ? 8.4 : 6.0,
+          minZoom: 0.8,
+          maxZoom: 14,
+        });
+      } else {
+        setViewState(GLOBAL_VIEW);
+      }
+      setWorkspace("globe");
+    },
+    [
+      setFocusedAlert,
+      setSelection,
+      setInspectorTab,
+      setInspectorOpen,
+      setWorkspace,
+      setSelectedAoi,
+      setGlobalScope,
+      setViewState,
+    ]
+  );
+
+  const syncLive = useCallback(() => {
+    const now = toIsoInput(new Date().toISOString());
+    setPlaying(false);
+    setLockTk(false);
+    setTV(now);
+    setTK(now);
+  }, [setPlaying, setLockTk, setTV, setTK]);
+
+  return {
+    effectiveTk,
+    fetchAll,
+    loadAreaDossier,
+    inspectArtifact,
+    loadEntityDetail,
+    jumpToBookmark,
+    focusAlertOnGlobe,
+    syncLive,
+  };
+}

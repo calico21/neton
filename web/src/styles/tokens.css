@@ -1,0 +1,75 @@
+/* NETON Design System Tokens — Obsidian Spatial Intelligence Terminal */
+
+:root {
+  color-scheme: dark;
+
+  /* Core Void & Frosted Glass Surfaces */
+  --bg-void: #04070d;
+  --bg-deep: #060b14;
+  --surface-panel: rgba(8, 13, 22, 0.8);
+  --surface-elevated: rgba(12, 19, 32, 0.88);
+  --surface-card: rgba(14, 22, 37, 0.72);
+  --surface-hover: rgba(56, 189, 248, 0.08);
+  --surface-active: rgba(56, 189, 248, 0.14);
+
+  /* Crisp Hairline Borders */
+  --border-subtle: rgba(148, 178, 214, 0.12);
+  --border-default: rgba(148, 178, 214, 0.18);
+  --border-strong: rgba(148, 178, 214, 0.28);
+  --border-accent: rgba(56, 189, 248, 0.45);
+  --border-critical: rgba(244, 63, 94, 0.5);
+
+  /* Typography */
+  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Text Hierarchy */
+  --text-primary: #e9f1fa;
+  --text-secondary: #a6b9cf;
+  --text-muted: #6c829d;
+  --text-faint: #4b5f78;
+
+  /* Tactical Signal Palette (reserved for real signals & semantics) */
+  --accent-cyan: #38bdf8;
+  --accent-cyan-bright: #7dd3fc;
+  --accent-cyan-dim: rgba(56, 189, 248, 0.15);
+
+  --signal-air: #10b981;
+  --signal-mil: #fb923c;
+  --signal-sea: #38bdf8;
+  --signal-space: #c084fc;
+  --signal-sar: #f472b6;
+  --signal-cyber: #a78bfa;
+  --signal-earth: #f59e0b;
+  --signal-macro: #2dd4bf;
+  --signal-critical: #f43f5e;
+  --signal-critical-bg: rgba(244, 63, 94, 0.16);
+  --signal-warn: #fbbf24;
+  --signal-warn-bg: rgba(245, 158, 11, 0.15);
+  --signal-ok: #34d399;
+  --signal-ok-bg: rgba(16, 185, 129, 0.14);
+
+  /* Shadows & Blur */
+  --blur-glass: blur(18px) saturate(140%);
+  --shadow-hud: 0 12px 38px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --shadow-modal: 0 28px 80px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(148, 178, 214, 0.16);
+
+  /* Layout Dimensions */
+  --rail-w: 56px;
+  --top-hud-h: 48px;
+  --time-bar-h: 72px;
+  --layer-dock-w: 274px;
+  --inspector-w: 392px;
+
+  /* Radii */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-pill: 999px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --t-fast: 140ms;
+  --t-med: 220ms;
+}

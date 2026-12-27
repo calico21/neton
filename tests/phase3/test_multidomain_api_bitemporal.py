@@ -79,3 +79,54 @@ def test_new_api_endpoints_and_bitemporal_tk_gating() -> None:
     r_se = client.get("/api/entities/search", params={"q": "NVIDIA", "t_k": t_now.isoformat()})
     assert r_se.status_code == 200
     assert len(r_se.json()["entities"]) >= 1
+
+    # Enriched /api/entities/{id} returns corporate_edges for NVIDIA CORP
+    nvda_matches = [
+        e for e in r_se.json()["entities"] if e["name"] == "NVIDIA CORP"
+    ] or r_se.json()["entities"]
+    nvda_id = nvda_matches[0]["entity_id"]
+    r_ent = client.get(f"/api/entities/{nvda_id}", params={"t_k": t_now.isoformat()})
+    assert r_ent.status_code == 200
+    ent_body = r_ent.json()
+    assert "attributes" in ent_body
+    assert "sanctions" in ent_body
+    assert len(ent_body["corporate_edges"]) >= 1
+
+    # /api/graph strict bitemporal gating
+    r_g_now = client.get("/api/graph", params={"t_v": t_now.isoformat(), "t_k": t_now.isoformat()})
+    assert r_g_now.status_code == 200
+    g_now = r_g_now.json()
+    assert g_now["stats"]["node_count"] > 0
+    assert g_now["stats"]["edge_count"] > 0
+    assert g_now["stats"]["sanctions_summary"]["total_entries"] > 0
+
+    r_g_past = client.get(
+        "/api/graph", params={"t_v": t_past.isoformat(), "t_k": t_past.isoformat()}
+    )
+    assert r_g_past.status_code == 200
+    g_past = r_g_past.json()
+    assert g_past["nodes"] == []
+    assert g_past["edges"] == []
+    assert g_past["stats"]["sanctions_summary"]["total_entries"] == 0
+
+    # /api/macro strict bitemporal gating (including T_v past with T_k now)
+    r_m_now = client.get("/api/macro", params={"t_v": t_now.isoformat(), "t_k": t_now.isoformat()})
+    assert r_m_now.status_code == 200
+    m_now = r_m_now.json()
+    assert len(m_now["space_weather_series"]) > 0
+    assert len(m_now["energy_grid"]) > 0
+    assert len(m_now["market_eod"]) > 0
+    assert all(item["data_tier"] == "EOD_DELAYED" for item in m_now["market_eod"])
+    assert len(m_now["cftc_cot"]) > 0
+    assert len(m_now["cyber_outages"]) > 0
+
+    r_m_past = client.get(
+        "/api/macro", params={"t_v": t_past.isoformat(), "t_k": t_now.isoformat()}
+    )
+    assert r_m_past.status_code == 200
+    m_past = r_m_past.json()
+    assert m_past["space_weather_series"] == []
+    assert m_past["energy_grid"] == []
+    assert m_past["market_eod"] == []
+    assert m_past["cftc_cot"] == []
+    assert m_past["cyber_outages"] == []

@@ -1,0 +1,318 @@
+import { create } from "zustand";
+import type { FeatureCollection } from "geojson";
+import { BALTIC_VIEW, GIBRALTAR_VIEW, GLOBAL_VIEW } from "../lib/presets";
+import type {
+  AoiInfo,
+  AreaDossierResponse,
+  ArtifactResponse,
+  BasemapMode,
+  EntityDetailResponse,
+  ExtraLayersResponse,
+  FusionAlert,
+  GraphResponse,
+  HealthResponse,
+  ImageryScene,
+  IntelFeedResponse,
+  MacroResponse,
+  OrbitSat,
+  SarDetection,
+  SarScene,
+  Selection,
+  SnapshotResponse,
+  SourceInfo,
+  ViewState,
+  WeatherPoint,
+  WorkspaceMode,
+} from "../types/api";
+
+export interface LayerToggles {
+  opensky: boolean;
+  adsbMil: boolean;
+  gpsjam: boolean;
+  ais: boolean;
+  trails: boolean;
+  orbits: boolean;
+  quakes: boolean;
+  gdelt: boolean;
+  globalHazards: boolean;
+  sar: boolean;
+  cyber: boolean;
+  firms: boolean;
+  weather: boolean;
+  uncertaintyRings: boolean;
+  infraCore: boolean;
+  powerPoints: boolean;
+  globalInfra: boolean;
+  cables: boolean;
+  pipelines: boolean;
+  zones: boolean;
+  powerLines: boolean;
+  transport: boolean;
+  infraArcs: boolean;
+  eventArcs: boolean;
+  alertBeacons: boolean;
+  h3Hex: boolean;
+  aoiBox: boolean;
+}
+
+export interface HoverTooltip {
+  x: number;
+  y: number;
+  text: string;
+}
+
+interface TerminalState {
+  // Navigation & layout
+  workspace: WorkspaceMode;
+  layerDockOpen: boolean;
+  inspectorOpen: boolean;
+  inspectorTab: "detail" | "dossier";
+  commandPaletteOpen: boolean;
+
+  // Bitemporal controls
+  tV: string;
+  tK: string;
+  lockTk: boolean;
+  playing: boolean;
+  trackWindowMin: number;
+  eventWindowMode: "all" | "1" | "7" | "30";
+
+  // Spatial scope & viewport
+  selectedAoi: string;
+  globalScope: boolean;
+  viewState: ViewState;
+  basemap: BasemapMode;
+  showLabelsOverlay: boolean;
+  s2Enabled: boolean;
+  s2Opacity: number;
+  layers: LayerToggles;
+
+  // Focus & inspection
+  selection: Selection | null;
+  focusedAlert: FusionAlert | null;
+  dossier: AreaDossierResponse | null;
+  dossierLoading: boolean;
+  entityDetail: EntityDetailResponse | null;
+  entityDetailLoading: boolean;
+  artifact: ArtifactResponse | null;
+  artifactLoading: boolean;
+  artifactError: string | null;
+  hoverTooltip: HoverTooltip | null;
+
+  // Live API data
+  health: HealthResponse | null;
+  aois: AoiInfo[];
+  snapshot: SnapshotResponse | null;
+  vectors: FeatureCollection | null;
+  vectorCounts: Record<string, number>;
+  orbits: OrbitSat[];
+  weather: WeatherPoint[];
+  sarScenes: SarScene[];
+  sarDetections: SarDetection[];
+  s2Scene: ImageryScene | null;
+  intelFeed: IntelFeedResponse | null;
+  alerts: FusionAlert[];
+  sources: SourceInfo[];
+  extraLayers: ExtraLayersResponse | null;
+  graphData: GraphResponse | null;
+  macroData: MacroResponse | null;
+  isFetching: boolean;
+  apiError: string | null;
+  bootstrapped: boolean;
+
+  // Actions
+  setWorkspace: (w: WorkspaceMode) => void;
+  setLayerDockOpen: (open: boolean) => void;
+  setInspectorOpen: (open: boolean) => void;
+  setInspectorTab: (tab: "detail" | "dossier") => void;
+  setCommandPaletteOpen: (open: boolean) => void;
+  setTV: (tV: string | ((prev: string) => string)) => void;
+  setTK: (tK: string | ((prev: string) => string)) => void;
+  setLockTk: (lock: boolean) => void;
+  setPlaying: (playing: boolean | ((prev: boolean) => boolean)) => void;
+  setTrackWindowMin: (min: number) => void;
+  setEventWindowMode: (mode: "all" | "1" | "7" | "30") => void;
+  setSelectedAoi: (aoiId: string) => void;
+  setGlobalScope: (global: boolean) => void;
+  setViewState: (vs: ViewState | ((prev: ViewState) => ViewState)) => void;
+  setBasemap: (b: BasemapMode) => void;
+  setShowLabelsOverlay: (show: boolean) => void;
+  setS2Enabled: (enabled: boolean) => void;
+  setS2Opacity: (opacity: number) => void;
+  toggleLayer: (key: keyof LayerToggles) => void;
+  setSelection: (sel: Selection | null, openInspector?: boolean) => void;
+  setFocusedAlert: (alert: FusionAlert | null) => void;
+  clearFocus: () => void;
+  setHoverTooltip: (tip: HoverTooltip | null) => void;
+  setArtifactState: (s: {
+    artifact?: ArtifactResponse | null;
+    artifactLoading?: boolean;
+    artifactError?: string | null;
+  }) => void;
+  setDossierState: (s: {
+    dossier?: AreaDossierResponse | null;
+    dossierLoading?: boolean;
+  }) => void;
+  setEntityDetailState: (s: {
+    entityDetail?: EntityDetailResponse | null;
+    entityDetailLoading?: boolean;
+  }) => void;
+  patchData: (partial: Partial<TerminalState>) => void;
+  flyTo: (lat: number, lon: number, zoom?: number, aoiId?: string, enableGlobal?: boolean) => void;
+  resetCamera: () => void;
+}
+
+export const useTerminalStore = create<TerminalState>((set, get) => ({
+  workspace: "globe",
+  layerDockOpen: true,
+  inspectorOpen: false,
+  inspectorTab: "detail",
+  commandPaletteOpen: false,
+
+  tV: "2026-12-27T21:33:45Z",
+  tK: "2026-12-27T21:34:39Z",
+  lockTk: false,
+  playing: false,
+  trackWindowMin: 120,
+  eventWindowMode: "30",
+
+  selectedAoi: "gibraltar_wmed",
+  globalScope: false,
+  viewState: GIBRALTAR_VIEW,
+  basemap: "dark",
+  showLabelsOverlay: true,
+  s2Enabled: true,
+  s2Opacity: 0.65,
+
+  layers: {
+    opensky: true,
+    adsbMil: true,
+    gpsjam: true,
+    ais: true,
+    trails: true,
+    orbits: true,
+    quakes: true,
+    gdelt: true,
+    globalHazards: true,
+    sar: true,
+    cyber: true,
+    firms: true,
+    weather: true,
+    uncertaintyRings: false,
+    infraCore: true,
+    powerPoints: false,
+    globalInfra: false,
+    cables: true,
+    pipelines: true,
+    zones: true,
+    powerLines: false,
+    transport: false,
+    infraArcs: true,
+    eventArcs: true,
+    alertBeacons: true,
+    h3Hex: false,
+    aoiBox: true,
+  },
+
+  selection: null,
+  focusedAlert: null,
+  dossier: null,
+  dossierLoading: false,
+  entityDetail: null,
+  entityDetailLoading: false,
+  artifact: null,
+  artifactLoading: false,
+  artifactError: null,
+  hoverTooltip: null,
+
+  health: null,
+  aois: [],
+  snapshot: null,
+  vectors: null,
+  vectorCounts: {},
+  orbits: [],
+  weather: [],
+  sarScenes: [],
+  sarDetections: [],
+  s2Scene: null,
+  intelFeed: null,
+  alerts: [],
+  sources: [],
+  extraLayers: null,
+  graphData: null,
+  macroData: null,
+  isFetching: false,
+  apiError: null,
+  bootstrapped: false,
+
+  setWorkspace: (workspace) => set({ workspace, hoverTooltip: null }),
+  setLayerDockOpen: (layerDockOpen) => set({ layerDockOpen }),
+  setInspectorOpen: (inspectorOpen) => set({ inspectorOpen }),
+  setInspectorTab: (inspectorTab) => set({ inspectorTab }),
+  setCommandPaletteOpen: (commandPaletteOpen) => set({ commandPaletteOpen }),
+  setTV: (tV) =>
+    set((s) => {
+      const next = typeof tV === "function" ? tV(s.tV) : tV;
+      return s.lockTk ? { tV: next, tK: next } : { tV: next };
+    }),
+  setTK: (tK) => set((s) => ({ tK: typeof tK === "function" ? tK(s.tK) : tK })),
+  setLockTk: (lockTk) => set((s) => ({ lockTk, tK: lockTk ? s.tV : s.tK })),
+  setPlaying: (playing) =>
+    set((s) => ({ playing: typeof playing === "function" ? playing(s.playing) : playing })),
+  setTrackWindowMin: (trackWindowMin) => set({ trackWindowMin }),
+  setEventWindowMode: (eventWindowMode) => set({ eventWindowMode }),
+  setSelectedAoi: (selectedAoi) => set({ selectedAoi }),
+  setGlobalScope: (globalScope) => set({ globalScope }),
+  setViewState: (viewState) =>
+    set((s) => ({
+      viewState: typeof viewState === "function" ? viewState(s.viewState) : viewState,
+    })),
+  setBasemap: (basemap) => set({ basemap }),
+  setShowLabelsOverlay: (showLabelsOverlay) => set({ showLabelsOverlay }),
+  setS2Enabled: (s2Enabled) => set({ s2Enabled }),
+  setS2Opacity: (s2Opacity) => set({ s2Opacity }),
+  toggleLayer: (key) =>
+    set((s) => ({ layers: { ...s.layers, [key]: !s.layers[key] } })),
+  setSelection: (selection, openInspector = true) =>
+    set({
+      selection,
+      inspectorOpen: selection ? openInspector : get().inspectorOpen,
+      inspectorTab: selection ? "detail" : get().inspectorTab,
+      artifact: null,
+      artifactError: null,
+      entityDetail: null,
+    }),
+  setFocusedAlert: (focusedAlert) => set({ focusedAlert }),
+  clearFocus: () =>
+    set({
+      selection: null,
+      focusedAlert: null,
+      artifact: null,
+      artifactError: null,
+      entityDetail: null,
+      inspectorOpen: false,
+    }),
+  setHoverTooltip: (hoverTooltip) => set({ hoverTooltip }),
+  setArtifactState: (s) => set(s),
+  setDossierState: (s) => set(s),
+  setEntityDetailState: (s) => set(s),
+  patchData: (partial) => set(partial),
+  flyTo: (lat, lon, zoom = 7.5, aoiId, enableGlobal) =>
+    set((s) => ({
+      workspace: "globe",
+      selectedAoi: aoiId ?? s.selectedAoi,
+      globalScope: enableGlobal ?? s.globalScope,
+      viewState: {
+        ...s.viewState,
+        latitude: lat,
+        longitude: lon,
+        zoom: Math.max(s.viewState.minZoom, Math.min(s.viewState.maxZoom, zoom)),
+      },
+    })),
+  resetCamera: () => {
+    const { selectedAoi, globalScope } = get();
+    if (globalScope) set({ viewState: GLOBAL_VIEW });
+    else if (selectedAoi === "baltic_ais") set({ viewState: BALTIC_VIEW });
+    else set({ viewState: GIBRALTAR_VIEW });
+  },
+}));
