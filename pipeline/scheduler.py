@@ -1,8 +1,9 @@
-"""Polite continuous background collector loop with error isolation & heartbeat JSON.
+"""Fault-isolated multi-domain collector scheduler with collector_runs DB logging.
 
 Usage:
     .venv/bin/python -m pipeline.scheduler --once
-    .venv/bin/python -m pipeline.scheduler
+    .venv/bin/python -m pipeline.scheduler --once --only adsb_lol,noaa_swpc,sec_edgar
+    .venv/bin/python -m pipeline.scheduler --once --commercial-safe-only
 """
 
 from __future__ import annotations
@@ -22,20 +23,57 @@ from typing import Any
 
 import psycopg
 
+from collectors.aviation.adsb_fi import fetch_and_ingest_adsb_fi
+from collectors.aviation.adsb_lol import fetch_and_ingest_adsb_lol
+from collectors.aviation.avio_adsb import fetch_and_ingest_avio_adsb
+from collectors.aviation.gpsjam import fetch_and_ingest_gpsjam
 from collectors.celestrak import fetch_and_ingest_celestrak
-from collectors.cyber import fetch_and_ingest_cyber
+from collectors.core.multidomain import record_collector_run_tx
+from collectors.cyber.cisa_kev import fetch_and_ingest_cisa_kev
+from collectors.cyber.cloudflare_radar import fetch_and_ingest_cloudflare_radar
+from collectors.cyber.network_outages import fetch_and_ingest_network_outages
 from collectors.digitraffic_ais import fetch_and_ingest_digitraffic_ais
+from collectors.earth.eonet import fetch_and_ingest_eonet
+from collectors.earth.gdacs import fetch_and_ingest_gdacs
+from collectors.earth.noaa_gfs import fetch_and_ingest_noaa_gfs
+from collectors.earth.nws import fetch_and_ingest_nws
+from collectors.earth.openzenith import fetch_and_ingest_openzenith
+from collectors.earth.rainviewer import fetch_and_ingest_rainviewer
+from collectors.earth.safecast import fetch_and_ingest_safecast
 from collectors.firms import fetch_and_ingest_firms
 from collectors.gdelt import fetch_and_ingest_gdelt
+from collectors.geopolitics.deepstate import fetch_and_ingest_deepstate
+from collectors.geopolitics.opensanctions import fetch_and_ingest_opensanctions
+from collectors.geopolitics.reliefweb import fetch_and_ingest_reliefweb
 from collectors.ign_quakes import fetch_and_ingest_ign
+from collectors.infra.elexon import fetch_and_ingest_elexon
+from collectors.infra.entsog import fetch_and_ingest_entsog
+from collectors.infra.gie import fetch_and_ingest_gie
+from collectors.infra.kiwisdr import fetch_and_ingest_kiwisdr
+from collectors.infra.public_cams import fetch_and_ingest_public_cams
+from collectors.infra.ree import fetch_and_ingest_ree
+from collectors.infra.telegeography import fetch_and_ingest_telegeography
+from collectors.macro.cftc_cot import fetch_and_ingest_cftc_cot
+from collectors.macro.fred_alfred import fetch_and_ingest_fred
+from collectors.macro.gleif import fetch_and_ingest_gleif
+from collectors.macro.market_eod import fetch_and_ingest_market_eod
+from collectors.macro.sec_edgar import fetch_and_ingest_sec_edgar
+from collectors.maritime.emodnet import fetch_and_ingest_emodnet
+from collectors.maritime.gfw import fetch_and_ingest_gfw
+from collectors.maritime.open_waters import fetch_and_ingest_open_waters
+from collectors.maritime.portwatch import fetch_and_ingest_portwatch
 from collectors.open_meteo import fetch_and_ingest_open_meteo
 from collectors.opensky import fetch_and_ingest_opensky
 from collectors.osm_dense import fetch_and_ingest_dense_infra
+from collectors.registry import SOURCE_BY_ID, sync_sources_registry_tx
 from collectors.sentinel2 import fetch_and_ingest_latest_sentinel2
+from collectors.space.noaa_swpc import fetch_and_ingest_noaa_swpc
+from collectors.space.satnogs import fetch_and_ingest_satnogs
 from collectors.usgs import fetch_and_ingest_usgs
 from contracts.core import AoiConfig, load_aoi_configs
 from lake.bronze import BronzeStore
 from lake.silver import SilverStore
+from pipeline.fusion import run_fusion
 from pipeline.worker import run_worker_once
 from sar.sentinel1_cfar import fetch_and_detect_sentinel1_quicklook
 
@@ -46,9 +84,9 @@ _LOG = logging.getLogger("neton.scheduler")
 
 @dataclass(slots=True)
 class JobSpec:
-    name: str
+    source_id: str
     interval_sec: int
-    fn: Callable[[], str]
+    fn: Callable[[], tuple[str, int, str]]  # returns (status, rows_written, message)
     last_run_mono: float = 0.0
     last_status: str = "pending"
     last_message: str = ""
@@ -60,7 +98,7 @@ def _write_heartbeat(specs: list[JobSpec], path: Path) -> None:
     doc = {
         "updated_at": datetime.now(UTC).isoformat(),
         "jobs": {
-            s.name: {
+            s.source_id: {
                 "interval_sec": s.interval_sec,
                 "status": s.last_status,
                 "message": s.last_message,
@@ -79,133 +117,471 @@ def _build_jobs(
     silver: SilverStore,
     gib: AoiConfig,
     baltic: AoiConfig,
-    include_heavy_once: bool = True,
 ) -> list[JobSpec]:
-    def _run_with_conn(fn: Callable[[psycopg.Connection[Any]], str]) -> str:
+    def _w(fn: Callable[[psycopg.Connection[Any]], tuple[str, int, str]]) -> tuple[str, int, str]:
         with psycopg.connect(dsn, autocommit=False) as conn:
             return fn(conn)
 
-    jobs: list[JobSpec] = [
-        JobSpec(
-            "opensky",
-            240,
-            lambda: _run_with_conn(
-                lambda c: str(
-                    fetch_and_ingest_opensky(
-                        aoi=gib, bronze=bronze, silver=silver, conn=c, snapshots=1, interval_sec=0
-                    )[0]
-                )
-            ),
-        ),
+    def _int_job(
+        label: str, fn: Callable[[psycopg.Connection[Any]], int | None]
+    ) -> Callable[[], tuple[str, int, str]]:
+        def _run() -> tuple[str, int, str]:
+            with psycopg.connect(dsn, autocommit=False) as conn:
+                n = fn(conn)
+            if n is None:
+                return "skipped_auth", 0, f"SKIPPED (missing env for {label})"
+            return "ok", int(n), f"rows={n}"
+
+        return _run
+
+    return [
+        # Domain A — Maritime
         JobSpec(
             "digitraffic_ais",
             180,
-            lambda: _run_with_conn(
-                lambda c: str(
+            lambda: _w(
+                lambda c: (
+                    "ok",
                     fetch_and_ingest_digitraffic_ais(
                         aoi=baltic, bronze=bronze, silver=silver, conn=c
-                    )
+                    ).valid_rows,
+                    "digitraffic",
                 )
             ),
         ),
         JobSpec(
-            "ign_quakes",
-            600,
-            lambda: _run_with_conn(lambda c: str(fetch_and_ingest_ign(aoi=gib, bronze=bronze, conn=c))),
+            "open_waters_ais",
+            300,
+            lambda: _w(
+                lambda c: (
+                    "ok",
+                    fetch_and_ingest_open_waters(
+                        aoi=gib,
+                        bronze=bronze,
+                        silver=silver,
+                        conn=c,
+                        duration_sec=6,
+                        max_messages=100,
+                    ).position_rows,
+                    "open_waters",
+                )
+            ),
         ),
         JobSpec(
-            "usgs_quakes",
+            "imf_portwatch",
+            21600,
+            _int_job(
+                "imf_portwatch",
+                lambda c: fetch_and_ingest_portwatch(bronze=bronze, conn=c, max_ports=60),
+            ),
+        ),
+        JobSpec(
+            "emodnet",
+            86400,
+            _int_job("emodnet", lambda c: fetch_and_ingest_emodnet(bronze=bronze, conn=c)),
+        ),
+        JobSpec(
+            "gfw",
+            3600,
+            _int_job("gfw", lambda c: fetch_and_ingest_gfw(aoi=gib, bronze=bronze, conn=c)),
+        ),
+        # Domain B — Aviation & EW
+        JobSpec(
+            "opensky_adsb",
+            240,
+            lambda: _w(
+                lambda c: (
+                    "ok",
+                    fetch_and_ingest_opensky(
+                        aoi=gib, bronze=bronze, silver=silver, conn=c, snapshots=1, interval_sec=0
+                    )[0].valid_rows,
+                    "opensky",
+                )
+            ),
+        ),
+        JobSpec(
+            "adsb_lol",
+            300,
+            lambda: _w(
+                lambda c: (
+                    "ok",
+                    fetch_and_ingest_adsb_lol(
+                        aoi=gib, bronze=bronze, silver=silver, conn=c
+                    ).rows_written,
+                    "adsb_lol /v2/mil",
+                )
+            ),
+        ),
+        JobSpec(
+            "avio_adsb",
             900,
-            lambda: _run_with_conn(
-                lambda c: str(
+            _int_job(
+                "avio_adsb",
+                lambda c: fetch_and_ingest_avio_adsb(aoi=gib, bronze=bronze, silver=silver, conn=c),
+            ),
+        ),
+        JobSpec(
+            "adsb_fi",
+            600,
+            _int_job(
+                "adsb_fi",
+                lambda c: fetch_and_ingest_adsb_fi(aoi=gib, bronze=bronze, silver=silver, conn=c),
+            ),
+        ),
+        JobSpec(
+            "gpsjam",
+            21600,
+            _int_job(
+                "gpsjam",
+                lambda c: fetch_and_ingest_gpsjam(aoi=gib, bronze=bronze, silver=silver, conn=c),
+            ),
+        ),
+        # Domain C — Space
+        JobSpec(
+            "celestrak_tle",
+            21600,
+            lambda: _w(
+                lambda c: (
+                    "ok",
+                    fetch_and_ingest_celestrak(bronze=bronze, conn=c).tles_inserted,
+                    "celestrak",
+                )
+            ),
+        ),
+        JobSpec(
+            "satnogs",
+            86400,
+            _int_job("satnogs", lambda c: fetch_and_ingest_satnogs(bronze=bronze, conn=c)),
+        ),
+        JobSpec(
+            "noaa_swpc",
+            900,
+            lambda: _w(
+                lambda c: (
+                    "ok",
+                    fetch_and_ingest_noaa_swpc(aoi=gib, bronze=bronze, silver=silver, conn=c)[0],
+                    "swpc kp",
+                )
+            ),
+        ),
+        JobSpec(
+            "cdse_sar",
+            86400,
+            lambda: _w(
+                lambda c: (
+                    "ok",
+                    fetch_and_detect_sentinel1_quicklook(
+                        aoi=gib, bronze=bronze, conn=c
+                    ).detections_inserted,
+                    "s1 cfar",
+                )
+            ),
+        ),
+        JobSpec(
+            "cdse_sentinel2",
+            86400,
+            lambda: _w(
+                lambda c: (
+                    "ok",
+                    1 if fetch_and_ingest_latest_sentinel2(aoi=gib, bronze=bronze, conn=c) else 0,
+                    "s2",
+                )
+            ),
+        ),
+        # Domain D — Earth & Weather
+        JobSpec(
+            "open_meteo",
+            1800,
+            lambda: _w(
+                lambda c: (
+                    "ok",
+                    fetch_and_ingest_open_meteo(
+                        aoi=gib, bronze=bronze, silver=silver, conn=c
+                    ).grid_points,
+                    "open_meteo",
+                )
+            ),
+        ),
+        JobSpec(
+            "ign_eq",
+            600,
+            lambda: _w(
+                lambda c: (
+                    "ok",
+                    fetch_and_ingest_ign(aoi=gib, bronze=bronze, conn=c).events_inserted,
+                    "ign_eq",
+                )
+            ),
+        ),
+        JobSpec(
+            "usgs_eq",
+            900,
+            lambda: _w(
+                lambda c: (
+                    "ok",
                     fetch_and_ingest_usgs(
                         aoi=gib,
                         start=datetime.now(UTC) - timedelta(days=90),
                         end=datetime.now(UTC),
                         bronze=bronze,
                         conn=c,
-                    )
+                    ).events_inserted,
+                    "usgs",
                 )
             ),
         ),
         JobSpec(
-            "open_meteo",
-            1800,
-            lambda: _run_with_conn(
-                lambda c: str(
-                    fetch_and_ingest_open_meteo(aoi=gib, bronze=bronze, silver=silver, conn=c)
-                )
-            ),
-        ),
-        JobSpec(
-            "gdelt_latest",
-            900,
-            lambda: _run_with_conn(
-                lambda c: str(fetch_and_ingest_gdelt(aoi=gib, bronze=bronze, conn=c, slices=2))
-            ),
-        ),
-        JobSpec(
-            "celestrak",
+            "noaa_gfs",
             21600,
-            lambda: _run_with_conn(lambda c: str(fetch_and_ingest_celestrak(bronze=bronze, conn=c))),
+            _int_job("noaa_gfs", lambda c: fetch_and_ingest_noaa_gfs(bronze=bronze, conn=c)),
         ),
         JobSpec(
-            "cyber",
-            1800,
-            lambda: _run_with_conn(lambda c: str(fetch_and_ingest_cyber(aoi=gib, bronze=bronze, conn=c))),
-        ),
-        JobSpec(
-            "firms",
-            1800,
-            lambda: _run_with_conn(
-                lambda c: str(
-                    fetch_and_ingest_firms(aoi=gib, bronze=bronze, conn=c)
-                    or "SKIPPED (missing FIRMS_MAP_KEY)"
+            "rainviewer",
+            600,
+            lambda: _w(
+                lambda c: (
+                    "ok",
+                    fetch_and_ingest_rainviewer(bronze=bronze, conn=c).get("frames_count", 0),
+                    "rainviewer",
                 )
             ),
         ),
-    ]
-    if include_heavy_once:
-        jobs.extend(
-            [
-                JobSpec(
+        JobSpec(
+            "gdacs",
+            1800,
+            _int_job("gdacs", lambda c: fetch_and_ingest_gdacs(bronze=bronze, conn=c)),
+        ),
+        JobSpec(
+            "nasa_eonet",
+            3600,
+            _int_job("nasa_eonet", lambda c: fetch_and_ingest_eonet(bronze=bronze, conn=c)),
+        ),
+        JobSpec(
+            "nws_alerts",
+            900,
+            _int_job("nws_alerts", lambda c: fetch_and_ingest_nws(bronze=bronze, conn=c)),
+        ),
+        JobSpec(
+            "safecast",
+            21600,
+            _int_job("safecast", lambda c: fetch_and_ingest_safecast(bronze=bronze, conn=c)),
+        ),
+        JobSpec(
+            "openzenith",
+            86400,
+            _int_job("openzenith", lambda c: fetch_and_ingest_openzenith(bronze=bronze, conn=c)),
+        ),
+        JobSpec(
+            "nasa_firms",
+            1800,
+            _int_job(
+                "nasa_firms",
+                lambda c: (
+                    None
+                    if (r := fetch_and_ingest_firms(aoi=gib, bronze=bronze, conn=c)) is None
+                    else r.events_inserted
+                ),
+            ),
+        ),
+        # Domain E — Infra, Energy, Cables, Cams & RF
+        JobSpec(
+            "osm_dense",
+            86400,
+            lambda: _w(
+                lambda c: (
+                    "ok",
+                    sum(fetch_and_ingest_dense_infra(aoi=gib, bronze=bronze, conn=c).values()),
                     "osm_dense",
-                    86400,
-                    lambda: _run_with_conn(
-                        lambda c: str(fetch_and_ingest_dense_infra(aoi=gib, bronze=bronze, conn=c))
-                    ),
+                )
+            ),
+        ),
+        JobSpec(
+            "telegeography",
+            86400,
+            _int_job(
+                "telegeography", lambda c: fetch_and_ingest_telegeography(bronze=bronze, conn=c)
+            ),
+        ),
+        JobSpec(
+            "ree",
+            3600,
+            _int_job("ree", lambda c: fetch_and_ingest_ree(bronze=bronze, silver=silver, conn=c)),
+        ),
+        JobSpec(
+            "elexon_bmrs",
+            3600,
+            _int_job(
+                "elexon_bmrs",
+                lambda c: fetch_and_ingest_elexon(bronze=bronze, silver=silver, conn=c),
+            ),
+        ),
+        JobSpec(
+            "entsog",
+            7200,
+            _int_job(
+                "entsog", lambda c: fetch_and_ingest_entsog(bronze=bronze, silver=silver, conn=c)
+            ),
+        ),
+        JobSpec(
+            "gie_agsi_alsi",
+            21600,
+            _int_job(
+                "gie_agsi_alsi",
+                lambda c: (
+                    None
+                    if (r := fetch_and_ingest_gie(bronze=bronze, silver=silver, conn=c)) is None
+                    else r.rows_written
                 ),
-                JobSpec(
-                    "sentinel2",
-                    86400,
-                    lambda: _run_with_conn(
-                        lambda c: str(fetch_and_ingest_latest_sentinel2(aoi=gib, bronze=bronze, conn=c))
+            ),
+        ),
+        JobSpec(
+            "public_cams",
+            21600,
+            _int_job("public_cams", lambda c: fetch_and_ingest_public_cams(bronze=bronze, conn=c)),
+        ),
+        JobSpec(
+            "kiwisdr",
+            86400,
+            _int_job("kiwisdr", lambda c: fetch_and_ingest_kiwisdr(bronze=bronze, conn=c)),
+        ),
+        # Domain F — Geopolitics
+        JobSpec(
+            "gdelt_events",
+            900,
+            lambda: _w(
+                lambda c: (
+                    "ok",
+                    sum(
+                        s.events_inserted
+                        for s in fetch_and_ingest_gdelt(aoi=gib, bronze=bronze, conn=c, slices=2)
                     ),
-                ),
-                JobSpec(
-                    "sentinel1_quicklook_cfar",
-                    86400,
-                    lambda: _run_with_conn(
-                        lambda c: str(
-                            fetch_and_detect_sentinel1_quicklook(aoi=gib, bronze=bronze, conn=c)
-                        )
-                    ),
-                ),
-            ]
-        )
-    jobs.append(
+                    "gdelt",
+                )
+            ),
+        ),
+        JobSpec(
+            "opensanctions",
+            86400,
+            _int_job(
+                "opensanctions",
+                lambda c: fetch_and_ingest_opensanctions(bronze=bronze, conn=c, max_rows=350),
+            ),
+        ),
+        JobSpec(
+            "reliefweb",
+            3600,
+            _int_job("reliefweb", lambda c: fetch_and_ingest_reliefweb(bronze=bronze, conn=c)),
+        ),
+        JobSpec(
+            "deepstate",
+            21600,
+            _int_job("deepstate", lambda c: fetch_and_ingest_deepstate(bronze=bronze, conn=c)),
+        ),
+        # Domain G — Cyber
+        JobSpec(
+            "cisa_kev",
+            3600,
+            _int_job("cisa_kev", lambda c: fetch_and_ingest_cisa_kev(bronze=bronze, conn=c)),
+        ),
+        JobSpec(
+            "ioda_ripestat",
+            1800,
+            _int_job(
+                "ioda_ripestat",
+                lambda c: fetch_and_ingest_network_outages(bronze=bronze, silver=silver, conn=c),
+            ),
+        ),
+        JobSpec(
+            "cloudflare_radar",
+            1800,
+            _int_job(
+                "cloudflare_radar",
+                lambda c: fetch_and_ingest_cloudflare_radar(bronze=bronze, conn=c),
+            ),
+        ),
+        # Domain H — Corporate & Macro
+        JobSpec(
+            "sec_edgar",
+            21600,
+            _int_job(
+                "sec_edgar",
+                lambda c: fetch_and_ingest_sec_edgar(bronze=bronze, conn=c, max_tickers=6),
+            ),
+        ),
+        JobSpec(
+            "gleif",
+            86400,
+            _int_job("gleif", lambda c: fetch_and_ingest_gleif(bronze=bronze, conn=c)),
+        ),
+        JobSpec(
+            "fred_alfred",
+            21600,
+            _int_job(
+                "fred_alfred", lambda c: fetch_and_ingest_fred(bronze=bronze, silver=silver, conn=c)
+            ),
+        ),
+        JobSpec(
+            "cftc_cot",
+            86400,
+            _int_job(
+                "cftc_cot",
+                lambda c: fetch_and_ingest_cftc_cot(bronze=bronze, silver=silver, conn=c),
+            ),
+        ),
+        JobSpec(
+            "market_eod",
+            21600,
+            _int_job(
+                "market_eod",
+                lambda c: fetch_and_ingest_market_eod(bronze=bronze, silver=silver, conn=c),
+            ),
+        ),
+        # Internal Pipeline
         JobSpec(
             "outbox_worker",
             60,
-            lambda: _run_with_conn(lambda c: str(run_worker_once(c, max_jobs=200))),
-        )
-    )
-    return jobs
+            lambda: _w(lambda c: ("ok", run_worker_once(c, max_jobs=200).succeeded, "worker")),
+        ),
+        JobSpec(
+            "fusion",
+            300,
+            lambda: _w(lambda c: ("ok", sum(run_fusion(c, silver).values()), "fusion")),
+        ),
+    ]
+
+
+def _log_run_db(
+    dsn: str,
+    source_id: str,
+    status: str,
+    rows_written: int,
+    duration_ms: int,
+    error_msg: str | None,
+    started_at: datetime,
+) -> None:
+    if source_id not in SOURCE_BY_ID:
+        return
+    try:
+        with psycopg.connect(dsn, autocommit=True) as conn:
+            record_collector_run_tx(
+                conn,
+                source_id=source_id,
+                status=status,
+                rows_written=rows_written,
+                duration_ms=duration_ms,
+                error_msg=error_msg,
+                started_at=started_at,
+                finished_at=datetime.now(UTC),
+            )
+    except Exception:
+        pass
 
 
 def main(argv: list[str] | None = None) -> int:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    parser = argparse.ArgumentParser(description="Neton polite background collector scheduler")
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
+    )
+    parser = argparse.ArgumentParser(description="Neton fault-isolated multi-domain scheduler")
     parser.add_argument("--dsn", default=os.environ.get("NETON_DATABASE_URL", DEFAULT_DSN))
     parser.add_argument("--aois", type=Path, default=Path("configs/aois.yaml"))
     parser.add_argument(
@@ -214,8 +590,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--silver-dir", type=Path, default=Path(os.environ.get("NETON_SILVER_DIR", "data/silver"))
     )
-    parser.add_argument("--once", action="store_true", help="Run every job once and exit")
+    parser.add_argument("--once", action="store_true", help="Run selected jobs once and exit")
+    parser.add_argument("--only", default="", help="Comma-separated source_ids to run")
+    parser.add_argument(
+        "--commercial-safe-only", action="store_true", help="Skip non-commercial-only sources"
+    )
     args = parser.parse_args(argv)
+
+    with psycopg.connect(args.dsn, autocommit=True) as conn:
+        sync_sources_registry_tx(conn)
+        from collectors.core.ingest import ensure_aoi_tx
+
+        for aoi_cfg in load_aoi_configs(args.aois):
+            ensure_aoi_tx(conn, aoi_cfg)
 
     aois = {a.aoi_id: a for a in load_aoi_configs(args.aois)}
     gib = aois["gibraltar_wmed"]
@@ -223,6 +610,10 @@ def main(argv: list[str] | None = None) -> int:
     bronze = BronzeStore(args.bronze_dir)
     silver = SilverStore(args.silver_dir)
     jobs = _build_jobs(dsn=args.dsn, bronze=bronze, silver=silver, gib=gib, baltic=baltic)
+
+    only_set = {s.strip() for s in args.only.split(",") if s.strip()}
+    if only_set:
+        jobs = [j for j in jobs if j.source_id in only_set]
 
     stop = False
 
@@ -238,19 +629,45 @@ def main(argv: list[str] | None = None) -> int:
         for spec in jobs:
             if stop:
                 break
-            if args.once or spec.last_run_mono == 0.0 or (now_mono - spec.last_run_mono) >= spec.interval_sec:
-                try:
-                    msg = spec.fn()
-                    spec.last_status = "ok"
-                    spec.last_message = msg[:300]
-                    _LOG.info("[%s] OK: %s", spec.name, msg[:220])
-                except Exception as exc:
-                    spec.last_status = "error"
-                    spec.last_message = str(exc)[:300]
-                    _LOG.warning("[%s] ERROR: %s", spec.name, exc)
-                spec.last_run_mono = time.monotonic() + random.uniform(0.0, 5.0)
-                spec.last_utc = datetime.now(UTC).isoformat()
-                _write_heartbeat(jobs, HEARTBEAT_PATH)
+            meta = SOURCE_BY_ID.get(spec.source_id)
+            if args.commercial_safe_only and meta and meta.non_commercial_only:
+                spec.last_status = "skipped_commercial"
+                spec.last_message = "Skipped (--commercial-safe-only)"
+                _log_run_db(
+                    args.dsn, spec.source_id, "skipped_commercial", 0, 0, None, datetime.now(UTC)
+                )
+                continue
+            if meta and meta.operational_status == "sunset":
+                spec.last_status = "skipped_sunset"
+                continue
+            if not (
+                args.once
+                or spec.last_run_mono == 0.0
+                or (now_mono - spec.last_run_mono) >= spec.interval_sec
+            ):
+                continue
+
+            started = datetime.now(UTC)
+            t0 = time.monotonic()
+            try:
+                status, rows_w, msg = spec.fn()
+                spec.last_status = status
+                spec.last_message = msg[:300]
+                dur = int((time.monotonic() - t0) * 1000)
+                _log_run_db(args.dsn, spec.source_id, status, rows_w, dur, None, started)
+                _LOG.info("[%s] %s (%dms): %s", spec.source_id, status.upper(), dur, msg[:180])
+            except Exception as exc:
+                dur = int((time.monotonic() - t0) * 1000)
+                err = str(exc)[:300]
+                spec.last_status = "error"
+                spec.last_message = err
+                _log_run_db(args.dsn, spec.source_id, "error", 0, dur, err, started)
+                _LOG.warning("[%s] ERROR (%dms): %s", spec.source_id, dur, err)
+
+            spec.last_run_mono = time.monotonic() + random.uniform(0.0, 3.0)
+            spec.last_utc = datetime.now(UTC).isoformat()
+            _write_heartbeat(jobs, HEARTBEAT_PATH)
+
         if args.once:
             break
         time.sleep(10)

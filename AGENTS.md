@@ -4,8 +4,10 @@
 `Neton` is a **\$0-budget, open-source Global Intelligence & World-Monitoring Terminal** (geospatial multi-signal fusion, dual-time replay, cross-domain relationship discovery, and chronological event-chain ML).
 
 **Explicit Non-Goals (Forbidden in code, schemas, and docs):**
-- No financial trading, equities/futures backtesting, SEC filings, macro-vintage engines, or paper-trading ledgers.
+- No live order execution, broker APIs, paper-trading ledgers, or paid market-data terminals.
 - No paid APIs, paid satellite tasking, SaaS landing pages, or physical hardware prototyping.
+
+> **Scope update (2026-12-27):** Per user approval for the Mega-Phase Multi-Domain `$0` Intelligence Network, Domain H (`sec_edgar`, `gleif`, `fred_alfred`, `cftc_cot`, `market_eod`) is included strictly as read-only corporate/supply-chain/macro intelligence context (`EOD_DELAYED`, zero trading execution).
 
 ## Hard Resource & Architecture Constraints
 1. **Single-workstation envelope:** i7-13620H, 23 GiB RAM visible in WSL2 (apply explicit Docker memory limits), RTX 4060 Laptop GPU (**8 GB VRAM**).

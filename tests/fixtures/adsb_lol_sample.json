@@ -1,0 +1,7 @@
+{
+  "now": 1798405000.0,
+  "ac": [
+    {"hex": "ae1234", "flight": "RCH101 ", "r": "62-3500", "t": "K35R", "category": "A5", "lat": 36.12, "lon": -5.45, "alt_baro": 28000, "gs": 420, "track": 90, "squawk": "7700", "nic": 8, "nac_p": 3, "dbFlags": 1},
+    {"hex": "ab5678", "flight": "LAGR22 ", "r": "60-0312", "t": "KC135", "category": "A5", "lat": 51.20, "lon": 4.10, "alt_baro": "ground", "gs": 15, "track": 180, "squawk": "1200", "nic": 9, "nac_p": 10, "dbFlags": 1}
+  ]
+}

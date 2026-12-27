@@ -1,0 +1,2 @@
+{"MessageType":"PositionReport","MetaData":{"MMSI":230999888,"ShipName":"DARK STAR TANKER","time_utc":"2026-12-27T12:00:00Z"},"Message":{"PositionReport":{"Latitude":36.11,"Longitude":-5.44,"Sog":0.8,"Cog":120.0,"TrueHeading":121,"NavigationalStatus":1}}}
+{"mmsi":"230111222","lat":60.15,"lon":24.92,"sog":11.5,"cog":90.0,"heading":92,"timestamp":"2026-12-27T12:00:05Z","name":"BALTIC EXPRESS"}

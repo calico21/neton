@@ -1302,7 +1302,13 @@ def create_app(
             overhead_sats.sort(key=lambda x: x["distance_km"])
 
         return {
-            "query": {"lat": lat, "lon": lon, "radius_km": radius_km, "t_v": tv_dt.isoformat(), "t_k": tk_dt.isoformat()},
+            "query": {
+                "lat": lat,
+                "lon": lon,
+                "radius_km": radius_km,
+                "t_v": tv_dt.isoformat(),
+                "t_k": tk_dt.isoformat(),
+            },
             "entities": nearby_entities[:20],
             "events": nearby_events[:20],
             "tracks": nearby_tracks[:20],
@@ -1310,6 +1316,59 @@ def create_app(
             "weather": nearest_weather,
             "overhead_satellites": overhead_sats[:10],
         }
+
+    @app.get("/api/entities/search")
+    def search_entities(
+        q: str = Query(min_length=1, max_length=100),
+        t_k: str | None = Query(default=None),
+        limit: int = Query(default=25, ge=1, le=100),
+    ) -> dict[str, Any]:
+        """Quick search across companies (LEI/CIK/ticker), ports, vessels, aircraft & sanctions."""
+        tk_dt = _parse_utc_iso(t_k, "t_k") if t_k else datetime.now(UTC)
+        like_q = f"%{q.strip()}%"
+        with _connect() as conn, conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                """
+                SELECT e.entity_id, e.entity_type, e.canonical_name,
+                       e.lat, e.lon, e.attributes,
+                       COALESCE(
+                           jsonb_agg(DISTINCT jsonb_build_object('scheme', ei.id_scheme, 'value', ei.id_value))
+                           FILTER (WHERE ei.id_scheme IS NOT NULL),
+                           '[]'::jsonb
+                       ) AS identifiers
+                FROM entities e
+                LEFT JOIN entity_identifiers ei ON ei.entity_id = e.entity_id AND ei.ingested_at <= %s
+                WHERE e.created_at <= %s
+                  AND (e.canonical_name ILIKE %s OR ei.id_value ILIKE %s)
+                GROUP BY e.entity_id
+                ORDER BY e.canonical_name
+                LIMIT %s
+                """,
+                (tk_dt, tk_dt, like_q, like_q, limit),
+            )
+            ents = [
+                {
+                    "entity_id": str(r["entity_id"]),
+                    "entity_type": r["entity_type"],
+                    "name": r["canonical_name"],
+                    "lat": float(r["lat"]) if r["lat"] is not None else None,
+                    "lon": float(r["lon"]) if r["lon"] is not None else None,
+                    "sanctioned": bool((r["attributes"] or {}).get("sanctioned")),
+                    "identifiers": r["identifiers"],
+                }
+                for r in cur.fetchall()
+            ]
+            cur.execute(
+                """
+                SELECT entry_key, dataset, authority, schema_type, caption, programs, identifiers
+                FROM sanction_entries
+                WHERE ingested_at <= %s AND caption ILIKE %s
+                LIMIT 15
+                """,
+                (tk_dt, like_q),
+            )
+            sanctions = [dict(r) for r in cur.fetchall()]
+        return {"query": q, "t_k": tk_dt.isoformat(), "entities": ents, "sanctions": sanctions}
 
     @app.get("/api/entities/{entity_id}")
     def get_entity(
@@ -1388,6 +1447,223 @@ def create_app(
             else None,
             "identifiers": ids,
             "linked_events": linked_events,
+        }
+
+    @app.get("/api/sources")
+    def get_sources(
+        non_commercial_only: bool | None = Query(default=None),
+        domain: str | None = Query(default=None),
+    ) -> dict[str, Any]:
+        """Return full canonical source registry with latest collector_runs & missing env names."""
+        import os as _os
+
+        with _connect() as conn, conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                """
+                WITH latest_run AS (
+                    SELECT DISTINCT ON (source_id)
+                        source_id, status, http_status, rows_in, rows_written,
+                        duration_ms, error_msg, finished_at
+                    FROM collector_runs
+                    ORDER BY source_id, finished_at DESC, id DESC
+                )
+                SELECT s.source_id, s.display_name, s.domain, s.ring, s.license_tier,
+                       s.license_spdx, s.non_commercial_only, s.redistribution_allowed,
+                       s.expected_lag_sec, s.auth_env_vars, s.operational_status,
+                       s.base_url, s.rate_limit_rpm, s.requires_api_key, s.enabled,
+                       s.notes,
+                       lr.status AS last_status, lr.http_status AS last_http_status,
+                       lr.rows_written AS last_rows_written,
+                       lr.duration_ms AS last_duration_ms,
+                       lr.error_msg AS last_error_msg, lr.finished_at AS last_finished_at
+                FROM sources s
+                LEFT JOIN latest_run lr ON lr.source_id = s.source_id
+                ORDER BY s.domain, s.ring, s.source_id
+                """
+            )
+            rows = cur.fetchall()
+
+        items: list[dict[str, Any]] = []
+        for r in rows:
+            if (
+                non_commercial_only is not None
+                and bool(r["non_commercial_only"]) != non_commercial_only
+            ):
+                continue
+            if domain and str(r["domain"]) != domain:
+                continue
+            env_vars = list(r["auth_env_vars"] or [])
+            missing_env = [v for v in env_vars if not _os.environ.get(v, "").strip()]
+            items.append(
+                {
+                    "source_id": r["source_id"],
+                    "display_name": r["display_name"],
+                    "domain": r["domain"],
+                    "ring": r["ring"],
+                    "license_tier": r["license_tier"],
+                    "license_spdx": r["license_spdx"],
+                    "non_commercial_only": bool(r["non_commercial_only"]),
+                    "redistribution_allowed": bool(r["redistribution_allowed"]),
+                    "expected_lag_sec": int(r["expected_lag_sec"] or 0),
+                    "auth_env_vars": env_vars,
+                    "missing_env_vars": missing_env,
+                    "operational_status": r["operational_status"],
+                    "base_url": r["base_url"],
+                    "rate_limit_rpm": r["rate_limit_rpm"],
+                    "enabled": bool(r["enabled"]),
+                    "notes": r["notes"],
+                    "last_run": {
+                        "status": r["last_status"],
+                        "http_status": r["last_http_status"],
+                        "rows_written": r["last_rows_written"],
+                        "duration_ms": r["last_duration_ms"],
+                        "error_msg": r["last_error_msg"],
+                        "finished_at": _iso(r["last_finished_at"]),
+                    }
+                    if r["last_status"]
+                    else None,
+                }
+            )
+        return {"count": len(items), "sources": items}
+
+    @app.get("/api/alerts")
+    def get_alerts(
+        t_k: str | None = Query(default=None),
+        include_suppressed: bool = Query(default=True),
+        limit: int = Query(default=100, ge=1, le=500),
+    ) -> dict[str, Any]:
+        """Strictly bitemporal cross-domain fusion alerts (with suppressed_reason visibility)."""
+        tk_dt = _parse_utc_iso(t_k, "t_k") if t_k else datetime.now(UTC)
+        with _connect() as conn, conn.cursor(row_factory=dict_row) as cur:
+            if include_suppressed:
+                cur.execute(
+                    """
+                    SELECT id, alert_key, alert_type, severity, score, title, summary,
+                           aoi_id, h3_r5, lat, lon, evidence, suppressed_reason, ingested_at
+                    FROM fusion_alerts
+                    WHERE ingested_at <= %s
+                    ORDER BY score DESC, ingested_at DESC
+                    LIMIT %s
+                    """,
+                    (tk_dt, limit),
+                )
+            else:
+                cur.execute(
+                    """
+                    SELECT id, alert_key, alert_type, severity, score, title, summary,
+                           aoi_id, h3_r5, lat, lon, evidence, suppressed_reason, ingested_at
+                    FROM fusion_alerts
+                    WHERE ingested_at <= %s AND suppressed_reason IS NULL
+                    ORDER BY score DESC, ingested_at DESC
+                    LIMIT %s
+                    """,
+                    (tk_dt, limit),
+                )
+            rows = cur.fetchall()
+        alerts = [
+            {
+                "id": str(r["id"]),
+                "alert_key": r["alert_key"],
+                "alert_type": r["alert_type"],
+                "severity": r["severity"],
+                "score": float(r["score"]),
+                "title": r["title"],
+                "summary": r["summary"],
+                "aoi_id": r["aoi_id"],
+                "h3_r5": _h3_hex(r["h3_r5"]),
+                "lat": float(r["lat"]) if r["lat"] is not None else None,
+                "lon": float(r["lon"]) if r["lon"] is not None else None,
+                "evidence": r["evidence"],
+                "suppressed_reason": r["suppressed_reason"],
+                "ingested_at": _iso(r["ingested_at"]),
+            }
+            for r in rows
+        ]
+        return {"t_k": tk_dt.isoformat(), "count": len(alerts), "alerts": alerts}
+
+    @app.get("/api/layers/extra")
+    def get_extra_layers(
+        t_k: str | None = Query(default=None),
+    ) -> dict[str, Any]:
+        """Strictly bitemporal adsb.lol military aircraft, GPSJam H3 r4, space weather & feed_items."""
+        tk_dt = _parse_utc_iso(t_k, "t_k") if t_k else datetime.now(UTC)
+        with _connect() as conn:
+            adsb_rows = silver.query_at(conn, dataset="adsb_states", t_k=tk_dt)
+            gpsjam_rows = silver.query_at(conn, dataset="gpsjam_h3", t_k=tk_dt)
+            swpc_rows = silver.query_at(conn, dataset="space_weather", t_k=tk_dt)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    """
+                    SELECT logical_key, source_id, domain, severity, title, summary, url,
+                           tags, source_event_time, metadata, artifact_id, ingested_at
+                    FROM feed_items
+                    WHERE ingested_at <= %s
+                    ORDER BY source_event_time DESC, ingested_at DESC
+                    LIMIT 80
+                    """,
+                    (tk_dt,),
+                )
+                feed = [
+                    {
+                        **{
+                            k: v
+                            for k, v in r.items()
+                            if k not in ("source_event_time", "ingested_at", "artifact_id")
+                        },
+                        "source_event_time": _iso(r["source_event_time"]),
+                        "ingested_at": _iso(r["ingested_at"]),
+                        "artifact_id": str(r["artifact_id"]).strip(),
+                    }
+                    for r in cur.fetchall()
+                ]
+        # Deduplicate latest aircraft by icao24
+        latest_ac: dict[str, dict[str, Any]] = {}
+        for r in adsb_rows:
+            hx = str(r.get("icao24") or "")
+            if hx and r.get("lat") is not None and r.get("lon") is not None:
+                latest_ac[hx] = {
+                    "icao24": hx,
+                    "callsign": r.get("callsign"),
+                    "registration": r.get("registration"),
+                    "aircraft_type": r.get("aircraft_type"),
+                    "is_military": bool(r.get("is_military")),
+                    "lat": float(r["lat"]),
+                    "lon": float(r["lon"]),
+                    "alt_baro_ft": r.get("alt_baro_ft"),
+                    "gs_kn": r.get("gs_kn"),
+                    "track_deg": r.get("track_deg"),
+                    "squawk": r.get("squawk"),
+                    "nac_p": r.get("nac_p"),
+                    "source_id": r.get("source_id"),
+                    "artifact_id": r.get("artifact_id"),
+                }
+        gps_items = [
+            {
+                "h3_hex": r["h3_hex"],
+                "lat": float(r["lat"]),
+                "lon": float(r["lon"]),
+                "score": float(r["interference_score"]),
+                "good": int(r["good_count"]),
+                "bad": int(r["bad_count"]),
+                "event_time": _iso(r["event_time"]),
+            }
+            for r in sorted(
+                gpsjam_rows, key=lambda x: float(x.get("interference_score") or 0), reverse=True
+            )[:400]
+        ]
+        latest_kp = swpc_rows[-1] if swpc_rows else None
+        return {
+            "t_k": tk_dt.isoformat(),
+            "adsb_aircraft": list(latest_ac.values())[:600],
+            "gpsjam_cells": gps_items,
+            "space_weather": {
+                "kp_index": float(latest_kp["kp_index"]),
+                "storm_level": latest_kp["storm_level"],
+                "event_time": _iso(latest_kp["event_time"]),
+            }
+            if latest_kp
+            else None,
+            "feed_items": feed,
         }
 
     return app

@@ -29,8 +29,16 @@ SilverDataset = Literal[
     "ais_positions",
     "ais_static",
     "digitraffic_ais",
+    "adsb_states",
+    "adsb_datalink",
+    "gpsjam_h3",
+    "space_weather",
     "weather_grid",
     "air_quality_grid",
+    "energy_grid",
+    "macro_vintages",
+    "market_ohlcv",
+    "cftc_cot",
     "cyber_outages",
     "sar_detections_silver",
 ]
@@ -63,6 +71,52 @@ OPENSKY_SCHEMA = pa.schema(
         ("h3_r5", pa.int64()),
         ("h3_r6", pa.int64()),
         ("h3_r7", pa.int64()),
+        ("source_id", pa.string()),
+        ("artifact_id", pa.string()),
+    ]
+)
+
+ADSB_STATES_SCHEMA = pa.schema(
+    [
+        ("icao24", pa.string()),
+        ("callsign", pa.string()),
+        ("registration", pa.string()),
+        ("aircraft_type", pa.string()),
+        ("category", pa.string()),
+        ("is_military", pa.bool_()),
+        ("event_time", _TS_UTC),
+        ("ingested_at", _TS_UTC),
+        ("lat", pa.float64()),
+        ("lon", pa.float64()),
+        ("alt_baro_ft", pa.float64()),
+        ("alt_geom_ft", pa.float64()),
+        ("gs_kn", pa.float64()),
+        ("track_deg", pa.float64()),
+        ("squawk", pa.string()),
+        ("nic", pa.int32()),
+        ("nac_p", pa.int32()),
+        ("h3_r3", pa.int64()),
+        ("h3_r4", pa.int64()),
+        ("h3_r5", pa.int64()),
+        ("h3_r6", pa.int64()),
+        ("h3_r7", pa.int64()),
+        ("source_id", pa.string()),
+        ("artifact_id", pa.string()),
+    ]
+)
+
+ADSB_DATALINK_SCHEMA = pa.schema(
+    [
+        ("msg_type", pa.string()),
+        ("icao24", pa.string()),
+        ("callsign", pa.string()),
+        ("registration", pa.string()),
+        ("label", pa.string()),
+        ("text", pa.string()),
+        ("event_time", _TS_UTC),
+        ("ingested_at", _TS_UTC),
+        ("lat", pa.float64()),
+        ("lon", pa.float64()),
         ("source_id", pa.string()),
         ("artifact_id", pa.string()),
     ]
@@ -109,6 +163,36 @@ AIS_STATIC_SCHEMA = pa.schema(
     ]
 )
 
+GPSJAM_SCHEMA = pa.schema(
+    [
+        ("h3_r4", pa.int64()),
+        ("h3_hex", pa.string()),
+        ("lat", pa.float64()),
+        ("lon", pa.float64()),
+        ("good_count", pa.int32()),
+        ("bad_count", pa.int32()),
+        ("interference_score", pa.float64()),
+        ("time_precision", pa.string()),
+        ("event_time", _TS_UTC),
+        ("ingested_at", _TS_UTC),
+        ("source_id", pa.string()),
+        ("artifact_id", pa.string()),
+    ]
+)
+
+SPACE_WEATHER_SCHEMA = pa.schema(
+    [
+        ("event_time", _TS_UTC),
+        ("ingested_at", _TS_UTC),
+        ("kp_index", pa.float64()),
+        ("a_running", pa.float64()),
+        ("solar_flux_f107", pa.float64()),
+        ("storm_level", pa.string()),
+        ("source_id", pa.string()),
+        ("artifact_id", pa.string()),
+    ]
+)
+
 WEATHER_GRID_SCHEMA = pa.schema(
     [
         ("grid_id", pa.string()),
@@ -139,13 +223,117 @@ WEATHER_GRID_SCHEMA = pa.schema(
     ]
 )
 
+ENERGY_GRID_SCHEMA = pa.schema(
+    [
+        ("country_code", pa.string()),
+        ("metric", pa.string()),
+        ("fuel_or_zone", pa.string()),
+        ("value", pa.float64()),
+        ("unit", pa.string()),
+        ("event_time", _TS_UTC),
+        ("ingested_at", _TS_UTC),
+        ("source_id", pa.string()),
+        ("artifact_id", pa.string()),
+    ]
+)
+
+MACRO_VINTAGES_SCHEMA = pa.schema(
+    [
+        ("series_id", pa.string()),
+        ("observation_date", pa.string()),
+        ("realtime_start", pa.string()),
+        ("realtime_end", pa.string()),
+        ("value", pa.float64()),
+        ("event_time", _TS_UTC),
+        ("ingested_at", _TS_UTC),
+        ("source_id", pa.string()),
+        ("artifact_id", pa.string()),
+    ]
+)
+
+MARKET_OHLCV_SCHEMA = pa.schema(
+    [
+        ("symbol", pa.string()),
+        ("trading_date", pa.string()),
+        ("open", pa.float64()),
+        ("high", pa.float64()),
+        ("low", pa.float64()),
+        ("close", pa.float64()),
+        ("volume", pa.float64()),
+        ("data_tier", pa.string()),
+        ("event_time", _TS_UTC),
+        ("ingested_at", _TS_UTC),
+        ("source_id", pa.string()),
+        ("artifact_id", pa.string()),
+    ]
+)
+
+CFTC_COT_SCHEMA = pa.schema(
+    [
+        ("market_name", pa.string()),
+        ("cftc_contract_code", pa.string()),
+        ("report_date", pa.string()),
+        ("open_interest", pa.float64()),
+        ("noncomm_long", pa.float64()),
+        ("noncomm_short", pa.float64()),
+        ("comm_long", pa.float64()),
+        ("comm_short", pa.float64()),
+        ("net_noncomm", pa.float64()),
+        ("event_time", _TS_UTC),
+        ("ingested_at", _TS_UTC),
+        ("source_id", pa.string()),
+        ("artifact_id", pa.string()),
+    ]
+)
+
+CYBER_OUTAGES_SCHEMA = pa.schema(
+    [
+        ("country_code", pa.string()),
+        ("asn", pa.string()),
+        ("datasource", pa.string()),
+        ("metric", pa.string()),
+        ("value", pa.float64()),
+        ("severity", pa.string()),
+        ("event_time", _TS_UTC),
+        ("ingested_at", _TS_UTC),
+        ("source_id", pa.string()),
+        ("artifact_id", pa.string()),
+    ]
+)
+
+SAR_DETECTIONS_SILVER_SCHEMA = pa.schema(
+    [
+        ("scene_id", pa.string()),
+        ("detection_id", pa.string()),
+        ("lat", pa.float64()),
+        ("lon", pa.float64()),
+        ("snr_db", pa.float64()),
+        ("area_px", pa.int32()),
+        ("event_time", _TS_UTC),
+        ("ingested_at", _TS_UTC),
+        ("h3_r5", pa.int64()),
+        ("source_id", pa.string()),
+        ("artifact_id", pa.string()),
+    ]
+)
+
 DATASET_SCHEMAS: dict[SilverDataset, pa.Schema] = {
     "opensky_states": OPENSKY_SCHEMA,
     "ais_positions": AIS_POSITIONS_SCHEMA,
     "ais_static": AIS_STATIC_SCHEMA,
     "digitraffic_ais": AIS_POSITIONS_SCHEMA,
+    "adsb_states": ADSB_STATES_SCHEMA,
+    "adsb_datalink": ADSB_DATALINK_SCHEMA,
+    "gpsjam_h3": GPSJAM_SCHEMA,
+    "space_weather": SPACE_WEATHER_SCHEMA,
     "weather_grid": WEATHER_GRID_SCHEMA,
     "air_quality_grid": WEATHER_GRID_SCHEMA,
+    "energy_grid": ENERGY_GRID_SCHEMA,
+    "macro_vintages": MACRO_VINTAGES_SCHEMA,
+    "market_ohlcv": MARKET_OHLCV_SCHEMA,
+    "cftc_cot": CFTC_COT_SCHEMA,
+    "cyber_outages": CYBER_OUTAGES_SCHEMA,
+    "sar_detections_silver": SAR_DETECTIONS_SILVER_SCHEMA,
 }
 
 
@@ -322,7 +510,6 @@ class SilverStore:
             return []
 
         abs_paths = [str((self.root / rel).resolve()) for rel in relpaths]
-        # Verify each manifest file stays under self.root (no path escape).
         for p in abs_paths:
             if not Path(p).is_relative_to(self.root):
                 raise ValueError(f"Silver partition path escapes root: {p}")

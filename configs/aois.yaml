@@ -1,6 +1,6 @@
 # Declarative Area-of-Interest (AOI) registry for Neton.
-# Add future chokepoints (Suez, Hormuz, Malacca, Taiwan Strait) here without code changes.
-version: 1
+# Add future chokepoints without code changes.
+version: 2
 
 aois:
   - aoi_id: gibraltar_wmed
@@ -8,22 +8,28 @@ aois:
     status: active
     priority: 1
     description: >
-      Primary vertical slice #1 covering Algeciras, Tangier Med, Ceuta, Gibraltar
+      Primary vertical slice covering Algeciras, Tangier Med, Ceuta, Gibraltar
       Traffic Separation Scheme (TSS), and southern Spain coastal/energy corridor.
-    # WGS-84 bounding box [min_lon, min_lat, max_lon, max_lat]
     bbox: [-6.40, 35.40, -4.60, 36.60]
     h3_cover_resolution: 5
     max_sar_tile_mb: 256
     sar_enabled: true
     enabled_layers:
       - usgs_eq
+      - ign_eq
       - nasa_firms
       - gdelt_events
       - osm_infra
-      - ais_maritime
+      - osm_dense
+      - telegeography
       - opensky_adsb
-      - cisa_cyber
-      - sentinel1_grd
+      - adsb_lol
+      - open_waters_ais
+      - open_meteo
+      - cisa_kev
+      - ioda_ripestat
+      - cdse_sar
+      - sentinel2
     key_nodes:
       - name: Port of Algeciras
         kind: port
@@ -64,6 +70,7 @@ aois:
     sar_enabled: false
     enabled_layers:
       - digitraffic_ais
+      - open_meteo
     key_nodes:
       - name: Port of Helsinki
         kind: port
@@ -76,25 +83,118 @@ aois:
         lon: 22.2215
         unlocode: FITKU
 
-  - aoi_id: suez_canal
-    name: Suez Canal & Northern Red Sea Approaches
-    status: planned
-    priority: 2
-    description: Deferred chokepoint AOI registered for config extensibility only.
-    bbox: [32.10, 29.70, 32.85, 31.45]
-    h3_cover_resolution: 5
-    max_sar_tile_mb: 256
-    sar_enabled: false
-    enabled_layers: []
-    key_nodes: []
-
-  - aoi_id: strait_of_hormuz
-    name: Strait of Hormuz
-    status: planned
+  - aoi_id: hormuz_gulf
+    name: Strait of Hormuz & Persian Gulf
+    status: active
     priority: 3
-    description: Deferred chokepoint AOI registered for config extensibility only.
-    bbox: [55.40, 25.60, 57.20, 27.10]
+    description: Global LNG/crude chokepoint monitored for maritime, weather, and conflict anomalies.
+    bbox: [54.00, 24.80, 58.20, 27.60]
     h3_cover_resolution: 5
     max_sar_tile_mb: 256
     sar_enabled: false
-    enabled_layers: []
+    enabled_layers:
+      - usgs_eq
+      - open_meteo
+      - adsb_lol
+    key_nodes:
+      - name: Strait of Hormuz Chokepoint
+        kind: chokepoint
+        lat: 26.5667
+        lon: 56.2500
+        unlocode: null
+      - name: Port of Fujairah
+        kind: port
+        lat: 25.1725
+        lon: 56.3647
+        unlocode: AEFJR
+
+  - aoi_id: suez_red_sea
+    name: Suez Canal & Red Sea Corridor
+    status: active
+    priority: 4
+    description: Suez Canal, Bab el-Mandeb approaches, and subsea cable corridor.
+    bbox: [32.00, 12.20, 44.20, 31.60]
+    h3_cover_resolution: 4
+    max_sar_tile_mb: 256
+    sar_enabled: false
+    enabled_layers:
+      - open_meteo
+      - telegeography
+    key_nodes:
+      - name: Suez Canal South Entrance
+        kind: chokepoint
+        lat: 29.9668
+        lon: 32.5498
+        unlocode: EGSUZ
+      - name: Bab el-Mandeb Strait
+        kind: chokepoint
+        lat: 12.5833
+        lon: 43.3333
+        unlocode: null
+
+  - aoi_id: taiwan_strait
+    name: Taiwan Strait & Western Pacific
+    status: active
+    priority: 5
+    description: Semiconductor supply-chain, subsea cable, aviation, and seismic chokepoint.
+    bbox: [117.50, 21.80, 122.80, 26.20]
+    h3_cover_resolution: 5
+    max_sar_tile_mb: 256
+    sar_enabled: false
+    enabled_layers:
+      - usgs_eq
+      - open_meteo
+      - adsb_lol
+    key_nodes:
+      - name: Port of Kaohsiung
+        kind: port
+        lat: 22.6163
+        lon: 120.2650
+        unlocode: TWKHH
+      - name: Hsinchu Science Park
+        kind: facility
+        lat: 24.7815
+        lon: 121.0056
+        unlocode: null
+
+  - aoi_id: black_sea_east_med
+    name: Black Sea & Eastern Mediterranean
+    status: active
+    priority: 6
+    description: GNSS jamming, energy corridor, naval aviation, and geopolitical monitoring basin.
+    bbox: [26.00, 34.50, 41.50, 46.80]
+    h3_cover_resolution: 4
+    max_sar_tile_mb: 256
+    sar_enabled: false
+    enabled_layers:
+      - adsb_lol
+      - gpsjam
+      - open_meteo
+    key_nodes:
+      - name: Bosphorus Strait
+        kind: chokepoint
+        lat: 41.1190
+        lon: 29.0750
+        unlocode: TRIST
+
+  - aoi_id: eu_core
+    name: Europe Core (Energy, MilAir & Cyber)
+    status: active
+    priority: 7
+    description: Pan-European energy grid, military aviation, gas storage, and subsea landing points.
+    bbox: [-6.50, 42.00, 16.50, 56.50]
+    h3_cover_resolution: 4
+    max_sar_tile_mb: 256
+    sar_enabled: false
+    enabled_layers:
+      - adsb_lol
+      - ree
+      - elexon_bmrs
+      - entsog
+      - open_meteo
+    key_nodes:
+      - name: Port of Rotterdam
+        kind: port
+        lat: 51.9244
+        lon: 4.4777
+        unlocode: NLRTM

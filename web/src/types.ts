@@ -286,6 +286,100 @@ export interface AreaDossierResponse {
   overhead_satellites: { name: string; constellation: string; alt_km: number; distance_km: number }[];
 }
 
+export interface SourceInfo {
+  source_id: string;
+  display_name: string;
+  domain: string;
+  ring: string;
+  license_tier: string;
+  license_spdx: string;
+  non_commercial_only: boolean;
+  redistribution_allowed: boolean;
+  expected_lag_sec: number;
+  auth_env_vars: string[];
+  missing_env_vars: string[];
+  operational_status: string;
+  base_url: string | null;
+  rate_limit_rpm: number | null;
+  enabled: boolean;
+  notes: string | null;
+  last_run: {
+    status: string;
+    http_status: number | null;
+    rows_written: number;
+    duration_ms: number;
+    error_msg: string | null;
+    finished_at: string | null;
+  } | null;
+}
+
+export interface FusionAlert {
+  id: string;
+  alert_key: string;
+  alert_type: string;
+  severity: string;
+  score: number;
+  title: string;
+  summary: string | null;
+  aoi_id: string | null;
+  h3_r5: string | null;
+  lat: number | null;
+  lon: number | null;
+  evidence: Record<string, unknown>;
+  suppressed_reason: string | null;
+  ingested_at: string;
+}
+
+export interface AdsbAircraft {
+  icao24: string;
+  callsign: string | null;
+  registration: string | null;
+  aircraft_type: string | null;
+  is_military: boolean;
+  lat: number;
+  lon: number;
+  alt_baro_ft: number | null;
+  gs_kn: number | null;
+  track_deg: number | null;
+  squawk: string | null;
+  nac_p: number | null;
+  source_id: string;
+  artifact_id: string;
+}
+
+export interface GpsJamCell {
+  h3_hex: string;
+  lat: number;
+  lon: number;
+  score: number;
+  good: number;
+  bad: number;
+  event_time: string;
+}
+
+export interface FeedItem {
+  logical_key: string;
+  source_id: string;
+  domain: string;
+  severity: string;
+  title: string;
+  summary: string | null;
+  url: string | null;
+  tags: string[];
+  source_event_time: string;
+  metadata: Record<string, unknown>;
+  artifact_id: string;
+  ingested_at: string;
+}
+
+export interface ExtraLayersResponse {
+  t_k: string;
+  adsb_aircraft: AdsbAircraft[];
+  gpsjam_cells: GpsJamCell[];
+  space_weather: { kp_index: number; storm_level: string; event_time: string } | null;
+  feed_items: FeedItem[];
+}
+
 export type BasemapMode = "satellite" | "dark" | "offline";
 
 export type Selection =

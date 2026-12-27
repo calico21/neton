@@ -421,6 +421,99 @@ async def _collect_aisstream_lines(
     return lines
 
 
+def ingest_ais_parquet(
+    *,
+    parquet_path: Path,
+    aoi: AoiConfig,
+    bronze: BronzeStore,
+    silver: SilverStore,
+    conn: psycopg.Connection[Any],
+    ingested_at: datetime | None = None,
+) -> AisIngestStats:
+    """Open-archive AIS Parquet importer (MarineCadastre/DMA style) -> Bronze + Silver."""
+    import pyarrow.parquet as pq
+
+    raw_bytes = parquet_path.read_bytes()
+    fetched_at = datetime.now(UTC)
+    eff_tk = (ingested_at or fetched_at).astimezone(UTC)
+    ref, b_dedup = write_bronze_first(
+        bronze,
+        raw_bytes,
+        source_id=AIS_ARCHIVE_SOURCE_ID,
+        uri=f"file://{parquet_path.resolve()}",
+        content_type="application/vnd.apache.parquet",
+        fetched_at=fetched_at,
+        knowledge_mode="backfill_synthetic_tk",
+    )
+    table = pq.read_table(parquet_path)
+    pos_rows: list[dict[str, Any]] = []
+    dropped = 0
+    for rec in table.to_pylist():
+        mmsi = _is_valid_mmsi(rec.get("MMSI") or rec.get("mmsi"))
+        lat = _opt_float(rec.get("LAT") if "LAT" in rec else rec.get("lat"))
+        lon = _opt_float(rec.get("LON") if "LON" in rec else rec.get("lon"))
+        if mmsi is None or not _is_valid_lat_lon(lat, lon):
+            dropped += 1
+            continue
+        assert lat is not None and lon is not None
+        ev_time = _parse_ais_time(rec.get("BaseDateTime") or rec.get("event_time"), fetched_at)
+        cells = compute_h3_cells(lat, lon)
+        pos_rows.append(
+            {
+                "mmsi": mmsi,
+                "ship_name": str(rec.get("VesselName") or rec.get("ship_name") or "").strip() or None,
+                "event_time": ev_time,
+                "ingested_at": eff_tk,
+                "lat": lat,
+                "lon": lon,
+                "sog_kn": _opt_float(rec.get("SOG") if "SOG" in rec else rec.get("sog_kn")),
+                "cog_deg": _opt_float(rec.get("COG") if "COG" in rec else rec.get("cog_deg")),
+                "true_heading_deg": _opt_float(rec.get("Heading") if "Heading" in rec else rec.get("true_heading_deg")),
+                "nav_status": _opt_int(rec.get("Status") if "Status" in rec else rec.get("nav_status")),
+                "h3_r3": cells.h3_r3,
+                "h3_r4": cells.h3_r4,
+                "h3_r5": cells.h3_r5,
+                "h3_r6": cells.h3_r6,
+                "h3_r7": cells.h3_r7,
+                "source_id": AIS_ARCHIVE_SOURCE_ID,
+                "artifact_id": ref.artifact_id,
+            }
+        )
+    with conn.transaction():
+        ensure_source_tx(
+            conn,
+            source_id=AIS_ARCHIVE_SOURCE_ID,
+            display_name="Open Coastal AIS Parquet Archive",
+            domain="transponder",
+            license_tier="free_public",
+            base_url=None,
+            rate_limit_rpm=None,
+            requires_api_key=False,
+            enabled=True,
+        )
+        ensure_aoi_tx(conn, aoi)
+        upsert_artifact_tx(conn, ref)
+        pos_rel: str | None = None
+        if pos_rows:
+            pos_rel = silver.write_and_register(
+                conn,
+                dataset="ais_positions",
+                source_id=AIS_ARCHIVE_SOURCE_ID,
+                artifact_id=ref.artifact_id,
+                aoi_id=aoi.aoi_id,
+                rows=pos_rows,
+                ingested_at=eff_tk,
+            ).relpath
+    return AisIngestStats(
+        source_id=AIS_ARCHIVE_SOURCE_ID,
+        artifact_id=ref.artifact_id,
+        artifact_deduplicated=b_dedup,
+        position_rows=len(pos_rows),
+        dropped_invalid=dropped,
+        positions_relpath=pos_rel,
+    )
+
+
 def fetch_and_ingest_aisstream(
     *,
     aoi: AoiConfig,
@@ -432,7 +525,12 @@ def fetch_and_ingest_aisstream(
     max_bytes: int = 8 * 1024 * 1024,
     api_key: str | None = None,
 ) -> AisIngestStats | None:
-    """Connect to AISStream.io WebSocket briefly; returns None cleanly if key is missing."""
+    """Connect to AISStream.io WebSocket briefly; deprecated (SUNSET 2026-12-31)."""
+    import logging
+
+    logging.getLogger(__name__).warning(
+        "SUNSET (2026-12-31): stream.aisstream.io is shutting down; use collectors/maritime/open_waters.py or digitraffic.py."
+    )
     key = (api_key if api_key is not None else os.environ.get("AISSTREAM_API_KEY", "")).strip()
     if not key:
         return None

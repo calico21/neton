@@ -27,6 +27,8 @@ import type {
   EventEntityLinkItem,
   EventItem,
   EventLinkItem,
+  ExtraLayersResponse,
+  FusionAlert,
   HealthResponse,
   ImageryLatestResponse,
   ImageryScene,
@@ -35,6 +37,7 @@ import type {
   SarDetection,
   Selection,
   SnapshotResponse,
+  SourceInfo,
   TrackItem,
   WeatherPoint,
 } from "./types";
@@ -74,6 +77,23 @@ const GLOBAL_ORBIT_VIEW = {
   minZoom: 0.8,
   maxZoom: 14,
 };
+
+const EU_MILAIR_VIEW = { longitude: 6.5, latitude: 49.5, zoom: 4.5, minZoom: 0.8, maxZoom: 14 };
+const HORMUZ_VIEW = { longitude: 56.2, latitude: 26.3, zoom: 6.5, minZoom: 0.8, maxZoom: 14 };
+const SUEZ_VIEW = { longitude: 37.5, latitude: 21.5, zoom: 4.5, minZoom: 0.8, maxZoom: 14 };
+const TAIWAN_VIEW = { longitude: 120.4, latitude: 23.9, zoom: 6.2, minZoom: 0.8, maxZoom: 14 };
+const BLACK_SEA_VIEW = { longitude: 34.0, latitude: 42.5, zoom: 5.0, minZoom: 0.8, maxZoom: 14 };
+
+const CAMERA_PRESETS = [
+  { id: "global", label: "Orbits", aoi: "gibraltar_wmed", view: GLOBAL_ORBIT_VIEW },
+  { id: "gibraltar_wmed", label: "Gibraltar", aoi: "gibraltar_wmed", view: GIBRALTAR_VIEW },
+  { id: "eu_core", label: "EU MilAir", aoi: "eu_core", view: EU_MILAIR_VIEW },
+  { id: "baltic_ais", label: "Baltic AIS", aoi: "baltic_ais", view: BALTIC_VIEW },
+  { id: "hormuz_gulf", label: "Hormuz", aoi: "hormuz_gulf", view: HORMUZ_VIEW },
+  { id: "suez_red_sea", label: "Suez/Red", aoi: "suez_red_sea", view: SUEZ_VIEW },
+  { id: "taiwan_strait", label: "Taiwan", aoi: "taiwan_strait", view: TAIWAN_VIEW },
+  { id: "black_sea_east_med", label: "Black Sea", aoi: "black_sea_east_med", view: BLACK_SEA_VIEW },
+] as const;
 
 const OCEAN_SPHERE = {
   type: "Feature" as const,
@@ -123,7 +143,7 @@ export function App() {
   const [s2Opacity, setS2Opacity] = useState<number>(0.6);
   const [railCollapsed, setRailCollapsed] = useState<boolean>(false);
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
-  const [drawerTab, setDrawerTab] = useState<"inspector" | "dossier" | "feed">("inspector");
+  const [drawerTab, setDrawerTab] = useState<"inspector" | "dossier" | "alerts" | "feed" | "sources">("inspector");
 
   const [tV, setTV] = useState<string>("2026-12-27T09:40:00Z");
   const [tK, setTK] = useState<string>("2026-12-27T09:50:00Z");
@@ -140,6 +160,9 @@ export function App() {
   const [sarDetections, setSarDetections] = useState<SarDetection[]>([]);
   const [intelFeed, setIntelFeed] = useState<IntelFeedResponse | null>(null);
   const [dossier, setDossier] = useState<AreaDossierResponse | null>(null);
+  const [alerts, setAlerts] = useState<FusionAlert[]>([]);
+  const [sources, setSources] = useState<SourceInfo[]>([]);
+  const [extraLayers, setExtraLayers] = useState<ExtraLayersResponse | null>(null);
 
   const [apiError, setApiError] = useState<string | null>(null);
   const [viewState, setViewState] = useState(GIBRALTAR_VIEW);
@@ -151,6 +174,8 @@ export function App() {
 
   const [layers, setLayers] = useState({
     opensky: true,
+    adsbMil: true,
+    gpsjam: true,
     ais: true,
     trails: true,
     orbits: true,
@@ -215,7 +240,7 @@ export function App() {
     else snapParams.set("event_window_days", eventWindowMode);
 
     try {
-      const [sRes, vRes, oRes, wRes, sarRes, imgRes, fRes] = await Promise.all([
+      const [sRes, vRes, oRes, wRes, sarRes, imgRes, fRes, alRes, srcRes, exRes] = await Promise.all([
         fetch(`/api/snapshot?${snapParams.toString()}`),
         fetch(`/api/vectors?aoi_id=${encodeURIComponent(selectedAoi)}&t_k=${encodeURIComponent(effectiveTk)}`),
         fetch(`/api/orbits?${base.toString()}`),
@@ -223,6 +248,9 @@ export function App() {
         fetch(`/api/sar?aoi_id=${encodeURIComponent(selectedAoi)}&t_k=${encodeURIComponent(effectiveTk)}`),
         fetch(`/api/imagery/latest?aoi_id=${encodeURIComponent(selectedAoi)}&t_k=${encodeURIComponent(effectiveTk)}`),
         fetch(`/api/intel/feed?t_k=${encodeURIComponent(effectiveTk)}&limit=25`),
+        fetch(`/api/alerts?t_k=${encodeURIComponent(effectiveTk)}&include_suppressed=true`),
+        fetch(`/api/sources`),
+        fetch(`/api/layers/extra?t_k=${encodeURIComponent(effectiveTk)}`),
       ]);
       if (sRes.ok) {
         setSnapshot((await sRes.json()) as SnapshotResponse);
@@ -253,6 +281,17 @@ export function App() {
       }
       if (fRes.ok) {
         setIntelFeed((await fRes.json()) as IntelFeedResponse);
+      }
+      if (alRes.ok) {
+        const ad = (await alRes.json()) as { alerts: FusionAlert[] };
+        setAlerts(ad.alerts ?? []);
+      }
+      if (srcRes.ok) {
+        const sd2 = (await srcRes.json()) as { sources: SourceInfo[] };
+        setSources(sd2.sources ?? []);
+      }
+      if (exRes.ok) {
+        setExtraLayers((await exRes.json()) as ExtraLayersResponse);
       }
     } catch (err: unknown) {
       setApiError(String(err));
@@ -722,8 +761,71 @@ export function App() {
       );
     }
 
+    if (layers.adsbMil && extraLayers && extraLayers.adsb_aircraft.length > 0) {
+      out.push(
+        new ScatterplotLayer({
+          id: "adsb-mil-layer",
+          data: extraLayers.adsb_aircraft,
+          getPosition: (d) => [d.lon, d.lat],
+          getFillColor: (d) =>
+            d.squawk && EMERGENCY_SQUAWKS.has(d.squawk)
+              ? [239, 68, 68, 255]
+              : d.is_military
+              ? [251, 146, 60, 235]
+              : [52, 211, 153, 210],
+          getRadius: (d) => (d.is_military ? 6500 : 4500),
+          radiusMinPixels: 4,
+          radiusMaxPixels: 9,
+          stroked: true,
+          getLineColor: [15, 23, 42, 220],
+          lineWidthMinPixels: 1,
+          pickable: true,
+          onHover: (info) => {
+            if (!info.object) { setHoverInfo(null); return; }
+            const a = info.object;
+            setHoverInfo({
+              x: info.x,
+              y: info.y,
+              text: `${a.is_military ? "[MIL] " : ""}${a.callsign ?? a.icao24} (${a.aircraft_type ?? "?"})\nReg ${a.registration ?? "?"} · ${a.alt_baro_ft ?? "?"}ft · NACp ${a.nac_p ?? "?"}`,
+            });
+          },
+        })
+      );
+    }
+
+    if (layers.gpsjam && extraLayers && extraLayers.gpsjam_cells.length > 0) {
+      out.push(
+        new H3HexagonLayer({
+          id: "gpsjam-h3-layer",
+          data: extraLayers.gpsjam_cells,
+          getHexagon: (d) => d.h3_hex,
+          extruded: false,
+          filled: true,
+          stroked: true,
+          getFillColor: (d) => [
+            239,
+            Math.max(40, Math.round(200 - d.score * 190)),
+            40,
+            Math.min(180, Math.round(50 + d.score * 150)),
+          ],
+          getLineColor: [251, 113, 133, 140],
+          lineWidthMinPixels: 1,
+          pickable: true,
+          onHover: (info) => {
+            if (!info.object) { setHoverInfo(null); return; }
+            const g = info.object;
+            setHoverInfo({
+              x: info.x,
+              y: info.y,
+              text: `GPSJam ${g.h3_hex}\nInterference ${(g.score * 100).toFixed(1)}% (bad=${g.bad}/good=${g.good})\n${g.event_time.slice(0, 10)} daily agg`,
+            });
+          },
+        })
+      );
+    }
+
     return out;
-  }, [basemap, showLabelsOverlay, s2Enabled, s2Scene, s2Opacity, effectiveTk, filteredVectorFeatures, layers, aoiBoxFeature, h3Counts, coarseEvents, weather, orbits, sarDetections, snapshot, visibleEntities, visibleEvents, visibleTracks, viewState.zoom]);
+  }, [basemap, showLabelsOverlay, s2Enabled, s2Scene, s2Opacity, effectiveTk, filteredVectorFeatures, layers, aoiBoxFeature, h3Counts, coarseEvents, weather, orbits, sarDetections, snapshot, visibleEntities, visibleEvents, visibleTracks, extraLayers, viewState.zoom]);
 
   const counts = snapshot?.meta.counts ?? {};
   const openskyCnt = snapshot?.tracks.filter((t) => t.kind === "aircraft").length ?? 0;
@@ -757,21 +859,30 @@ export function App() {
           <strong>NETON</strong>
           <span>{selectedAoi}</span>
         </div>
-        <div className="hud-pill">
-          <button className={`btn btn-compact ${selectedAoi === "gibraltar_wmed" ? "btn-active" : ""}`} onClick={() => { setSelectedAoi("gibraltar_wmed"); setViewState(GIBRALTAR_VIEW); }}>Gibraltar</button>
-          <button className={`btn btn-compact ${selectedAoi === "baltic_ais" ? "btn-active" : ""}`} onClick={() => { setSelectedAoi("baltic_ais"); setViewState(BALTIC_VIEW); }}>Baltic AIS</button>
-          <button className="btn btn-compact" onClick={() => setViewState(GLOBAL_ORBIT_VIEW)}>Orbits</button>
+        <div className="hud-pill" style={{ gap: 3, flexWrap: "wrap" }}>
+          {CAMERA_PRESETS.map((p) => (
+            <button
+              key={p.id}
+              className={`btn btn-compact ${p.id === selectedAoi ? "btn-active" : ""}`}
+              onClick={() => { setSelectedAoi(p.aoi); setViewState(p.view); }}
+            >
+              {p.label}
+            </button>
+          ))}
         </div>
         <div className="hud-pill">
           <span>AIR {openskyCnt}</span>
+          <span>MIL {extraLayers?.adsb_aircraft.filter((a) => a.is_military).length ?? 0}</span>
           <span>SEA {aisCnt}</span>
           <span>SAT {orbits.length}</span>
-          <span>SAR {sarDetections.length}</span>
-          <span>EVT {counts.events ?? 0}</span>
+          <span>KP {extraLayers?.space_weather ? extraLayers.space_weather.kp_index.toFixed(1) : "—"}</span>
           <span>{snapshot ? `${snapshot.meta.query_ms}ms` : "..."}</span>
         </div>
-        <button className="hud-pill btn btn-compact" onClick={() => { setDrawerOpen(true); setDrawerTab("feed"); }}>
-          Global Feed ({intelFeed?.advisories.length ?? 0})
+        <button className="hud-pill btn btn-compact" onClick={() => { setDrawerOpen(true); setDrawerTab("alerts"); }}>
+          Alerts ({alerts.length})
+        </button>
+        <button className="hud-pill btn btn-compact" onClick={() => { setDrawerOpen(true); setDrawerTab("sources"); }}>
+          Sources ({sources.length})
         </button>
         {apiError && <div className="hud-pill error-banner">{apiError}</div>}
       </div>
@@ -827,6 +938,8 @@ export function App() {
             <div className="section-title" style={{ marginBottom: 2 }}>Live Moving</div>
             {([
               ["opensky", "OpenSky ADS-B", ICONS.aircraftNormal.url, openskyCnt],
+              ["adsbMil", "adsb.lol Military", ICONS.aircraftAlert.url, extraLayers?.adsb_aircraft.filter((a) => a.is_military).length ?? 0],
+              ["gpsjam", "GPSJam (H3 r4)", null, extraLayers?.gpsjam_cells.length ?? 0],
               ["ais", "Digitraffic Live AIS", ICONS.vessel.url, aisCnt],
               ["orbits", "Satellite Orbits (sgp4)", ICONS.satellite.url, orbits.length],
               ["trails", "Track Trails", null, visibleTracks.filter((t) => t.trail.length >= 2).length],
@@ -893,9 +1006,11 @@ export function App() {
         <aside className="right-drawer">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <div className="drawer-tabs" style={{ flex: 1, marginRight: 6 }}>
-              <button className={`seg-btn ${drawerTab === "inspector" ? "active" : ""}`} onClick={() => setDrawerTab("inspector")}>Inspector</button>
-              <button className={`seg-btn ${drawerTab === "dossier" ? "active" : ""}`} onClick={() => setDrawerTab("dossier")}>Dossier</button>
+              <button className={`seg-btn ${drawerTab === "inspector" ? "active" : ""}`} onClick={() => setDrawerTab("inspector")}>Insp</button>
+              <button className={`seg-btn ${drawerTab === "dossier" ? "active" : ""}`} onClick={() => setDrawerTab("dossier")}>Area</button>
+              <button className={`seg-btn ${drawerTab === "alerts" ? "active" : ""}`} onClick={() => setDrawerTab("alerts")}>Alerts</button>
               <button className={`seg-btn ${drawerTab === "feed" ? "active" : ""}`} onClick={() => setDrawerTab("feed")}>Feed</button>
+              <button className={`seg-btn ${drawerTab === "sources" ? "active" : ""}`} onClick={() => setDrawerTab("sources")}>Src</button>
             </div>
             <button className="btn btn-compact" onClick={() => setDrawerOpen(false)}>✕</button>
           </div>
@@ -941,22 +1056,72 @@ export function App() {
             ) : <div className="card">Click anywhere on the globe to generate a 25 km Area Dossier.</div>
           )}
 
-          {drawerTab === "feed" && intelFeed && (
-            <>
-              <div className="card">
-                <div className="section-title">CISA KEV Advisories ({intelFeed.advisories.length})</div>
-                {intelFeed.advisories.slice(0, 12).map((a) => (
-                  <div key={a.advisory_id} className="rel-item" style={{ flexDirection: "column", alignItems: "flex-start" }}>
-                    <strong>{a.advisory_id} · {a.vendor ?? ""}</strong>
-                    <span style={{ color: "var(--muted)" }}>{a.title.slice(0, 72)}</span>
+          {drawerTab === "alerts" && (
+            <div className="card">
+              <div className="section-title">Cross-Domain Fusion Alerts ({alerts.length})</div>
+              {alerts.length === 0 ? (
+                <div style={{ fontSize: 11, color: "var(--muted)" }}>No alerts generated yet. Run <code>make fusion-once</code>.</div>
+              ) : (
+                alerts.slice(0, 30).map((al) => (
+                  <div key={al.id} className="rel-item" style={{ flexDirection: "column", alignItems: "flex-start", gap: 2 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", width: "100%" }}>
+                      <strong style={{ fontSize: 11 }}>{al.title}</strong>
+                      <span className="count-pill">{Math.round(al.score)}</span>
+                    </div>
+                    <div style={{ fontSize: 10, color: "var(--muted)" }}>{al.alert_type} · {al.severity}</div>
+                    {al.suppressed_reason && (
+                      <div style={{ fontSize: 9.5, color: "#fbbf24" }}>SUPPRESSED: {al.suppressed_reason}</div>
+                    )}
+                    {al.summary && <div style={{ fontSize: 10, color: "#cbd5e1" }}>{al.summary}</div>}
                   </div>
-                ))}
-              </div>
-              {intelFeed.scheduler && (
+                ))
+              )}
+            </div>
+          )}
+
+          {drawerTab === "sources" && (
+            <div className="card">
+              <div className="section-title">53-Source Registry &amp; Licenses ({sources.length})</div>
+              {sources.map((s) => (
+                <div key={s.source_id} className="rel-item" style={{ flexDirection: "column", alignItems: "flex-start", gap: 2 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", width: "100%" }}>
+                    <strong style={{ fontSize: 10.5 }}>{s.source_id}</strong>
+                    <span style={{ fontSize: 9.5, color: s.last_run?.status === "ok" ? "var(--emerald)" : s.operational_status === "sunset" ? "var(--danger)" : "#fbbf24" }}>
+                      {s.last_run?.status ?? s.operational_status}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 9.5, color: "var(--muted)" }}>
+                    {s.domain} · {s.license_spdx} {s.non_commercial_only ? "· NC" : ""} · lag {s.expected_lag_sec}s
+                  </div>
+                  {s.missing_env_vars.length > 0 && (
+                    <div style={{ fontSize: 9.5, color: "#f87171" }}>Missing env: {s.missing_env_vars.join(", ")}</div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {drawerTab === "feed" && (
+            <>
+              {extraLayers && extraLayers.feed_items.length > 0 && (
                 <div className="card">
-                  <div className="section-title">Scheduler Heartbeat</div>
-                  {Object.entries(intelFeed.scheduler.jobs).map(([name, j]) => (
-                    <div key={name} className="rel-item"><span>{name}</span><span style={{ color: j.status === "ok" ? "var(--emerald)" : "var(--danger)" }}>{j.status}</span></div>
+                  <div className="section-title">Global Intel Feed ({extraLayers.feed_items.length})</div>
+                  {extraLayers.feed_items.slice(0, 25).map((fi) => (
+                    <div key={fi.logical_key} className="rel-item" style={{ flexDirection: "column", alignItems: "flex-start" }}>
+                      <strong style={{ fontSize: 10.5 }}>[{fi.source_id}] {fi.title}</strong>
+                      <span style={{ fontSize: 9.5, color: "var(--muted)" }}>{fi.domain} · {fi.severity} · {fi.source_event_time.slice(0, 16)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {intelFeed && (
+                <div className="card">
+                  <div className="section-title">CISA KEV Advisories ({intelFeed.advisories.length})</div>
+                  {intelFeed.advisories.slice(0, 12).map((a) => (
+                    <div key={a.advisory_id} className="rel-item" style={{ flexDirection: "column", alignItems: "flex-start" }}>
+                      <strong>{a.advisory_id} · {a.vendor ?? ""}</strong>
+                      <span style={{ color: "var(--muted)" }}>{a.title.slice(0, 72)}</span>
+                    </div>
                   ))}
                 </div>
               )}

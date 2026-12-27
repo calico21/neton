@@ -185,7 +185,12 @@ def ingest_ioda_alerts_bytes(
                 geo_precision="country",
                 geo_radius_m=250_000.0,
                 summary=f"Internet outage alert ({level}) in {cname} [{ds}]",
-                payload={"country": country_code.upper(), "datasource": ds, "level": level, "raw": al},
+                payload={
+                    "country": country_code.upper(),
+                    "datasource": ds,
+                    "level": level,
+                    "raw": al,
+                },
                 artifact_id=ref.artifact_id,
                 provenance_locator={"json_path": f"$.data[{idx}]"},
             )

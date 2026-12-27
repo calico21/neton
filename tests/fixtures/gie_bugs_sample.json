@@ -1,0 +1,8 @@
+{
+  "data": [
+    {"code": "GB", "name": "UK Storage", "gasDayStart": "2026-12-25", "full": "62.4"},
+    {"code": "DE", "name": "Germany Corrupt", "gasDayStart": "2026-12-25", "full": "40613.0"},
+    {"code": "FR", "name": "France Dash", "gasDayStart": "2026-12-25", "full": "-"},
+    {"code": "ES", "name": "Spain Normal", "gasDayStart": "2026-12-25", "full": "38.2"}
+  ]
+}
