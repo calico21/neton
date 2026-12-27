@@ -15,6 +15,7 @@ from collectors.firms import fetch_and_ingest_firms
 from collectors.gdelt import fetch_and_ingest_gdelt
 from collectors.opensky import fetch_and_ingest_opensky
 from collectors.osm_infra import fetch_and_ingest_overpass, seed_aoi_key_nodes
+from collectors.sentinel2 import fetch_and_ingest_latest_sentinel2
 from collectors.usgs import fetch_and_ingest_usgs
 from contracts.core import AoiConfig, load_aoi_configs
 from lake.bronze import BronzeStore
@@ -77,6 +78,10 @@ def main(argv: list[str] | None = None) -> int:
     p_ais = sub.add_parser("ais", help="Ingest AISStream.io WS (env key) or open CSV archive")
     p_ais.add_argument("--duration-sec", type=int, default=30)
     p_ais.add_argument("--from-csv", type=Path, default=None)
+
+    p_s2 = sub.add_parser("sentinel2", help="Fetch latest low-cloud Sentinel-2 L2A preview (CDSE)")
+    p_s2.add_argument("--max-cloud", type=float, default=25.0)
+    p_s2.add_argument("--limit", type=int, default=20)
 
     args = parser.parse_args(argv)
     aoi = _get_aoi(args.aois, args.aoi_id)
@@ -174,6 +179,17 @@ def main(argv: list[str] | None = None) -> int:
                 print("AISSTREAM: SKIPPED (missing AISSTREAM_API_KEY in environment)")
                 return 0
             print(f"AISSTREAM: {ws_stats}")
+            return 0
+
+        if args.command == "sentinel2":
+            s2_res = fetch_and_ingest_latest_sentinel2(
+                aoi=aoi,
+                bronze=bronze,
+                conn=conn,
+                max_cloud_pct=args.max_cloud,
+                limit=args.limit,
+            )
+            print(f"SENTINEL2: {s2_res}")
             return 0
 
         if args.command == "infra":

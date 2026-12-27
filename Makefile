@@ -10,7 +10,7 @@ POSTGRES_DB ?= neton_geo
 POSTGRES_PORT ?= 5434
 NETON_TEST_DSN ?= postgresql://$(POSTGRES_USER):neton_local_dev@127.0.0.1:$(POSTGRES_PORT)/$(POSTGRES_DB)
 
-.PHONY: help up down db-logs migrate verify-bronze verify-lake lint typecheck test-phase0 test-phase1 test-phase1b test-phase1c test-phase3 ingest-usgs ingest-firms ingest-gdelt ingest-opensky ingest-ais seed-infra run-worker api web build-web
+.PHONY: help up down db-logs migrate verify-bronze verify-lake lint typecheck test-phase0 test-phase1 test-phase1b test-phase1c test-phase3 ingest-usgs ingest-firms ingest-gdelt ingest-opensky ingest-ais ingest-sentinel2 seed-infra run-worker api web build-web
 
 help:
 	@echo "Neton targets:"
@@ -60,6 +60,9 @@ ingest-opensky:
 
 ingest-ais:
 	NETON_DATABASE_URL="$(NETON_TEST_DSN)" $(PYTHON) -m collectors.cli ais --duration-sec 30
+
+ingest-sentinel2:
+	NETON_DATABASE_URL="$(NETON_TEST_DSN)" $(PYTHON) -m collectors.cli sentinel2 --max-cloud 25
 
 verify-lake: verify-bronze
 

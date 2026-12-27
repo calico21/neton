@@ -145,8 +145,41 @@ def write_bronze_first(
     return res.artifact, res.deduplicated
 
 
-def upsert_artifact_tx(conn: psycopg.Connection[Any], ref: ArtifactRef) -> None:
+def upsert_artifact_tx(
+    conn: psycopg.Connection[Any],
+    ref: ArtifactRef,
+    *,
+    ingested_at: datetime | None = None,
+) -> None:
     """Insert artifact metadata into PG16 idempotently (never updates immutable row)."""
+    if ingested_at is not None:
+        conn.execute(
+            """
+            INSERT INTO artifacts (
+                artifact_id, source_id, uri, storage_relpath, compression, content_type,
+                raw_size_bytes, stored_size_bytes, stored_sha256, fetch_headers,
+                fetched_at, ingested_at, knowledge_mode
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            ON CONFLICT (artifact_id) DO NOTHING
+            """,
+            (
+                ref.artifact_id,
+                ref.source_id,
+                ref.uri,
+                ref.storage_relpath,
+                ref.compression,
+                ref.content_type,
+                ref.raw_size_bytes,
+                ref.stored_size_bytes,
+                ref.stored_sha256,
+                Jsonb(ref.fetch_headers),
+                ref.fetched_at,
+                ingested_at.astimezone(UTC),
+                ref.knowledge_mode,
+            ),
+        )
+        return
     conn.execute(
         """
         INSERT INTO artifacts (

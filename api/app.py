@@ -20,6 +20,7 @@ import h3
 import psycopg
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
 from psycopg.rows import dict_row
 
 from collectors.core.archive import ZipSafetyError, safe_extract_single_zip_member
@@ -803,6 +804,106 @@ def create_app(
             "snippet": snippet,
             "snippet_truncated": snippet_truncated,
         }
+
+    @app.get("/api/imagery/latest")
+    def get_latest_imagery(
+        aoi_id: str = Query(default="gibraltar_wmed"),
+        t_k: str | None = Query(default=None),
+        limit: int = Query(default=5, ge=1, le=20),
+    ) -> dict[str, Any]:
+        tk_dt = _parse_utc_iso(t_k, "t_k") if t_k is not None else None
+        with _connect() as conn, conn.cursor(row_factory=dict_row) as cur:
+            if tk_dt is not None:
+                cur.execute(
+                    """
+                    SELECT * FROM imagery_scenes
+                    WHERE aoi_id = %s AND ingested_at <= %s
+                    ORDER BY acquisition_time DESC, ingested_at DESC
+                    LIMIT %s
+                    """,
+                    (aoi_id, tk_dt, limit),
+                )
+            else:
+                cur.execute(
+                    """
+                    SELECT * FROM imagery_scenes
+                    WHERE aoi_id = %s
+                    ORDER BY acquisition_time DESC, ingested_at DESC
+                    LIMIT %s
+                    """,
+                    (aoi_id, limit),
+                )
+            rows = cur.fetchall()
+
+        scenes = [
+            {
+                "scene_id": r["scene_id"],
+                "source_id": r["source_id"],
+                "aoi_id": r["aoi_id"],
+                "collection": r["collection"],
+                "platform": r["platform"],
+                "acquisition_time": _iso(r["acquisition_time"]),
+                "cloud_cover_pct": float(r["cloud_cover_pct"])
+                if r["cloud_cover_pct"] is not None
+                else None,
+                "bbox": [
+                    float(r["bbox_min_lon"]),
+                    float(r["bbox_min_lat"]),
+                    float(r["bbox_max_lon"]),
+                    float(r["bbox_max_lat"]),
+                ],
+                "content_type": r["content_type"],
+                "byte_size": int(r["byte_size"]),
+                "artifact_id": str(r["artifact_id"]).strip(),
+                "metadata_artifact_id": str(r["metadata_artifact_id"]).strip(),
+                "ingested_at": _iso(r["ingested_at"]),
+            }
+            for r in rows
+        ]
+        return {"aoi_id": aoi_id, "latest": scenes[0] if scenes else None, "scenes": scenes}
+
+    @app.get("/api/imagery/{artifact_id}/image")
+    def get_imagery_bytes(
+        artifact_id: str,
+        t_k: str | None = Query(default=None),
+    ) -> Response:
+        if not _SHA256_RE.match(artifact_id):
+            raise HTTPException(
+                status_code=422,
+                detail="artifact_id must be a 64-char lowercase SHA-256 hex digest",
+            )
+        tk_dt = _parse_utc_iso(t_k, "t_k") if t_k is not None else None
+        with _connect() as conn, conn.cursor(row_factory=dict_row) as cur:
+            if tk_dt is not None:
+                cur.execute(
+                    """
+                    SELECT content_type FROM artifacts
+                    WHERE artifact_id = %s AND ingested_at <= %s
+                    """,
+                    (artifact_id, tk_dt),
+                )
+            else:
+                cur.execute(
+                    "SELECT content_type FROM artifacts WHERE artifact_id = %s",
+                    (artifact_id,),
+                )
+            row = cur.fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="Image artifact not found (or after t_k)")
+        ctype = str(row["content_type"])
+        if not ctype.startswith("image/"):
+            raise HTTPException(status_code=415, detail="Artifact is not an image")
+        try:
+            raw, ref = bronze.read(artifact_id)
+        except BronzeNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except BronzeIntegrityError as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+        return Response(
+            content=raw,
+            media_type=ref.content_type,
+            headers={"Cache-Control": "public, max-age=86400, immutable"},
+        )
 
     @app.get("/api/entities/{entity_id}")
     def get_entity(

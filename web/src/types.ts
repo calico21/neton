@@ -172,6 +172,30 @@ export interface ArtifactResponse {
   snippet_truncated: boolean;
 }
 
+export interface ImageryScene {
+  scene_id: string;
+  source_id: string;
+  aoi_id: string;
+  collection: string;
+  platform: string;
+  acquisition_time: string;
+  cloud_cover_pct: number | null;
+  bbox: [number, number, number, number];
+  content_type: string;
+  byte_size: number;
+  artifact_id: string;
+  metadata_artifact_id: string;
+  ingested_at: string;
+}
+
+export interface ImageryLatestResponse {
+  aoi_id: string;
+  latest: ImageryScene | null;
+  scenes: ImageryScene[];
+}
+
+export type BasemapMode = "satellite" | "dark" | "offline";
+
 export type Selection =
   | { kind: "entity"; data: EntityItem }
   | { kind: "event"; data: EventItem }
