@@ -1,0 +1,30 @@
+{
+  "type": "FeatureCollection",
+  "metadata": {
+    "generated": 1780003600000,
+    "title": "USGS Earthquakes Fixture v2 (revised mag/updated)",
+    "status": 200,
+    "api": "2.9.0",
+    "count": 1
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "id": "us_gib_0001",
+      "properties": {
+        "mag": 3.7,
+        "place": "18 km SE of Algeciras, Spain",
+        "time": 1780000000000,
+        "updated": 1780003600000,
+        "status": "reviewed",
+        "tsunami": 0,
+        "magType": "mw",
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us_gib_0001"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-5.31, 36.02, 11.8]
+      }
+    }
+  ]
+}

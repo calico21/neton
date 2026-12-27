@@ -28,6 +28,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 MIGRATION_SQL = (REPO_ROOT / "db" / "migrations" / "0001_neton_core.sql").read_text(
     encoding="utf-8"
 )
+MIGRATION_0002_SQL = (REPO_ROOT / "db" / "migrations" / "0002_bitemporal_hardening.sql").read_text(
+    encoding="utf-8"
+)
 DEFAULT_DSN = "postgresql://neton:neton_local_dev@127.0.0.1:5434/neton_geo"
 TEST_DSN = os.environ.get("NETON_TEST_DSN", DEFAULT_DSN)
 
@@ -362,7 +365,7 @@ def test_no_lookahead_event_and_link_at_tk_plus_1s(pg_tx: psycopg.Connection[Any
         summary="late-gdelt",
     )
     # 2. Superseding revision of ev1
-    _insert_event(
+    ev1_v2 = _insert_event(
         pg_tx,
         logical_key=f"{tag}_ev1",
         revision_no=2,
@@ -395,14 +398,14 @@ def test_no_lookahead_event_and_link_at_tk_plus_1s(pg_tx: psycopg.Connection[Any
         ingested_at=t_future,
         summary="false-positive-retracted",
     )
-    # 4. New link referencing late event ev3
+    # 4. New link referencing active revision ev1_v2 and late event ev3 (ADR-0006)
     _insert_link(
         pg_tx,
         logical_key=f"{tag}_lk2",
         revision_no=1,
         record_kind="assert",
         supersedes_id=None,
-        src_event_id=ev1,
+        src_event_id=ev1_v2,
         dst_event_id=ev3,
         relation_type="corroborates",
         score=0.88,
@@ -725,3 +728,4 @@ def test_migration_is_idempotent() -> None:
         pytest.skip(reason)
     with psycopg.connect(TEST_DSN, autocommit=True) as conn:
         conn.execute(MIGRATION_SQL)
+        conn.execute(MIGRATION_0002_SQL)

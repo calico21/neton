@@ -1,0 +1,28 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API Fixture",
+  "elements": [
+    {
+      "type": "way",
+      "id": 900001,
+      "center": {"lat": 36.1275, "lon": -5.4397},
+      "tags": {
+        "name": "Port of Algeciras",
+        "industrial": "port",
+        "unlocode": "ESALG",
+        "wikidata": "Q1396523"
+      }
+    },
+    {
+      "type": "way",
+      "id": 900002,
+      "center": {"lat": 36.1512, "lon": -5.3497},
+      "tags": {
+        "name": "Gibraltar International Airport",
+        "aeroway": "aerodrome",
+        "icao": "LXGB",
+        "iata": "GIB"
+      }
+    }
+  ]
+}
