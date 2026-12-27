@@ -10,7 +10,7 @@ POSTGRES_DB ?= neton_geo
 POSTGRES_PORT ?= 5434
 NETON_TEST_DSN ?= postgresql://$(POSTGRES_USER):neton_local_dev@127.0.0.1:$(POSTGRES_PORT)/$(POSTGRES_DB)
 
-.PHONY: help up down db-logs migrate verify-bronze lint typecheck test-phase0 test-phase1 test-phase1b ingest-usgs ingest-firms ingest-gdelt seed-infra run-worker
+.PHONY: help up down db-logs migrate verify-bronze verify-lake lint typecheck test-phase0 test-phase1 test-phase1b test-phase1c ingest-usgs ingest-firms ingest-gdelt ingest-opensky ingest-ais seed-infra run-worker
 
 help:
 	@echo "Neton targets:"
@@ -55,6 +55,14 @@ ingest-firms:
 ingest-gdelt:
 	NETON_DATABASE_URL="$(NETON_TEST_DSN)" $(PYTHON) -m collectors.cli gdelt --slices 96
 
+ingest-opensky:
+	NETON_DATABASE_URL="$(NETON_TEST_DSN)" $(PYTHON) -m collectors.cli opensky --snapshots 2 --interval-sec 20
+
+ingest-ais:
+	NETON_DATABASE_URL="$(NETON_TEST_DSN)" $(PYTHON) -m collectors.cli ais --duration-sec 30
+
+verify-lake: verify-bronze
+
 seed-infra:
 	NETON_DATABASE_URL="$(NETON_TEST_DSN)" $(PYTHON) -m collectors.cli infra
 
@@ -62,8 +70,8 @@ run-worker:
 	NETON_DATABASE_URL="$(NETON_TEST_DSN)" $(PYTHON) -m pipeline.worker --once
 
 lint:
-	$(RUFF) check db contracts lake pipeline collectors tests/phase0 tests/phase1 tests/phase1b
-	$(RUFF) format --check db contracts lake pipeline collectors tests/phase0 tests/phase1 tests/phase1b
+	$(RUFF) check db contracts lake pipeline collectors tests/phase0 tests/phase1 tests/phase1b tests/phase1c
+	$(RUFF) format --check db contracts lake pipeline collectors tests/phase0 tests/phase1 tests/phase1b tests/phase1c
 
 typecheck:
 	$(MYPY) db contracts lake pipeline collectors
@@ -76,3 +84,6 @@ test-phase1:
 
 test-phase1b:
 	NETON_TEST_DSN="$(NETON_TEST_DSN)" $(PYTEST) -v tests/phase1b
+
+test-phase1c:
+	NETON_TEST_DSN="$(NETON_TEST_DSN)" $(PYTEST) -v tests/phase1c

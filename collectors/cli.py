@@ -10,12 +10,15 @@ from pathlib import Path
 
 import psycopg
 
+from collectors.ais import fetch_and_ingest_aisstream, ingest_ais_csv
 from collectors.firms import fetch_and_ingest_firms
 from collectors.gdelt import fetch_and_ingest_gdelt
+from collectors.opensky import fetch_and_ingest_opensky
 from collectors.osm_infra import fetch_and_ingest_overpass, seed_aoi_key_nodes
 from collectors.usgs import fetch_and_ingest_usgs
 from contracts.core import AoiConfig, load_aoi_configs
 from lake.bronze import BronzeStore
+from lake.silver import SilverStore
 
 DEFAULT_DSN = "postgresql://neton:neton_local_dev@127.0.0.1:5434/neton_geo"
 DEFAULT_AOIS_PATH = Path("configs/aois.yaml")
@@ -42,6 +45,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--bronze-dir", type=Path, default=Path(os.environ.get("NETON_BRONZE_DIR", "data/bronze"))
     )
+    parser.add_argument(
+        "--silver-dir", type=Path, default=Path(os.environ.get("NETON_SILVER_DIR", "data/silver"))
+    )
     parser.add_argument("--dsn", default=os.environ.get("NETON_DATABASE_URL", DEFAULT_DSN))
 
     sub = parser.add_subparsers(dest="command", required=True)
@@ -64,9 +70,18 @@ def main(argv: list[str] | None = None) -> int:
     p_infra = sub.add_parser("infra", help="Seed AOI key nodes + Overpass static infrastructure")
     p_infra.add_argument("--skip-overpass", action="store_true")
 
+    p_osky = sub.add_parser("opensky", help="Fetch OpenSky Network ADS-B states -> Silver Parquet")
+    p_osky.add_argument("--snapshots", type=int, default=1)
+    p_osky.add_argument("--interval-sec", type=float, default=15.0)
+
+    p_ais = sub.add_parser("ais", help="Ingest AISStream.io WS (env key) or open CSV archive")
+    p_ais.add_argument("--duration-sec", type=int, default=30)
+    p_ais.add_argument("--from-csv", type=Path, default=None)
+
     args = parser.parse_args(argv)
     aoi = _get_aoi(args.aois, args.aoi_id)
     bronze = BronzeStore(args.bronze_dir)
+    silver = SilverStore(args.silver_dir)
 
     with psycopg.connect(args.dsn, autocommit=False) as conn:
         if args.command == "usgs":
@@ -116,6 +131,49 @@ def main(argv: list[str] | None = None) -> int:
                 f"skipped_unknown_geo={tot_unk} malformed={tot_mal} "
                 f"inserted={tot_ins} unchanged={tot_unch} dlq={tot_dlq}"
             )
+            return 0
+
+        if args.command == "opensky":
+            stats_list = fetch_and_ingest_opensky(
+                aoi=aoi,
+                bronze=bronze,
+                silver=silver,
+                conn=conn,
+                snapshots=args.snapshots,
+                interval_sec=args.interval_sec,
+            )
+            tot_rows = sum(s.valid_rows for s in stats_list)
+            tot_mal = sum(s.malformed_states for s in stats_list)
+            last = stats_list[-1] if stats_list else None
+            print(
+                f"OPENSKY: snapshots={len(stats_list)} valid_rows={tot_rows} malformed={tot_mal} "
+                f"last_http={last.http_status if last else None} "
+                f"rate_limit_remaining={last.rate_limit_remaining if last else None}"
+            )
+            return 0
+
+        if args.command == "ais":
+            if args.from_csv is not None:
+                ais_stats = ingest_ais_csv(
+                    csv_path=args.from_csv,
+                    aoi=aoi,
+                    bronze=bronze,
+                    silver=silver,
+                    conn=conn,
+                )
+                print(f"AIS_CSV: {ais_stats}")
+                return 0
+            ws_stats = fetch_and_ingest_aisstream(
+                aoi=aoi,
+                bronze=bronze,
+                silver=silver,
+                conn=conn,
+                duration_sec=args.duration_sec,
+            )
+            if ws_stats is None:
+                print("AISSTREAM: SKIPPED (missing AISSTREAM_API_KEY in environment)")
+                return 0
+            print(f"AISSTREAM: {ws_stats}")
             return 0
 
         if args.command == "infra":

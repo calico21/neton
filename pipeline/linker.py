@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
@@ -13,7 +14,7 @@ from psycopg.types.json import Jsonb
 from psycopg.types.range import TimestamptzRange
 
 from contracts.core import GeoPrecision
-from pipeline.spatial import can_join_at_resolution, grid_disk_ids
+from pipeline.spatial import can_join_at_resolution, grid_disk_ids, haversine_m
 
 LINKER_METHOD_VERSION = "h3_grid_disk_v1"
 INFRA_TYPES = ("port", "refinery", "power_plant", "airport", "chokepoint")
@@ -66,7 +67,7 @@ def link_event_to_infra_and_cooccurrences(
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
                 """
-                SELECT entity_id, entity_type, canonical_name, h3_r5
+                SELECT entity_id, entity_type, canonical_name, h3_r5, lat, lon
                 FROM entities
                 WHERE entity_type = ANY(%s)
                   AND h3_r5 = ANY(%s)
@@ -76,15 +77,37 @@ def link_event_to_infra_and_cooccurrences(
             )
             nearby_entities = cur.fetchall()
 
+        ev_lat: float | None = ev["lat"]
+        ev_lon: float | None = ev["lon"]
         for ent in nearby_entities:
             same_cell = int(ent["h3_r5"]) == h3_r5
-            score = 0.85 if same_cell else 0.65
+            dist_m: float | None = None
+            if (
+                ev_lat is not None
+                and ev_lon is not None
+                and ent["lat"] is not None
+                and ent["lon"] is not None
+            ):
+                dist_m = round(haversine_m(ev_lat, ev_lon, float(ent["lat"]), float(ent["lon"])), 1)
+                # Distance-weighted proximity score decaying over 15 km scale.
+                score = round(max(0.1, min(1.0, math.exp(-dist_m / 15_000.0))), 4)
+            else:
+                score = 0.85 if same_cell else 0.55
             lk_key = f"entlink:infra:{ev['logical_key']}->{ent['entity_id']}"
             exists = conn.execute(
                 "SELECT 1 FROM event_entity_links WHERE logical_key = %s LIMIT 1", (lk_key,)
             ).fetchone()
             if exists is not None:
                 continue
+            evidence_doc: dict[str, Any] = {
+                "join_res": 5,
+                "ring_k": 0 if same_cell else 1,
+                "event_geo_precision": geo_precision,
+                "entity_type": ent["entity_type"],
+                "entity_name": ent["canonical_name"],
+            }
+            if dist_m is not None:
+                evidence_doc["haversine_m"] = dist_m
             conn.execute(
                 """
                 INSERT INTO event_entity_links (
@@ -106,15 +129,7 @@ def link_event_to_infra_and_cooccurrences(
                     ev["valid_range"],
                     tk,
                     ev["artifact_id"],
-                    Jsonb(
-                        {
-                            "join_res": 5,
-                            "ring_k": 0 if same_cell else 1,
-                            "event_geo_precision": geo_precision,
-                            "entity_type": ent["entity_type"],
-                            "entity_name": ent["canonical_name"],
-                        }
-                    ),
+                    Jsonb(evidence_doc),
                 ),
             )
             infra_created += 1

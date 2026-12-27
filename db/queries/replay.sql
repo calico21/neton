@@ -63,3 +63,13 @@ SELECT
     artifact_id,
     evidence
 FROM neton_event_links_at(%(t_v)s::timestamptz, %(t_k)s::timestamptz, %(aoi_id)s::text);
+
+-- name: silver_partitions_at
+SELECT relpath, sha256, byte_size, row_count, min_event_time, max_event_time, ingested_at
+FROM neton_silver_partitions_at(
+    %(dataset)s::text,
+    %(t_k)s::timestamptz,
+    %(t_v_start)s::timestamptz,
+    %(t_v_end)s::timestamptz,
+    %(aoi_id)s::text
+);
