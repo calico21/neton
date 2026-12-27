@@ -1,0 +1,75 @@
+# Declarative Area-of-Interest (AOI) registry for Neton.
+# Add future chokepoints (Suez, Hormuz, Malacca, Taiwan Strait) here without code changes.
+version: 1
+
+aois:
+  - aoi_id: gibraltar_wmed
+    name: Strait of Gibraltar & Western Mediterranean
+    status: active
+    priority: 1
+    description: >
+      Primary vertical slice #1 covering Algeciras, Tangier Med, Ceuta, Gibraltar
+      Traffic Separation Scheme (TSS), and southern Spain coastal/energy corridor.
+    # WGS-84 bounding box [min_lon, min_lat, max_lon, max_lat]
+    bbox: [-6.40, 35.40, -4.60, 36.60]
+    h3_cover_resolution: 5
+    max_sar_tile_mb: 256
+    sar_enabled: true
+    enabled_layers:
+      - usgs_eq
+      - nasa_firms
+      - gdelt_events
+      - osm_infra
+      - ais_maritime
+      - opensky_adsb
+      - cisa_cyber
+      - sentinel1_grd
+    key_nodes:
+      - name: Port of Algeciras
+        kind: port
+        lat: 36.1275
+        lon: -5.4397
+        unlocode: ESALG
+      - name: Tangier Med Port
+        kind: port
+        lat: 35.8819
+        lon: -5.5050
+        unlocode: MATNG
+      - name: Port of Ceuta
+        kind: port
+        lat: 35.8936
+        lon: -5.3133
+        unlocode: ESCEU
+      - name: Strait of Gibraltar TSS Center
+        kind: chokepoint
+        lat: 35.9500
+        lon: -5.6000
+        unlocode: null
+      - name: Gibraltar International Airport
+        kind: airport
+        lat: 36.1512
+        lon: -5.3497
+        icao: LXGB
+
+  - aoi_id: suez_canal
+    name: Suez Canal & Northern Red Sea Approaches
+    status: planned
+    priority: 2
+    description: Deferred chokepoint AOI registered for config extensibility only.
+    bbox: [32.10, 29.70, 32.85, 31.45]
+    h3_cover_resolution: 5
+    max_sar_tile_mb: 256
+    sar_enabled: false
+    enabled_layers: []
+    key_nodes: []
+
+  - aoi_id: strait_of_hormuz
+    name: Strait of Hormuz
+    status: planned
+    priority: 3
+    description: Deferred chokepoint AOI registered for config extensibility only.
+    bbox: [55.40, 25.60, 57.20, 27.10]
+    h3_cover_resolution: 5
+    max_sar_tile_mb: 256
+    sar_enabled: false
+    enabled_layers: []

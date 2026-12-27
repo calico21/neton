@@ -1,0 +1,66 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "neton"
+version = "0.1.0"
+description = "Open-source global intelligence & multi-signal geospatial fusion terminal"
+requires-python = ">=3.12,<3.13"
+license = { text = "MIT" }
+# Versions verified live against PyPI JSON API (2026-12-27) for Linux x86_64 wheels on CPython 3.12.
+dependencies = [
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.4",
+    "zstandard==0.26.0",
+    "psycopg[binary]==3.3.11",
+    "h3==4.5.1",
+    "pyyaml==6.0.5",
+    "duckdb==2.0.1",
+    "pyarrow==27.0.0",
+]
+
+[project.optional-dependencies]
+# Phase 2/4 heavy stacks isolated from Phase 0 core installs.
+graph = [
+    "scipy==1.18.1",
+    "rustworkx==0.18.1",
+]
+ml = [
+    "scipy==1.18.1",
+    "lightgbm==4.7.0",
+]
+sar = [
+    "rasterio==1.5.2",
+]
+dl = [
+    "torch==2.16.0",
+]
+dev = [
+    "pytest==9.2.0",
+    "ruff==0.17.8",
+    "mypy==2.5.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["contracts", "lake", "collectors", "pipeline", "sar", "ml", "api"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "postgres: requires live PostgreSQL 16 instance with pgvector + btree_gist",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unused_ignores = true
+ignore_missing_imports = true

@@ -1,0 +1,71 @@
+# Isolated Compose stack for Neton (Geospatial Intelligence Terminal).
+# Uses project name "neton-geo" and default host port 5434 to avoid colliding
+# with the unrelated /home/alexr/neton stack (port 5433) and ouroboros_db (port 5432).
+name: neton-geo
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: neton-geo-postgres
+    profiles: ["core"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-neton_geo}
+      POSTGRES_USER: ${POSTGRES_USER:-neton}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-neton_local_dev}
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5434}:5432"
+    volumes:
+      - neton_geo_pgdata:/var/lib/postgresql/data
+      - ./db/migrations:/docker-entrypoint-initdb.d:ro
+    command:
+      - postgres
+      - -c
+      - timezone=UTC
+      - -c
+      - log_timezone=UTC
+      - -c
+      - shared_buffers=1GB
+      - -c
+      - effective_cache_size=3GB
+      - -c
+      - work_mem=32MB
+      - -c
+      - maintenance_work_mem=256MB
+      - -c
+      - max_connections=60
+      - -c
+      - wal_level=minimal
+      - -c
+      - max_wal_senders=0
+    mem_limit: 4g
+    memswap_limit: 4g
+    cpus: "4.0"
+    shm_size: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-neton} -d ${POSTGRES_DB:-neton_geo}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  # Placeholder profile for future legacy collector laptop (< 1.5 GB RAM, 0 GPU).
+  # Intentionally gated until Phase 1 collectors exist (do not run in Phase 0).
+  collector:
+    image: python:3.12-slim
+    container_name: neton-geo-collector
+    profiles: ["collector"]
+    restart: "no"
+    working_dir: /app
+    command: ["python3", "-c", "import sys; print('Collector profile gated until Phase 1', file=sys.stderr); sys.exit(0)"]
+    mem_limit: 1280m
+    memswap_limit: 1280m
+    cpus: "2.0"
+    volumes:
+      - ./data/bronze:/data/bronze
+      - ./configs:/app/configs:ro
+
+volumes:
+  neton_geo_pgdata:
+    name: neton_geo_pgdata
