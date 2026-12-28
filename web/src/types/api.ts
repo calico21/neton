@@ -858,9 +858,16 @@ export interface VerdictItem {
     | "EW_INTERFERENCE"
     | "INFRA_OUTAGE"
     | "DIPLOMATIC_SIGNAL"
+    | "DEADLINE_NO_EXECUTION"
+    | "STAND_DOWN"
     | "ROUTINE_NOISE"
     | "LIKELY_SPIN_OR_FAKE";
-  signal_vs_noise: "CONFIRMED_PHYSICAL" | "MIXED" | "NARRATIVE_ONLY" | "LIKELY_NOISE";
+  signal_vs_noise:
+    | "CONFIRMED_PHYSICAL"
+    | "MIXED"
+    | "NARRATIVE_ONLY"
+    | "DEADLINE_NO_EXECUTION"
+    | "LIKELY_NOISE";
   predicted_next: string;
   p_materialize: number;
   p_noise_or_spin: number;
@@ -868,6 +875,11 @@ export interface VerdictItem {
   lead_indicators: string[];
   disqualifiers: string[];
   evidence_ids: string[];
+  rhetoric_score?: number;
+  physical_commitment_score?: number;
+  active_physical_families?: string[];
+  counter_indicators?: string[];
+  prediction_market_signal?: "CONFIRMING" | "DECOUPLING_SPIN" | "NEUTRAL" | "UNAVAILABLE";
   engine_mode: string;
   guardrail_flags: string[];
   input_hash: string;

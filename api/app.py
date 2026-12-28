@@ -3644,6 +3644,9 @@ def create_app(
                         verdict, category, signal_vs_noise, predicted_next,
                         p_materialize, p_noise_or_spin, horizon_hours,
                         lead_indicators, disqualifiers, evidence_ids,
+                        rhetoric_score, physical_commitment_score,
+                        active_physical_families, counter_indicators,
+                        prediction_market_signal,
                         engine_mode, guardrail_flags, input_hash, context_summary
                     FROM (
                         SELECT DISTINCT ON (verdict_id)
@@ -3651,6 +3654,9 @@ def create_app(
                             verdict, category, signal_vs_noise, predicted_next,
                             p_materialize, p_noise_or_spin, horizon_hours,
                             lead_indicators, disqualifiers, evidence_ids,
+                            rhetoric_score, physical_commitment_score,
+                            active_physical_families, counter_indicators,
+                            prediction_market_signal,
                             engine_mode, guardrail_flags, input_hash, context_summary
                         FROM verdicts
                         WHERE t_k <= %s AND t_v <= %s
@@ -3682,6 +3688,11 @@ def create_app(
                 "lead_indicators": list(r["lead_indicators"] or []),
                 "disqualifiers": list(r["disqualifiers"] or []),
                 "evidence_ids": list(r["evidence_ids"] or []),
+                "rhetoric_score": float(r.get("rhetoric_score") or 0.0),
+                "physical_commitment_score": float(r.get("physical_commitment_score") or 0.0),
+                "active_physical_families": list(r.get("active_physical_families") or []),
+                "counter_indicators": list(r.get("counter_indicators") or []),
+                "prediction_market_signal": str(r.get("prediction_market_signal") or "UNAVAILABLE"),
                 "engine_mode": str(r["engine_mode"]),
                 "guardrail_flags": list(r["guardrail_flags"] or []),
                 "input_hash": str(r["input_hash"]),

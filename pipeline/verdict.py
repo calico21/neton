@@ -43,6 +43,8 @@ Category = Literal[
     "EW_INTERFERENCE",
     "INFRA_OUTAGE",
     "DIPLOMATIC_SIGNAL",
+    "DEADLINE_NO_EXECUTION",
+    "STAND_DOWN",
     "ROUTINE_NOISE",
     "LIKELY_SPIN_OR_FAKE",
 ]
@@ -51,8 +53,193 @@ SignalVsNoise = Literal[
     "CONFIRMED_PHYSICAL",
     "MIXED",
     "NARRATIVE_ONLY",
+    "DEADLINE_NO_EXECUTION",
     "LIKELY_NOISE",
 ]
+
+PredictionMarketSignal = Literal[
+    "CONFIRMING",
+    "DECOUPLING_SPIN",
+    "NEUTRAL",
+    "UNAVAILABLE",
+]
+
+_STAND_DOWN_TEXT_RE = re.compile(
+    r"\b(postpon\w*|delay\w*|extend\w*|pause\w*|truce|ceasefire|mediat\w*|negotiat\w*|"
+    r"mou|talks?|suspend\w*|call(?:ed)?[\s_-]*off|cancel\w*|hold[\s_-]*off|"
+    r"rul(?:e|ed)[\s_-]*out|de-?escalat\w*|stand[\s_-]*down|resum\w*[\s_-]*flights?)\b",
+    re.IGNORECASE,
+)
+_DIPLO_COOP_ROOTS = {"03", "04", "05", "06", "08"}
+_THREAT_ONLY_ROOTS = {"13", "15"}
+_KINETIC_ACTION_ROOTS = {"18", "19", "20"}
+
+DOMAIN_TO_PHYSICAL_FAMILY: dict[str, str] = {
+    "ADS-B/MIL": "AIR_TANKER_ISR",
+    "AIR_TANKER_ISR": "AIR_TANKER_ISR",
+    "CIVIL_AIR_AVOIDANCE": "CIVIL_AIR_AVOIDANCE",
+    "CZIB/NOTAM": "AIRSPACE_ADVISORY",
+    "AIRSPACE_ADVISORY": "AIRSPACE_ADVISORY",
+    "AIS/OFAC": "MARITIME_EVASIVE",
+    "MARITIME_EVASIVE": "MARITIME_EVASIVE",
+    "GPSJam/EW": "EW_GNSS_CLEAN",
+    "EW_GNSS_CLEAN": "EW_GNSS_CLEAN",
+    "IODA/BGP": "INFRA_OUTAGE",
+    "INFRA_OUTAGE": "INFRA_OUTAGE",
+    "Sentinel-2": "SAR_OPTICAL",
+    "FIRMS": "SAR_OPTICAL",
+    "SAR_OPTICAL": "SAR_OPTICAL",
+}
+
+
+def map_domain_to_physical_family(domain: str) -> str | None:
+    """Map raw sensor domain label to one of the 7 canonical independent physical families."""
+    key = str(domain or "").strip()
+    if key in DOMAIN_TO_PHYSICAL_FAMILY:
+        return DOMAIN_TO_PHYSICAL_FAMILY[key]
+    low = key.lower()
+    if any(t in low for t in ("tanker", "isr", "awacs", "ads-b", "adsb")):
+        return "AIR_TANKER_ISR"
+    if "avoid" in low or "rerout" in low:
+        return "CIVIL_AIR_AVOIDANCE"
+    if "czib" in low or "notam" in low or "kicz" in low:
+        return "AIRSPACE_ADVISORY"
+    if any(t in low for t in ("ais", "ofac", "sanction", "dark_vessel")):
+        return "MARITIME_EVASIVE"
+    if "gps" in low or "ew" in low or "gnss" in low:
+        return "EW_GNSS_CLEAN"
+    if any(t in low for t in ("ioda", "bgp", "outage")):
+        return "INFRA_OUTAGE"
+    if any(t in low for t in ("sentinel", "sar", "firms")):
+        return "SAR_OPTICAL"
+    return None
+
+
+def extract_active_physical_families(physical_signals: list[dict[str, Any]]) -> list[str]:
+    """Return sorted unique canonical physical families present in `physical_signals`."""
+    fams: set[str] = set()
+    for p in physical_signals:
+        fam = map_domain_to_physical_family(str(p.get("domain") or ""))
+        if fam:
+            fams.add(fam)
+    return sorted(fams)
+
+
+def extract_counter_indicators(
+    *,
+    narrative_claims: list[dict[str, Any]] | None = None,
+    raw_texts: list[str] | None = None,
+    cameo_threat_count: int = 0,
+    cameo_action_count: int = 0,
+    cameo_deesc_count: int = 0,
+    cameo_total_count: int = 0,
+    baseline_action_rate: float | None = None,
+    prediction_market_signal: str = "UNAVAILABLE",
+    physical_stand_down_flags: list[str] | None = None,
+) -> tuple[list[str], dict[str, float]]:
+    """Deterministic de-escalation / smoke counter-indicator extractor (zero hindsight)."""
+    indicators: list[str] = []
+    claims = narrative_claims or []
+    texts = list(raw_texts or [])
+    for c in claims:
+        texts.append(str(c.get("claim") or ""))
+
+    # 1. Keyword scan for postponement, pause, truce, mediation, MOU, talks, stand-down
+    matched_terms: set[str] = set()
+    for t in texts:
+        for m in _STAND_DOWN_TEXT_RE.finditer(t):
+            matched_terms.add(m.group(0).lower().replace("_", " ").replace("-", " "))
+    if matched_terms:
+        sample = ",".join(sorted(matched_terms)[:3])
+        indicators.append(f"DIPLO_STAND_DOWN_TERMS:{sample}")
+
+    # 2. CAMEO ratios: threat-only (13x,15x) vs kinetic (18x-20x) vs cooperation (03x-06x,08x)
+    denom = max(1, cameo_total_count or len(claims))
+    threat_n = cameo_threat_count or sum(
+        1 for c in claims if str(c.get("root_code") or "") in _THREAT_ONLY_ROOTS
+    )
+    action_n = cameo_action_count or sum(
+        1 for c in claims if str(c.get("root_code") or "") in _KINETIC_ACTION_ROOTS
+    )
+    deesc_n = cameo_deesc_count or sum(
+        1 for c in claims if str(c.get("root_code") or "") in _DIPLO_COOP_ROOTS
+    )
+    threat_vs_action = round(threat_n / max(1, action_n), 2)
+    deesc_ratio = round(deesc_n / denom, 3)
+
+    if deesc_ratio >= 0.30 and deesc_n >= 2:
+        indicators.append(f"DIPLO_COOP_RATIO:{deesc_ratio:.2f}")
+    if threat_n >= 3 and threat_vs_action >= 2.0:
+        indicators.append(f"THREAT_WITHOUT_ACTION:{threat_vs_action:.1f}x")
+    if (
+        baseline_action_rate is not None
+        and action_n <= baseline_action_rate * 0.85
+        and threat_n >= 2
+    ):
+        indicators.append("KINETIC_ACTIONS_FLAT_OR_FALLING")
+
+    # 3. Prediction market decoupling & physical stand-down flags
+    if prediction_market_signal == "DECOUPLING_SPIN":
+        indicators.append("MARKET_ODDS_DECOUPLING_SPIN")
+    for fl in physical_stand_down_flags or []:
+        if str(fl).strip():
+            indicators.append(str(fl).strip()[:48])
+
+    ratios = {
+        "cameo_threat_vs_action_ratio": threat_vs_action,
+        "cameo_deescalation_ratio": deesc_ratio,
+        "threat_count": float(threat_n),
+        "action_count": float(action_n),
+        "deesc_count": float(deesc_n),
+    }
+    return sorted(set(indicators))[:6], ratios
+
+
+def compute_dual_axis_scores(
+    *,
+    spike_ratio: float = 1.0,
+    threat_vs_action_ratio: float = 0.0,
+    official_ratio: float = 0.0,
+    narrative_cluster_count: int = 0,
+    active_physical_families: list[str],
+    counter_indicators: list[str],
+    prediction_market_signal: str = "UNAVAILABLE",
+) -> tuple[float, float]:
+    """Compute normalized (rhetoric_score, physical_commitment_score) in [0.0, 1.0]."""
+    # Axis 1: Rhetoric (where to look — never triggers high alert alone)
+    spike_norm = min(1.0, max(0.0, (spike_ratio - 1.0) / 3.0))
+    threat_norm = min(1.0, threat_vs_action_ratio / 4.0)
+    clust_norm = min(1.0, narrative_cluster_count / 6.0)
+    rhetoric = max(
+        0.0,
+        min(
+            1.0,
+            0.40 * spike_norm + 0.25 * threat_norm + 0.20 * official_ratio + 0.15 * clust_norm,
+        ),
+    )
+
+    # Axis 2: Physical commitment (whether execution is actually underway)
+    n_fam = len(set(active_physical_families))
+    if n_fam == 0:
+        phys = 0.0
+    elif n_fam == 1:
+        phys = 0.48
+    elif n_fam == 2:
+        phys = 0.78
+    else:
+        phys = min(0.96, 0.78 + 0.08 * (n_fam - 2))
+
+    # Prediction market confirmation / decoupling adjustment
+    if prediction_market_signal == "CONFIRMING" and n_fam >= 1:
+        phys = min(1.0, phys + 0.08)
+    elif prediction_market_signal == "DECOUPLING_SPIN":
+        phys = max(0.0, phys - 0.12)
+
+    # Stand-down deduction if physical commitment isn't strongly corroborated
+    if counter_indicators and n_fam < 2:
+        phys = max(0.0, phys - min(0.20, 0.06 * len(counter_indicators)))
+
+    return round(rhetoric, 3), round(phys, 3)
 
 CAMEO_ROOT_LABELS: dict[str, str] = {
     "01": "public statement",
@@ -132,6 +319,11 @@ class VerdictModel(BaseModel):
     lead_indicators: list[str] = Field(default_factory=list, max_length=3)
     disqualifiers: list[str] = Field(default_factory=list, max_length=3)
     evidence_ids: list[str] = Field(default_factory=list, max_length=12)
+    rhetoric_score: float = Field(default=0.0, ge=0.0, le=1.0)
+    physical_commitment_score: float = Field(default=0.0, ge=0.0, le=1.0)
+    active_physical_families: list[str] = Field(default_factory=list, max_length=7)
+    counter_indicators: list[str] = Field(default_factory=list, max_length=6)
+    prediction_market_signal: PredictionMarketSignal = "UNAVAILABLE"
 
     @field_validator("verdict", "predicted_next")
     @classmethod
@@ -544,17 +736,42 @@ def build_verdict_context(
     if narrative_claims and all(bool(c["official_or_gov"]) for c in narrative_claims):
         contradictions.append("OFFICIAL_RHETORIC_ONLY")
 
+    active_families = extract_active_physical_families(physical_signals)
+    official_cnt = sum(1 for c in narrative_claims if bool(c.get("official_or_gov")))
+    official_ratio = official_cnt / max(1, len(narrative_claims)) if narrative_claims else 0.0
+    counter_inds, cameo_ratios = extract_counter_indicators(
+        narrative_claims=narrative_claims,
+        prediction_market_signal="UNAVAILABLE",
+    )
+    rhetoric_score, phys_score = compute_dual_axis_scores(
+        spike_ratio=1.0 + 0.15 * len(narrative_claims),
+        threat_vs_action_ratio=cameo_ratios["cameo_threat_vs_action_ratio"],
+        official_ratio=official_ratio,
+        narrative_cluster_count=len(narrative_claims),
+        active_physical_families=active_families,
+        counter_indicators=counter_inds,
+        prediction_market_signal="UNAVAILABLE",
+    )
+
     packet: dict[str, Any] = {
         "target_id": target_id,
         "name": name,
         "t_v": tv.isoformat(),
         "t_k": tk.isoformat(),
         "kp_index": round(kp_val, 2) if kp_val is not None else None,
+        "rhetoric_score": rhetoric_score,
+        "physical_commitment_score": phys_score,
+        "active_physical_families": active_families,
+        "counter_indicators": counter_inds,
+        "cameo_threat_vs_action_ratio": cameo_ratios["cameo_threat_vs_action_ratio"],
+        "cameo_deescalation_ratio": cameo_ratios["cameo_deescalation_ratio"],
+        "prediction_market_signal": "UNAVAILABLE",
         "physical_signals": physical_signals,
         "narrative_claims": narrative_claims,
         "contradictions_or_missing": sorted(set(contradictions)),
         "counts": {
             "physical": len(physical_signals),
+            "physical_families": len(active_families),
             "narrative_clusters": len(narrative_claims),
             "ew_alerts": ew_alerts,
             "mil_alerts": mil_alerts,
@@ -569,7 +786,7 @@ def apply_verdict_guardrails(
     context: dict[str, Any],
     valid_evidence_ids: set[str],
 ) -> tuple[VerdictModel, list[str]]:
-    """Enforce deterministic anti-hallucination and anti-spin guardrails."""
+    """Enforce deterministic anti-hallucination, AND-gate, and counter-indicator guardrails."""
     flags: list[str] = []
     data = verdict.model_dump()
 
@@ -580,6 +797,25 @@ def apply_verdict_guardrails(
         _trim_words(x, 6, 48) for x in data["lead_indicators"][:3] if x.strip()
     ]
     data["disqualifiers"] = [_trim_words(x, 6, 48) for x in data["disqualifiers"][:3] if x.strip()]
+
+    # Always synchronize deterministic dual-axis telemetry from verified context
+    physical_signals = list(context.get("physical_signals") or [])
+    ctx_fams = context.get("active_physical_families")
+    active_fams = (
+        sorted(set(str(x) for x in ctx_fams if x))
+        if isinstance(ctx_fams, list)
+        else extract_active_physical_families(physical_signals)
+    )
+    counter_inds = list(context.get("counter_indicators") or [])
+    data["active_physical_families"] = active_fams[:7]
+    data["counter_indicators"] = [str(x)[:64] for x in counter_inds[:6]]
+    if context.get("rhetoric_score") is not None:
+        data["rhetoric_score"] = float(context["rhetoric_score"])
+    if context.get("physical_commitment_score") is not None:
+        data["physical_commitment_score"] = float(context["physical_commitment_score"])
+    mkt_sig = str(context.get("prediction_market_signal") or "UNAVAILABLE")
+    if mkt_sig in ("CONFIRMING", "DECOUPLING_SPIN", "NEUTRAL", "UNAVAILABLE"):
+        data["prediction_market_signal"] = mkt_sig
 
     # Guardrail 1: evidence_ids must exist verbatim in input packet
     cited = [str(eid).strip() for eid in data["evidence_ids"] if str(eid).strip()]
@@ -594,18 +830,40 @@ def apply_verdict_guardrails(
     else:
         data["evidence_ids"] = good_ids
 
-    # Guardrail 2: empty physical_signals -> hard cap p_materialize <= 0.35
-    physical_signals = context.get("physical_signals") or []
-    if not physical_signals:
+    # Guardrail 2: Strict AND-gate on independent physical families
+    n_fam = len(active_fams)
+    if n_fam == 0:
         if float(data["p_materialize"]) > 0.35:
             data["p_materialize"] = 0.35
-        if data["signal_vs_noise"] == "CONFIRMED_PHYSICAL":
-            data["signal_vs_noise"] = "NARRATIVE_ONLY"
-        if data["signal_vs_noise"] == "MIXED":
-            data["signal_vs_noise"] = "NARRATIVE_ONLY"
+        if data["signal_vs_noise"] in ("CONFIRMED_PHYSICAL", "MIXED"):
+            data["signal_vs_noise"] = (
+                "DEADLINE_NO_EXECUTION" if counter_inds else "NARRATIVE_ONLY"
+            )
+        if counter_inds:
+            data["p_materialize"] = max(
+                0.05, round(float(data["p_materialize"]) - 0.08 * min(2, len(counter_inds)), 3)
+            )
+            data["p_noise_or_spin"] = max(float(data["p_noise_or_spin"]), 0.72)
+            if data["category"] in ("DIPLOMATIC_SIGNAL", "MIL_ACTIVITY", "ROUTINE_NOISE"):
+                data["category"] = "DEADLINE_NO_EXECUTION"
+            flags.append("counter_indicator_deduction")
         if "SINGLE_SOURCE_NARRATIVE" in (context.get("contradictions_or_missing") or []):
             data["p_noise_or_spin"] = max(float(data["p_noise_or_spin"]), 0.65)
-        flags.append("narrative_only_cap_035")
+        flags.append("and_gate_0_families_cap_035")
+    elif n_fam == 1:
+        # Single physical family caps at 0.55 unless corroborated by a second independent family
+        if float(data["p_materialize"]) > 0.55:
+            data["p_materialize"] = 0.55
+            flags.append("and_gate_1_family_cap_055")
+        if data["signal_vs_noise"] == "CONFIRMED_PHYSICAL":
+            data["signal_vs_noise"] = "MIXED"
+        if counter_inds:
+            data["p_materialize"] = max(
+                0.05, round(float(data["p_materialize"]) - 0.06 * min(2, len(counter_inds)), 3)
+            )
+            data["p_noise_or_spin"] = max(float(data["p_noise_or_spin"]), 0.45)
+            flags.append("counter_indicator_deduction")
+    # n_fam >= 2: allowed >= 0.60 (CONFIRMED_PHYSICAL)
 
     return VerdictModel.model_validate(data), flags
 
@@ -748,28 +1006,28 @@ def deterministic_verdict_fallback(
 def _build_ollama_prompt(context: dict[str, Any]) -> str:
     compact = json.dumps(context, separators=(",", ":"), default=str)
     return (
-        "You are a blunt intelligence verdict engine. Output ONLY valid JSON matching the schema.\n"
-        "NO essays, NO markdown, NO preamble.\n"
-        "Rules:\n"
-        "- `verdict`: MUST be a specific 5-10 word blunt sentence describing what is happening.\n"
-        "- `predicted_next`: MUST be a specific 5-12 word 24-72h forecast.\n"
-        "- `category`: match the dominant physical domain "
-        "(OFAC->MARITIME_SANCTION, CZIB/NOTAM->AIRSPACE_CLOSURE, "
-        "GPSJam->EW_INTERFERENCE, ADS-B/MIL->MIL_ACTIVITY, IODA->INFRA_OUTAGE).\n"
-        "- Reward independent physical_signals (ADS-B/MIL, AIS/OFAC, GPSJam low Kp, CZIB/NOTAM, "
-        "IODA/BGP, FIRMS, Sentinel-2).\n"
-        "- If physical_signals is non-empty, DO NOT mark signal_vs_noise as NARRATIVE_ONLY.\n"
-        "- Discount narrative_claims lacking physical corroboration, especially official/gov or "
-        "single-source rhetoric.\n"
-        "- Cite ONLY exact `id` strings present in physical_signals or narrative_claims.\n"
-        "- If physical_signals is empty, signal_vs_noise MUST be NARRATIVE_ONLY or LIKELY_NOISE "
-        "and p_materialize <= 0.35.\n"
-        'EXAMPLE={"verdict":"Active airspace restriction over Havana FIR MUFH",'
-        '"category":"AIRSPACE_CLOSURE","signal_vs_noise":"CONFIRMED_PHYSICAL",'
-        '"predicted_next":"Flight reroutes continue until CZIB expires or updates",'
-        '"p_materialize":0.82,"p_noise_or_spin":0.12,"horizon_hours":72,'
-        '"lead_indicators":["EASA CZIB active"],"disqualifiers":["no kinetic strike"],'
-        '"evidence_ids":["feed:easa:czib:2026-10"]}\n'
+        "You are a contradiction-first intelligence verdict engine. "
+        "Output ONLY valid JSON matching the schema. NO essays, NO markdown, NO preamble.\n"
+        "Core Dual-Axis Rules:\n"
+        "- Separate `rhetoric_score` (words) from `physical_commitment_score` (costly action).\n"
+        "- Loud rhetoric + `counter_indicators` + `0` `active_physical_families` = "
+        "`LIKELY_SPIN_OR_FAKE` or `DEADLINE_NO_EXECUTION` "
+        "(low `p_materialize <= 0.35`, high `p_noise_or_spin >= 0.70`).\n"
+        "- 1 physical family alone = `MIXED` (`p_materialize <= 0.55`).\n"
+        "- High alert (`p_materialize >= 0.60`, `CONFIRMED_PHYSICAL`) requires "
+        "`>= 2` independent `active_physical_families`.\n"
+        "- Reward spotting contradictions between words and costly physical actions "
+        "(diplomatic talks/postponements, flat kinetic ratios, market decoupling).\n"
+        "- `verdict`: specific 5-10 word blunt sentence. `predicted_next`: 5-12 word forecast.\n"
+        "- Cite ONLY exact `id` strings present in `physical_signals` or `narrative_claims`.\n"
+        'EXAMPLE={"verdict":"Loud rhetoric without physical commitment or execution",'
+        '"category":"DEADLINE_NO_EXECUTION","signal_vs_noise":"DEADLINE_NO_EXECUTION",'
+        '"predicted_next":"Deadline likely slips unless physical families converge",'
+        '"p_materialize":0.18,"p_noise_or_spin":0.78,"horizon_hours":72,'
+        '"lead_indicators":["0 physical families"],"disqualifiers":["diplomatic talks"],'
+        '"evidence_ids":["ev:gdelt-1"],"rhetoric_score":0.62,'
+        '"physical_commitment_score":0.0,"active_physical_families":[],'
+        '"counter_indicators":["DIPLO_COOP_RATIO:0.35"],"prediction_market_signal":"UNAVAILABLE"}\n'
         f"INPUT={compact}"
     )
 
@@ -1025,12 +1283,16 @@ def generate_and_persist_verdicts(
                         verdict, category, signal_vs_noise, predicted_next,
                         p_materialize, p_noise_or_spin, horizon_hours,
                         lead_indicators, disqualifiers, evidence_ids,
+                        rhetoric_score, physical_commitment_score,
+                        active_physical_families, counter_indicators,
+                        prediction_market_signal,
                         engine_mode, guardrail_flags, input_hash, context_summary
                     ) VALUES (
                         %s, %s, %s, %s, %s, %s, %s,
                         %s, %s, %s, %s,
                         %s, %s, %s,
                         %s::jsonb, %s::jsonb, %s::jsonb,
+                        %s, %s, %s::jsonb, %s::jsonb, %s,
                         %s, %s::jsonb, %s, %s::jsonb
                     )
                     ON CONFLICT (verdict_id, t_k) DO NOTHING
@@ -1053,6 +1315,11 @@ def generate_and_persist_verdicts(
                         json.dumps(r["lead_indicators"]),
                         json.dumps(r["disqualifiers"]),
                         json.dumps(r["evidence_ids"]),
+                        float(r.get("rhetoric_score") or 0.0),
+                        float(r.get("physical_commitment_score") or 0.0),
+                        json.dumps(r.get("active_physical_families") or []),
+                        json.dumps(r.get("counter_indicators") or []),
+                        str(r.get("prediction_market_signal") or "UNAVAILABLE"),
                         r["engine_mode"],
                         json.dumps(r["guardrail_flags"]),
                         r["input_hash"],

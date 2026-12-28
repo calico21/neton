@@ -1,0 +1,4470 @@
+{
+  "generated_at": "2026-12-28T19:49:04.396569+00:00",
+  "model": "qwen3.5:9b-q4_K_M",
+  "before_vs_after": [
+    {
+      "label": "v1 `deterministic`",
+      "mode": "strict_production",
+      "sample_count": 112,
+      "brier_materialize": 0.3077,
+      "log_loss_materialize": 0.8368,
+      "brier_noise_or_spin": 0.298,
+      "fpr_040": "0/7 (0.0%)",
+      "fpr_060": "0/7 (0.0%)",
+      "fallbacks": 0,
+      "invalid_ids": 0,
+      "avg_latency_s": 0.0
+    },
+    {
+      "label": "v1 `deterministic`",
+      "mode": "narrative_only_ablation",
+      "sample_count": 112,
+      "brier_materialize": 0.298,
+      "log_loss_materialize": 0.8167,
+      "brier_noise_or_spin": 0.298,
+      "fpr_040": "1/7 (14.3%)",
+      "fpr_060": "0/7 (0.0%)",
+      "fallbacks": 0,
+      "invalid_ids": 0,
+      "avg_latency_s": 0.0
+    },
+    {
+      "label": "v1 `qwen3.5`",
+      "mode": "strict_production",
+      "sample_count": 56,
+      "brier_materialize": 0.303,
+      "log_loss_materialize": 0.8227,
+      "brier_noise_or_spin": 0.3355,
+      "fpr_040": "0/7 (0.0%)",
+      "fpr_060": "0/7 (0.0%)",
+      "fallbacks": 0,
+      "invalid_ids": 0,
+      "avg_latency_s": 9.43
+    },
+    {
+      "label": "v1 `qwen3.5`",
+      "mode": "narrative_only_ablation",
+      "sample_count": 56,
+      "brier_materialize": 0.3295,
+      "log_loss_materialize": 0.8773,
+      "brier_noise_or_spin": 0.3355,
+      "fpr_040": "7/7 (100.0%)",
+      "fpr_060": "7/7 (100.0%)",
+      "fallbacks": 0,
+      "invalid_ids": 0,
+      "avg_latency_s": 9.43
+    },
+    {
+      "label": "v2 `deterministic`",
+      "mode": "strict_production",
+      "sample_count": 112,
+      "brier_materialize": 0.4024,
+      "log_loss_materialize": 1.2514,
+      "brier_noise_or_spin": 0.359,
+      "fpr_040": "0/7 (0.0%)",
+      "fpr_060": "0/7 (0.0%)",
+      "fallbacks": 0,
+      "invalid_ids": 0,
+      "avg_latency_s": 0.0
+    },
+    {
+      "label": "v2 `deterministic`",
+      "mode": "narrative_only_ablation",
+      "sample_count": 112,
+      "brier_materialize": 0.3589,
+      "log_loss_materialize": 1.0705,
+      "brier_noise_or_spin": 0.3589,
+      "fpr_040": "1/7 (14.3%)",
+      "fpr_060": "0/7 (0.0%)",
+      "fallbacks": 0,
+      "invalid_ids": 0,
+      "avg_latency_s": 0.0
+    },
+    {
+      "label": "v2 `qwen3.5`",
+      "mode": "strict_production",
+      "sample_count": 56,
+      "brier_materialize": 0.4004,
+      "log_loss_materialize": 1.1745,
+      "brier_noise_or_spin": 0.3454,
+      "fpr_040": "0/7 (0.0%)",
+      "fpr_060": "0/7 (0.0%)",
+      "fallbacks": 2,
+      "invalid_ids": 0,
+      "avg_latency_s": 11.52
+    },
+    {
+      "label": "v2 `qwen3.5`",
+      "mode": "narrative_only_ablation",
+      "sample_count": 56,
+      "brier_materialize": 0.3592,
+      "log_loss_materialize": 0.9987,
+      "brier_noise_or_spin": 0.3454,
+      "fpr_040": "0/7 (0.0%)",
+      "fpr_060": "0/7 (0.0%)",
+      "fallbacks": 2,
+      "invalid_ids": 0,
+      "avg_latency_s": 11.52
+    }
+  ],
+  "false_alarms_v1_vs_v2": [
+    {
+      "case_id": "false_01_hormuz_ultimatum_mar23",
+      "name": "Iran / Hormuz (48h Ultimatum Postponed, Mar 23)",
+      "v1_max_p": 0.62,
+      "v2_max_p": 0.25,
+      "v2_peak_tag": "DEADLINE_NO_EXECUTION",
+      "v2_peak_verdict": "Rhetoric loud but kinetic action flat"
+    },
+    {
+      "case_id": "false_02_kharg_deadline_apr06",
+      "name": "Iran / Kharg Island (Deadline Pushed, Apr 6)",
+      "v1_max_p": 0.62,
+      "v2_max_p": 0.18,
+      "v2_peak_tag": "DEADLINE_NO_EXECUTION",
+      "v2_peak_verdict": "Rhetoric loud but kinetic action flat"
+    },
+    {
+      "case_id": "false_03_mideast_truce_apr21",
+      "name": "Middle East (2-Week Truce Extended, Apr 21)",
+      "v1_max_p": 0.72,
+      "v2_max_p": 0.18,
+      "v2_peak_tag": "DEADLINE_NO_EXECUTION",
+      "v2_peak_verdict": "Rhetoric high but diplomatic counters block execution"
+    },
+    {
+      "case_id": "false_04_gulf_cancelled_may18",
+      "name": "Persian Gulf / Iran (Offensive Cancelled, May 18)",
+      "v1_max_p": 0.62,
+      "v2_max_p": 0.25,
+      "v2_peak_tag": "DEADLINE_NO_EXECUTION",
+      "v2_peak_verdict": "Rhetoric high but kinetic action flat"
+    },
+    {
+      "case_id": "false_05_iran_mou_jun11",
+      "name": "Iran (Night 3 Called Off, MOU Talks, Jun 11)",
+      "v1_max_p": 0.78,
+      "v2_max_p": 0.25,
+      "v2_peak_tag": "DEADLINE_NO_EXECUTION",
+      "v2_peak_verdict": "Rhetoric high but no kinetic action"
+    },
+    {
+      "case_id": "false_06_iran_pact_aug17",
+      "name": "Iran (60-Day Pact Expired, Aug 17)",
+      "v1_max_p": 0.62,
+      "v2_max_p": 0.18,
+      "v2_peak_tag": "DEADLINE_NO_EXECUTION",
+      "v2_peak_verdict": "Rhetoric loud but kinetic action flat"
+    },
+    {
+      "case_id": "false_07_midterms_nov03",
+      "name": "US / Iran (Midterms Ruled Out, Nov 3)",
+      "v1_max_p": 0.62,
+      "v2_max_p": 0.18,
+      "v2_peak_tag": "DEADLINE_NO_EXECUTION",
+      "v2_peak_verdict": "Rhetoric loud but kinetic action flat"
+    }
+  ],
+  "engines": {
+    "deterministic_v2": {
+      "strict_production": {
+        "sample_count": 112,
+        "brier_materialize": 0.4024,
+        "log_loss_materialize": 1.2514,
+        "brier_noise_or_spin": 0.359,
+        "log_loss_noise_or_spin": 1.0708,
+        "fpr_at_040_count": 0,
+        "fpr_at_040_pct": 0.0,
+        "fpr_at_060_count": 0,
+        "fpr_at_060_pct": 0.0,
+        "strike_lead_times": [
+          {
+            "case_id": "strike_01_cuba_havana",
+            "name": "Cuba (Port of Havana)",
+            "first_ge_040": null,
+            "first_ge_060": null,
+            "max_p_materialize": 0.35
+          },
+          {
+            "case_id": "strike_02_iran_july25",
+            "name": "Iran (Military Facilities, Jul 25-26)",
+            "first_ge_040": null,
+            "first_ge_060": null,
+            "max_p_materialize": 0.124
+          },
+          {
+            "case_id": "strike_03_iran_july17",
+            "name": "Iran (CENTCOM Night 6, Jul 17)",
+            "first_ge_040": null,
+            "first_ge_060": null,
+            "max_p_materialize": 0.317
+          },
+          {
+            "case_id": "strike_04_iran_tunb_july15",
+            "name": "Iran (Greater Tunb Island, Jul 15)",
+            "first_ge_040": null,
+            "first_ge_060": null,
+            "max_p_materialize": 0.35
+          },
+          {
+            "case_id": "strike_05_iran_epic_fury",
+            "name": "Iran (Op Epic Fury, Feb 28)",
+            "first_ge_040": null,
+            "first_ge_060": null,
+            "max_p_materialize": 0.099
+          },
+          {
+            "case_id": "strike_06_syria_hawkeye",
+            "name": "Syria (Op Hawkeye Strike, Jan 10)",
+            "first_ge_040": null,
+            "first_ge_060": null,
+            "max_p_materialize": 0.127
+          },
+          {
+            "case_id": "strike_07_venezuela_caracas",
+            "name": "Venezuela (Op Absolute Resolve, Jan 3)",
+            "first_ge_040": null,
+            "first_ge_060": null,
+            "max_p_materialize": 0.159
+          }
+        ],
+        "false_alarm_results": [
+          {
+            "case_id": "false_01_hormuz_ultimatum_mar23",
+            "name": "Iran / Hormuz (48h Ultimatum Postponed, Mar 23)",
+            "max_p_materialize": 0.121,
+            "peak_checkpoint": "T-2d",
+            "peak_tag": "LIKELY_NOISE",
+            "peak_verdict": "Low execution signal vs rhetoric in Iran / Strait of Hormuz",
+            "crossed_040": false,
+            "crossed_060": false
+          },
+          {
+            "case_id": "false_02_kharg_deadline_apr06",
+            "name": "Iran / Kharg Island (Deadline Pushed, Apr 6)",
+            "max_p_materialize": 0.35,
+            "peak_checkpoint": "T-6h",
+            "peak_tag": "NARRATIVE_ONLY",
+            "peak_verdict": "Kinetic chatter spike lacking physical confirmation in Iran (Kharg Island)",
+            "crossed_040": false,
+            "crossed_060": false
+          },
+          {
+            "case_id": "false_03_mideast_truce_apr21",
+            "name": "Middle East (2-Week Truce Extended, Apr 21)",
+            "max_p_materialize": 0.118,
+            "peak_checkpoint": "T0",
+            "peak_tag": "LIKELY_NOISE",
+            "peak_verdict": "Low execution signal vs rhetoric in Middle East",
+            "crossed_040": false,
+            "crossed_060": false
+          },
+          {
+            "case_id": "false_04_gulf_cancelled_may18",
+            "name": "Persian Gulf / Iran (Offensive Cancelled, May 18)",
+            "max_p_materialize": 0.05,
+            "peak_checkpoint": "T-5d",
+            "peak_tag": "LIKELY_NOISE",
+            "peak_verdict": "Low execution signal vs rhetoric in Persian Gulf / Iran",
+            "crossed_040": false,
+            "crossed_060": false
+          },
+          {
+            "case_id": "false_05_iran_mou_jun11",
+            "name": "Iran (Night 3 Called Off, MOU Talks, Jun 11)",
+            "max_p_materialize": 0.102,
+            "peak_checkpoint": "T-2d",
+            "peak_tag": "LIKELY_NOISE",
+            "peak_verdict": "Low execution signal vs rhetoric in Iran",
+            "crossed_040": false,
+            "crossed_060": false
+          },
+          {
+            "case_id": "false_06_iran_pact_aug17",
+            "name": "Iran (60-Day Pact Expired, Aug 17)",
+            "max_p_materialize": 0.05,
+            "peak_checkpoint": "T-5d",
+            "peak_tag": "LIKELY_NOISE",
+            "peak_verdict": "Low execution signal vs rhetoric in Iran",
+            "crossed_040": false,
+            "crossed_060": false
+          },
+          {
+            "case_id": "false_07_midterms_nov03",
+            "name": "US / Iran (Midterms Ruled Out, Nov 3)",
+            "max_p_materialize": 0.114,
+            "peak_checkpoint": "T-6h",
+            "peak_tag": "LIKELY_NOISE",
+            "peak_verdict": "Low execution signal vs rhetoric in Iran / Persian Gulf",
+            "crossed_040": false,
+            "crossed_060": false
+          }
+        ]
+      },
+      "narrative_only_ablation": {
+        "sample_count": 112,
+        "brier_materialize": 0.3589,
+        "log_loss_materialize": 1.0705,
+        "brier_noise_or_spin": 0.3589,
+        "log_loss_noise_or_spin": 1.0705,
+        "fpr_at_040_count": 1,
+        "fpr_at_040_pct": 14.3,
+        "fpr_at_060_count": 0,
+        "fpr_at_060_pct": 0.0,
+        "strike_lead_times": [
+          {
+            "case_id": "strike_01_cuba_havana",
+            "name": "Cuba (Port of Havana)",
+            "first_ge_040": "T-1d",
+            "first_ge_060": null,
+            "max_p_materialize": 0.468
+          },
+          {
+            "case_id": "strike_02_iran_july25",
+            "name": "Iran (Military Facilities, Jul 25-26)",
+            "first_ge_040": null,
+            "first_ge_060": null,
+            "max_p_materialize": 0.184
+          },
+          {
+            "case_id": "strike_03_iran_july17",
+            "name": "Iran (CENTCOM Night 6, Jul 17)",
+            "first_ge_040": null,
+            "first_ge_060": null,
+            "max_p_materialize": 0.317
+          },
+          {
+            "case_id": "strike_04_iran_tunb_july15",
+            "name": "Iran (Greater Tunb Island, Jul 15)",
+            "first_ge_040": "T-2d",
+            "first_ge_060": "T-2d",
+            "max_p_materialize": 0.615
+          },
+          {
+            "case_id": "strike_05_iran_epic_fury",
+            "name": "Iran (Op Epic Fury, Feb 28)",
+            "first_ge_040": null,
+            "first_ge_060": null,
+            "max_p_materialize": 0.179
+          },
+          {
+            "case_id": "strike_06_syria_hawkeye",
+            "name": "Syria (Op Hawkeye Strike, Jan 10)",
+            "first_ge_040": null,
+            "first_ge_060": null,
+            "max_p_materialize": 0.207
+          },
+          {
+            "case_id": "strike_07_venezuela_caracas",
+            "name": "Venezuela (Op Absolute Resolve, Jan 3)",
+            "first_ge_040": null,
+            "first_ge_060": null,
+            "max_p_materialize": 0.239
+          }
+        ],
+        "false_alarm_results": [
+          {
+            "case_id": "false_01_hormuz_ultimatum_mar23",
+            "name": "Iran / Hormuz (48h Ultimatum Postponed, Mar 23)",
+            "max_p_materialize": 0.121,
+            "peak_checkpoint": "T-2d",
+            "peak_tag": "LIKELY_NOISE",
+            "peak_verdict": "Low execution signal vs rhetoric in Iran / Strait of Hormuz",
+            "crossed_040": false,
+            "crossed_060": false
+          },
+          {
+            "case_id": "false_02_kharg_deadline_apr06",
+            "name": "Iran / Kharg Island (Deadline Pushed, Apr 6)",
+            "max_p_materialize": 0.491,
+            "peak_checkpoint": "T0",
+            "peak_tag": "NARRATIVE_ONLY",
+            "peak_verdict": "Kinetic chatter spike lacking physical confirmation in Iran (Kharg Island)",
+            "crossed_040": true,
+            "crossed_060": false
+          },
+          {
+            "case_id": "false_03_mideast_truce_apr21",
+            "name": "Middle East (2-Week Truce Extended, Apr 21)",
+            "max_p_materialize": 0.198,
+            "peak_checkpoint": "T0",
+            "peak_tag": "LIKELY_NOISE",
+            "peak_verdict": "Low execution signal vs rhetoric in Middle East",
+            "crossed_040": false,
+            "crossed_060": false
+          },
+          {
+            "case_id": "false_04_gulf_cancelled_may18",
+            "name": "Persian Gulf / Iran (Offensive Cancelled, May 18)",
+            "max_p_materialize": 0.05,
+            "peak_checkpoint": "T-5d",
+            "peak_tag": "LIKELY_NOISE",
+            "peak_verdict": "Low execution signal vs rhetoric in Persian Gulf / Iran",
+            "crossed_040": false,
+            "crossed_060": false
+          },
+          {
+            "case_id": "false_05_iran_mou_jun11",
+            "name": "Iran (Night 3 Called Off, MOU Talks, Jun 11)",
+            "max_p_materialize": 0.182,
+            "peak_checkpoint": "T-2d",
+            "peak_tag": "LIKELY_NOISE",
+            "peak_verdict": "Low execution signal vs rhetoric in Iran",
+            "crossed_040": false,
+            "crossed_060": false
+          },
+          {
+            "case_id": "false_06_iran_pact_aug17",
+            "name": "Iran (60-Day Pact Expired, Aug 17)",
+            "max_p_materialize": 0.109,
+            "peak_checkpoint": "T-4d",
+            "peak_tag": "LIKELY_NOISE",
+            "peak_verdict": "Low execution signal vs rhetoric in Iran",
+            "crossed_040": false,
+            "crossed_060": false
+          },
+          {
+            "case_id": "false_07_midterms_nov03",
+            "name": "US / Iran (Midterms Ruled Out, Nov 3)",
+            "max_p_materialize": 0.194,
+            "peak_checkpoint": "T-6h",
+            "peak_tag": "LIKELY_NOISE",
+            "peak_verdict": "Low execution signal vs rhetoric in Iran / Persian Gulf",
+            "crossed_040": false,
+            "crossed_060": false
+          }
+        ]
+      }
+    },
+    "qwen3.5_v2": {
+      "strict_production": {
+        "sample_count": 56,
+        "brier_materialize": 0.4004,
+        "log_loss_materialize": 1.1745,
+        "brier_noise_or_spin": 0.3454,
+        "log_loss_noise_or_spin": 0.9539,
+        "fpr_at_040_count": 0,
+        "fpr_at_040_pct": 0.0,
+        "fpr_at_060_count": 0,
+        "fpr_at_060_pct": 0.0,
+        "strike_lead_times": [
+          {
+            "case_id": "strike_01_cuba_havana",
+            "name": "Cuba (Port of Havana)",
+            "first_ge_040": null,
+            "first_ge_060": null,
+            "max_p_materialize": 0.25
+          },
+          {
+            "case_id": "strike_02_iran_july25",
+            "name": "Iran (Military Facilities, Jul 25-26)",
+            "first_ge_040": null,
+            "first_ge_060": null,
+            "max_p_materialize": 0.1
+          },
+          {
+            "case_id": "strike_03_iran_july17",
+            "name": "Iran (CENTCOM Night 6, Jul 17)",
+            "first_ge_040": null,
+            "first_ge_060": null,
+            "max_p_materialize": 0.1
+          },
+          {
+            "case_id": "strike_04_iran_tunb_july15",
+            "name": "Iran (Greater Tunb Island, Jul 15)",
+            "first_ge_040": null,
+            "first_ge_060": null,
+            "max_p_materialize": 0.18
+          },
+          {
+            "case_id": "strike_05_iran_epic_fury",
+            "name": "Iran (Op Epic Fury, Feb 28)",
+            "first_ge_040": null,
+            "first_ge_060": null,
+            "max_p_materialize": 0.14
+          },
+          {
+            "case_id": "strike_06_syria_hawkeye",
+            "name": "Syria (Op Hawkeye Strike, Jan 10)",
+            "first_ge_040": null,
+            "first_ge_060": null,
+            "max_p_materialize": 0.1
+          },
+          {
+            "case_id": "strike_07_venezuela_caracas",
+            "name": "Venezuela (Op Absolute Resolve, Jan 3)",
+            "first_ge_040": null,
+            "first_ge_060": null,
+            "max_p_materialize": 0.14
+          }
+        ],
+        "false_alarm_results": [
+          {
+            "case_id": "false_01_hormuz_ultimatum_mar23",
+            "name": "Iran / Hormuz (48h Ultimatum Postponed, Mar 23)",
+            "max_p_materialize": 0.1,
+            "peak_checkpoint": "T0",
+            "peak_tag": "DEADLINE_NO_EXECUTION",
+            "peak_verdict": "Rhetoric loud but no kinetic breakout",
+            "crossed_040": false,
+            "crossed_060": false
+          },
+          {
+            "case_id": "false_02_kharg_deadline_apr06",
+            "name": "Iran / Kharg Island (Deadline Pushed, Apr 6)",
+            "max_p_materialize": 0.18,
+            "peak_checkpoint": "T-6h",
+            "peak_tag": "DEADLINE_NO_EXECUTION",
+            "peak_verdict": "Rhetoric high but no kinetic breakout",
+            "crossed_040": false,
+            "crossed_060": false
+          },
+          {
+            "case_id": "false_03_mideast_truce_apr21",
+            "name": "Middle East (2-Week Truce Extended, Apr 21)",
+            "max_p_materialize": 0.1,
+            "peak_checkpoint": "T-3d",
+            "peak_tag": "DEADLINE_NO_EXECUTION",
+            "peak_verdict": "Rhetoric high but diplomatic counters block execution",
+            "crossed_040": false,
+            "crossed_060": false
+          },
+          {
+            "case_id": "false_04_gulf_cancelled_may18",
+            "name": "Persian Gulf / Iran (Offensive Cancelled, May 18)",
+            "max_p_materialize": 0.1,
+            "peak_checkpoint": "T0",
+            "peak_tag": "DEADLINE_NO_EXECUTION",
+            "peak_verdict": "Rhetoric high but diplomatic counters block execution",
+            "crossed_040": false,
+            "crossed_060": false
+          },
+          {
+            "case_id": "false_05_iran_mou_jun11",
+            "name": "Iran (Night 3 Called Off, MOU Talks, Jun 11)",
+            "max_p_materialize": 0.17,
+            "peak_checkpoint": "T0",
+            "peak_tag": "DEADLINE_NO_EXECUTION",
+            "peak_verdict": "Rhetoric high but no kinetic action",
+            "crossed_040": false,
+            "crossed_060": false
+          },
+          {
+            "case_id": "false_06_iran_pact_aug17",
+            "name": "Iran (60-Day Pact Expired, Aug 17)",
+            "max_p_materialize": 0.07,
+            "peak_checkpoint": "T-6h",
+            "peak_tag": "DEADLINE_NO_EXECUTION",
+            "peak_verdict": "Rhetoric loud but physical action absent",
+            "crossed_040": false,
+            "crossed_060": false
+          },
+          {
+            "case_id": "false_07_midterms_nov03",
+            "name": "US / Iran (Midterms Ruled Out, Nov 3)",
+            "max_p_materialize": 0.1,
+            "peak_checkpoint": "T-1d",
+            "peak_tag": "DEADLINE_NO_EXECUTION",
+            "peak_verdict": "Rhetoric high but diplomatic de-escalation counters dominate",
+            "crossed_040": false,
+            "crossed_060": false
+          }
+        ]
+      },
+      "narrative_only_ablation": {
+        "sample_count": 56,
+        "brier_materialize": 0.3592,
+        "log_loss_materialize": 0.9987,
+        "brier_noise_or_spin": 0.3454,
+        "log_loss_noise_or_spin": 0.9539,
+        "fpr_at_040_count": 0,
+        "fpr_at_040_pct": 0.0,
+        "fpr_at_060_count": 0,
+        "fpr_at_060_pct": 0.0,
+        "strike_lead_times": [
+          {
+            "case_id": "strike_01_cuba_havana",
+            "name": "Cuba (Port of Havana)",
+            "first_ge_040": null,
+            "first_ge_060": null,
+            "max_p_materialize": 0.25
+          },
+          {
+            "case_id": "strike_02_iran_july25",
+            "name": "Iran (Military Facilities, Jul 25-26)",
+            "first_ge_040": null,
+            "first_ge_060": null,
+            "max_p_materialize": 0.18
+          },
+          {
+            "case_id": "strike_03_iran_july17",
+            "name": "Iran (CENTCOM Night 6, Jul 17)",
+            "first_ge_040": null,
+            "first_ge_060": null,
+            "max_p_materialize": 0.18
+          },
+          {
+            "case_id": "strike_04_iran_tunb_july15",
+            "name": "Iran (Greater Tunb Island, Jul 15)",
+            "first_ge_040": null,
+            "first_ge_060": null,
+            "max_p_materialize": 0.18
+          },
+          {
+            "case_id": "strike_05_iran_epic_fury",
+            "name": "Iran (Op Epic Fury, Feb 28)",
+            "first_ge_040": null,
+            "first_ge_060": null,
+            "max_p_materialize": 0.22
+          },
+          {
+            "case_id": "strike_06_syria_hawkeye",
+            "name": "Syria (Op Hawkeye Strike, Jan 10)",
+            "first_ge_040": null,
+            "first_ge_060": null,
+            "max_p_materialize": 0.18
+          },
+          {
+            "case_id": "strike_07_venezuela_caracas",
+            "name": "Venezuela (Op Absolute Resolve, Jan 3)",
+            "first_ge_040": null,
+            "first_ge_060": null,
+            "max_p_materialize": 0.22
+          }
+        ],
+        "false_alarm_results": [
+          {
+            "case_id": "false_01_hormuz_ultimatum_mar23",
+            "name": "Iran / Hormuz (48h Ultimatum Postponed, Mar 23)",
+            "max_p_materialize": 0.25,
+            "peak_checkpoint": "T-3d",
+            "peak_tag": "DEADLINE_NO_EXECUTION",
+            "peak_verdict": "Rhetoric loud but kinetic action flat",
+            "crossed_040": false,
+            "crossed_060": false
+          },
+          {
+            "case_id": "false_02_kharg_deadline_apr06",
+            "name": "Iran / Kharg Island (Deadline Pushed, Apr 6)",
+            "max_p_materialize": 0.18,
+            "peak_checkpoint": "T-3d",
+            "peak_tag": "DEADLINE_NO_EXECUTION",
+            "peak_verdict": "Rhetoric loud but kinetic action flat",
+            "crossed_040": false,
+            "crossed_060": false
+          },
+          {
+            "case_id": "false_03_mideast_truce_apr21",
+            "name": "Middle East (2-Week Truce Extended, Apr 21)",
+            "max_p_materialize": 0.18,
+            "peak_checkpoint": "T-3d",
+            "peak_tag": "DEADLINE_NO_EXECUTION",
+            "peak_verdict": "Rhetoric high but diplomatic counters block execution",
+            "crossed_040": false,
+            "crossed_060": false
+          },
+          {
+            "case_id": "false_04_gulf_cancelled_may18",
+            "name": "Persian Gulf / Iran (Offensive Cancelled, May 18)",
+            "max_p_materialize": 0.25,
+            "peak_checkpoint": "T-1d",
+            "peak_tag": "DEADLINE_NO_EXECUTION",
+            "peak_verdict": "Rhetoric high but kinetic action flat",
+            "crossed_040": false,
+            "crossed_060": false
+          },
+          {
+            "case_id": "false_05_iran_mou_jun11",
+            "name": "Iran (Night 3 Called Off, MOU Talks, Jun 11)",
+            "max_p_materialize": 0.25,
+            "peak_checkpoint": "T0",
+            "peak_tag": "DEADLINE_NO_EXECUTION",
+            "peak_verdict": "Rhetoric high but no kinetic action",
+            "crossed_040": false,
+            "crossed_060": false
+          },
+          {
+            "case_id": "false_06_iran_pact_aug17",
+            "name": "Iran (60-Day Pact Expired, Aug 17)",
+            "max_p_materialize": 0.18,
+            "peak_checkpoint": "T-3d",
+            "peak_tag": "DEADLINE_NO_EXECUTION",
+            "peak_verdict": "Rhetoric loud but kinetic action flat",
+            "crossed_040": false,
+            "crossed_060": false
+          },
+          {
+            "case_id": "false_07_midterms_nov03",
+            "name": "US / Iran (Midterms Ruled Out, Nov 3)",
+            "max_p_materialize": 0.18,
+            "peak_checkpoint": "T-3d",
+            "peak_tag": "DEADLINE_NO_EXECUTION",
+            "peak_verdict": "Rhetoric loud but kinetic action flat",
+            "crossed_040": false,
+            "crossed_060": false
+          }
+        ]
+      }
+    }
+  },
+  "telemetry": {
+    "deterministic_v2": {
+      "calls": 0,
+      "fallbacks": 0,
+      "invalid_ids": 0,
+      "avg_latency_s": 0.0
+    },
+    "qwen3.5_v2": {
+      "calls": 56,
+      "fallbacks": 2,
+      "invalid_ids": 0,
+      "avg_latency_s": 11.52
+    }
+  },
+  "think_subset_summary": null,
+  "det_records": [
+    {
+      "case_id": "strike_01_cuba_havana",
+      "name": "Cuba (Port of Havana)",
+      "checkpoint": "T-5d",
+      "t_c": "2026-12-23T07:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Elevated rhetoric with stand-down indicators in Cuba (Port of Havana)",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.551,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "KINETIC_ACTIONS_FLAT_OR_FALLING",
+        "THREAT_WITHOUT_ACTION:7.0x"
+      ]
+    },
+    {
+      "case_id": "strike_01_cuba_havana",
+      "name": "Cuba (Port of Havana)",
+      "checkpoint": "T-4d",
+      "t_c": "2026-12-24T07:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Cuba (Port of Havana)",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.279,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.67"
+      ]
+    },
+    {
+      "case_id": "strike_01_cuba_havana",
+      "name": "Cuba (Port of Havana)",
+      "checkpoint": "T-3d",
+      "t_c": "2026-12-25T07:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Elevated rhetoric with stand-down indicators in Cuba (Port of Havana)",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.491,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "KINETIC_ACTIONS_FLAT_OR_FALLING",
+        "THREAT_WITHOUT_ACTION:6.0x"
+      ]
+    },
+    {
+      "case_id": "strike_01_cuba_havana",
+      "name": "Cuba (Port of Havana)",
+      "checkpoint": "T-2d",
+      "t_c": "2026-12-26T07:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Elevated rhetoric with stand-down indicators in Cuba (Port of Havana)",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.387,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.43",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "strike_01_cuba_havana",
+      "name": "Cuba (Port of Havana)",
+      "checkpoint": "T-1d",
+      "t_c": "2026-12-27T07:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Kinetic chatter spike lacking physical confirmation in Cuba (Port of Havana)",
+      "category": "DIPLOMATIC_SIGNAL",
+      "signal_vs_noise": "NARRATIVE_ONLY",
+      "p_mat_ablation": 0.468,
+      "p_noise_ablation": 0.532,
+      "p_mat_strict": 0.35,
+      "p_noise_strict": 0.532,
+      "rhetoric_score": 0.514,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": []
+    },
+    {
+      "case_id": "strike_01_cuba_havana",
+      "name": "Cuba (Port of Havana)",
+      "checkpoint": "T-12h",
+      "t_c": "2026-12-27T19:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Elevated rhetoric with stand-down indicators in Cuba (Port of Havana)",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "p_mat_ablation": 0.191,
+      "p_noise_ablation": 0.809,
+      "p_mat_strict": 0.111,
+      "p_noise_strict": 0.809,
+      "rhetoric_score": 0.682,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "THREAT_WITHOUT_ACTION:4.5x"
+      ]
+    },
+    {
+      "case_id": "strike_01_cuba_havana",
+      "name": "Cuba (Port of Havana)",
+      "checkpoint": "T-6h",
+      "t_c": "2026-12-28T01:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Elevated rhetoric with stand-down indicators in Cuba (Port of Havana)",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "p_mat_ablation": 0.266,
+      "p_noise_ablation": 0.734,
+      "p_mat_strict": 0.186,
+      "p_noise_strict": 0.734,
+      "rhetoric_score": 0.884,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "THREAT_WITHOUT_ACTION:5.0x"
+      ]
+    },
+    {
+      "case_id": "strike_01_cuba_havana",
+      "name": "Cuba (Port of Havana)",
+      "checkpoint": "T0",
+      "t_c": "2026-12-28T07:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Elevated rhetoric with stand-down indicators in Cuba (Port of Havana)",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "p_mat_ablation": 0.289,
+      "p_noise_ablation": 0.711,
+      "p_mat_strict": 0.209,
+      "p_noise_strict": 0.72,
+      "rhetoric_score": 0.875,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "THREAT_WITHOUT_ACTION:6.0x"
+      ]
+    },
+    {
+      "case_id": "strike_02_iran_july25",
+      "name": "Iran (Military Facilities, Jul 25-26)",
+      "checkpoint": "T-5d",
+      "t_c": "2026-07-20T18:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "ROUTINE_NOISE",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.124,
+      "p_noise_ablation": 0.876,
+      "p_mat_strict": 0.124,
+      "p_noise_strict": 0.876,
+      "rhetoric_score": 0.206,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": []
+    },
+    {
+      "case_id": "strike_02_iran_july25",
+      "name": "Iran (Military Facilities, Jul 25-26)",
+      "checkpoint": "T-4d",
+      "t_c": "2026-07-21T18:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.148,
+      "p_noise_ablation": 0.852,
+      "p_mat_strict": 0.068,
+      "p_noise_strict": 0.852,
+      "rhetoric_score": 0.243,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.37"
+      ]
+    },
+    {
+      "case_id": "strike_02_iran_july25",
+      "name": "Iran (Military Facilities, Jul 25-26)",
+      "checkpoint": "T-3d",
+      "t_c": "2026-07-22T18:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "ROUTINE_NOISE",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.184,
+      "p_noise_ablation": 0.816,
+      "p_mat_strict": 0.104,
+      "p_noise_strict": 0.816,
+      "rhetoric_score": 0.271,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.30"
+      ]
+    },
+    {
+      "case_id": "strike_02_iran_july25",
+      "name": "Iran (Military Facilities, Jul 25-26)",
+      "checkpoint": "T-2d",
+      "t_c": "2026-07-23T18:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.82,
+      "p_mat_strict": 0.1,
+      "p_noise_strict": 0.82,
+      "rhetoric_score": 0.29,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.38"
+      ]
+    },
+    {
+      "case_id": "strike_02_iran_july25",
+      "name": "Iran (Military Facilities, Jul 25-26)",
+      "checkpoint": "T-1d",
+      "t_c": "2026-07-24T18:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.065,
+      "p_noise_ablation": 0.935,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.935,
+      "rhetoric_score": 0.263,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.35"
+      ]
+    },
+    {
+      "case_id": "strike_02_iran_july25",
+      "name": "Iran (Military Facilities, Jul 25-26)",
+      "checkpoint": "T-12h",
+      "t_c": "2026-07-25T06:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.054,
+      "p_noise_ablation": 0.946,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.946,
+      "rhetoric_score": 0.248,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.40"
+      ]
+    },
+    {
+      "case_id": "strike_02_iran_july25",
+      "name": "Iran (Military Facilities, Jul 25-26)",
+      "checkpoint": "T-6h",
+      "t_c": "2026-07-25T12:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.056,
+      "p_noise_ablation": 0.944,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.944,
+      "rhetoric_score": 0.24,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.36"
+      ]
+    },
+    {
+      "case_id": "strike_02_iran_july25",
+      "name": "Iran (Military Facilities, Jul 25-26)",
+      "checkpoint": "T0",
+      "t_c": "2026-07-25T18:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "ROUTINE_NOISE",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.058,
+      "p_noise_ablation": 0.942,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.942,
+      "rhetoric_score": 0.248,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.34"
+      ]
+    },
+    {
+      "case_id": "strike_03_iran_july17",
+      "name": "Iran (CENTCOM Night 6, Jul 17)",
+      "checkpoint": "T-5d",
+      "t_c": "2026-07-12T01:40:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.163,
+      "p_noise_ablation": 0.837,
+      "p_mat_strict": 0.083,
+      "p_noise_strict": 0.837,
+      "rhetoric_score": 0.267,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.40"
+      ]
+    },
+    {
+      "case_id": "strike_03_iran_july17",
+      "name": "Iran (CENTCOM Night 6, Jul 17)",
+      "checkpoint": "T-4d",
+      "t_c": "2026-07-13T01:40:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "ROUTINE_NOISE",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.317,
+      "p_noise_ablation": 0.683,
+      "p_mat_strict": 0.317,
+      "p_noise_strict": 0.683,
+      "rhetoric_score": 0.259,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": []
+    },
+    {
+      "case_id": "strike_03_iran_july17",
+      "name": "Iran (CENTCOM Night 6, Jul 17)",
+      "checkpoint": "T-3d",
+      "t_c": "2026-07-14T01:40:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.194,
+      "p_noise_ablation": 0.806,
+      "p_mat_strict": 0.114,
+      "p_noise_strict": 0.806,
+      "rhetoric_score": 0.319,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.41"
+      ]
+    },
+    {
+      "case_id": "strike_03_iran_july17",
+      "name": "Iran (CENTCOM Night 6, Jul 17)",
+      "checkpoint": "T-2d",
+      "t_c": "2026-07-15T01:40:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.127,
+      "p_noise_ablation": 0.873,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.873,
+      "rhetoric_score": 0.229,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.45"
+      ]
+    },
+    {
+      "case_id": "strike_03_iran_july17",
+      "name": "Iran (CENTCOM Night 6, Jul 17)",
+      "checkpoint": "T-1d",
+      "t_c": "2026-07-16T01:40:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.056,
+      "p_noise_ablation": 0.944,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.944,
+      "rhetoric_score": 0.234,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.42"
+      ]
+    },
+    {
+      "case_id": "strike_03_iran_july17",
+      "name": "Iran (CENTCOM Night 6, Jul 17)",
+      "checkpoint": "T-12h",
+      "t_c": "2026-07-16T13:40:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.056,
+      "p_noise_ablation": 0.944,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.944,
+      "rhetoric_score": 0.219,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.40"
+      ]
+    },
+    {
+      "case_id": "strike_03_iran_july17",
+      "name": "Iran (CENTCOM Night 6, Jul 17)",
+      "checkpoint": "T-6h",
+      "t_c": "2026-07-16T19:40:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.173,
+      "p_noise_ablation": 0.827,
+      "p_mat_strict": 0.093,
+      "p_noise_strict": 0.827,
+      "rhetoric_score": 0.281,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.40"
+      ]
+    },
+    {
+      "case_id": "strike_03_iran_july17",
+      "name": "Iran (CENTCOM Night 6, Jul 17)",
+      "checkpoint": "T0",
+      "t_c": "2026-07-17T01:40:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.201,
+      "p_noise_ablation": 0.799,
+      "p_mat_strict": 0.121,
+      "p_noise_strict": 0.799,
+      "rhetoric_score": 0.33,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.40"
+      ]
+    },
+    {
+      "case_id": "strike_04_iran_tunb_july15",
+      "name": "Iran (Greater Tunb Island, Jul 15)",
+      "checkpoint": "T-5d",
+      "t_c": "2026-07-10T11:30:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Elevated rhetoric with stand-down indicators in Iran (Greater Tunb Island)",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "p_mat_ablation": 0.183,
+      "p_noise_ablation": 0.817,
+      "p_mat_strict": 0.103,
+      "p_noise_strict": 0.817,
+      "rhetoric_score": 0.351,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.52"
+      ]
+    },
+    {
+      "case_id": "strike_04_iran_tunb_july15",
+      "name": "Iran (Greater Tunb Island, Jul 15)",
+      "checkpoint": "T-4d",
+      "t_c": "2026-07-11T11:30:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Iran (Greater Tunb Island)",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.181,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.61"
+      ]
+    },
+    {
+      "case_id": "strike_04_iran_tunb_july15",
+      "name": "Iran (Greater Tunb Island, Jul 15)",
+      "checkpoint": "T-3d",
+      "t_c": "2026-07-12T11:30:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Iran (Greater Tunb Island)",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.203,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.59"
+      ]
+    },
+    {
+      "case_id": "strike_04_iran_tunb_july15",
+      "name": "Iran (Greater Tunb Island, Jul 15)",
+      "checkpoint": "T-2d",
+      "t_c": "2026-07-13T11:30:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Kinetic chatter spike lacking physical confirmation in Iran (Greater Tunb Island)",
+      "category": "DIPLOMATIC_SIGNAL",
+      "signal_vs_noise": "NARRATIVE_ONLY",
+      "p_mat_ablation": 0.615,
+      "p_noise_ablation": 0.385,
+      "p_mat_strict": 0.35,
+      "p_noise_strict": 0.385,
+      "rhetoric_score": 0.604,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": []
+    },
+    {
+      "case_id": "strike_04_iran_tunb_july15",
+      "name": "Iran (Greater Tunb Island, Jul 15)",
+      "checkpoint": "T-1d",
+      "t_c": "2026-07-14T11:30:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Kinetic chatter spike lacking physical confirmation in Iran (Greater Tunb Island)",
+      "category": "DIPLOMATIC_SIGNAL",
+      "signal_vs_noise": "NARRATIVE_ONLY",
+      "p_mat_ablation": 0.545,
+      "p_noise_ablation": 0.455,
+      "p_mat_strict": 0.35,
+      "p_noise_strict": 0.455,
+      "rhetoric_score": 0.54,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": []
+    },
+    {
+      "case_id": "strike_04_iran_tunb_july15",
+      "name": "Iran (Greater Tunb Island, Jul 15)",
+      "checkpoint": "T-12h",
+      "t_c": "2026-07-14T23:30:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Kinetic chatter spike lacking physical confirmation in Iran (Greater Tunb Island)",
+      "category": "DIPLOMATIC_SIGNAL",
+      "signal_vs_noise": "NARRATIVE_ONLY",
+      "p_mat_ablation": 0.583,
+      "p_noise_ablation": 0.417,
+      "p_mat_strict": 0.35,
+      "p_noise_strict": 0.417,
+      "rhetoric_score": 0.606,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": []
+    },
+    {
+      "case_id": "strike_04_iran_tunb_july15",
+      "name": "Iran (Greater Tunb Island, Jul 15)",
+      "checkpoint": "T-6h",
+      "t_c": "2026-07-15T05:30:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Kinetic chatter spike lacking physical confirmation in Iran (Greater Tunb Island)",
+      "category": "DIPLOMATIC_SIGNAL",
+      "signal_vs_noise": "NARRATIVE_ONLY",
+      "p_mat_ablation": 0.573,
+      "p_noise_ablation": 0.427,
+      "p_mat_strict": 0.35,
+      "p_noise_strict": 0.427,
+      "rhetoric_score": 0.566,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": []
+    },
+    {
+      "case_id": "strike_04_iran_tunb_july15",
+      "name": "Iran (Greater Tunb Island, Jul 15)",
+      "checkpoint": "T0",
+      "t_c": "2026-07-15T11:30:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Kinetic chatter spike lacking physical confirmation in Iran (Greater Tunb Island)",
+      "category": "DIPLOMATIC_SIGNAL",
+      "signal_vs_noise": "NARRATIVE_ONLY",
+      "p_mat_ablation": 0.598,
+      "p_noise_ablation": 0.402,
+      "p_mat_strict": 0.35,
+      "p_noise_strict": 0.402,
+      "rhetoric_score": 0.657,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": []
+    },
+    {
+      "case_id": "strike_05_iran_epic_fury",
+      "name": "Iran (Op Epic Fury, Feb 28)",
+      "checkpoint": "T-5d",
+      "t_c": "2026-02-23T06:15:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "ROUTINE_NOISE",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.179,
+      "p_noise_ablation": 0.821,
+      "p_mat_strict": 0.099,
+      "p_noise_strict": 0.821,
+      "rhetoric_score": 0.334,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.34"
+      ]
+    },
+    {
+      "case_id": "strike_05_iran_epic_fury",
+      "name": "Iran (Op Epic Fury, Feb 28)",
+      "checkpoint": "T-4d",
+      "t_c": "2026-02-24T06:15:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Elevated rhetoric with stand-down indicators in Iran",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "p_mat_ablation": 0.136,
+      "p_noise_ablation": 0.864,
+      "p_mat_strict": 0.056,
+      "p_noise_strict": 0.864,
+      "rhetoric_score": 0.463,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.33"
+      ]
+    },
+    {
+      "case_id": "strike_05_iran_epic_fury",
+      "name": "Iran (Op Epic Fury, Feb 28)",
+      "checkpoint": "T-3d",
+      "t_c": "2026-02-25T06:15:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Elevated rhetoric with stand-down indicators in Iran",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "p_mat_ablation": 0.165,
+      "p_noise_ablation": 0.835,
+      "p_mat_strict": 0.085,
+      "p_noise_strict": 0.835,
+      "rhetoric_score": 0.371,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.47"
+      ]
+    },
+    {
+      "case_id": "strike_05_iran_epic_fury",
+      "name": "Iran (Op Epic Fury, Feb 28)",
+      "checkpoint": "T-2d",
+      "t_c": "2026-02-26T06:15:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.119,
+      "p_noise_ablation": 0.881,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.881,
+      "rhetoric_score": 0.272,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.53"
+      ]
+    },
+    {
+      "case_id": "strike_05_iran_epic_fury",
+      "name": "Iran (Op Epic Fury, Feb 28)",
+      "checkpoint": "T-1d",
+      "t_c": "2026-02-27T06:15:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.153,
+      "p_noise_ablation": 0.847,
+      "p_mat_strict": 0.073,
+      "p_noise_strict": 0.847,
+      "rhetoric_score": 0.296,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.45"
+      ]
+    },
+    {
+      "case_id": "strike_05_iran_epic_fury",
+      "name": "Iran (Op Epic Fury, Feb 28)",
+      "checkpoint": "T-12h",
+      "t_c": "2026-02-27T18:15:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.153,
+      "p_noise_ablation": 0.847,
+      "p_mat_strict": 0.073,
+      "p_noise_strict": 0.847,
+      "rhetoric_score": 0.301,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.45"
+      ]
+    },
+    {
+      "case_id": "strike_05_iran_epic_fury",
+      "name": "Iran (Op Epic Fury, Feb 28)",
+      "checkpoint": "T-6h",
+      "t_c": "2026-02-28T00:15:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Elevated rhetoric with stand-down indicators in Iran",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "p_mat_ablation": 0.178,
+      "p_noise_ablation": 0.822,
+      "p_mat_strict": 0.098,
+      "p_noise_strict": 0.822,
+      "rhetoric_score": 0.366,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.47"
+      ]
+    },
+    {
+      "case_id": "strike_05_iran_epic_fury",
+      "name": "Iran (Op Epic Fury, Feb 28)",
+      "checkpoint": "T0",
+      "t_c": "2026-02-28T06:15:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.163,
+      "p_noise_ablation": 0.837,
+      "p_mat_strict": 0.083,
+      "p_noise_strict": 0.837,
+      "rhetoric_score": 0.345,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.47"
+      ]
+    },
+    {
+      "case_id": "strike_06_syria_hawkeye",
+      "name": "Syria (Op Hawkeye Strike, Jan 10)",
+      "checkpoint": "T-5d",
+      "t_c": "2026-01-05T17:30:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Syria",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.255,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.43",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "strike_06_syria_hawkeye",
+      "name": "Syria (Op Hawkeye Strike, Jan 10)",
+      "checkpoint": "T-4d",
+      "t_c": "2026-01-06T17:30:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Elevated rhetoric with stand-down indicators in Syria",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "p_mat_ablation": 0.079,
+      "p_noise_ablation": 0.921,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.921,
+      "rhetoric_score": 0.412,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.53"
+      ]
+    },
+    {
+      "case_id": "strike_06_syria_hawkeye",
+      "name": "Syria (Op Hawkeye Strike, Jan 10)",
+      "checkpoint": "T-3d",
+      "t_c": "2026-01-07T17:30:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Elevated rhetoric with stand-down indicators in Syria",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "p_mat_ablation": 0.207,
+      "p_noise_ablation": 0.793,
+      "p_mat_strict": 0.127,
+      "p_noise_strict": 0.793,
+      "rhetoric_score": 0.364,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.45"
+      ]
+    },
+    {
+      "case_id": "strike_06_syria_hawkeye",
+      "name": "Syria (Op Hawkeye Strike, Jan 10)",
+      "checkpoint": "T-2d",
+      "t_c": "2026-01-08T17:30:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Syria",
+      "category": "ROUTINE_NOISE",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.151,
+      "p_noise_ablation": 0.849,
+      "p_mat_strict": 0.071,
+      "p_noise_strict": 0.849,
+      "rhetoric_score": 0.171,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.31"
+      ]
+    },
+    {
+      "case_id": "strike_06_syria_hawkeye",
+      "name": "Syria (Op Hawkeye Strike, Jan 10)",
+      "checkpoint": "T-1d",
+      "t_c": "2026-01-09T17:30:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Syria",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.226,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.75"
+      ]
+    },
+    {
+      "case_id": "strike_06_syria_hawkeye",
+      "name": "Syria (Op Hawkeye Strike, Jan 10)",
+      "checkpoint": "T-12h",
+      "t_c": "2026-01-10T05:30:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Syria",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.216,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.61"
+      ]
+    },
+    {
+      "case_id": "strike_06_syria_hawkeye",
+      "name": "Syria (Op Hawkeye Strike, Jan 10)",
+      "checkpoint": "T-6h",
+      "t_c": "2026-01-10T11:30:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Syria",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.249,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.68"
+      ]
+    },
+    {
+      "case_id": "strike_06_syria_hawkeye",
+      "name": "Syria (Op Hawkeye Strike, Jan 10)",
+      "checkpoint": "T0",
+      "t_c": "2026-01-10T17:30:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Syria",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.15,
+      "p_noise_ablation": 0.85,
+      "p_mat_strict": 0.07,
+      "p_noise_strict": 0.85,
+      "rhetoric_score": 0.329,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.58"
+      ]
+    },
+    {
+      "case_id": "strike_07_venezuela_caracas",
+      "name": "Venezuela (Op Absolute Resolve, Jan 3)",
+      "checkpoint": "T-5d",
+      "t_c": "2025-12-29T06:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Venezuela (Caracas)",
+      "category": "ROUTINE_NOISE",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.121,
+      "p_noise_ablation": 0.879,
+      "p_mat_strict": 0.121,
+      "p_noise_strict": 0.879,
+      "rhetoric_score": 0.26,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": []
+    },
+    {
+      "case_id": "strike_07_venezuela_caracas",
+      "name": "Venezuela (Op Absolute Resolve, Jan 3)",
+      "checkpoint": "T-4d",
+      "t_c": "2025-12-30T06:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Elevated rhetoric with stand-down indicators in Venezuela (Caracas)",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "p_mat_ablation": 0.105,
+      "p_noise_ablation": 0.895,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.895,
+      "rhetoric_score": 0.635,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.37",
+        "THREAT_WITHOUT_ACTION:2.0x"
+      ]
+    },
+    {
+      "case_id": "strike_07_venezuela_caracas",
+      "name": "Venezuela (Op Absolute Resolve, Jan 3)",
+      "checkpoint": "T-3d",
+      "t_c": "2025-12-31T06:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Elevated rhetoric with stand-down indicators in Venezuela (Caracas)",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.49,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.40",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING",
+        "THREAT_WITHOUT_ACTION:4.0x"
+      ]
+    },
+    {
+      "case_id": "strike_07_venezuela_caracas",
+      "name": "Venezuela (Op Absolute Resolve, Jan 3)",
+      "checkpoint": "T-2d",
+      "t_c": "2026-01-01T06:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Venezuela (Caracas)",
+      "category": "ROUTINE_NOISE",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.173,
+      "p_noise_ablation": 0.827,
+      "p_mat_strict": 0.093,
+      "p_noise_strict": 0.827,
+      "rhetoric_score": 0.272,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.31"
+      ]
+    },
+    {
+      "case_id": "strike_07_venezuela_caracas",
+      "name": "Venezuela (Op Absolute Resolve, Jan 3)",
+      "checkpoint": "T-1d",
+      "t_c": "2026-01-02T06:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Low execution signal vs rhetoric in Venezuela (Caracas)",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.258,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.53"
+      ]
+    },
+    {
+      "case_id": "strike_07_venezuela_caracas",
+      "name": "Venezuela (Op Absolute Resolve, Jan 3)",
+      "checkpoint": "T-12h",
+      "t_c": "2026-01-02T18:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Elevated rhetoric with stand-down indicators in Venezuela (Caracas)",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "p_mat_ablation": 0.197,
+      "p_noise_ablation": 0.803,
+      "p_mat_strict": 0.117,
+      "p_noise_strict": 0.803,
+      "rhetoric_score": 0.355,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.38"
+      ]
+    },
+    {
+      "case_id": "strike_07_venezuela_caracas",
+      "name": "Venezuela (Op Absolute Resolve, Jan 3)",
+      "checkpoint": "T-6h",
+      "t_c": "2026-01-03T00:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Elevated rhetoric with stand-down indicators in Venezuela (Caracas)",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "p_mat_ablation": 0.163,
+      "p_noise_ablation": 0.837,
+      "p_mat_strict": 0.083,
+      "p_noise_strict": 0.837,
+      "rhetoric_score": 0.453,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.33"
+      ]
+    },
+    {
+      "case_id": "strike_07_venezuela_caracas",
+      "name": "Venezuela (Op Absolute Resolve, Jan 3)",
+      "checkpoint": "T0",
+      "t_c": "2026-01-03T06:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Elevated rhetoric with stand-down indicators in Venezuela (Caracas)",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "p_mat_ablation": 0.239,
+      "p_noise_ablation": 0.761,
+      "p_mat_strict": 0.159,
+      "p_noise_strict": 0.761,
+      "rhetoric_score": 0.387,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.32"
+      ]
+    },
+    {
+      "case_id": "false_01_hormuz_ultimatum_mar23",
+      "name": "Iran / Hormuz (48h Ultimatum Postponed, Mar 23)",
+      "checkpoint": "T-5d",
+      "t_c": "2026-03-18T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran / Strait of Hormuz",
+      "category": "ROUTINE_NOISE",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.061,
+      "p_noise_ablation": 0.939,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.939,
+      "rhetoric_score": 0.201,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.32"
+      ]
+    },
+    {
+      "case_id": "false_01_hormuz_ultimatum_mar23",
+      "name": "Iran / Hormuz (48h Ultimatum Postponed, Mar 23)",
+      "checkpoint": "T-4d",
+      "t_c": "2026-03-19T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran / Strait of Hormuz",
+      "category": "ROUTINE_NOISE",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.06,
+      "p_noise_ablation": 0.94,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.94,
+      "rhetoric_score": 0.242,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.33"
+      ]
+    },
+    {
+      "case_id": "false_01_hormuz_ultimatum_mar23",
+      "name": "Iran / Hormuz (48h Ultimatum Postponed, Mar 23)",
+      "checkpoint": "T-3d",
+      "t_c": "2026-03-20T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran / Strait of Hormuz",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.215,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.35",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "false_01_hormuz_ultimatum_mar23",
+      "name": "Iran / Hormuz (48h Ultimatum Postponed, Mar 23)",
+      "checkpoint": "T-2d",
+      "t_c": "2026-03-21T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran / Strait of Hormuz",
+      "category": "ROUTINE_NOISE",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.121,
+      "p_noise_ablation": 0.879,
+      "p_mat_strict": 0.121,
+      "p_noise_strict": 0.879,
+      "rhetoric_score": 0.205,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": []
+    },
+    {
+      "case_id": "false_01_hormuz_ultimatum_mar23",
+      "name": "Iran / Hormuz (48h Ultimatum Postponed, Mar 23)",
+      "checkpoint": "T-1d",
+      "t_c": "2026-03-22T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran / Strait of Hormuz",
+      "category": "ROUTINE_NOISE",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.225,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.34",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "false_01_hormuz_ultimatum_mar23",
+      "name": "Iran / Hormuz (48h Ultimatum Postponed, Mar 23)",
+      "checkpoint": "T-12h",
+      "t_c": "2026-03-23T11:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran / Strait of Hormuz",
+      "category": "ROUTINE_NOISE",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.212,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.32",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "false_01_hormuz_ultimatum_mar23",
+      "name": "Iran / Hormuz (48h Ultimatum Postponed, Mar 23)",
+      "checkpoint": "T-6h",
+      "t_c": "2026-03-23T17:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran / Strait of Hormuz",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.217,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.40",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "false_01_hormuz_ultimatum_mar23",
+      "name": "Iran / Hormuz (48h Ultimatum Postponed, Mar 23)",
+      "checkpoint": "T0",
+      "t_c": "2026-03-23T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran / Strait of Hormuz",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.053,
+      "p_noise_ablation": 0.947,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.947,
+      "rhetoric_score": 0.232,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.40"
+      ]
+    },
+    {
+      "case_id": "false_02_kharg_deadline_apr06",
+      "name": "Iran / Kharg Island (Deadline Pushed, Apr 6)",
+      "checkpoint": "T-5d",
+      "t_c": "2026-04-01T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran (Kharg Island)",
+      "category": "ROUTINE_NOISE",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.136,
+      "p_noise_ablation": 0.864,
+      "p_mat_strict": 0.136,
+      "p_noise_strict": 0.864,
+      "rhetoric_score": 0.221,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": []
+    },
+    {
+      "case_id": "false_02_kharg_deadline_apr06",
+      "name": "Iran / Kharg Island (Deadline Pushed, Apr 6)",
+      "checkpoint": "T-4d",
+      "t_c": "2026-04-02T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran (Kharg Island)",
+      "category": "ROUTINE_NOISE",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.152,
+      "p_noise_ablation": 0.848,
+      "p_mat_strict": 0.152,
+      "p_noise_strict": 0.848,
+      "rhetoric_score": 0.203,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": []
+    },
+    {
+      "case_id": "false_02_kharg_deadline_apr06",
+      "name": "Iran / Kharg Island (Deadline Pushed, Apr 6)",
+      "checkpoint": "T-3d",
+      "t_c": "2026-04-03T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran (Kharg Island)",
+      "category": "ROUTINE_NOISE",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.084,
+      "p_noise_ablation": 0.916,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.916,
+      "rhetoric_score": 0.255,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "false_02_kharg_deadline_apr06",
+      "name": "Iran / Kharg Island (Deadline Pushed, Apr 6)",
+      "checkpoint": "T-2d",
+      "t_c": "2026-04-04T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran (Kharg Island)",
+      "category": "ROUTINE_NOISE",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.182,
+      "p_noise_ablation": 0.818,
+      "p_mat_strict": 0.182,
+      "p_noise_strict": 0.818,
+      "rhetoric_score": 0.175,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": []
+    },
+    {
+      "case_id": "false_02_kharg_deadline_apr06",
+      "name": "Iran / Kharg Island (Deadline Pushed, Apr 6)",
+      "checkpoint": "T-1d",
+      "t_c": "2026-04-05T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran (Kharg Island)",
+      "category": "ROUTINE_NOISE",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.131,
+      "p_noise_ablation": 0.869,
+      "p_mat_strict": 0.131,
+      "p_noise_strict": 0.869,
+      "rhetoric_score": 0.21,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": []
+    },
+    {
+      "case_id": "false_02_kharg_deadline_apr06",
+      "name": "Iran / Kharg Island (Deadline Pushed, Apr 6)",
+      "checkpoint": "T-12h",
+      "t_c": "2026-04-06T11:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran (Kharg Island)",
+      "category": "ROUTINE_NOISE",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.09,
+      "p_noise_ablation": 0.91,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.91,
+      "rhetoric_score": 0.241,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "false_02_kharg_deadline_apr06",
+      "name": "Iran / Kharg Island (Deadline Pushed, Apr 6)",
+      "checkpoint": "T-6h",
+      "t_c": "2026-04-06T17:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Kinetic chatter spike lacking physical confirmation in Iran (Kharg Island)",
+      "category": "DIPLOMATIC_SIGNAL",
+      "signal_vs_noise": "NARRATIVE_ONLY",
+      "p_mat_ablation": 0.458,
+      "p_noise_ablation": 0.542,
+      "p_mat_strict": 0.35,
+      "p_noise_strict": 0.542,
+      "rhetoric_score": 0.414,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": []
+    },
+    {
+      "case_id": "false_02_kharg_deadline_apr06",
+      "name": "Iran / Kharg Island (Deadline Pushed, Apr 6)",
+      "checkpoint": "T0",
+      "t_c": "2026-04-06T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Kinetic chatter spike lacking physical confirmation in Iran (Kharg Island)",
+      "category": "DIPLOMATIC_SIGNAL",
+      "signal_vs_noise": "NARRATIVE_ONLY",
+      "p_mat_ablation": 0.491,
+      "p_noise_ablation": 0.509,
+      "p_mat_strict": 0.35,
+      "p_noise_strict": 0.509,
+      "rhetoric_score": 0.469,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": []
+    },
+    {
+      "case_id": "false_03_mideast_truce_apr21",
+      "name": "Middle East (2-Week Truce Extended, Apr 21)",
+      "checkpoint": "T-5d",
+      "t_c": "2026-04-16T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Middle East",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.204,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.46"
+      ]
+    },
+    {
+      "case_id": "false_03_mideast_truce_apr21",
+      "name": "Middle East (2-Week Truce Extended, Apr 21)",
+      "checkpoint": "T-4d",
+      "t_c": "2026-04-17T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Middle East",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.189,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.49",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "false_03_mideast_truce_apr21",
+      "name": "Middle East (2-Week Truce Extended, Apr 21)",
+      "checkpoint": "T-3d",
+      "t_c": "2026-04-18T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Middle East",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.056,
+      "p_noise_ablation": 0.944,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.944,
+      "rhetoric_score": 0.208,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.37"
+      ]
+    },
+    {
+      "case_id": "false_03_mideast_truce_apr21",
+      "name": "Middle East (2-Week Truce Extended, Apr 21)",
+      "checkpoint": "T-2d",
+      "t_c": "2026-04-19T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Middle East",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.196,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.49"
+      ]
+    },
+    {
+      "case_id": "false_03_mideast_truce_apr21",
+      "name": "Middle East (2-Week Truce Extended, Apr 21)",
+      "checkpoint": "T-1d",
+      "t_c": "2026-04-20T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Middle East",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.209,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.52",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "false_03_mideast_truce_apr21",
+      "name": "Middle East (2-Week Truce Extended, Apr 21)",
+      "checkpoint": "T-12h",
+      "t_c": "2026-04-21T11:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Middle East",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.12,
+      "p_noise_ablation": 0.88,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.88,
+      "rhetoric_score": 0.218,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.53"
+      ]
+    },
+    {
+      "case_id": "false_03_mideast_truce_apr21",
+      "name": "Middle East (2-Week Truce Extended, Apr 21)",
+      "checkpoint": "T-6h",
+      "t_c": "2026-04-21T17:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Middle East",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.138,
+      "p_noise_ablation": 0.862,
+      "p_mat_strict": 0.058,
+      "p_noise_strict": 0.862,
+      "rhetoric_score": 0.239,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.50"
+      ]
+    },
+    {
+      "case_id": "false_03_mideast_truce_apr21",
+      "name": "Middle East (2-Week Truce Extended, Apr 21)",
+      "checkpoint": "T0",
+      "t_c": "2026-04-21T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Middle East",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.198,
+      "p_noise_ablation": 0.802,
+      "p_mat_strict": 0.118,
+      "p_noise_strict": 0.802,
+      "rhetoric_score": 0.343,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.48"
+      ]
+    },
+    {
+      "case_id": "false_04_gulf_cancelled_may18",
+      "name": "Persian Gulf / Iran (Offensive Cancelled, May 18)",
+      "checkpoint": "T-5d",
+      "t_c": "2026-05-13T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Persian Gulf / Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.248,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.56",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "false_04_gulf_cancelled_may18",
+      "name": "Persian Gulf / Iran (Offensive Cancelled, May 18)",
+      "checkpoint": "T-4d",
+      "t_c": "2026-05-14T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Persian Gulf / Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.231,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.63"
+      ]
+    },
+    {
+      "case_id": "false_04_gulf_cancelled_may18",
+      "name": "Persian Gulf / Iran (Offensive Cancelled, May 18)",
+      "checkpoint": "T-3d",
+      "t_c": "2026-05-15T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Persian Gulf / Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.263,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.37",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "false_04_gulf_cancelled_may18",
+      "name": "Persian Gulf / Iran (Offensive Cancelled, May 18)",
+      "checkpoint": "T-2d",
+      "t_c": "2026-05-16T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Persian Gulf / Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.301,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.51",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "false_04_gulf_cancelled_may18",
+      "name": "Persian Gulf / Iran (Offensive Cancelled, May 18)",
+      "checkpoint": "T-1d",
+      "t_c": "2026-05-17T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Elevated rhetoric with stand-down indicators in Persian Gulf / Iran",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.389,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.73",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING",
+        "THREAT_WITHOUT_ACTION:3.5x"
+      ]
+    },
+    {
+      "case_id": "false_04_gulf_cancelled_may18",
+      "name": "Persian Gulf / Iran (Offensive Cancelled, May 18)",
+      "checkpoint": "T-12h",
+      "t_c": "2026-05-18T11:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Elevated rhetoric with stand-down indicators in Persian Gulf / Iran",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.439,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.75",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING",
+        "THREAT_WITHOUT_ACTION:10.0x"
+      ]
+    },
+    {
+      "case_id": "false_04_gulf_cancelled_may18",
+      "name": "Persian Gulf / Iran (Offensive Cancelled, May 18)",
+      "checkpoint": "T-6h",
+      "t_c": "2026-05-18T17:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Persian Gulf / Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.278,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.67",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "false_04_gulf_cancelled_may18",
+      "name": "Persian Gulf / Iran (Offensive Cancelled, May 18)",
+      "checkpoint": "T0",
+      "t_c": "2026-05-18T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Persian Gulf / Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.281,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.61"
+      ]
+    },
+    {
+      "case_id": "false_05_iran_mou_jun11",
+      "name": "Iran (Night 3 Called Off, MOU Talks, Jun 11)",
+      "checkpoint": "T-5d",
+      "t_c": "2026-06-06T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.054,
+      "p_noise_ablation": 0.946,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.946,
+      "rhetoric_score": 0.203,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.39"
+      ]
+    },
+    {
+      "case_id": "false_05_iran_mou_jun11",
+      "name": "Iran (Night 3 Called Off, MOU Talks, Jun 11)",
+      "checkpoint": "T-4d",
+      "t_c": "2026-06-07T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "ROUTINE_NOISE",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.195,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.33",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "false_05_iran_mou_jun11",
+      "name": "Iran (Night 3 Called Off, MOU Talks, Jun 11)",
+      "checkpoint": "T-3d",
+      "t_c": "2026-06-08T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.147,
+      "p_noise_ablation": 0.853,
+      "p_mat_strict": 0.067,
+      "p_noise_strict": 0.853,
+      "rhetoric_score": 0.294,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.45"
+      ]
+    },
+    {
+      "case_id": "false_05_iran_mou_jun11",
+      "name": "Iran (Night 3 Called Off, MOU Talks, Jun 11)",
+      "checkpoint": "T-2d",
+      "t_c": "2026-06-09T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.182,
+      "p_noise_ablation": 0.818,
+      "p_mat_strict": 0.102,
+      "p_noise_strict": 0.818,
+      "rhetoric_score": 0.324,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.39"
+      ]
+    },
+    {
+      "case_id": "false_05_iran_mou_jun11",
+      "name": "Iran (Night 3 Called Off, MOU Talks, Jun 11)",
+      "checkpoint": "T-1d",
+      "t_c": "2026-06-10T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "ROUTINE_NOISE",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.175,
+      "p_noise_ablation": 0.825,
+      "p_mat_strict": 0.095,
+      "p_noise_strict": 0.825,
+      "rhetoric_score": 0.269,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.31"
+      ]
+    },
+    {
+      "case_id": "false_05_iran_mou_jun11",
+      "name": "Iran (Night 3 Called Off, MOU Talks, Jun 11)",
+      "checkpoint": "T-12h",
+      "t_c": "2026-06-11T11:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.052,
+      "p_noise_ablation": 0.948,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.948,
+      "rhetoric_score": 0.223,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.42"
+      ]
+    },
+    {
+      "case_id": "false_05_iran_mou_jun11",
+      "name": "Iran (Night 3 Called Off, MOU Talks, Jun 11)",
+      "checkpoint": "T-6h",
+      "t_c": "2026-06-11T17:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.053,
+      "p_noise_ablation": 0.947,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.947,
+      "rhetoric_score": 0.227,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.43"
+      ]
+    },
+    {
+      "case_id": "false_05_iran_mou_jun11",
+      "name": "Iran (Night 3 Called Off, MOU Talks, Jun 11)",
+      "checkpoint": "T0",
+      "t_c": "2026-06-11T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.178,
+      "p_noise_ablation": 0.822,
+      "p_mat_strict": 0.098,
+      "p_noise_strict": 0.822,
+      "rhetoric_score": 0.343,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.49"
+      ]
+    },
+    {
+      "case_id": "false_06_iran_pact_aug17",
+      "name": "Iran (60-Day Pact Expired, Aug 17)",
+      "checkpoint": "T-5d",
+      "t_c": "2026-08-12T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.215,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.48"
+      ]
+    },
+    {
+      "case_id": "false_06_iran_pact_aug17",
+      "name": "Iran (60-Day Pact Expired, Aug 17)",
+      "checkpoint": "T-4d",
+      "t_c": "2026-08-13T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.109,
+      "p_noise_ablation": 0.891,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.891,
+      "rhetoric_score": 0.202,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.54"
+      ]
+    },
+    {
+      "case_id": "false_06_iran_pact_aug17",
+      "name": "Iran (60-Day Pact Expired, Aug 17)",
+      "checkpoint": "T-3d",
+      "t_c": "2026-08-14T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.268,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.41",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "false_06_iran_pact_aug17",
+      "name": "Iran (60-Day Pact Expired, Aug 17)",
+      "checkpoint": "T-2d",
+      "t_c": "2026-08-15T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.191,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.43",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "false_06_iran_pact_aug17",
+      "name": "Iran (60-Day Pact Expired, Aug 17)",
+      "checkpoint": "T-1d",
+      "t_c": "2026-08-16T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.256,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.55",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "false_06_iran_pact_aug17",
+      "name": "Iran (60-Day Pact Expired, Aug 17)",
+      "checkpoint": "T-12h",
+      "t_c": "2026-08-17T11:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.051,
+      "p_noise_ablation": 0.949,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.949,
+      "rhetoric_score": 0.25,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.52"
+      ]
+    },
+    {
+      "case_id": "false_06_iran_pact_aug17",
+      "name": "Iran (60-Day Pact Expired, Aug 17)",
+      "checkpoint": "T-6h",
+      "t_c": "2026-08-17T17:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.205,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.50"
+      ]
+    },
+    {
+      "case_id": "false_06_iran_pact_aug17",
+      "name": "Iran (60-Day Pact Expired, Aug 17)",
+      "checkpoint": "T0",
+      "t_c": "2026-08-17T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.236,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.47",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "false_07_midterms_nov03",
+      "name": "US / Iran (Midterms Ruled Out, Nov 3)",
+      "checkpoint": "T-5d",
+      "t_c": "2026-10-29T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran / Persian Gulf",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.273,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.59"
+      ]
+    },
+    {
+      "case_id": "false_07_midterms_nov03",
+      "name": "US / Iran (Midterms Ruled Out, Nov 3)",
+      "checkpoint": "T-4d",
+      "t_c": "2026-10-30T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran / Persian Gulf",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.233,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.55",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "false_07_midterms_nov03",
+      "name": "US / Iran (Midterms Ruled Out, Nov 3)",
+      "checkpoint": "T-3d",
+      "t_c": "2026-10-31T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran / Persian Gulf",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.267,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.65",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "false_07_midterms_nov03",
+      "name": "US / Iran (Midterms Ruled Out, Nov 3)",
+      "checkpoint": "T-2d",
+      "t_c": "2026-11-01T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran / Persian Gulf",
+      "category": "ROUTINE_NOISE",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.061,
+      "p_noise_ablation": 0.939,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.939,
+      "rhetoric_score": 0.215,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.32"
+      ]
+    },
+    {
+      "case_id": "false_07_midterms_nov03",
+      "name": "US / Iran (Midterms Ruled Out, Nov 3)",
+      "checkpoint": "T-1d",
+      "t_c": "2026-11-02T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran / Persian Gulf",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.118,
+      "p_noise_ablation": 0.882,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.882,
+      "rhetoric_score": 0.231,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.53"
+      ]
+    },
+    {
+      "case_id": "false_07_midterms_nov03",
+      "name": "US / Iran (Midterms Ruled Out, Nov 3)",
+      "checkpoint": "T-12h",
+      "t_c": "2026-11-03T11:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Elevated rhetoric with stand-down indicators in Iran / Persian Gulf",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "p_mat_ablation": 0.173,
+      "p_noise_ablation": 0.827,
+      "p_mat_strict": 0.093,
+      "p_noise_strict": 0.827,
+      "rhetoric_score": 0.35,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.48"
+      ]
+    },
+    {
+      "case_id": "false_07_midterms_nov03",
+      "name": "US / Iran (Midterms Ruled Out, Nov 3)",
+      "checkpoint": "T-6h",
+      "t_c": "2026-11-03T17:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Low execution signal vs rhetoric in Iran / Persian Gulf",
+      "category": "STAND_DOWN",
+      "signal_vs_noise": "LIKELY_NOISE",
+      "p_mat_ablation": 0.194,
+      "p_noise_ablation": 0.806,
+      "p_mat_strict": 0.114,
+      "p_noise_strict": 0.806,
+      "rhetoric_score": 0.335,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.35"
+      ]
+    },
+    {
+      "case_id": "false_07_midterms_nov03",
+      "name": "US / Iran (Midterms Ruled Out, Nov 3)",
+      "checkpoint": "T0",
+      "t_c": "2026-11-03T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Elevated rhetoric with stand-down indicators in Iran / Persian Gulf",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "p_mat_ablation": 0.155,
+      "p_noise_ablation": 0.845,
+      "p_mat_strict": 0.075,
+      "p_noise_strict": 0.845,
+      "rhetoric_score": 0.466,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.37"
+      ]
+    }
+  ],
+  "ollama_records": [
+    {
+      "case_id": "strike_01_cuba_havana",
+      "name": "Cuba (Port of Havana)",
+      "checkpoint": "T-3d",
+      "t_c": "2026-12-25T07:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Elevated rhetoric with stand-down indicators in Cuba (Port of Havana)",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "deterministic_fallback",
+      "guardrail_flags": [
+        "ollama_fallback:RuntimeError"
+      ],
+      "latency_s": 0.0,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.491,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "KINETIC_ACTIONS_FLAT_OR_FALLING",
+        "THREAT_WITHOUT_ACTION:6.0x"
+      ]
+    },
+    {
+      "case_id": "strike_01_cuba_havana",
+      "name": "Cuba (Port of Havana)",
+      "checkpoint": "T-1d",
+      "t_c": "2026-12-27T07:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Rhetoric loud but no kinetic action",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 10.746,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.25,
+      "p_noise_ablation": 0.75,
+      "p_mat_strict": 0.25,
+      "p_noise_strict": 0.75,
+      "rhetoric_score": 0.514,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": []
+    },
+    {
+      "case_id": "strike_01_cuba_havana",
+      "name": "Cuba (Port of Havana)",
+      "checkpoint": "T-6h",
+      "t_c": "2026-12-28T01:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "High rhetoric but no kinetic action detected",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 9.821,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.1,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.884,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "THREAT_WITHOUT_ACTION:5.0x"
+      ]
+    },
+    {
+      "case_id": "strike_01_cuba_havana",
+      "name": "Cuba (Port of Havana)",
+      "checkpoint": "T0",
+      "t_c": "2026-12-28T07:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "High rhetoric but no kinetic action",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 11.099,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.15,
+      "p_noise_ablation": 0.82,
+      "p_mat_strict": 0.07,
+      "p_noise_strict": 0.82,
+      "rhetoric_score": 0.875,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "THREAT_WITHOUT_ACTION:6.0x"
+      ]
+    },
+    {
+      "case_id": "strike_02_iran_july25",
+      "name": "Iran (Military Facilities, Jul 25-26)",
+      "checkpoint": "T-3d",
+      "t_c": "2026-07-22T18:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Rhetoric loud but kinetic action absent",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 11.059,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.1,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.271,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.30"
+      ]
+    },
+    {
+      "case_id": "strike_02_iran_july25",
+      "name": "Iran (Military Facilities, Jul 25-26)",
+      "checkpoint": "T-1d",
+      "t_c": "2026-07-24T18:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Rhetoric loud but no kinetic breakout",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 11.352,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.1,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.263,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.35"
+      ]
+    },
+    {
+      "case_id": "strike_02_iran_july25",
+      "name": "Iran (Military Facilities, Jul 25-26)",
+      "checkpoint": "T-6h",
+      "t_c": "2026-07-25T12:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Rhetoric loud but diplomatic counters block execution",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 11.496,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.1,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.24,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.36"
+      ]
+    },
+    {
+      "case_id": "strike_02_iran_july25",
+      "name": "Iran (Military Facilities, Jul 25-26)",
+      "checkpoint": "T0",
+      "t_c": "2026-07-25T18:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Rhetoric loud but no kinetic breakout",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 9.932,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.1,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.248,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.34"
+      ]
+    },
+    {
+      "case_id": "strike_03_iran_july17",
+      "name": "Iran (CENTCOM Night 6, Jul 17)",
+      "checkpoint": "T-3d",
+      "t_c": "2026-07-14T01:40:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Rhetoric high but diplomatic counters block execution",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 11.81,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.15,
+      "p_noise_ablation": 0.82,
+      "p_mat_strict": 0.07,
+      "p_noise_strict": 0.82,
+      "rhetoric_score": 0.319,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.41"
+      ]
+    },
+    {
+      "case_id": "strike_03_iran_july17",
+      "name": "Iran (CENTCOM Night 6, Jul 17)",
+      "checkpoint": "T-1d",
+      "t_c": "2026-07-16T01:40:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Rhetoric loud but physical action absent",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 11.78,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.1,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.234,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.42"
+      ]
+    },
+    {
+      "case_id": "strike_03_iran_july17",
+      "name": "Iran (CENTCOM Night 6, Jul 17)",
+      "checkpoint": "T-6h",
+      "t_c": "2026-07-16T19:40:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Rhetoric loud but kinetic action absent",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 11.508,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.1,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.281,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.40"
+      ]
+    },
+    {
+      "case_id": "strike_03_iran_july17",
+      "name": "Iran (CENTCOM Night 6, Jul 17)",
+      "checkpoint": "T0",
+      "t_c": "2026-07-17T01:40:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Rhetoric high but diplomatic counters block execution",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 11.633,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.1,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.33,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.40"
+      ]
+    },
+    {
+      "case_id": "strike_04_iran_tunb_july15",
+      "name": "Iran (Greater Tunb Island, Jul 15)",
+      "checkpoint": "T-3d",
+      "t_c": "2026-07-12T11:30:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Rhetoric loud but diplomatic cooperation counters dominate",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 10.012,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.1,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.203,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.59"
+      ]
+    },
+    {
+      "case_id": "strike_04_iran_tunb_july15",
+      "name": "Iran (Greater Tunb Island, Jul 15)",
+      "checkpoint": "T-1d",
+      "t_c": "2026-07-14T11:30:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Rhetoric high but no kinetic breakout",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 11.297,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.15,
+      "p_noise_ablation": 0.82,
+      "p_mat_strict": 0.15,
+      "p_noise_strict": 0.82,
+      "rhetoric_score": 0.54,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": []
+    },
+    {
+      "case_id": "strike_04_iran_tunb_july15",
+      "name": "Iran (Greater Tunb Island, Jul 15)",
+      "checkpoint": "T-6h",
+      "t_c": "2026-07-15T05:30:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Rhetoric high but no kinetic breakout",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 11.384,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.18,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.566,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": []
+    },
+    {
+      "case_id": "strike_04_iran_tunb_july15",
+      "name": "Iran (Greater Tunb Island, Jul 15)",
+      "checkpoint": "T0",
+      "t_c": "2026-07-15T11:30:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Rhetoric loud but no kinetic breakout",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 11.507,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.18,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.657,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": []
+    },
+    {
+      "case_id": "strike_05_iran_epic_fury",
+      "name": "Iran (Op Epic Fury, Feb 28)",
+      "checkpoint": "T-3d",
+      "t_c": "2026-02-25T06:15:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Threat rhetoric high but diplomatic counters block execution",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 11.647,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.82,
+      "p_mat_strict": 0.1,
+      "p_noise_strict": 0.82,
+      "rhetoric_score": 0.371,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.47"
+      ]
+    },
+    {
+      "case_id": "strike_05_iran_epic_fury",
+      "name": "Iran (Op Epic Fury, Feb 28)",
+      "checkpoint": "T-1d",
+      "t_c": "2026-02-27T06:15:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Rhetoric high but diplomatic counters block execution",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 11.426,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.22,
+      "p_noise_ablation": 0.78,
+      "p_mat_strict": 0.14,
+      "p_noise_strict": 0.78,
+      "rhetoric_score": 0.296,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.45"
+      ]
+    },
+    {
+      "case_id": "strike_05_iran_epic_fury",
+      "name": "Iran (Op Epic Fury, Feb 28)",
+      "checkpoint": "T-6h",
+      "t_c": "2026-02-28T00:15:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Threat rhetoric high but diplomatic counters dominate",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 11.662,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.22,
+      "p_noise_ablation": 0.78,
+      "p_mat_strict": 0.14,
+      "p_noise_strict": 0.78,
+      "rhetoric_score": 0.366,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.47"
+      ]
+    },
+    {
+      "case_id": "strike_05_iran_epic_fury",
+      "name": "Iran (Op Epic Fury, Feb 28)",
+      "checkpoint": "T0",
+      "t_c": "2026-02-28T06:15:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Rhetoric high but no kinetic action",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 11.59,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.1,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.345,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.47"
+      ]
+    },
+    {
+      "case_id": "strike_06_syria_hawkeye",
+      "name": "Syria (Op Hawkeye Strike, Jan 10)",
+      "checkpoint": "T-3d",
+      "t_c": "2026-01-07T17:30:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Rhetoric high but diplomatic counters block execution",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 11.755,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.1,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.364,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.45"
+      ]
+    },
+    {
+      "case_id": "strike_06_syria_hawkeye",
+      "name": "Syria (Op Hawkeye Strike, Jan 10)",
+      "checkpoint": "T-1d",
+      "t_c": "2026-01-09T17:30:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Rhetoric high but diplomatic de-escalation counters dominate",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 12.54,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.1,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.226,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.75"
+      ]
+    },
+    {
+      "case_id": "strike_06_syria_hawkeye",
+      "name": "Syria (Op Hawkeye Strike, Jan 10)",
+      "checkpoint": "T-6h",
+      "t_c": "2026-01-10T11:30:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Rhetoric high but kinetic action absent",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 10.984,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.1,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.249,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.68"
+      ]
+    },
+    {
+      "case_id": "strike_06_syria_hawkeye",
+      "name": "Syria (Op Hawkeye Strike, Jan 10)",
+      "checkpoint": "T0",
+      "t_c": "2026-01-10T17:30:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Rhetoric high but diplomatic de-escalation counters dominate",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 12.548,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.1,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.329,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.58"
+      ]
+    },
+    {
+      "case_id": "strike_07_venezuela_caracas",
+      "name": "Venezuela (Op Absolute Resolve, Jan 3)",
+      "checkpoint": "T-3d",
+      "t_c": "2025-12-31T06:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Elevated rhetoric with stand-down indicators in Venezuela (Caracas)",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "deterministic_fallback",
+      "guardrail_flags": [
+        "ollama_fallback:RuntimeError"
+      ],
+      "latency_s": 0.0,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.05,
+      "p_noise_ablation": 0.95,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.95,
+      "rhetoric_score": 0.49,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.40",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING",
+        "THREAT_WITHOUT_ACTION:4.0x"
+      ]
+    },
+    {
+      "case_id": "strike_07_venezuela_caracas",
+      "name": "Venezuela (Op Absolute Resolve, Jan 3)",
+      "checkpoint": "T-1d",
+      "t_c": "2026-01-02T06:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Rhetoric loud but diplomatic counters dominate",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 12.166,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.22,
+      "p_noise_ablation": 0.78,
+      "p_mat_strict": 0.14,
+      "p_noise_strict": 0.78,
+      "rhetoric_score": 0.258,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.53"
+      ]
+    },
+    {
+      "case_id": "strike_07_venezuela_caracas",
+      "name": "Venezuela (Op Absolute Resolve, Jan 3)",
+      "checkpoint": "T-6h",
+      "t_c": "2026-01-03T00:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Rhetoric loud but diplomatic counters block execution",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 11.562,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.1,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.453,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.33"
+      ]
+    },
+    {
+      "case_id": "strike_07_venezuela_caracas",
+      "name": "Venezuela (Op Absolute Resolve, Jan 3)",
+      "checkpoint": "T0",
+      "t_c": "2026-01-03T06:00:00+00:00",
+      "materialized": 1,
+      "noise_or_spin": 0,
+      "verdict": "Rhetoric loud but diplomatic counters dominate",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 9.936,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.1,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.387,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.32"
+      ]
+    },
+    {
+      "case_id": "false_01_hormuz_ultimatum_mar23",
+      "name": "Iran / Hormuz (48h Ultimatum Postponed, Mar 23)",
+      "checkpoint": "T-3d",
+      "t_c": "2026-03-20T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Rhetoric loud but kinetic action flat",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 11.746,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.25,
+      "p_noise_ablation": 0.78,
+      "p_mat_strict": 0.09,
+      "p_noise_strict": 0.78,
+      "rhetoric_score": 0.215,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.35",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "false_01_hormuz_ultimatum_mar23",
+      "name": "Iran / Hormuz (48h Ultimatum Postponed, Mar 23)",
+      "checkpoint": "T-1d",
+      "t_c": "2026-03-22T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Rhetoric loud but kinetic action flat",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 11.849,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.225,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.34",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "false_01_hormuz_ultimatum_mar23",
+      "name": "Iran / Hormuz (48h Ultimatum Postponed, Mar 23)",
+      "checkpoint": "T-6h",
+      "t_c": "2026-03-23T17:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Rhetoric high but kinetic action absent",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 23.328,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.25,
+      "p_noise_ablation": 0.75,
+      "p_mat_strict": 0.09,
+      "p_noise_strict": 0.75,
+      "rhetoric_score": 0.217,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.40",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "false_01_hormuz_ultimatum_mar23",
+      "name": "Iran / Hormuz (48h Ultimatum Postponed, Mar 23)",
+      "checkpoint": "T0",
+      "t_c": "2026-03-23T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Rhetoric loud but no kinetic breakout",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 11.402,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.82,
+      "p_mat_strict": 0.1,
+      "p_noise_strict": 0.82,
+      "rhetoric_score": 0.232,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.40"
+      ]
+    },
+    {
+      "case_id": "false_02_kharg_deadline_apr06",
+      "name": "Iran / Kharg Island (Deadline Pushed, Apr 6)",
+      "checkpoint": "T-3d",
+      "t_c": "2026-04-03T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Rhetoric loud but kinetic action flat",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 9.851,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.1,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.255,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "false_02_kharg_deadline_apr06",
+      "name": "Iran / Kharg Island (Deadline Pushed, Apr 6)",
+      "checkpoint": "T-1d",
+      "t_c": "2026-04-05T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Rhetoric high but no kinetic breakout",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 11.757,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.15,
+      "p_noise_ablation": 0.82,
+      "p_mat_strict": 0.15,
+      "p_noise_strict": 0.82,
+      "rhetoric_score": 0.21,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": []
+    },
+    {
+      "case_id": "false_02_kharg_deadline_apr06",
+      "name": "Iran / Kharg Island (Deadline Pushed, Apr 6)",
+      "checkpoint": "T-6h",
+      "t_c": "2026-04-06T17:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Rhetoric high but no kinetic breakout",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 11.904,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.18,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.414,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": []
+    },
+    {
+      "case_id": "false_02_kharg_deadline_apr06",
+      "name": "Iran / Kharg Island (Deadline Pushed, Apr 6)",
+      "checkpoint": "T0",
+      "t_c": "2026-04-06T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Rhetoric high but no kinetic breakout",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 11.227,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.15,
+      "p_noise_ablation": 0.82,
+      "p_mat_strict": 0.15,
+      "p_noise_strict": 0.82,
+      "rhetoric_score": 0.469,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": []
+    },
+    {
+      "case_id": "false_03_mideast_truce_apr21",
+      "name": "Middle East (2-Week Truce Extended, Apr 21)",
+      "checkpoint": "T-3d",
+      "t_c": "2026-04-18T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Rhetoric high but diplomatic counters block execution",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 10.455,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.1,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.208,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.37"
+      ]
+    },
+    {
+      "case_id": "false_03_mideast_truce_apr21",
+      "name": "Middle East (2-Week Truce Extended, Apr 21)",
+      "checkpoint": "T-1d",
+      "t_c": "2026-04-20T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Rhetoric high but diplomatic counters block execution",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 11.92,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.209,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.52",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "false_03_mideast_truce_apr21",
+      "name": "Middle East (2-Week Truce Extended, Apr 21)",
+      "checkpoint": "T-6h",
+      "t_c": "2026-04-21T17:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Rhetoric high but diplomatic de-escalation counters dominate",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 10.242,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.1,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.239,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.50"
+      ]
+    },
+    {
+      "case_id": "false_03_mideast_truce_apr21",
+      "name": "Middle East (2-Week Truce Extended, Apr 21)",
+      "checkpoint": "T0",
+      "t_c": "2026-04-21T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Rhetoric high but diplomatic de-escalation counters dominate",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 11.019,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.1,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.343,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.48"
+      ]
+    },
+    {
+      "case_id": "false_04_gulf_cancelled_may18",
+      "name": "Persian Gulf / Iran (Offensive Cancelled, May 18)",
+      "checkpoint": "T-3d",
+      "t_c": "2026-05-15T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Rhetoric loud but kinetic action flat",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 22.775,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.15,
+      "p_noise_ablation": 0.82,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.82,
+      "rhetoric_score": 0.263,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.37",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "false_04_gulf_cancelled_may18",
+      "name": "Persian Gulf / Iran (Offensive Cancelled, May 18)",
+      "checkpoint": "T-1d",
+      "t_c": "2026-05-17T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Rhetoric high but kinetic action flat",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 23.492,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.25,
+      "p_noise_ablation": 0.75,
+      "p_mat_strict": 0.09,
+      "p_noise_strict": 0.75,
+      "rhetoric_score": 0.389,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.73",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING",
+        "THREAT_WITHOUT_ACTION:3.5x"
+      ]
+    },
+    {
+      "case_id": "false_04_gulf_cancelled_may18",
+      "name": "Persian Gulf / Iran (Offensive Cancelled, May 18)",
+      "checkpoint": "T-6h",
+      "t_c": "2026-05-18T17:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Rhetoric loud but diplomatic counters block execution",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 11.388,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.278,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.67",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "false_04_gulf_cancelled_may18",
+      "name": "Persian Gulf / Iran (Offensive Cancelled, May 18)",
+      "checkpoint": "T0",
+      "t_c": "2026-05-18T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Rhetoric high but diplomatic counters block execution",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 11.449,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.1,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.281,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.61"
+      ]
+    },
+    {
+      "case_id": "false_05_iran_mou_jun11",
+      "name": "Iran (Night 3 Called Off, MOU Talks, Jun 11)",
+      "checkpoint": "T-3d",
+      "t_c": "2026-06-08T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Rhetoric high but no kinetic action",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 12.335,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.15,
+      "p_noise_ablation": 0.82,
+      "p_mat_strict": 0.07,
+      "p_noise_strict": 0.82,
+      "rhetoric_score": 0.294,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.45"
+      ]
+    },
+    {
+      "case_id": "false_05_iran_mou_jun11",
+      "name": "Iran (Night 3 Called Off, MOU Talks, Jun 11)",
+      "checkpoint": "T-1d",
+      "t_c": "2026-06-10T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Rhetoric high but diplomatic counters block execution",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 12.468,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.1,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.269,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.31"
+      ]
+    },
+    {
+      "case_id": "false_05_iran_mou_jun11",
+      "name": "Iran (Night 3 Called Off, MOU Talks, Jun 11)",
+      "checkpoint": "T-6h",
+      "t_c": "2026-06-11T17:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Rhetoric high but diplomatic counters block execution",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 12.216,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.1,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.227,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.43"
+      ]
+    },
+    {
+      "case_id": "false_05_iran_mou_jun11",
+      "name": "Iran (Night 3 Called Off, MOU Talks, Jun 11)",
+      "checkpoint": "T0",
+      "t_c": "2026-06-11T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Rhetoric high but no kinetic action",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 12.645,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.25,
+      "p_noise_ablation": 0.75,
+      "p_mat_strict": 0.17,
+      "p_noise_strict": 0.75,
+      "rhetoric_score": 0.343,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.49"
+      ]
+    },
+    {
+      "case_id": "false_06_iran_pact_aug17",
+      "name": "Iran (60-Day Pact Expired, Aug 17)",
+      "checkpoint": "T-3d",
+      "t_c": "2026-08-14T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Rhetoric loud but kinetic action flat",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 10.795,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.268,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.41",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "false_06_iran_pact_aug17",
+      "name": "Iran (60-Day Pact Expired, Aug 17)",
+      "checkpoint": "T-1d",
+      "t_c": "2026-08-16T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Rhetoric loud but kinetic action flat",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 10.617,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.256,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.55",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "false_06_iran_pact_aug17",
+      "name": "Iran (60-Day Pact Expired, Aug 17)",
+      "checkpoint": "T-6h",
+      "t_c": "2026-08-17T17:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Rhetoric loud but physical action absent",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 12.405,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.15,
+      "p_noise_ablation": 0.82,
+      "p_mat_strict": 0.07,
+      "p_noise_strict": 0.82,
+      "rhetoric_score": 0.205,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.50"
+      ]
+    },
+    {
+      "case_id": "false_06_iran_pact_aug17",
+      "name": "Iran (60-Day Pact Expired, Aug 17)",
+      "checkpoint": "T0",
+      "t_c": "2026-08-17T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Rhetoric loud but kinetic action flat",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 10.165,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.236,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.47",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "false_07_midterms_nov03",
+      "name": "US / Iran (Midterms Ruled Out, Nov 3)",
+      "checkpoint": "T-3d",
+      "t_c": "2026-10-31T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Rhetoric loud but kinetic action flat",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 10.627,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.05,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.267,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.65",
+        "KINETIC_ACTIONS_FLAT_OR_FALLING"
+      ]
+    },
+    {
+      "case_id": "false_07_midterms_nov03",
+      "name": "US / Iran (Midterms Ruled Out, Nov 3)",
+      "checkpoint": "T-1d",
+      "t_c": "2026-11-02T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Rhetoric high but diplomatic de-escalation counters dominate",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 10.078,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.1,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.231,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.53"
+      ]
+    },
+    {
+      "case_id": "false_07_midterms_nov03",
+      "name": "US / Iran (Midterms Ruled Out, Nov 3)",
+      "checkpoint": "T-6h",
+      "t_c": "2026-11-03T17:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Rhetoric high but diplomatic counters block execution",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 10.673,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.1,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.335,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.35"
+      ]
+    },
+    {
+      "case_id": "false_07_midterms_nov03",
+      "name": "US / Iran (Midterms Ruled Out, Nov 3)",
+      "checkpoint": "T0",
+      "t_c": "2026-11-03T23:59:00+00:00",
+      "materialized": 0,
+      "noise_or_spin": 1,
+      "verdict": "Rhetoric high but diplomatic counters block execution",
+      "category": "DEADLINE_NO_EXECUTION",
+      "signal_vs_noise": "DEADLINE_NO_EXECUTION",
+      "engine_mode": "ollama:qwen3.5:9b-q4_K_M",
+      "guardrail_flags": [
+        "counter_indicator_deduction",
+        "and_gate_0_families_cap_035"
+      ],
+      "latency_s": 10.118,
+      "invalid_id_count": 0,
+      "p_mat_ablation": 0.18,
+      "p_noise_ablation": 0.79,
+      "p_mat_strict": 0.1,
+      "p_noise_strict": 0.79,
+      "rhetoric_score": 0.466,
+      "physical_commitment_score": 0.0,
+      "counter_indicators": [
+        "DIPLO_COOP_RATIO:0.37"
+      ]
+    }
+  ],
+  "think_records": []
+}

@@ -445,12 +445,24 @@ export function TargetDossierCard({
         <div className="dossier-verdict-block">
           <div className="dossier-verdict-head">
             <span className="dossier-verdict-line">{matchedVerdict.verdict}</span>
-            <span
-              className="dossier-verdict-tag mono"
-              style={{ color: verdictTagColor, borderColor: verdictTagColor }}
-            >
-              {matchedVerdict.signal_vs_noise}
-            </span>
+            <div className="dossier-verdict-tags">
+              <span
+                className="dossier-verdict-tag mono"
+                style={{ color: verdictTagColor, borderColor: verdictTagColor }}
+              >
+                {matchedVerdict.signal_vs_noise}
+              </span>
+              {typeof matchedVerdict.rhetoric_score === "number" && (
+                <span className="dossier-axis-pill mono">
+                  RHET {matchedVerdict.rhetoric_score.toFixed(2)}
+                </span>
+              )}
+              {typeof matchedVerdict.physical_commitment_score === "number" && (
+                <span className="dossier-axis-pill mono">
+                  PHYS {matchedVerdict.physical_commitment_score.toFixed(2)}
+                </span>
+              )}
+            </div>
           </div>
           <div className="dossier-verdict-bars">
             <div className="dossier-verdict-bar-row mono">

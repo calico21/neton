@@ -2236,6 +2236,23 @@ pre,
   opacity: 0.92;
 }
 
+.dossier-verdict-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.dossier-axis-pill {
+  font-size: 8px;
+  letter-spacing: 0.05em;
+  padding: 2px 4px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .dossier-verdict-bars {
   display: flex;
   flex-direction: column;

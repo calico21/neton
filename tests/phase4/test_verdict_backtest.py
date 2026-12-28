@@ -22,6 +22,7 @@ from pipeline.verdict import (
     apply_verdict_guardrails,
     build_verdict_context,
     deterministic_verdict_fallback,
+    extract_counter_indicators,
     format_gdelt_narrative,
 )
 
@@ -97,7 +98,7 @@ def test_guardrail_narrative_only_caps_p_materialize_035() -> None:
     assert checked.p_materialize <= 0.35
     assert checked.signal_vs_noise == "NARRATIVE_ONLY"
     assert checked.p_noise_or_spin >= 0.65
-    assert "narrative_only_cap_035" in flags
+    assert "and_gate_0_families_cap_035" in flags
 
 
 def test_scoring_metrics_and_error_classification() -> None:
@@ -197,6 +198,83 @@ def test_right_censored_pending_horizon_and_clean_fallback_name() -> None:
     )
     assert v_ofac.verdict == "Sanctioned vessel active near GAZPROMNEFT NORDWEST"
     assert "(" not in v_ofac.verdict
+
+
+def test_and_gate_family_caps_and_counter_indicator_deduction() -> None:
+    # 0 physical families -> hard cap <= 0.35 + counter-indicator deduction
+    counters, ratios = extract_counter_indicators(
+        narrative_claims=[
+            {
+                "claim": "Officials announce postponed deadline amid mediation talks",
+                "root_code": "04",
+            },
+            {"claim": "Threat warning repeated without strike action", "root_code": "13"},
+            {"claim": "Threat warning repeated", "root_code": "13"},
+            {"claim": "Diplomatic consult continues", "root_code": "04"},
+        ],
+        cameo_threat_count=4,
+        cameo_action_count=1,
+        cameo_deesc_count=3,
+        cameo_total_count=8,
+    )
+    assert any(c.startswith("DIPLO_STAND_DOWN_TERMS:") for c in counters)
+    assert ratios["cameo_deescalation_ratio"] >= 0.30
+
+    raw_high = VerdictModel(
+        verdict="High strike risk reported across corridor",
+        category="MIL_ACTIVITY",
+        signal_vs_noise="CONFIRMED_PHYSICAL",
+        predicted_next="Strikes expected within the next 48 hours",
+        p_materialize=0.85,
+        p_noise_or_spin=0.10,
+        evidence_ids=["ev:1"],
+    )
+    v0, f0 = apply_verdict_guardrails(
+        raw_high,
+        {
+            "physical_signals": [],
+            "active_physical_families": [],
+            "counter_indicators": counters,
+        },
+        {"ev:1"},
+    )
+    assert v0.p_materialize <= 0.35
+    assert v0.p_materialize < 0.35  # deducted further by counter-indicators
+    assert v0.signal_vs_noise == "DEADLINE_NO_EXECUTION"
+    assert v0.category == "DEADLINE_NO_EXECUTION"
+    assert "and_gate_0_families_cap_035" in f0
+    assert "counter_indicator_deduction" in f0
+
+    # 1 physical family -> capped <= 0.55 and downgraded to MIXED
+    v1, f1 = apply_verdict_guardrails(
+        raw_high.model_copy(update={"evidence_ids": ["alert:mil-1"]}),
+        {
+            "physical_signals": [{"id": "alert:mil-1", "domain": "ADS-B/MIL"}],
+            "active_physical_families": ["AIR_TANKER_ISR"],
+            "counter_indicators": [],
+        },
+        {"alert:mil-1"},
+    )
+    assert v1.p_materialize == 0.55
+    assert v1.signal_vs_noise == "MIXED"
+    assert "and_gate_1_family_cap_055" in f1
+
+    # >= 2 independent physical families -> allowed >= 0.60 & CONFIRMED_PHYSICAL
+    v2, f2 = apply_verdict_guardrails(
+        raw_high.model_copy(update={"evidence_ids": ["alert:mil-1", "feed:czib-1"]}),
+        {
+            "physical_signals": [
+                {"id": "alert:mil-1", "domain": "ADS-B/MIL"},
+                {"id": "feed:czib-1", "domain": "CZIB/NOTAM"},
+            ],
+            "active_physical_families": ["AIR_TANKER_ISR", "AIRSPACE_ADVISORY"],
+            "counter_indicators": [],
+        },
+        {"alert:mil-1", "feed:czib-1"},
+    )
+    assert v2.p_materialize == 0.85
+    assert v2.signal_vs_noise == "CONFIRMED_PHYSICAL"
+    assert not any("and_gate_" in x for x in f2)
 
 
 def test_zero_lookahead_leakage_bitemporal_context() -> None:
