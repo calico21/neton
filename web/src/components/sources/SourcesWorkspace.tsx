@@ -5,6 +5,7 @@ import { useTerminalStore } from "../../store/useTerminalStore";
 
 export function SourcesWorkspace() {
   const sources = useTerminalStore((s) => s.sources);
+  const connectorHealth = useTerminalStore((s) => s.connectorHealth);
   const intelFeed = useTerminalStore((s) => s.intelFeed);
 
   const [query, setQuery] = useState("");
@@ -114,6 +115,37 @@ export function SourcesWorkspace() {
           </span>
         </div>
       </div>
+
+      {/* Physical & Market Signal Health */}
+      {connectorHealth.length > 0 && (
+        <section className="panel-card" style={{ padding: "8px 12px" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+            <span className="eyebrow" style={{ color: "var(--text-secondary)" }}>
+              Physical &amp; Market Signal Connectors ({connectorHealth.length})
+            </span>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              {connectorHealth.map((ch) => {
+                const cls =
+                  ch.status === "LIVE"
+                    ? "badge-ok"
+                    : ch.status === "WARMUP"
+                      ? "badge-warn"
+                      : "badge-crit";
+                return (
+                  <span
+                    key={ch.connector}
+                    className={`badge ${cls} mono`}
+                    title={`${ch.label} · ${ch.family} · ${ch.rows} rows · ${ch.baseline_days.toFixed(1)}d baseline`}
+                  >
+                    {ch.connector}: {ch.status}
+                    {ch.baseline_days > 0 ? ` (${ch.baseline_days.toFixed(1)}d)` : ""}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Scheduler Heartbeat Strip */}
       {hb && (

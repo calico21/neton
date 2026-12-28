@@ -17,13 +17,23 @@ from pipeline.backtest_verdicts import (
     compute_brier,
     compute_log_loss,
 )
+from pipeline.signal_connectors import (
+    _cb_is_open,
+    _cb_record_fail,
+    _cb_record_ok,
+    compute_ew_and_infra_signals,
+    query_cdse_sentinel1_scenes,
+)
 from pipeline.verdict import (
     VerdictModel,
     apply_verdict_guardrails,
+    apply_warmup_shrinkage,
     build_verdict_context,
+    compute_escalation_level,
     deterministic_verdict_fallback,
     extract_counter_indicators,
     format_gdelt_narrative,
+    split_family_horizons,
 )
 
 DEFAULT_DSN = os.environ.get(
@@ -275,6 +285,97 @@ def test_and_gate_family_caps_and_counter_indicator_deduction() -> None:
     assert v2.p_materialize == 0.85
     assert v2.signal_vs_noise == "CONFIRMED_PHYSICAL"
     assert not any("and_gate_" in x for x in f2)
+
+
+def test_warmup_shrinkage_escalation_ladder_and_connectors(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Warmup shrinkage pulls 1-2d baseline spike ratios conservatively toward 1.0
+    assert apply_warmup_shrinkage(4.0, baseline_days=0.0, maturity_days=7.0) == 1.0
+    assert apply_warmup_shrinkage(4.0, baseline_days=7.0, maturity_days=7.0) == 4.0
+    shrunk = apply_warmup_shrinkage(4.0, baseline_days=1.0, maturity_days=7.0)
+    assert 1.0 < shrunk < 2.0
+
+    # Escalation ladder & fast/slow horizon split
+    fast, slow = split_family_horizons(
+        ["AIR_TANKER_ISR", "AIRSPACE_ADVISORY", "MARITIME_EVASIVE", "SAR_OPTICAL"]
+    )
+    assert fast == ["AIRSPACE_ADVISORY", "AIR_TANKER_ISR"]
+    assert slow == ["MARITIME_EVASIVE", "SAR_OPTICAL"]
+
+    assert (
+        compute_escalation_level(
+            active_physical_families=[],
+            rhetoric_score=0.2,
+            counter_indicators=[],
+        )
+        == "L1_WATCH"
+    )
+    assert (
+        compute_escalation_level(
+            active_physical_families=[],
+            rhetoric_score=0.65,
+            counter_indicators=["DIPLO_COOP_RATIO:0.40"],
+        )
+        == "DEADLINE_NO_EXECUTION"
+    )
+    assert (
+        compute_escalation_level(
+            active_physical_families=[],
+            rhetoric_score=0.65,
+            counter_indicators=[],
+            prediction_market_signal="CONFIRMING",
+        )
+        == "L2_ELEVATED"
+    )
+    assert (
+        compute_escalation_level(
+            active_physical_families=["AIRSPACE_ADVISORY"],
+            rhetoric_score=0.5,
+            counter_indicators=[],
+            compound_closure_confirmed=True,
+        )
+        == "L3_HIGH"
+    )
+    assert (
+        compute_escalation_level(
+            active_physical_families=["AIR_TANKER_ISR", "AIRSPACE_ADVISORY", "EW_GNSS_CLEAN"],
+            rhetoric_score=0.5,
+            counter_indicators=[],
+        )
+        == "L4_CONFIRMED"
+    )
+
+    # Circuit breaker opens after 3 consecutive failures and resets on ok
+    cb_key = f"test_cb_{uuid.uuid4().hex[:8]}"
+    assert _cb_is_open(cb_key) is False
+    for _ in range(3):
+        _cb_record_fail(cb_key, cooldown_s=60.0)
+    assert _cb_is_open(cb_key) is True
+    _cb_record_ok(cb_key)
+    assert _cb_is_open(cb_key) is False
+
+    # CDSE auth status honesty when env vars absent
+    monkeypatch.delenv("CDSE_CLIENT_ID", raising=False)
+    monkeypatch.delenv("CDSE_CLIENT_SECRET", raising=False)
+    cdse_skip = query_cdse_sentinel1_scenes(
+        [-85.5, 19.5, -73.8, 24.5],
+        datetime(2026, 12, 20, tzinfo=UTC),
+        datetime(2026, 12, 28, tzinfo=UTC),
+        rhetoric_score=0.10,
+    )
+    assert cdse_skip["status"] == "SKIPPED_LOW_RHETORIC"
+    assert cdse_skip["auth_status"] == "CDSE_AUTH_MISSING"
+
+    # High Kp >= 5.0 strictly suppresses EW_GNSS_CLEAN
+    ew_sup = compute_ew_and_infra_signals(
+        None,  # type: ignore[arg-type]
+        bbox=[-85.5, 19.5, -73.8, 24.5],
+        country_iso2=None,
+        t_v=datetime(2026, 12, 28, tzinfo=UTC),
+        t_k=datetime(2026, 12, 28, tzinfo=UTC),
+        kp_index=6.0,
+    )
+    assert ew_sup["kp_suppressed"] is True
+    assert ew_sup["ew_clean_active"] is False
 
 
 def test_zero_lookahead_leakage_bitemporal_context() -> None:

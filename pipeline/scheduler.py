@@ -82,6 +82,8 @@ from pipeline.extraction import run_claim_extraction_batch
 from pipeline.fusion import run_fusion
 from pipeline.hotspots import compute_and_persist_hotspots
 from pipeline.iw.live_runner import GLOBAL_THEATERS, evaluate_all_theaters_live
+from pipeline.signal_connectors import fetch_faa_kicz_advisories
+from pipeline.verdict import generate_and_persist_verdicts
 from pipeline.worker import run_worker_once
 from sar.sentinel1_cfar import fetch_and_detect_sentinel1_quicklook
 
@@ -99,6 +101,8 @@ class JobSpec:
     last_status: str = "pending"
     last_message: str = ""
     last_utc: str | None = None
+    consecutive_errors: int = 0
+    backoff_until_mono: float = 0.0
 
 
 def _write_heartbeat(specs: list[JobSpec], path: Path) -> None:
@@ -643,6 +647,32 @@ def _build_jobs(
                 )
             ),
         ),
+        JobSpec(
+            "faa_kicz",
+            21600,
+            lambda: (
+                lambda res: (
+                    "ok" if res.get("status") == "OK" else "warn",
+                    len(res.get("fir_mentions") or []),
+                    f"FAA KICZ status={res.get('status')} firs={res.get('fir_mentions')}",
+                )
+            )(fetch_faa_kicz_advisories()),
+        ),
+        JobSpec(
+            "verdicts_engine",
+            900,
+            lambda: _w(
+                lambda c: (
+                    "ok",
+                    len(
+                        generate_and_persist_verdicts(
+                            c, use_ollama=True, persist=True, max_targets=10
+                        )
+                    ),
+                    "dual-axis verdicts refreshed",
+                )
+            ),
+        ),
     ]
 
 
@@ -742,7 +772,10 @@ def main(argv: list[str] | None = None) -> int:
             if not (
                 args.once
                 or spec.last_run_mono == 0.0
-                or (now_mono - spec.last_run_mono) >= spec.interval_sec
+                or (
+                    now_mono >= spec.backoff_until_mono
+                    and (now_mono - spec.last_run_mono) >= spec.interval_sec
+                )
             ):
                 continue
 
@@ -752,6 +785,8 @@ def main(argv: list[str] | None = None) -> int:
                 status, rows_w, msg = spec.fn()
                 spec.last_status = status
                 spec.last_message = msg[:300]
+                spec.consecutive_errors = 0
+                spec.backoff_until_mono = 0.0
                 dur = int((time.monotonic() - t0) * 1000)
                 _log_run_db(args.dsn, spec.source_id, status, rows_w, dur, None, started)
                 _LOG.info("[%s] %s (%dms): %s", spec.source_id, status.upper(), dur, msg[:180])
@@ -760,8 +795,17 @@ def main(argv: list[str] | None = None) -> int:
                 err = str(exc)[:300]
                 spec.last_status = "error"
                 spec.last_message = err
+                spec.consecutive_errors += 1
+                backoff_s = min(1800.0, 60.0 * (2 ** min(spec.consecutive_errors - 1, 5)))
+                spec.backoff_until_mono = time.monotonic() + backoff_s
                 _log_run_db(args.dsn, spec.source_id, "error", 0, dur, err, started)
-                _LOG.warning("[%s] ERROR (%dms): %s", spec.source_id, dur, err)
+                _LOG.warning(
+                    "[%s] ERROR (%dms, backoff %.0fs): %s",
+                    spec.source_id,
+                    dur,
+                    backoff_s,
+                    err,
+                )
 
             spec.last_run_mono = time.monotonic() + random.uniform(0.0, 3.0)
             spec.last_utc = datetime.now(UTC).isoformat()

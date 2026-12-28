@@ -241,6 +241,70 @@ def compute_dual_axis_scores(
 
     return round(rhetoric, 3), round(phys, 3)
 
+
+FAST_PHYSICAL_FAMILIES: frozenset[str] = frozenset(
+    {
+        "AIR_TANKER_ISR",
+        "CIVIL_AIR_AVOIDANCE",
+        "AIRSPACE_ADVISORY",
+        "EW_GNSS_CLEAN",
+        "INFRA_OUTAGE",
+    }
+)
+SLOW_PHYSICAL_FAMILIES: frozenset[str] = frozenset({"SAR_OPTICAL", "MARITIME_EVASIVE"})
+
+EscalationLevel = Literal[
+    "L1_WATCH",
+    "L2_ELEVATED",
+    "L3_HIGH",
+    "L4_CONFIRMED",
+    "DEADLINE_NO_EXECUTION",
+    "STAND_DOWN",
+]
+
+
+def apply_warmup_shrinkage(
+    spike_ratio: float,
+    baseline_days: float,
+    maturity_days: float = 7.0,
+) -> float:
+    """Conservatively shrink `spike_ratio` toward 1.0 when baseline depth < `maturity_days`."""
+    if maturity_days <= 0.0:
+        return round(spike_ratio, 3)
+    weight = max(0.0, min(1.0, float(baseline_days) / float(maturity_days)))
+    return round(1.0 + (float(spike_ratio) - 1.0) * weight, 3)
+
+
+def split_family_horizons(active_families: list[str]) -> tuple[list[str], list[str]]:
+    """Split active independent physical families into (fast_2_12h, slow_cadence)."""
+    uniq = sorted(set(active_families))
+    fast = [f for f in uniq if f in FAST_PHYSICAL_FAMILIES]
+    slow = [f for f in uniq if f in SLOW_PHYSICAL_FAMILIES]
+    return fast, slow
+
+
+def compute_escalation_level(
+    *,
+    active_physical_families: list[str],
+    rhetoric_score: float,
+    counter_indicators: list[str],
+    prediction_market_signal: str = "UNAVAILABLE",
+    compound_closure_confirmed: bool = False,
+) -> EscalationLevel:
+    """Deterministic AND-gate escalation ladder separating noise, buildup, and execution."""
+    n_fam = len(set(active_physical_families))
+    if n_fam >= 3 or (compound_closure_confirmed and n_fam >= 2):
+        return "L4_CONFIRMED"
+    if n_fam >= 2 or compound_closure_confirmed:
+        return "L3_HIGH"
+    if n_fam == 1:
+        return "L2_ELEVATED"
+    if prediction_market_signal == "CONFIRMING" and rhetoric_score >= 0.50:
+        return "L2_ELEVATED"
+    if counter_indicators:
+        return "DEADLINE_NO_EXECUTION" if rhetoric_score >= 0.35 else "STAND_DOWN"
+    return "L1_WATCH"
+
 CAMEO_ROOT_LABELS: dict[str, str] = {
     "01": "public statement",
     "02": "appeal",
@@ -324,6 +388,9 @@ class VerdictModel(BaseModel):
     active_physical_families: list[str] = Field(default_factory=list, max_length=7)
     counter_indicators: list[str] = Field(default_factory=list, max_length=6)
     prediction_market_signal: PredictionMarketSignal = "UNAVAILABLE"
+    escalation_level: EscalationLevel = "L1_WATCH"
+    fast_physical_families: list[str] = Field(default_factory=list, max_length=5)
+    slow_physical_families: list[str] = Field(default_factory=list, max_length=4)
 
     @field_validator("verdict", "predicted_next")
     @classmethod
@@ -475,6 +542,8 @@ def build_verdict_context(
     t_v: datetime,
     t_k: datetime,
     lookback_hours: int = 72,
+    use_live_connectors: bool = True,
+    allow_connector_network: bool = False,
 ) -> tuple[dict[str, Any], set[str], str]:
     """Assemble strictly bitemporal JSON context for a target at `(t_v, t_k)`.
 
@@ -736,21 +805,193 @@ def build_verdict_context(
     if narrative_claims and all(bool(c["official_or_gov"]) for c in narrative_claims):
         contradictions.append("OFFICIAL_RHETORIC_ONLY")
 
+    # 5. Live Silver physical connectors (strictly <= (t_v, t_k), zero lookahead)
+    compound_closure_confirmed = False
+    market_signal: PredictionMarketSignal = "UNAVAILABLE"
+    connector_baseline_days = 0.0
+    if use_live_connectors and bbox:
+        from pipeline.signal_connectors import (
+            compute_air_tanker_isr_and_avoidance,
+            compute_airspace_closure_compound,
+            compute_ais_evasive_flags,
+            compute_ew_and_infra_signals,
+            fetch_prediction_market_signal,
+        )
+
+        country_iso2 = str(target.get("country_iso2") or "").strip().upper() or None
+        air_sig = compute_air_tanker_isr_and_avoidance(conn, bbox=bbox, t_v=tv, t_k=tk)
+        connector_baseline_days = max(
+            connector_baseline_days, float(air_sig.get("baseline_days") or 0.0)
+        )
+        if air_sig.get("civil_avoidance_flagged"):
+            ev_id = f"adsb:civil_drop:{int(air_sig.get('civil_drop_pct') or 0)}pct"
+            if ev_id not in valid_ids and len(physical_signals) < 20:
+                physical_signals.append(
+                    {
+                        "id": ev_id,
+                        "domain": "CIVIL_AIR_AVOIDANCE",
+                        "severity": "high",
+                        "score": 82.0,
+                        "detail": (
+                            f"Civil air drop {air_sig['civil_drop_pct']}% vs baseline"
+                        ),
+                    }
+                )
+                valid_ids.add(ev_id)
+        if air_sig.get("tanker_isr_active") and not any(
+            p.get("domain") == "ADS-B/MIL" for p in physical_signals
+        ):
+            ev_id = f"adsb:tanker_isr:{int(air_sig.get('tanker_isr_recent_6h') or 0)}"
+            if ev_id not in valid_ids and len(physical_signals) < 20:
+                physical_signals.append(
+                    {
+                        "id": ev_id,
+                        "domain": "AIR_TANKER_ISR",
+                        "severity": "medium",
+                        "score": 68.0,
+                        "detail": (
+                            f"Tanker/ISR surge z={air_sig.get('mil_z_score')} "
+                            f"(6h={air_sig.get('tanker_isr_recent_6h')})"
+                        ),
+                    }
+                )
+                valid_ids.add(ev_id)
+
+        firs = ["MUFH"] if any(k in target_keywords for k in ("mufh", "cuba", "havana")) else []
+        closure_sig = compute_airspace_closure_compound(
+            conn,
+            fir_codes=firs,
+            civil_avoidance_flagged=bool(air_sig.get("civil_avoidance_flagged")),
+            t_v=tv,
+            t_k=tk,
+            allow_network=allow_connector_network,
+        )
+        compound_closure_confirmed = bool(closure_sig.get("compound_closure_confirmed"))
+        if closure_sig.get("kicz_firs") and not any(
+            p.get("domain") in ("CZIB/NOTAM", "AIRSPACE_ADVISORY") for p in physical_signals
+        ):
+            ev_id = f"faa:kicz:{','.join(closure_sig['kicz_firs'][:2])}"
+            if len(physical_signals) < 20:
+                physical_signals.append(
+                    {
+                        "id": ev_id,
+                        "domain": "AIRSPACE_ADVISORY",
+                        "severity": "high",
+                        "score": 80.0,
+                        "detail": f"FAA KICZ active for {','.join(closure_sig['kicz_firs'][:3])}",
+                    }
+                )
+                valid_ids.add(ev_id)
+
+        ais_sig = compute_ais_evasive_flags(conn, bbox=bbox, t_v=tv, t_k=tk)
+        connector_baseline_days = max(
+            connector_baseline_days, float(ais_sig.get("baseline_days") or 0.0)
+        )
+        if ais_sig.get("evasive_active") and not any(
+            p.get("domain") in ("AIS/OFAC", "MARITIME_EVASIVE") for p in physical_signals
+        ):
+            ev_id = (
+                f"ais:dark_gaps:{ais_sig['dark_gap_vessels']}"
+                if ais_sig.get("dark_gap_vessels", 0) >= 3
+                else f"ais:slowdowns:{ais_sig['slowdown_vessels']}"
+            )
+            if len(physical_signals) < 20:
+                physical_signals.append(
+                    {
+                        "id": ev_id,
+                        "domain": "MARITIME_EVASIVE",
+                        "severity": "medium",
+                        "score": 66.0,
+                        "detail": (
+                            f"AIS dark_gaps={ais_sig['dark_gap_vessels']} "
+                            f"slowdowns={ais_sig['slowdown_vessels']}"
+                        ),
+                    }
+                )
+                valid_ids.add(ev_id)
+
+        ew_infra = compute_ew_and_infra_signals(
+            conn,
+            bbox=bbox,
+            country_iso2=country_iso2,
+            t_v=tv,
+            t_k=tk,
+            kp_index=kp_val,
+        )
+        if ew_infra.get("ew_clean_active") and not any(
+            p.get("domain") in ("GPSJam/EW", "EW_GNSS_CLEAN") for p in physical_signals
+        ):
+            ev_id = f"gpsjam:clean_cells:{ew_infra['clean_ew_cells']}"
+            if len(physical_signals) < 20:
+                physical_signals.append(
+                    {
+                        "id": ev_id,
+                        "domain": "EW_GNSS_CLEAN",
+                        "severity": "medium",
+                        "score": 65.0,
+                        "detail": f"GPSJam clean cells={ew_infra['clean_ew_cells']} (Kp<5.0)",
+                    }
+                )
+                valid_ids.add(ev_id)
+        if ew_infra.get("infra_outage_active") and not any(
+            p.get("domain") in ("IODA/BGP", "INFRA_OUTAGE") for p in physical_signals
+        ):
+            ev_id = f"ioda:outage:{country_iso2}:{ew_infra['infra_outage_hits']}"
+            if len(physical_signals) < 20:
+                physical_signals.append(
+                    {
+                        "id": ev_id,
+                        "domain": "INFRA_OUTAGE",
+                        "severity": "high",
+                        "score": 78.0,
+                        "detail": f"IODA/BGP high outages={ew_infra['infra_outage_hits']}",
+                    }
+                )
+                valid_ids.add(ev_id)
+
+        mkt_query = "strike Cuba" if country_iso2 == "CU" else (
+            "strikes Iran" if country_iso2 == "IR" else name
+        )
+        mkt_res = fetch_prediction_market_signal(
+            mkt_query,
+            theater_iso2=country_iso2,
+            t_c=tk,
+            rhetoric_elevated=len(narrative_buckets) >= 3,
+            allow_network=allow_connector_network,
+        )
+        raw_ms = str(mkt_res.get("signal") or "UNAVAILABLE")
+        if raw_ms in ("CONFIRMING", "DECOUPLING_SPIN", "NEUTRAL", "UNAVAILABLE"):
+            market_signal = raw_ms  # type: ignore[assignment]
+
     active_families = extract_active_physical_families(physical_signals)
+    fast_fams, slow_fams = split_family_horizons(active_families)
     official_cnt = sum(1 for c in narrative_claims if bool(c.get("official_or_gov")))
     official_ratio = official_cnt / max(1, len(narrative_claims)) if narrative_claims else 0.0
     counter_inds, cameo_ratios = extract_counter_indicators(
         narrative_claims=narrative_claims,
-        prediction_market_signal="UNAVAILABLE",
+        prediction_market_signal=market_signal,
+    )
+    raw_spike = 1.0 + 0.15 * len(narrative_claims)
+    eff_spike = (
+        apply_warmup_shrinkage(raw_spike, connector_baseline_days)
+        if target.get("warmup_baseline") or connector_baseline_days < 3.0
+        else raw_spike
     )
     rhetoric_score, phys_score = compute_dual_axis_scores(
-        spike_ratio=1.0 + 0.15 * len(narrative_claims),
+        spike_ratio=eff_spike,
         threat_vs_action_ratio=cameo_ratios["cameo_threat_vs_action_ratio"],
         official_ratio=official_ratio,
         narrative_cluster_count=len(narrative_claims),
         active_physical_families=active_families,
         counter_indicators=counter_inds,
-        prediction_market_signal="UNAVAILABLE",
+        prediction_market_signal=market_signal,
+    )
+    esc_level = compute_escalation_level(
+        active_physical_families=active_families,
+        rhetoric_score=rhetoric_score,
+        counter_indicators=counter_inds,
+        prediction_market_signal=market_signal,
+        compound_closure_confirmed=compound_closure_confirmed,
     )
 
     packet: dict[str, Any] = {
@@ -762,10 +1003,15 @@ def build_verdict_context(
         "rhetoric_score": rhetoric_score,
         "physical_commitment_score": phys_score,
         "active_physical_families": active_families,
+        "fast_physical_families": fast_fams,
+        "slow_physical_families": slow_fams,
+        "escalation_level": esc_level,
+        "compound_closure_confirmed": compound_closure_confirmed,
+        "baseline_days": connector_baseline_days,
         "counter_indicators": counter_inds,
         "cameo_threat_vs_action_ratio": cameo_ratios["cameo_threat_vs_action_ratio"],
         "cameo_deescalation_ratio": cameo_ratios["cameo_deescalation_ratio"],
-        "prediction_market_signal": "UNAVAILABLE",
+        "prediction_market_signal": market_signal,
         "physical_signals": physical_signals,
         "narrative_claims": narrative_claims,
         "contradictions_or_missing": sorted(set(contradictions)),
@@ -816,6 +1062,18 @@ def apply_verdict_guardrails(
     mkt_sig = str(context.get("prediction_market_signal") or "UNAVAILABLE")
     if mkt_sig in ("CONFIRMING", "DECOUPLING_SPIN", "NEUTRAL", "UNAVAILABLE"):
         data["prediction_market_signal"] = mkt_sig
+    fast_fams, slow_fams = split_family_horizons(active_fams)
+    data["fast_physical_families"] = fast_fams
+    data["slow_physical_families"] = slow_fams
+    compound_closure = bool(context.get("compound_closure_confirmed"))
+    esc_level = compute_escalation_level(
+        active_physical_families=active_fams,
+        rhetoric_score=float(data["rhetoric_score"]),
+        counter_indicators=list(data["counter_indicators"]),
+        prediction_market_signal=str(data["prediction_market_signal"]),
+        compound_closure_confirmed=compound_closure,
+    )
+    data["escalation_level"] = esc_level
 
     # Guardrail 1: evidence_ids must exist verbatim in input packet
     cited = [str(eid).strip() for eid in data["evidence_ids"] if str(eid).strip()]
@@ -832,9 +1090,14 @@ def apply_verdict_guardrails(
 
     # Guardrail 2: Strict AND-gate on independent physical families
     n_fam = len(active_fams)
+    market_confirming_high_rhet = (
+        data["prediction_market_signal"] == "CONFIRMING"
+        and float(data["rhetoric_score"]) >= 0.50
+    )
     if n_fam == 0:
-        if float(data["p_materialize"]) > 0.35:
-            data["p_materialize"] = 0.35
+        cap = 0.50 if market_confirming_high_rhet else 0.35
+        if float(data["p_materialize"]) > cap:
+            data["p_materialize"] = cap
         if data["signal_vs_noise"] in ("CONFIRMED_PHYSICAL", "MIXED"):
             data["signal_vs_noise"] = (
                 "DEADLINE_NO_EXECUTION" if counter_inds else "NARRATIVE_ONLY"
@@ -849,8 +1112,12 @@ def apply_verdict_guardrails(
             flags.append("counter_indicator_deduction")
         if "SINGLE_SOURCE_NARRATIVE" in (context.get("contradictions_or_missing") or []):
             data["p_noise_or_spin"] = max(float(data["p_noise_or_spin"]), 0.65)
-        flags.append("and_gate_0_families_cap_035")
-    elif n_fam == 1:
+        flags.append(
+            "and_gate_0_families_mkt_confirm_cap_050"
+            if market_confirming_high_rhet
+            else "and_gate_0_families_cap_035"
+        )
+    elif n_fam == 1 and not compound_closure:
         # Single physical family caps at 0.55 unless corroborated by a second independent family
         if float(data["p_materialize"]) > 0.55:
             data["p_materialize"] = 0.55
@@ -863,7 +1130,7 @@ def apply_verdict_guardrails(
             )
             data["p_noise_or_spin"] = max(float(data["p_noise_or_spin"]), 0.45)
             flags.append("counter_indicator_deduction")
-    # n_fam >= 2: allowed >= 0.60 (CONFIRMED_PHYSICAL)
+    # n_fam >= 2 or compound_closure: allowed >= 0.60 (CONFIRMED_PHYSICAL)
 
     return VerdictModel.model_validate(data), flags
 
@@ -1285,14 +1552,16 @@ def generate_and_persist_verdicts(
                         lead_indicators, disqualifiers, evidence_ids,
                         rhetoric_score, physical_commitment_score,
                         active_physical_families, counter_indicators,
-                        prediction_market_signal,
+                        prediction_market_signal, escalation_level,
+                        fast_physical_families, slow_physical_families,
                         engine_mode, guardrail_flags, input_hash, context_summary
                     ) VALUES (
                         %s, %s, %s, %s, %s, %s, %s,
                         %s, %s, %s, %s,
                         %s, %s, %s,
                         %s::jsonb, %s::jsonb, %s::jsonb,
-                        %s, %s, %s::jsonb, %s::jsonb, %s,
+                        %s, %s, %s::jsonb, %s::jsonb, %s, %s,
+                        %s::jsonb, %s::jsonb,
                         %s, %s::jsonb, %s, %s::jsonb
                     )
                     ON CONFLICT (verdict_id, t_k) DO NOTHING
@@ -1320,6 +1589,9 @@ def generate_and_persist_verdicts(
                         json.dumps(r.get("active_physical_families") or []),
                         json.dumps(r.get("counter_indicators") or []),
                         str(r.get("prediction_market_signal") or "UNAVAILABLE"),
+                        str(r.get("escalation_level") or "L1_WATCH"),
+                        json.dumps(r.get("fast_physical_families") or []),
+                        json.dumps(r.get("slow_physical_families") or []),
                         r["engine_mode"],
                         json.dumps(r["guardrail_flags"]),
                         r["input_hash"],

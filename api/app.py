@@ -1753,7 +1753,11 @@ def create_app(
                     else None,
                 }
             )
-        return {"count": len(items), "sources": items}
+        from pipeline.signal_connectors import audit_connector_health
+
+        with _connect() as conn_h:
+            connector_health = audit_connector_health(conn_h)
+        return {"count": len(items), "sources": items, "connector_health": connector_health}
 
     @app.get("/api/alerts")
     def get_alerts(
@@ -3646,7 +3650,8 @@ def create_app(
                         lead_indicators, disqualifiers, evidence_ids,
                         rhetoric_score, physical_commitment_score,
                         active_physical_families, counter_indicators,
-                        prediction_market_signal,
+                        prediction_market_signal, escalation_level,
+                        fast_physical_families, slow_physical_families,
                         engine_mode, guardrail_flags, input_hash, context_summary
                     FROM (
                         SELECT DISTINCT ON (verdict_id)
@@ -3656,7 +3661,8 @@ def create_app(
                             lead_indicators, disqualifiers, evidence_ids,
                             rhetoric_score, physical_commitment_score,
                             active_physical_families, counter_indicators,
-                            prediction_market_signal,
+                            prediction_market_signal, escalation_level,
+                            fast_physical_families, slow_physical_families,
                             engine_mode, guardrail_flags, input_hash, context_summary
                         FROM verdicts
                         WHERE t_k <= %s AND t_v <= %s
@@ -3693,6 +3699,9 @@ def create_app(
                 "active_physical_families": list(r.get("active_physical_families") or []),
                 "counter_indicators": list(r.get("counter_indicators") or []),
                 "prediction_market_signal": str(r.get("prediction_market_signal") or "UNAVAILABLE"),
+                "escalation_level": str(r.get("escalation_level") or "L1_WATCH"),
+                "fast_physical_families": list(r.get("fast_physical_families") or []),
+                "slow_physical_families": list(r.get("slow_physical_families") or []),
                 "engine_mode": str(r["engine_mode"]),
                 "guardrail_flags": list(r["guardrail_flags"] or []),
                 "input_hash": str(r["input_hash"]),

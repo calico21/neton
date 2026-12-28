@@ -880,10 +880,29 @@ export interface VerdictItem {
   active_physical_families?: string[];
   counter_indicators?: string[];
   prediction_market_signal?: "CONFIRMING" | "DECOUPLING_SPIN" | "NEUTRAL" | "UNAVAILABLE";
+  escalation_level?:
+    | "L1_WATCH"
+    | "L2_ELEVATED"
+    | "L3_HIGH"
+    | "L4_CONFIRMED"
+    | "DEADLINE_NO_EXECUTION"
+    | "STAND_DOWN";
+  fast_physical_families?: string[];
+  slow_physical_families?: string[];
   engine_mode: string;
   guardrail_flags: string[];
   input_hash: string;
   context_summary: Record<string, unknown>;
+}
+
+export interface ConnectorHealthItem {
+  connector: string;
+  family: string;
+  label: string;
+  status: string;
+  rows: number;
+  baseline_days: number;
+  latest_utc: string | null;
 }
 
 export type Selection =

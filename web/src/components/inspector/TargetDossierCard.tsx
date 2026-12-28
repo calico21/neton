@@ -462,6 +462,38 @@ export function TargetDossierCard({
                   PHYS {matchedVerdict.physical_commitment_score.toFixed(2)}
                 </span>
               )}
+              {(matchedVerdict.active_physical_families ?? []).map((fam) => {
+                const abbr =
+                  fam === "AIR_TANKER_ISR"
+                    ? "AIR"
+                    : fam === "CIVIL_AIR_AVOIDANCE"
+                      ? "CIV"
+                      : fam === "AIRSPACE_ADVISORY"
+                        ? "CZIB"
+                        : fam === "MARITIME_EVASIVE"
+                          ? "AIS"
+                          : fam === "EW_GNSS_CLEAN"
+                            ? "EW"
+                            : fam === "INFRA_OUTAGE"
+                              ? "IODA"
+                              : fam === "SAR_OPTICAL"
+                                ? "SAR"
+                                : fam.slice(0, 4);
+                return (
+                  <span key={fam} className="dossier-fam-badge mono">
+                    {abbr}
+                  </span>
+                );
+              })}
+              {matchedVerdict.prediction_market_signal &&
+                matchedVerdict.prediction_market_signal !== "UNAVAILABLE" && (
+                  <span className="dossier-fam-badge mono">MKT</span>
+                )}
+              {(matchedVerdict.counter_indicators ?? []).length > 0 && (
+                <span className="dossier-ctr-badge mono">
+                  CTR {(matchedVerdict.counter_indicators ?? []).length}
+                </span>
+              )}
             </div>
           </div>
           <div className="dossier-verdict-bars">

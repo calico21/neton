@@ -9,6 +9,7 @@ import type {
   ArtifactResponse,
   BasemapMode,
   ConclusionItem,
+  ConnectorHealthItem,
   EntityDetailResponse,
   ExtraLayersResponse,
   FusionAlert,
@@ -135,6 +136,7 @@ interface TerminalState {
   conclusions: ConclusionItem[];
   verdicts: VerdictItem[];
   sources: SourceInfo[];
+  connectorHealth: ConnectorHealthItem[];
   extraLayers: ExtraLayersResponse | null;
   viewportAircraft: AdsbAircraft[];
   graphData: GraphResponse | null;
@@ -296,6 +298,7 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
   conclusions: [],
   verdicts: [],
   sources: [],
+  connectorHealth: [],
   extraLayers: null,
   viewportAircraft: [],
   graphData: null,

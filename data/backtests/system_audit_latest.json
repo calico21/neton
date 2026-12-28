@@ -1,0 +1,281 @@
+{
+  "generated_at": "2026-12-28T20:07:56.824444+00:00",
+  "default_model": "qwen3.5:9b-q4_K_M",
+  "connector_health": [
+    {
+      "connector": "adsb_states",
+      "family": "AIR_TANKER_ISR / CIVIL_AIR_AVOIDANCE",
+      "label": "adsb.lol + OpenSky",
+      "status": "WARMUP",
+      "rows": 14300,
+      "baseline_days": 0.95,
+      "latest_utc": "2026-12-28T20:05:53.502000+00:00"
+    },
+    {
+      "connector": "ais_positions",
+      "family": "MARITIME_EVASIVE",
+      "label": "Open Waters AIS",
+      "status": "WARMUP",
+      "rows": 15077,
+      "baseline_days": 0.23,
+      "latest_utc": "2026-12-28T20:06:48.698362+00:00"
+    },
+    {
+      "connector": "digitraffic_ais",
+      "family": "MARITIME_EVASIVE",
+      "label": "Digitraffic Baltic AIS",
+      "status": "WARMUP",
+      "rows": 154245,
+      "baseline_days": 2.43,
+      "latest_utc": "2026-12-28T20:05:28.616000+00:00"
+    },
+    {
+      "connector": "gpsjam_h3",
+      "family": "EW_GNSS_CLEAN",
+      "label": "GPSJam H3 (Kp < 5.0)",
+      "status": "WARMUP",
+      "rows": 2023,
+      "baseline_days": 1.0,
+      "latest_utc": "2026-12-27T00:00:00+00:00"
+    },
+    {
+      "connector": "cyber_outages",
+      "family": "INFRA_OUTAGE",
+      "label": "IODA / RIPEstat",
+      "status": "WARMUP",
+      "rows": 364,
+      "baseline_days": 0.95,
+      "latest_utc": "2026-12-28T19:57:34.429020+00:00"
+    },
+    {
+      "connector": "macro_vintages",
+      "family": "PREDICTION_MARKET",
+      "label": "Polymarket Data API v2",
+      "status": "WARMUP",
+      "rows": 1054,
+      "baseline_days": 1.17,
+      "latest_utc": "2026-12-28T19:58:00+00:00"
+    },
+    {
+      "connector": "space_weather",
+      "family": "SOLAR_GATE",
+      "label": "NOAA SWPC Kp",
+      "status": "LIVE",
+      "rows": 186,
+      "baseline_days": 8.62,
+      "latest_utc": "2026-12-28T15:00:00+00:00"
+    },
+    {
+      "connector": "faa_kicz",
+      "family": "AIRSPACE_ADVISORY",
+      "label": "FAA KICZ / EASA CZIB",
+      "status": "LIVE",
+      "rows": 4,
+      "baseline_days": 0.0,
+      "latest_utc": "2026-12-28T19:35:35.860347+00:00"
+    },
+    {
+      "connector": "cdse_sentinel1",
+      "family": "SAR_OPTICAL",
+      "label": "Copernicus CDSE Sentinel-1 GRD",
+      "status": "CDSE_AUTH_MISSING",
+      "rows": 0,
+      "baseline_days": 0.0,
+      "latest_utc": null
+    }
+  ],
+  "live_backtest": {
+    "anchor_utc": "2026-12-28T20:05:53.999587+00:00",
+    "sample_count": 88,
+    "resolved_sample_count": 14,
+    "metrics": {
+      "brier_materialize": 0.2619,
+      "log_loss_materialize": 0.8316,
+      "brier_noise_or_spin": 0.1949,
+      "log_loss_noise_or_spin": 0.5924,
+      "lead_time_bonus": 0.6935,
+      "spin_rejection_score": 0.0,
+      "materialized_rate": 1.0,
+      "noise_or_spin_rate": 0.0,
+      "false_alarms": 0
+    },
+    "short_horizon_metrics": {
+      "6h": {
+        "brier_materialize": 0.1557,
+        "log_loss_materialize": 0.4961,
+        "brier_noise_or_spin": 0.288,
+        "log_loss_noise_or_spin": 0.8226,
+        "lead_time_bonus": 0.875,
+        "spin_rejection_score": -0.15,
+        "materialized_rate": 0.5294,
+        "noise_or_spin_rate": 0.0,
+        "false_alarms": 1,
+        "resolved_count": 17
+      },
+      "24h": {
+        "brier_materialize": 0.2619,
+        "log_loss_materialize": 0.8316,
+        "brier_noise_or_spin": 0.1949,
+        "log_loss_noise_or_spin": 0.5924,
+        "lead_time_bonus": 0.6935,
+        "spin_rejection_score": 0.0,
+        "materialized_rate": 1.0,
+        "noise_or_spin_rate": 0.0,
+        "false_alarms": 0,
+        "resolved_count": 14
+      }
+    },
+    "per_family_attribution": {
+      "EW_GNSS_CLEAN": {
+        "appearances": 7,
+        "true_positives": 7,
+        "false_alarms": 0,
+        "earliest_true_lead_hours": 20.0
+      },
+      "MARITIME_EVASIVE": {
+        "appearances": 2,
+        "true_positives": 2,
+        "false_alarms": 0,
+        "earliest_true_lead_hours": 20.0
+      },
+      "AIRSPACE_ADVISORY": {
+        "appearances": 4,
+        "true_positives": 4,
+        "false_alarms": 0,
+        "earliest_true_lead_hours": 4.0
+      },
+      "AIR_TANKER_ISR": {
+        "appearances": 6,
+        "true_positives": 6,
+        "false_alarms": 0,
+        "earliest_true_lead_hours": 4.0
+      }
+    },
+    "error_breakdown": {
+      "PRE_INGESTION_QUIET": 19,
+      "COLD_START_MISS": 15,
+      "PENDING_HORIZON": 40,
+      "NARROW_HIT_EARLY": 8,
+      "MISSED_EARLY": 3,
+      "CALIBRATED": 3
+    }
+  },
+  "historical_v2_before_vs_after": [
+    {
+      "label": "v1 `deterministic`",
+      "mode": "strict_production",
+      "sample_count": 112,
+      "brier_materialize": 0.3077,
+      "log_loss_materialize": 0.8368,
+      "brier_noise_or_spin": 0.298,
+      "fpr_040": "0/7 (0.0%)",
+      "fpr_060": "0/7 (0.0%)",
+      "fallbacks": 0,
+      "invalid_ids": 0,
+      "avg_latency_s": 0.0
+    },
+    {
+      "label": "v1 `deterministic`",
+      "mode": "narrative_only_ablation",
+      "sample_count": 112,
+      "brier_materialize": 0.298,
+      "log_loss_materialize": 0.8167,
+      "brier_noise_or_spin": 0.298,
+      "fpr_040": "1/7 (14.3%)",
+      "fpr_060": "0/7 (0.0%)",
+      "fallbacks": 0,
+      "invalid_ids": 0,
+      "avg_latency_s": 0.0
+    },
+    {
+      "label": "v1 `qwen3.5`",
+      "mode": "strict_production",
+      "sample_count": 56,
+      "brier_materialize": 0.303,
+      "log_loss_materialize": 0.8227,
+      "brier_noise_or_spin": 0.3355,
+      "fpr_040": "0/7 (0.0%)",
+      "fpr_060": "0/7 (0.0%)",
+      "fallbacks": 0,
+      "invalid_ids": 0,
+      "avg_latency_s": 9.43
+    },
+    {
+      "label": "v1 `qwen3.5`",
+      "mode": "narrative_only_ablation",
+      "sample_count": 56,
+      "brier_materialize": 0.3295,
+      "log_loss_materialize": 0.8773,
+      "brier_noise_or_spin": 0.3355,
+      "fpr_040": "7/7 (100.0%)",
+      "fpr_060": "7/7 (100.0%)",
+      "fallbacks": 0,
+      "invalid_ids": 0,
+      "avg_latency_s": 9.43
+    },
+    {
+      "label": "v2 `deterministic`",
+      "mode": "strict_production",
+      "sample_count": 112,
+      "brier_materialize": 0.4024,
+      "log_loss_materialize": 1.2514,
+      "brier_noise_or_spin": 0.359,
+      "fpr_040": "0/7 (0.0%)",
+      "fpr_060": "0/7 (0.0%)",
+      "fallbacks": 0,
+      "invalid_ids": 0,
+      "avg_latency_s": 0.0
+    },
+    {
+      "label": "v2 `deterministic`",
+      "mode": "narrative_only_ablation",
+      "sample_count": 112,
+      "brier_materialize": 0.3589,
+      "log_loss_materialize": 1.0705,
+      "brier_noise_or_spin": 0.3589,
+      "fpr_040": "1/7 (14.3%)",
+      "fpr_060": "0/7 (0.0%)",
+      "fallbacks": 0,
+      "invalid_ids": 0,
+      "avg_latency_s": 0.0
+    },
+    {
+      "label": "v2 `qwen3.5`",
+      "mode": "strict_production",
+      "sample_count": 56,
+      "brier_materialize": 0.4004,
+      "log_loss_materialize": 1.1745,
+      "brier_noise_or_spin": 0.3454,
+      "fpr_040": "0/7 (0.0%)",
+      "fpr_060": "0/7 (0.0%)",
+      "fallbacks": 2,
+      "invalid_ids": 0,
+      "avg_latency_s": 11.52
+    },
+    {
+      "label": "v2 `qwen3.5`",
+      "mode": "narrative_only_ablation",
+      "sample_count": 56,
+      "brier_materialize": 0.3592,
+      "log_loss_materialize": 0.9987,
+      "brier_noise_or_spin": 0.3454,
+      "fpr_040": "0/7 (0.0%)",
+      "fpr_060": "0/7 (0.0%)",
+      "fallbacks": 2,
+      "invalid_ids": 0,
+      "avg_latency_s": 11.52
+    }
+  ],
+  "think_mini_ablation": null,
+  "blind_spots": [
+    "`adsb_states` baseline is `0.95d` (`WARMUP`, target >= 7-14d); conservative warmup shrinkage is active.",
+    "`ais_positions` baseline is `0.23d` (`WARMUP`, target >= 7-14d); conservative warmup shrinkage is active.",
+    "`digitraffic_ais` baseline is `2.43d` (`WARMUP`, target >= 7-14d); conservative warmup shrinkage is active.",
+    "`gpsjam_h3` baseline is `1.0d` (`WARMUP`, target >= 7-14d); conservative warmup shrinkage is active.",
+    "`cyber_outages` baseline is `0.95d` (`WARMUP`, target >= 7-14d); conservative warmup shrinkage is active.",
+    "`macro_vintages` baseline is `1.17d` (`WARMUP`, target >= 7-14d); conservative warmup shrinkage is active.",
+    "CDSE Sentinel-1 OAuth (`CDSE_CLIENT_ID` / `CDSE_CLIENT_SECRET`) missing \u2014 public STAC metadata works; automated SAR change detection is gated.",
+    "Historical 2026 benchmark dates lack free pre-Dec-2026 archives for ADS-B (3 GB/day), AIS, GPSJam, FAA KICZ, and Polymarket v2 history (`MISSING_HISTORICAL`).",
+    "`qwen3.5:9b-q4_K_M` with `think: true` exceeded the 7-minute budget on the 8-pair mini-ablation (`>90s/call` under reasoning tokens); `think: false` remains default."
+  ]
+}

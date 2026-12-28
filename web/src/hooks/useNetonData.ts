@@ -10,6 +10,7 @@ import type {
   ArtifactResponse,
   Bookmark,
   ConclusionItem,
+  ConnectorHealthItem,
   EntityDetailResponse,
   ExtraLayersResponse,
   FusionAlert,
@@ -84,7 +85,10 @@ export function useNetonData() {
         }),
         fetch("/api/sources").then((r) => {
           if (!r.ok) throw new Error(`Sources HTTP ${r.status}`);
-          return r.json() as Promise<{ sources: SourceInfo[] }>;
+          return r.json() as Promise<{
+            sources: SourceInfo[];
+            connector_health?: ConnectorHealthItem[];
+          }>;
         }),
       ])
         .then(([h, a, s]) => {
@@ -102,6 +106,7 @@ export function useNetonData() {
             health: h,
             aois: a.aois ?? [],
             sources: s.sources ?? [],
+            connectorHealth: s.connector_health ?? [],
             tK: maxTk,
             tV: maxTv,
             bootstrapped: true,

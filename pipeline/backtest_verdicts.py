@@ -543,6 +543,8 @@ def run_bitemporal_backtest(
                     "predicted_next": v_model.predicted_next,
                     "p_materialize": round(v_model.p_materialize, 3),
                     "p_noise_or_spin": round(v_model.p_noise_or_spin, 3),
+                    "active_physical_families": list(v_model.active_physical_families),
+                    "escalation_level": str(v_model.escalation_level),
                     "engine_mode": mode,
                     "guardrail_flags": flags,
                     "input_hash": input_hash,
@@ -630,6 +632,74 @@ def run_bitemporal_backtest(
         et = str(r["error_type"])
         err_counts[et] = err_counts.get(et, 0) + 1
 
+    # Short-horizon metrics (6h & 24h) tracked independently from 72h censoring
+    short_horizon_metrics: dict[str, dict[str, Any]] = {}
+    for sh in (6, 24):
+        sh_pool: list[dict[str, Any]] = []
+        for r in records:
+            t_c_dt = datetime.fromisoformat(str(r["t_c"]))
+            target_stub = next((t for t in targets if t["verdict_id"] == r["target_id"]), None)
+            if target_stub is None:
+                continue
+            truth_sh = resolve_ground_truth(
+                conn,
+                target=target_stub,
+                t_c=t_c_dt,
+                horizon_hours=sh,
+                ctx_at_tc={
+                    "narrative_claims": [{} for _ in range(int(r["ctx_narrative_count"]))]
+                },
+            )
+            min_al_iso = bounds.get("min_alert_ingested")
+            min_al_dt = datetime.fromisoformat(min_al_iso) if min_al_iso else None
+            is_pre = (
+                min_al_dt is not None
+                and t_c_dt < min_al_dt
+                and int(r["ctx_physical_count"]) == 0
+                and int(r["ctx_narrative_count"]) == 0
+            )
+            st_sh = classify_outcome_status(
+                anchor_utc=anchor,
+                t_c=t_c_dt,
+                horizon_hours=sh,
+                materialized=int(truth_sh["materialized"]),
+                is_pre_ingest=is_pre,
+            )
+            if st_sh == "RESOLVED":
+                sh_pool.append(
+                    {
+                        **r,
+                        "materialized": int(truth_sh["materialized"]),
+                        "noise_or_spin": int(truth_sh["noise_or_spin"]),
+                    }
+                )
+        sh_m = _compute_metrics(sh_pool)
+        sh_m["resolved_count"] = len(sh_pool)
+        short_horizon_metrics[f"{sh}h"] = sh_m
+
+    # Per-family attribution across resolved 72h records
+    fam_attr: dict[str, dict[str, Any]] = {}
+    for r in resolved_records:
+        for fam in r.get("active_physical_families") or []:
+            entry = fam_attr.setdefault(
+                str(fam),
+                {
+                    "appearances": 0,
+                    "true_positives": 0,
+                    "false_alarms": 0,
+                    "earliest_true_lead_hours": None,
+                },
+            )
+            entry["appearances"] += 1
+            if int(r["materialized"]) == 1:
+                entry["true_positives"] += 1
+                lh = float(r["lead_hours"])
+                cur_best = entry["earliest_true_lead_hours"]
+                if cur_best is None or lh > float(cur_best):
+                    entry["earliest_true_lead_hours"] = lh
+            elif float(r["p_materialize"]) >= 0.60:
+                entry["false_alarms"] += 1
+
     report: dict[str, Any] = {
         "generated_at": datetime.now(UTC).isoformat(),
         "anchor_utc": anchor.isoformat(),
@@ -641,6 +711,8 @@ def run_bitemporal_backtest(
         "sample_count": len(records),
         "resolved_sample_count": len(resolved_records),
         "metrics": _compute_metrics(scored_pool),
+        "short_horizon_metrics": short_horizon_metrics,
+        "per_family_attribution": fam_attr,
         "raw_all_metrics": _compute_metrics(records),
         "error_breakdown": err_counts,
         "top_discrepancies": discrepancies,
