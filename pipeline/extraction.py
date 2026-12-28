@@ -185,6 +185,86 @@ def _load_bronze_text_hint(bronze: BronzeStore | None, artifact_id: str) -> str:
     return ""
 
 
+_CHOKEPOINT_TERMS = (
+    "hormuz",
+    "gibraltar",
+    "suez",
+    "bab el-mandeb",
+    "red sea",
+    "taiwan",
+    "malacca",
+    "bosphorus",
+    "black sea",
+    "baltic",
+    "havana",
+    "mariel",
+    "matanzas",
+    "guantanamo",
+    "panama",
+    "cuba",
+    "iran",
+    "ukraine",
+    "russia",
+    "israel",
+    "yemen",
+    "syria",
+    "venezuela",
+)
+_BOILERPLATE_HAZARD_TERMS = ("wildfire", "forest fire", "brush fire", "prescribed burn", "drought")
+
+
+def score_extraction_priority(
+    item: dict[str, Any], *, hotspot_countries: set[str] | None = None
+) -> float:
+    """Rank candidate items by intelligence value (never drain wildfire boilerplate first)."""
+    src = str(item.get("source_id") or "")
+    text = (
+        f"{item.get('title') or ''} {item.get('summary') or ''} {item.get('location') or ''}"
+    ).lower()
+    score = 0.0
+    if src == "gdelt_events":
+        qc = int(item.get("quad_class") or 0)
+        gs = float(item.get("goldstein_scale") or 0.0)
+        root_code = str(item.get("event_root_code") or "").strip()
+        if qc == 4 or root_code in ("18", "19", "20") or gs <= -7.0:
+            score += 45.0
+        elif qc == 3 or gs <= -4.0:
+            score += 22.0
+        else:
+            score += 8.0
+    elif src == "cisa_kev":
+        score += 38.0
+    elif src == "sec_edgar":
+        score += 20.0
+    elif src in ("gdacs", "nasa_eonet"):
+        sev = str(item.get("severity") or "").lower()
+        score += 18.0 if sev in ("red", "orange", "high", "critical") else 6.0
+        if any(bt in text for bt in _BOILERPLATE_HAZARD_TERMS):
+            score -= 14.0
+    if any(
+        t in text
+        for t in (
+            "ofac",
+            "sanction",
+            "embargo",
+            "missile",
+            "airstrike",
+            "drone",
+            "blockade",
+            "cable",
+            "pipeline",
+        )
+    ):
+        score += 30.0
+    if any(ck in text for ck in _CHOKEPOINT_TERMS):
+        score += 25.0
+    if hotspot_countries:
+        cc = str(item.get("country_iso2") or "").upper()
+        if cc and cc in hotspot_countries:
+            score += 32.0
+    return score
+
+
 def run_claim_extraction_batch(
     conn: psycopg.Connection[Any],
     *,
@@ -193,56 +273,89 @@ def run_claim_extraction_batch(
     use_ollama: bool = True,
     as_of_tk: datetime | None = None,
 ) -> dict[str, int]:
-    """Extract and verbatim-verify claims from top recent feed_items/events (<= 10 per cycle)."""
+    """Extract and verbatim-verify claims from the highest-priority <= 10 items per cycle."""
     tk = (as_of_tk or datetime.now(UTC)).astimezone(UTC)
+    candidates: list[dict[str, Any]] = []
+    hotspot_countries: set[str] = set()
     with conn.cursor() as cur:
         cur.execute(
             """
-            SELECT source_id, title, summary, source_event_time, artifact_id
+            SELECT DISTINCT country_iso2
+            FROM hotspots
+            WHERE t_k <= %s
+              AND level IN ('L2_ELEVATED', 'L3_HIGH', 'L4_UNCORROBORATED', 'L4_CONFIRMED')
+              AND country_iso2 IS NOT NULL
+            """,
+            (tk,),
+        )
+        hotspot_countries = {str(r[0]).upper() for r in cur.fetchall() if r[0]}
+
+        # 1. Pull recent GDELT conflict/kinetic candidates
+        cur.execute(
+            """
+            SELECT source_id, summary, payload, event_time, artifact_id, severity
+            FROM events
+            WHERE ingested_at <= %s AND source_id = 'gdelt_events'
+              AND event_type = 'conflict_event'
+            ORDER BY event_time DESC, COALESCE(severity, 0) DESC
+            LIMIT 40
+            """,
+            (tk,),
+        )
+        for r in cur.fetchall():
+            pl = r[2] or {}
+            candidates.append(
+                {
+                    "source_id": str(r[0]),
+                    "title": str(r[1] or ""),
+                    "summary": str(pl.get("action_geo_fullname") or ""),
+                    "location": str(pl.get("action_geo_fullname") or ""),
+                    "country_iso2": str(pl.get("action_geo_country") or "").upper(),
+                    "quad_class": pl.get("quad_class"),
+                    "goldstein_scale": pl.get("goldstein_scale"),
+                    "event_root_code": pl.get("event_root_code"),
+                    "severity": r[5],
+                    "event_time": r[3],
+                    "artifact_id": str(r[4] or "").strip(),
+                }
+            )
+
+        # 2. Pull recent CISA KEV, SEC filings, and non-trivial GDACS/EONET feed_items
+        cur.execute(
+            """
+            SELECT source_id, title, summary, source_event_time, artifact_id, severity
             FROM feed_items
             WHERE ingested_at <= %s
-              AND source_id IN ('cisa_kev', 'gdacs', 'nasa_eonet', 'sec_edgar')
+              AND source_id IN ('cisa_kev', 'sec_edgar', 'gdacs', 'nasa_eonet')
             ORDER BY source_event_time DESC NULLS LAST, ingested_at DESC
-            LIMIT %s
+            LIMIT 40
             """,
-            (tk, max_items),
+            (tk,),
         )
-        items: list[dict[str, Any]] = [
-            {
-                "source_id": str(r[0]),
-                "title": str(r[1] or ""),
-                "summary": str(r[2] or ""),
-                "event_time": r[3],
-                "artifact_id": str(r[4] or "").strip(),
-            }
-            for r in cur.fetchall()
-        ]
-        # Supplement with high-severity GDELT conflict events
-        rem = max(0, max_items - len(items))
-        if rem > 0:
-            cur.execute(
-                """
-                SELECT source_id, summary, payload, event_time, artifact_id
-                FROM events
-                WHERE ingested_at <= %s AND source_id = 'gdelt_events'
-                  AND event_type = 'conflict_event'
-                ORDER BY COALESCE(severity, 0) DESC, event_time DESC
-                LIMIT %s
-                """,
-                (tk, rem),
+        for r in cur.fetchall():
+            candidates.append(
+                {
+                    "source_id": str(r[0]),
+                    "title": str(r[1] or ""),
+                    "summary": str(r[2] or ""),
+                    "severity": r[5],
+                    "event_time": r[3],
+                    "artifact_id": str(r[4] or "").strip(),
+                }
             )
-            for r in cur.fetchall():
-                pl = r[2] or {}
-                items.append(
-                    {
-                        "source_id": str(r[0]),
-                        "title": str(r[1] or ""),
-                        "summary": str(pl.get("action_geo_fullname") or ""),
-                        "location": str(pl.get("action_geo_fullname") or ""),
-                        "event_time": r[3],
-                        "artifact_id": str(r[4] or "").strip(),
-                    }
-                )
+
+    # Deduplicate by title and rank strictly by intelligence priority
+    seen_titles: set[str] = set()
+    unique_cands: list[dict[str, Any]] = []
+    for c in candidates:
+        tk_low = str(c["title"]).strip().lower()
+        if not tk_low or tk_low in seen_titles:
+            continue
+        seen_titles.add(tk_low)
+        c["_priority"] = score_extraction_priority(c, hotspot_countries=hotspot_countries)
+        unique_cands.append(c)
+    unique_cands.sort(key=lambda x: float(x["_priority"]), reverse=True)
+    items = unique_cands[:max_items]
 
     stats = {"items": len(items), "verified_claims": 0, "ollama_used": 0, "fallback_used": 0}
     ollama_available = False

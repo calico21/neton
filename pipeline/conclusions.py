@@ -60,13 +60,13 @@ def build_and_persist_conclusions(
     with conn.cursor() as cur:
         cur.execute(
             """
-            SELECT DISTINCT ON (hotspot_id)
+            SELECT
                 hotspot_id, kind, name, country_iso2, lat, lon, bbox, level, score,
                 signal_domains, event_count, gpsjam_cells, mil_aircraft_count,
                 alert_count, warmup_baseline, evidence, artifact_ids
             FROM hotspots
-            WHERE t_k <= %s AND level <> 'L0_NORMAL'
-            ORDER BY hotspot_id, t_k DESC
+            WHERE t_k = (SELECT max(t_k) FROM hotspots WHERE t_k <= %s)
+              AND level <> 'L0_NORMAL'
             """,
             (tk,),
         )

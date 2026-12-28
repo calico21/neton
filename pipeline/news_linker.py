@@ -760,17 +760,18 @@ def build_bitemporal_news_graph(
         )
         event_rows = cur.fetchall()
 
-        # 4. Load cyber advisories (strictly ingested_at <= t_k)
+        # 4. Load cyber advisories (strictly ingested_at <= t_k AND date_added <= t_v)
         cur.execute(
             """
             SELECT advisory_id, title, vendor, product, date_added,
                    ransomware_use, artifact_id, ingested_at
             FROM cyber_advisories
             WHERE ingested_at <= %s
+              AND (date_added IS NULL OR date_added <= %s::date)
             ORDER BY date_added DESC NULLS LAST
             LIMIT 40
             """,
-            (t_k,),
+            (t_k, t_v),
         )
         kev_rows = cur.fetchall()
 

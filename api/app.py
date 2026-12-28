@@ -2262,10 +2262,16 @@ def create_app(
                     """,
                     (tk_dt, active_ev_ids, active_ev_ids),
                 )
+                cluster_node_cap = max(60, limit // 4)
+                cluster_added = 0
                 for r in cur.fetchall():
+                    if cluster_added >= cluster_node_cap:
+                        break
                     s_ev = active_ev_map[str(r["src_event_id"])]
                     d_ev = active_ev_map[str(r["dst_event_id"])]
                     for ev_row in (s_ev, d_ev):
+                        if f"event:{ev_row['id']}" not in nodes_by_id:
+                            cluster_added += 1
                         _add_node(
                             {
                                 "id": f"event:{ev_row['id']}",
@@ -2320,10 +2326,18 @@ def create_app(
                     """,
                     (tk_dt, active_ev_ids),
                 )
+                infra_node_cap = max(50, limit // 5)
+                infra_added = 0
                 for r in cur.fetchall():
+                    if infra_added >= infra_node_cap:
+                        break
                     matched_ev = active_ev_map.get(str(r["event_id"]))
                     if not matched_ev:
                         continue
+                    if f"event:{matched_ev['id']}" not in nodes_by_id:
+                        infra_added += 1
+                    if f"entity:{r['entity_id']}" not in nodes_by_id:
+                        infra_added += 1
                     _add_node(
                         {
                             "id": f"event:{matched_ev['id']}",
@@ -2613,10 +2627,43 @@ def create_app(
                 min_confidence=min_confidence,
                 silver=silver,
             )
+            # Prioritize high-value strategic links BEFORE node `limit` truncation!
+            rel_prio = {
+                "IMPACTS_CHOKEPOINT": 0,
+                "SUPPLY_CHAIN_EXPOSURE": 1,
+                "SANCTION_MATCH": 2,
+                "SANCTIONED_BY": 2,
+                "CORPORATE_EDGE": 3,
+                "CORROBORATES": 4,
+                "MENTIONS_ENTITY": 5,
+                "SAME_STORY_CLUSTER": 6,
+                "SPATIOTEMPORAL_NEAR": 7,
+            }
+            news_node_map = {n["id"]: n for n in news_res.nodes}
+            prioritized_edges = sorted(
+                news_res.edges,
+                key=lambda e: (
+                    rel_prio.get(str(e.get("relation") or ""), 99),
+                    -float(e.get("confidence", e.get("score") or 0.0)),
+                ),
+            )
+            # First admit endpoints of highest-priority edges within `limit`
+            for e in prioritized_edges:
+                src_id = e["source"]
+                dst_id = e["target"]
+                need = int(src_id not in nodes_by_id) + int(
+                    dst_id not in nodes_by_id and dst_id != src_id
+                )
+                if len(nodes_by_id) + need > limit:
+                    continue
+                if src_id not in nodes_by_id and src_id in news_node_map:
+                    nodes_by_id[src_id] = news_node_map[src_id]
+                if dst_id not in nodes_by_id and dst_id in news_node_map:
+                    nodes_by_id[dst_id] = news_node_map[dst_id]
             for n in news_res.nodes:
                 if n["id"] not in nodes_by_id and len(nodes_by_id) < limit:
                     nodes_by_id[n["id"]] = n
-            for e in news_res.edges:
+            for e in prioritized_edges:
                 if (
                     e["source"] in nodes_by_id
                     and e["target"] in nodes_by_id
@@ -3419,30 +3466,31 @@ def create_app(
                 if kind in ("theater", "dynamic"):
                     cur.execute(
                         """
-                        SELECT DISTINCT ON (hotspot_id)
+                        SELECT
                             hotspot_id, t_k, t_v, kind, name, country_iso2,
                             h3_r3, h3_r4, lat, lon, bbox, level, score,
                             signal_domains, event_count, gpsjam_cells,
                             mil_aircraft_count, alert_count, warmup_baseline,
                             evidence, artifact_ids
                         FROM hotspots
-                        WHERE t_k <= %s AND kind = %s
-                        ORDER BY hotspot_id, t_k DESC
+                        WHERE t_k = (SELECT max(t_k) FROM hotspots WHERE t_k <= %s)
+                          AND kind = %s
+                        ORDER BY score DESC
                         """,
                         (tk_dt, kind),
                     )
                 else:
                     cur.execute(
                         """
-                        SELECT DISTINCT ON (hotspot_id)
+                        SELECT
                             hotspot_id, t_k, t_v, kind, name, country_iso2,
                             h3_r3, h3_r4, lat, lon, bbox, level, score,
                             signal_domains, event_count, gpsjam_cells,
                             mil_aircraft_count, alert_count, warmup_baseline,
                             evidence, artifact_ids
                         FROM hotspots
-                        WHERE t_k <= %s
-                        ORDER BY hotspot_id, t_k DESC
+                        WHERE t_k = (SELECT max(t_k) FROM hotspots WHERE t_k <= %s)
+                        ORDER BY score DESC
                         """,
                         (tk_dt,),
                     )
@@ -3502,15 +3550,14 @@ def create_app(
             with conn.cursor() as cur:
                 cur.execute(
                     """
-                    SELECT DISTINCT ON (conclusion_id)
+                    SELECT
                         conclusion_id, t_k, t_v, hotspot_id, headline,
                         confidence_tier, supporting_signals,
                         contradicting_or_missing_signals, linked_entities,
                         exposed_infrastructure, verified_claims,
                         downstream_impact_hypothesis, artifact_ids, engine_version
                     FROM conclusions
-                    WHERE t_k <= %s
-                    ORDER BY conclusion_id, t_k DESC
+                    WHERE t_k = (SELECT max(t_k) FROM conclusions WHERE t_k <= %s)
                     """,
                     (tk_dt,),
                 )

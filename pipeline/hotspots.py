@@ -54,13 +54,36 @@ def _in_any_theater(lat: float, lon: float, theaters: tuple[TheaterDef, ...]) ->
     return False
 
 
-def _score_to_level(score: float, domains: set[str], alert_count: int) -> str:
-    n_dom = len(domains)
-    if n_dom >= 3 and score >= 5.0:
+KINETIC_ROOT_CODES = frozenset({"18", "19", "20"})
+PHYSICAL_FAMILIES = frozenset({"F_rf_space_phys", "F_airspace_phys", "F_hazards"})
+
+
+def _score_to_level(
+    score: float,
+    families: set[str],
+    *,
+    kinetic_events: int = 0,
+    mil_aircraft_count: int = 0,
+    hazard_severe: int = 0,
+) -> str:
+    """Align dynamic hotspot gating strictly with pipeline/iw/state_machine.py:
+    - GPSJam + its derived ew_jamming_candidate alert count as ONE family (F_rf_space_phys).
+    - L2_ELEVATED requires >= 2 orthogonal families (not echo alerts) and score >= 2.6.
+    - L3_HIGH requires >= 3 orthogonal families including >= 1 physical family AND
+      >= 2 kinetic events, >= 4 mil aircraft, or >= 1 severe hazard.
+    """
+    n_fam = len(families)
+    has_phys = bool(families & PHYSICAL_FAMILIES)
+    substantive = kinetic_events >= 2 or mil_aircraft_count >= 4 or hazard_severe >= 1
+    if n_fam >= 3 and has_phys and substantive and score >= 4.5:
         return "L3_HIGH"
-    if (n_dom >= 2 and score >= 2.8) or alert_count >= 2:
+    if (
+        n_fam >= 2
+        and score >= 2.6
+        and (kinetic_events >= 1 or mil_aircraft_count >= 3 or hazard_severe >= 1)
+    ):
         return "L2_ELEVATED"
-    if score >= 1.2 or n_dom >= 1:
+    if score >= 1.2 or n_fam >= 1:
         return "L1_WATCH"
     return "L0_NORMAL"
 
@@ -84,10 +107,18 @@ def discover_dynamic_hotspots(
     gpsjam_rows: list[dict[str, Any]],
     mil_rows: list[dict[str, Any]],
     alerts: list[dict[str, Any]],
+    latest_kp: float | None = None,
     theaters: tuple[TheaterDef, ...] = GLOBAL_THEATERS,
     max_dynamic: int = 30,
 ) -> list[dict[str, Any]]:
-    """Pure, deterministic planetary anomaly clustering outside the 8 fixed theaters."""
+    """Pure, deterministic planetary anomaly clustering outside the 8 fixed theaters.
+
+    Aligns orthogonal family counting with pipeline/iw/state_machine.py:
+    - GPSJam cells (n_obs >= 10, Kp < 5.0) and ew_jamming_candidate alerts collapse into
+      ONE family (`F_rf_space_phys`) with capped contribution.
+    - Only genuine kinetic/coercive GDELT events enter `F_narrative` as escalating signals.
+    """
+    kp_suppressed = latest_kp is not None and latest_kp >= 5.0
     clusters: dict[str, dict[str, Any]] = {}
 
     def _bucket(lat: float, lon: float) -> dict[str, Any]:
@@ -103,11 +134,15 @@ def discover_dynamic_hotspots(
                 "lon": round(float(clon), 4),
                 "bbox": _cell_bbox(c3_hex),
                 "domains": set(),
+                "families": set(),
                 "countries": Counter(),
                 "labels": Counter(),
                 "event_count": 0,
+                "kinetic_count": 0,
+                "hazard_severe": 0,
                 "gpsjam_cells": 0,
                 "gpsjam_max": 0.0,
+                "gpsjam_score_acc": 0.0,
                 "mil_aircraft_count": 0,
                 "alert_count": 0,
                 "score": 0.0,
@@ -117,7 +152,7 @@ def discover_dynamic_hotspots(
             clusters[c3_hex] = b
         return b
 
-    # 1. Global events (GDELT kinetic, GDACS, EONET, USGS/IGN)
+    # 1. Global events (GDELT kinetic vs routine, GDACS/EONET/USGS hazards)
     for ev in events:
         lat = ev.get("lat")
         lon = ev.get("lon")
@@ -130,25 +165,39 @@ def discover_dynamic_hotspots(
         etype = str(ev.get("event_type") or "")
         sev = _safe_sev(ev.get("severity"))
         payload = ev.get("payload") or {}
+        is_kinetic = False
+        is_severe_hazard = False
         if src == "gdelt_events":
             qc = payload.get("quad_class")
-            gs = abs(float(payload.get("goldstein_scale") or 0.0))
-            if qc not in (3, 4) and gs < 5.0 and sev < 55:
+            gs = float(payload.get("goldstein_scale") or 0.0)
+            root_code = str(payload.get("event_root_code") or "").strip()
+            is_kinetic = qc == 4 or root_code in KINETIC_ROOT_CODES or gs <= -7.0
+            if not is_kinetic and qc != 3 and abs(gs) < 6.0:
                 continue
             dom = "narrative"
-            wt = 0.65 if qc == 4 else 0.35
+            fam = "F_narrative"
+            wt = 1.1 if is_kinetic else 0.35
             cc = str(payload.get("action_geo_country") or "").strip().upper()
             lbl = str(payload.get("action_geo_fullname") or "").strip()
         elif src in ("gdacs", "nasa_eonet", "usgs_eq", "ign_eq"):
+            # Only treat high-severity hazards as escalating physical family signals
+            is_severe_hazard = sev >= 65
             dom = "hazards"
-            wt = 0.9 if sev >= 60 else 0.45
+            fam = "F_hazards" if is_severe_hazard else ""
+            wt = 1.0 if is_severe_hazard else 0.25
             cc = str(payload.get("country") or "").strip().upper()
             lbl = str(ev.get("summary") or "")[:64]
         else:
             continue
         b = _bucket(flat, flon)
         b["domains"].add(dom)
+        if fam:
+            b["families"].add(fam)
         b["event_count"] += 1
+        if is_kinetic:
+            b["kinetic_count"] += 1
+        if is_severe_hazard:
+            b["hazard_severe"] += 1
         b["score"] += wt
         if cc and len(cc) <= 3:
             b["countries"][cc] += 1
@@ -162,37 +211,44 @@ def discover_dynamic_hotspots(
                 {
                     "source_id": src,
                     "event_type": etype,
+                    "kinetic": is_kinetic,
                     "summary": str(ev.get("summary") or "")[:140],
                     "severity": sev,
                 }
             )
 
-    # 2. Global GPSJam elevated H3 r4 cells (strictly n_obs >= 10)
-    for gr in gpsjam_rows:
-        good = int(gr.get("good_count") or 0)
-        bad = int(gr.get("bad_count") or 0)
-        if good + bad < 10:
-            continue
-        sc = float(gr.get("interference_score") or 0.0)
-        if sc < 0.12:
-            continue
-        lat = gr.get("lat")
-        lon = gr.get("lon")
-        if lat is None or lon is None:
-            continue
-        flat, flon = float(lat), float(lon)
-        if _in_any_theater(flat, flon, theaters):
-            continue
-        b = _bucket(flat, flon)
-        b["domains"].add("ew_gnss")
-        b["gpsjam_cells"] += 1
-        b["gpsjam_max"] = max(b["gpsjam_max"], sc)
-        b["score"] += min(1.5, sc * 2.0)
-        aid = gr.get("artifact_id")
-        if aid:
-            b["artifact_ids"].add(str(aid).strip())
+    # 2. Global GPSJam elevated H3 r4 cells (strictly n_obs >= 10, Kp < 5.0, CAPPED to 1 family!)
+    if not kp_suppressed:
+        for gr in gpsjam_rows:
+            good = int(gr.get("good_count") or 0)
+            bad = int(gr.get("bad_count") or 0)
+            if good + bad < 10:
+                continue
+            sc = float(gr.get("interference_score") or 0.0)
+            if sc < 0.12:
+                continue
+            lat = gr.get("lat")
+            lon = gr.get("lon")
+            if lat is None or lon is None:
+                continue
+            flat, flon = float(lat), float(lon)
+            if _in_any_theater(flat, flon, theaters):
+                continue
+            b = _bucket(flat, flon)
+            b["domains"].add("ew_gnss")
+            b["families"].add("F_rf_space_phys")
+            b["gpsjam_cells"] += 1
+            b["gpsjam_max"] = max(b["gpsjam_max"], sc)
+            b["gpsjam_score_acc"] = min(2.0, b["gpsjam_score_acc"] + sc * 0.4)
+            aid = gr.get("artifact_id")
+            if aid:
+                b["artifact_ids"].add(str(aid).strip())
+        # Add the capped F_rf_space_phys contribution once per cluster (prevents GPSJam flooding!)
+        for b in clusters.values():
+            if b["gpsjam_score_acc"] > 0:
+                b["score"] += min(2.0, b["gpsjam_score_acc"])
 
-    # 3. Global adsb_lol /v2/mil aircraft clusters (require >= 2 aircraft to avoid solo ferry)
+    # 3. Global adsb_lol /v2/mil aircraft clusters (>= 3 aircraft to skip routine ferries)
     mil_tmp: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for mr in mil_rows:
         lat = mr.get("lat")
@@ -205,10 +261,11 @@ def discover_dynamic_hotspots(
         _, _, c3_hex = _cell_r3_info(flat, flon)
         mil_tmp[c3_hex].append(mr)
     for _c3_hex, acs in mil_tmp.items():
-        if len(acs) < 2:
+        if len(acs) < 3:
             continue
         b = _bucket(float(acs[0]["lat"]), float(acs[0]["lon"]))
         b["domains"].add("mil_air")
+        b["families"].add("F_airspace_phys")
         b["mil_aircraft_count"] = len(acs)
         b["score"] += min(2.0, len(acs) * 0.35)
         for ac in acs[:3]:
@@ -216,7 +273,7 @@ def discover_dynamic_hotspots(
             if aid:
                 b["artifact_ids"].add(str(aid).strip())
 
-    # 4. Active fusion_alerts outside theaters
+    # 4. Active fusion_alerts outside theaters — never double-count ew_jamming_candidate!
     for al in alerts:
         lat = al.get("lat")
         lon = al.get("lon")
@@ -225,16 +282,34 @@ def discover_dynamic_hotspots(
         flat, flon = float(lat), float(lon)
         if _in_any_theater(flat, flon, theaters):
             continue
+        atype = str(al.get("alert_type") or "")
         b = _bucket(flat, flon)
-        b["domains"].add("alerts")
         b["alert_count"] += 1
-        b["score"] += 1.4 if _safe_sev(al.get("severity")) >= 75 else 0.8
+        if atype == "ew_jamming_candidate":
+            # Collapses into the SAME F_rf_space_phys family as raw GPSJam (no double counting!)
+            if not kp_suppressed:
+                b["domains"].add("ew_gnss")
+                b["families"].add("F_rf_space_phys")
+        elif atype == "sanctioned_or_dark_vessel":
+            b["domains"].add("maritime")
+            b["families"].add("F_maritime_phys")
+            b["score"] += 1.6
+        else:
+            b["domains"].add("alerts")
+            b["score"] += 0.6
 
     promoted: list[dict[str, Any]] = []
     for c3_hex, b in clusters.items():
         score = round(float(b["score"]), 3)
         domains = set(b["domains"])
-        level = _score_to_level(score, domains, int(b["alert_count"]))
+        families = set(b["families"])
+        level = _score_to_level(
+            score,
+            families,
+            kinetic_events=int(b["kinetic_count"]),
+            mil_aircraft_count=int(b["mil_aircraft_count"]),
+            hazard_severe=int(b["hazard_severe"]),
+        )
         # Only promote meaningful dynamic hotspots (L1+ with score >= 1.2)
         if level == "L0_NORMAL" or score < 1.2:
             continue
@@ -259,7 +334,7 @@ def discover_dynamic_hotspots(
                 "bbox": b["bbox"],
                 "level": level,
                 "score": score,
-                "signal_domains": sorted(domains),
+                "signal_domains": sorted(families or domains),
                 "event_count": b["event_count"],
                 "gpsjam_cells": b["gpsjam_cells"],
                 "mil_aircraft_count": b["mil_aircraft_count"],
@@ -267,6 +342,11 @@ def discover_dynamic_hotspots(
                 "warmup_baseline": True,
                 "evidence": {
                     "gpsjam_max": round(b["gpsjam_max"], 3),
+                    "kinetic_count": b["kinetic_count"],
+                    "hazard_severe": b["hazard_severe"],
+                    "orthogonal_families": sorted(families),
+                    "kp_suppressed": kp_suppressed,
+                    "latest_kp": latest_kp,
                     "samples": b["samples"],
                 },
                 "artifact_ids": sorted(b["artifact_ids"])[:20],
@@ -338,11 +418,19 @@ def compute_and_persist_hotspots(
         if r.get("is_military") and str(r.get("source_id") or "") == "adsb_lol"
     ]
 
+    swpc_rows = silver.query_at(conn, dataset="space_weather", t_k=tk)
+    latest_kp: float | None = None
+    if swpc_rows:
+        kp_vals = [float(r["kp_index"]) for r in swpc_rows if r.get("kp_index") is not None]
+        if kp_vals:
+            latest_kp = kp_vals[-1]
+
     dynamic = discover_dynamic_hotspots(
         events=ev_rows,
         gpsjam_rows=gps_rows,
         mil_rows=mil_rows,
         alerts=al_rows,
+        latest_kp=latest_kp,
     )
 
     fixed: list[dict[str, Any]] = []

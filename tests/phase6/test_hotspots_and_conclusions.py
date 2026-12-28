@@ -7,7 +7,11 @@ import os
 from fastapi.testclient import TestClient
 
 from api.app import create_app
-from pipeline.extraction import filter_verified_claims, verify_quote_in_text
+from pipeline.extraction import (
+    filter_verified_claims,
+    score_extraction_priority,
+    verify_quote_in_text,
+)
 from pipeline.hotspots import discover_dynamic_hotspots
 
 
@@ -120,7 +124,81 @@ def test_dynamic_hotspot_promoted_outside_eight_theaters() -> None:
     assert hs["kind"] == "dynamic"
     assert hs["country_iso2"] == "BR"
     assert hs["level"] in ("L2_ELEVATED", "L3_HIGH")
-    assert set(hs["signal_domains"]) == {"narrative", "hazards", "ew_gnss"}
+    assert set(hs["signal_domains"]) == {"F_narrative", "F_hazards", "F_rf_space_phys"}
+
+
+def test_gpsjam_plus_single_gdelt_cannot_hit_l3_and_kp_suppresses() -> None:
+    events = [
+        {
+            "source_id": "gdelt_events",
+            "event_type": "conflict_event",
+            "severity": 70,
+            "lat": 39.93,
+            "lon": 32.86,
+            "summary": "TURKEY | 112 | CRITICIZE | Ankara, Turkey",
+            "payload": {
+                "quad_class": 3,
+                "goldstein_scale": -4.0,
+                "action_geo_country": "TU",
+                "action_geo_fullname": "Ankara, Turkey",
+            },
+            "artifact_id": "a" * 64,
+        }
+    ]
+    gpsjam = [
+        {
+            "lat": 39.93 + i * 0.02,
+            "lon": 32.86,
+            "good_count": 30,
+            "bad_count": 15,
+            "interference_score": 0.45,
+            "artifact_id": "b" * 64,
+        }
+        for i in range(10)
+    ]
+    alerts = [
+        {
+            "alert_type": "ew_jamming_candidate",
+            "severity": 80,
+            "lat": 39.93,
+            "lon": 32.86,
+            "title": "GPSJam elevated",
+        }
+    ]
+    res = discover_dynamic_hotspots(
+        events=events, gpsjam_rows=gpsjam, mil_rows=[], alerts=alerts, latest_kp=2.5
+    )
+    assert res and res[0]["level"] != "L3_HIGH"
+    assert res[0]["signal_domains"] == ["F_narrative", "F_rf_space_phys"]
+
+    # High Kp storm >= 5.0 must suppress GPSJam F_rf_space_phys entirely!
+    res_kp = discover_dynamic_hotspots(
+        events=events, gpsjam_rows=gpsjam, mil_rows=[], alerts=alerts, latest_kp=6.0
+    )
+    assert all("F_rf_space_phys" not in h["signal_domains"] for h in res_kp)
+
+
+def test_extraction_priority_ranks_kinetic_and_kev_above_wildfire() -> None:
+    wildfire = {
+        "source_id": "gdacs",
+        "title": "On 26/12/2026, a forest fire started in Australia",
+        "summary": "wildfire alert",
+        "severity": "medium",
+    }
+    kev = {
+        "source_id": "cisa_kev",
+        "title": "CVE-2026-1234 exploited on maritime pipeline controller",
+        "summary": "active exploitation",
+    }
+    kinetic = {
+        "source_id": "gdelt_events",
+        "title": "Drone strike near Strait of Hormuz",
+        "quad_class": 4,
+        "goldstein_scale": -9.5,
+        "event_root_code": "19",
+    }
+    assert score_extraction_priority(kinetic) > score_extraction_priority(wildfire)
+    assert score_extraction_priority(kev) > score_extraction_priority(wildfire)
 
 
 def test_hotspots_and_conclusions_endpoints_zero_leakage_before_epoch() -> None:

@@ -118,12 +118,21 @@ def test_new_api_endpoints_and_bitemporal_tk_gating() -> None:
     assert r_g_cp.status_code == 200
     assert all(e["relation"] == "IMPACTS_CHOKEPOINT" for e in r_g_cp.json()["edges"])
 
-    # Strict T_v past with T_k now -> zero news/event/alert edges (no leakage!)
+    # Strict T_v past with T_k now -> zero post-T_v news/advisory/chokepoint edges
+    # (Genuine pre-2020 historical Safecast radiation readings may still appear.)
     r_g_tv_past = client.get(
         "/api/graph", params={"t_v": t_past.isoformat(), "t_k": t_now.isoformat()}
     )
     assert r_g_tv_past.status_code == 200
-    assert r_g_tv_past.json()["stats"]["news_stats"]["edge_count"] == 0
+    past_by_rel = r_g_tv_past.json()["stats"]["news_stats"].get("by_relation", {})
+    for rel in (
+        "IMPACTS_CHOKEPOINT",
+        "AFFECTS_COUNTRY",
+        "SAME_STORY_CLUSTER",
+        "SUPPLY_CHAIN_EXPOSURE",
+        "CORROBORATES",
+    ):
+        assert past_by_rel.get(rel, 0) == 0
 
     r_g_past = client.get(
         "/api/graph", params={"t_v": t_past.isoformat(), "t_k": t_past.isoformat()}
