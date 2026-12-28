@@ -462,33 +462,28 @@ export function TargetDossierCard({
                   PHYS {matchedVerdict.physical_commitment_score.toFixed(2)}
                 </span>
               )}
-              {(matchedVerdict.active_physical_families ?? []).map((fam) => {
-                const abbr =
-                  fam === "AIR_TANKER_ISR"
-                    ? "AIR"
-                    : fam === "CIVIL_AIR_AVOIDANCE"
-                      ? "CIV"
-                      : fam === "AIRSPACE_ADVISORY"
-                        ? "CZIB"
-                        : fam === "MARITIME_EVASIVE"
-                          ? "AIS"
-                          : fam === "EW_GNSS_CLEAN"
-                            ? "EW"
-                            : fam === "INFRA_OUTAGE"
-                              ? "IODA"
-                              : fam === "SAR_OPTICAL"
-                                ? "SAR"
-                                : fam.slice(0, 4);
-                return (
-                  <span key={fam} className="dossier-fam-badge mono">
-                    {abbr}
-                  </span>
-                );
-              })}
-              {matchedVerdict.prediction_market_signal &&
-                matchedVerdict.prediction_market_signal !== "UNAVAILABLE" && (
-                  <span className="dossier-fam-badge mono">MKT</span>
-                )}
+              {(matchedVerdict.domain_assessments ?? []).length > 0
+                ? (matchedVerdict.domain_assessments ?? [])
+                    .filter((da) => da.active_vote || da.direction === "STAND_DOWN")
+                    .map((da) => (
+                      <span
+                        key={da.domain}
+                        className={
+                          da.direction === "STAND_DOWN"
+                            ? "dossier-ctr-badge mono"
+                            : "dossier-fam-badge mono"
+                        }
+                        title={`${da.domain} · ${da.status} · score ${da.domain_score.toFixed(2)} (${da.contributing_connectors.join(", ")})`}
+                      >
+                        {da.domain}
+                        {da.corroboration_count > 1 ? ` ×${da.corroboration_count}` : ""}
+                      </span>
+                    ))
+                : (matchedVerdict.active_physical_families ?? []).map((fam) => (
+                    <span key={fam} className="dossier-fam-badge mono">
+                      {fam.replace(/_/g, " ").slice(0, 8)}
+                    </span>
+                  ))}
               {(matchedVerdict.counter_indicators ?? []).length > 0 && (
                 <span className="dossier-ctr-badge mono">
                   CTR {(matchedVerdict.counter_indicators ?? []).length}

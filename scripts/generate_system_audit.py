@@ -27,7 +27,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from pipeline.backtest_verdicts import compute_brier  # noqa: E402
-from pipeline.signal_connectors import audit_connector_health  # noqa: E402
+from pipeline.signals.health import audit_connector_health  # noqa: E402
 from pipeline.verdict import OLLAMA_MODEL  # noqa: E402
 
 DEFAULT_DSN = "postgresql://neton:neton_local_dev@127.0.0.1:5434/neton_geo"
@@ -238,10 +238,10 @@ def main() -> int:
 
     blind_spots: list[str] = []
     for c in health:
-        if c["status"] == "CDSE_AUTH_MISSING":
+        if c["status"] in ("CDSE_AUTH_MISSING", "AUTH_MISSING"):
             blind_spots.append(
                 "CDSE Sentinel-1 OAuth (`CDSE_CLIENT_ID` / `CDSE_CLIENT_SECRET`) missing — "
-                "public STAC metadata works; automated SAR change detection is gated."
+                "public STAC metadata works; automated SAR change detection is gated (optional)."
             )
         elif c["status"] == "WARMUP":
             blind_spots.append(

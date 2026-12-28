@@ -1,38 +1,100 @@
 {
-  "generated_at": "2026-12-28T20:07:56.824444+00:00",
+  "generated_at": "2026-12-28T22:23:40.395747+00:00",
   "default_model": "qwen3.5:9b-q4_K_M",
   "connector_health": [
     {
       "connector": "adsb_states",
-      "family": "AIR_TANKER_ISR / CIVIL_AIR_AVOIDANCE",
+      "domain": "AIR",
+      "role": "PRIMARY_VOTE",
+      "cadence": "FAST_2_12H",
+      "ui_badge": "AIR",
+      "is_optional": false,
+      "family": "AIR",
       "label": "adsb.lol + OpenSky",
       "status": "WARMUP",
-      "rows": 14300,
-      "baseline_days": 0.95,
-      "latest_utc": "2026-12-28T20:05:53.502000+00:00"
+      "rows": 16321,
+      "baseline_days": 1.0,
+      "latest_utc": "2026-12-28T21:14:10+00:00"
+    },
+    {
+      "connector": "easa_czib",
+      "domain": "AIR",
+      "role": "CORROBORATOR",
+      "cadence": "MEDIUM_6_24H",
+      "ui_badge": "CZIB",
+      "is_optional": false,
+      "family": "AIR",
+      "label": "EASA Conflict Zone Bulletins (Postgres feed_items)",
+      "status": "LIVE",
+      "rows": 1,
+      "baseline_days": 0.0,
+      "latest_utc": "2026-12-28T14:54:13.289836+00:00"
+    },
+    {
+      "connector": "faa_kicz",
+      "domain": "AIR",
+      "role": "CORROBORATOR",
+      "cadence": "MEDIUM_6_24H",
+      "ui_badge": "KICZ",
+      "is_optional": false,
+      "family": "AIR",
+      "label": "FAA KICZ International Notices",
+      "status": "LIVE",
+      "rows": 4,
+      "baseline_days": 0.0,
+      "latest_utc": "2026-12-28T19:35:35.860347+00:00"
     },
     {
       "connector": "ais_positions",
-      "family": "MARITIME_EVASIVE",
+      "domain": "MARITIME",
+      "role": "PRIMARY_VOTE",
+      "cadence": "SLOW_DAYS",
+      "ui_badge": "AIS",
+      "is_optional": false,
+      "family": "MARITIME",
       "label": "Open Waters AIS",
       "status": "WARMUP",
-      "rows": 15077,
-      "baseline_days": 0.23,
-      "latest_utc": "2026-12-28T20:06:48.698362+00:00"
+      "rows": 18077,
+      "baseline_days": 0.28,
+      "latest_utc": "2026-12-28T21:14:01.691461+00:00"
     },
     {
       "connector": "digitraffic_ais",
-      "family": "MARITIME_EVASIVE",
+      "domain": "MARITIME",
+      "role": "PRIMARY_VOTE",
+      "cadence": "SLOW_DAYS",
+      "ui_badge": "AIS-B",
+      "is_optional": false,
+      "family": "MARITIME",
       "label": "Digitraffic Baltic AIS",
       "status": "WARMUP",
-      "rows": 154245,
-      "baseline_days": 2.43,
-      "latest_utc": "2026-12-28T20:05:28.616000+00:00"
+      "rows": 187395,
+      "baseline_days": 2.48,
+      "latest_utc": "2026-12-28T21:12:38.624000+00:00"
+    },
+    {
+      "connector": "ofac_sdn",
+      "domain": "MARITIME",
+      "role": "CORROBORATOR",
+      "cadence": "MEDIUM_6_24H",
+      "ui_badge": "OFAC",
+      "is_optional": false,
+      "family": "MARITIME",
+      "label": "OFAC SDN / OpenSanctions (Postgres fusion_alerts)",
+      "status": "LIVE",
+      "rows": 2,
+      "baseline_days": 0.0,
+      "latest_utc": "2026-12-27T21:38:36.175532+00:00"
     },
     {
       "connector": "gpsjam_h3",
-      "family": "EW_GNSS_CLEAN",
-      "label": "GPSJam H3 (Kp < 5.0)",
+      "domain": "EW_NET",
+      "role": "PRIMARY_VOTE",
+      "cadence": "FAST_2_12H",
+      "ui_badge": "EW",
+      "is_optional": false,
+      "family": "EW_NET",
+      "label": "GPSJam H3 (gated by Kp < 5.0 & n_obs >= 10)",
       "status": "WARMUP",
       "rows": 2023,
       "baseline_days": 1.0,
@@ -40,60 +102,85 @@
     },
     {
       "connector": "cyber_outages",
-      "family": "INFRA_OUTAGE",
-      "label": "IODA / RIPEstat",
+      "domain": "EW_NET",
+      "role": "PRIMARY_VOTE",
+      "cadence": "FAST_2_12H",
+      "ui_badge": "IODA",
+      "is_optional": false,
+      "family": "EW_NET",
+      "label": "IODA / RIPEstat BGP",
       "status": "WARMUP",
-      "rows": 364,
-      "baseline_days": 0.95,
-      "latest_utc": "2026-12-28T19:57:34.429020+00:00"
-    },
-    {
-      "connector": "macro_vintages",
-      "family": "PREDICTION_MARKET",
-      "label": "Polymarket Data API v2",
-      "status": "WARMUP",
-      "rows": 1054,
-      "baseline_days": 1.17,
-      "latest_utc": "2026-12-28T19:58:00+00:00"
-    },
-    {
-      "connector": "space_weather",
-      "family": "SOLAR_GATE",
-      "label": "NOAA SWPC Kp",
-      "status": "LIVE",
-      "rows": 186,
-      "baseline_days": 8.62,
-      "latest_utc": "2026-12-28T15:00:00+00:00"
-    },
-    {
-      "connector": "faa_kicz",
-      "family": "AIRSPACE_ADVISORY",
-      "label": "FAA KICZ / EASA CZIB",
-      "status": "LIVE",
-      "rows": 4,
-      "baseline_days": 0.0,
-      "latest_utc": "2026-12-28T19:35:35.860347+00:00"
+      "rows": 430,
+      "baseline_days": 0.99,
+      "latest_utc": "2026-12-28T21:00:37.714713+00:00"
     },
     {
       "connector": "cdse_sentinel1",
+      "domain": "SAR_OPTICAL",
+      "role": "CORROBORATOR",
+      "cadence": "SLOW_DAYS",
+      "ui_badge": "SAR",
+      "is_optional": true,
       "family": "SAR_OPTICAL",
-      "label": "Copernicus CDSE Sentinel-1 GRD",
-      "status": "CDSE_AUTH_MISSING",
+      "label": "Copernicus CDSE Sentinel-1 GRD STAC",
+      "status": "AUTH_MISSING",
       "rows": 0,
       "baseline_days": 0.0,
       "latest_utc": null
+    },
+    {
+      "connector": "macro_vintages",
+      "domain": "MARKETS_BEHAVIOR",
+      "role": "CORROBORATOR",
+      "cadence": "MEDIUM_6_24H",
+      "ui_badge": "MKT",
+      "is_optional": false,
+      "family": "MARKETS_BEHAVIOR",
+      "label": "Polymarket Data API v2 (read-only)",
+      "status": "WARMUP",
+      "rows": 1463,
+      "baseline_days": 1.21,
+      "latest_utc": "2026-12-28T21:03:00+00:00"
+    },
+    {
+      "connector": "gdelt",
+      "domain": "CONTEXT",
+      "role": "CONTEXT_ONLY",
+      "cadence": "CONTINUOUS_CONTEXT",
+      "ui_badge": "CTX",
+      "is_optional": false,
+      "family": "CONTEXT",
+      "label": "GDELT 2.0 / CAMEO (Postgres events)",
+      "status": "LIVE",
+      "rows": 5889,
+      "baseline_days": 0.0,
+      "latest_utc": "2026-12-28T21:14:12.855538+00:00"
+    },
+    {
+      "connector": "space_weather",
+      "domain": "ENVIRONMENTAL_GATE",
+      "role": "FILTER_GATE",
+      "cadence": "FILTER_GATE",
+      "ui_badge": "KP",
+      "is_optional": false,
+      "family": "ENVIRONMENTAL_GATE",
+      "label": "NOAA SWPC Kp Index",
+      "status": "LIVE",
+      "rows": 249,
+      "baseline_days": 8.75,
+      "latest_utc": "2026-12-28T18:00:00+00:00"
     }
   ],
   "live_backtest": {
-    "anchor_utc": "2026-12-28T20:05:53.999587+00:00",
+    "anchor_utc": "2026-12-28T21:14:23.255396+00:00",
     "sample_count": 88,
-    "resolved_sample_count": 14,
+    "resolved_sample_count": 21,
     "metrics": {
-      "brier_materialize": 0.2619,
-      "log_loss_materialize": 0.8316,
-      "brier_noise_or_spin": 0.1949,
-      "log_loss_noise_or_spin": 0.5924,
-      "lead_time_bonus": 0.6935,
+      "brier_materialize": 0.3838,
+      "log_loss_materialize": 1.1397,
+      "brier_noise_or_spin": 0.2819,
+      "log_loss_noise_or_spin": 0.8083,
+      "lead_time_bonus": 0.2976,
       "spin_rejection_score": 0.0,
       "materialized_rate": 1.0,
       "noise_or_spin_rate": 0.0,
@@ -101,63 +188,58 @@
     },
     "short_horizon_metrics": {
       "6h": {
-        "brier_materialize": 0.1557,
-        "log_loss_materialize": 0.4961,
-        "brier_noise_or_spin": 0.288,
-        "log_loss_noise_or_spin": 0.8226,
-        "lead_time_bonus": 0.875,
+        "brier_materialize": 0.137,
+        "log_loss_materialize": 0.415,
+        "brier_noise_or_spin": 0.3798,
+        "log_loss_noise_or_spin": 1.0503,
+        "lead_time_bonus": 0.3681,
         "spin_rejection_score": -0.15,
-        "materialized_rate": 0.5294,
+        "materialized_rate": 0.4444,
         "noise_or_spin_rate": 0.0,
         "false_alarms": 1,
-        "resolved_count": 17
+        "resolved_count": 27
       },
       "24h": {
-        "brier_materialize": 0.2619,
-        "log_loss_materialize": 0.8316,
-        "brier_noise_or_spin": 0.1949,
-        "log_loss_noise_or_spin": 0.5924,
-        "lead_time_bonus": 0.6935,
+        "brier_materialize": 0.3367,
+        "log_loss_materialize": 1.0077,
+        "brier_noise_or_spin": 0.337,
+        "log_loss_noise_or_spin": 0.9444,
+        "lead_time_bonus": 0.2976,
         "spin_rejection_score": 0.0,
-        "materialized_rate": 1.0,
+        "materialized_rate": 0.875,
         "noise_or_spin_rate": 0.0,
         "false_alarms": 0,
-        "resolved_count": 14
+        "resolved_count": 24
       }
     },
     "per_family_attribution": {
-      "EW_GNSS_CLEAN": {
-        "appearances": 7,
-        "true_positives": 7,
+      "EW_NET": {
+        "appearances": 8,
+        "true_positives": 8,
+        "false_alarms": 0,
+        "earliest_true_lead_hours": 24.0
+      },
+      "MARITIME": {
+        "appearances": 1,
+        "true_positives": 1,
         "false_alarms": 0,
         "earliest_true_lead_hours": 20.0
       },
-      "MARITIME_EVASIVE": {
-        "appearances": 2,
-        "true_positives": 2,
-        "false_alarms": 0,
-        "earliest_true_lead_hours": 20.0
-      },
-      "AIRSPACE_ADVISORY": {
-        "appearances": 4,
-        "true_positives": 4,
-        "false_alarms": 0,
-        "earliest_true_lead_hours": 4.0
-      },
-      "AIR_TANKER_ISR": {
-        "appearances": 6,
-        "true_positives": 6,
+      "AIR": {
+        "appearances": 11,
+        "true_positives": 11,
         "false_alarms": 0,
         "earliest_true_lead_hours": 4.0
       }
     },
     "error_breakdown": {
-      "PRE_INGESTION_QUIET": 19,
-      "COLD_START_MISS": 15,
-      "PENDING_HORIZON": 40,
-      "NARROW_HIT_EARLY": 8,
-      "MISSED_EARLY": 3,
-      "CALIBRATED": 3
+      "PRE_INGESTION_QUIET": 18,
+      "COLD_START_MISS": 11,
+      "PENDING_HORIZON": 38,
+      "CALIBRATED": 7,
+      "MISSED_EARLY": 6,
+      "NARROW_HIT_EARLY": 5,
+      "CORRECT_REACTIVE": 3
     }
   },
   "historical_v2_before_vs_after": [
@@ -268,13 +350,13 @@
   ],
   "think_mini_ablation": null,
   "blind_spots": [
-    "`adsb_states` baseline is `0.95d` (`WARMUP`, target >= 7-14d); conservative warmup shrinkage is active.",
-    "`ais_positions` baseline is `0.23d` (`WARMUP`, target >= 7-14d); conservative warmup shrinkage is active.",
-    "`digitraffic_ais` baseline is `2.43d` (`WARMUP`, target >= 7-14d); conservative warmup shrinkage is active.",
+    "`adsb_states` baseline is `1.0d` (`WARMUP`, target >= 7-14d); conservative warmup shrinkage is active.",
+    "`ais_positions` baseline is `0.28d` (`WARMUP`, target >= 7-14d); conservative warmup shrinkage is active.",
+    "`digitraffic_ais` baseline is `2.48d` (`WARMUP`, target >= 7-14d); conservative warmup shrinkage is active.",
     "`gpsjam_h3` baseline is `1.0d` (`WARMUP`, target >= 7-14d); conservative warmup shrinkage is active.",
-    "`cyber_outages` baseline is `0.95d` (`WARMUP`, target >= 7-14d); conservative warmup shrinkage is active.",
-    "`macro_vintages` baseline is `1.17d` (`WARMUP`, target >= 7-14d); conservative warmup shrinkage is active.",
-    "CDSE Sentinel-1 OAuth (`CDSE_CLIENT_ID` / `CDSE_CLIENT_SECRET`) missing \u2014 public STAC metadata works; automated SAR change detection is gated.",
+    "`cyber_outages` baseline is `0.99d` (`WARMUP`, target >= 7-14d); conservative warmup shrinkage is active.",
+    "CDSE Sentinel-1 OAuth (`CDSE_CLIENT_ID` / `CDSE_CLIENT_SECRET`) missing \u2014 public STAC metadata works; automated SAR change detection is gated (optional).",
+    "`macro_vintages` baseline is `1.21d` (`WARMUP`, target >= 7-14d); conservative warmup shrinkage is active.",
     "Historical 2026 benchmark dates lack free pre-Dec-2026 archives for ADS-B (3 GB/day), AIS, GPSJam, FAA KICZ, and Polymarket v2 history (`MISSING_HISTORICAL`).",
     "`qwen3.5:9b-q4_K_M` with `think: true` exceeded the 7-minute budget on the 8-pair mini-ablation (`>90s/call` under reasoning tokens); `think: false` remains default."
   ]

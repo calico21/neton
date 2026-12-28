@@ -1753,11 +1753,15 @@ def create_app(
                     else None,
                 }
             )
-        from pipeline.signal_connectors import audit_connector_health
+        from pipeline.signals.health import build_sources_domain_payload
 
         with _connect() as conn_h:
-            connector_health = audit_connector_health(conn_h)
-        return {"count": len(items), "sources": items, "connector_health": connector_health}
+            sig_payload = build_sources_domain_payload(conn_h)
+        return {
+            "count": len(items),
+            "sources": items,
+            **sig_payload,
+        }
 
     @app.get("/api/alerts")
     def get_alerts(
@@ -3675,6 +3679,8 @@ def create_app(
                 )
                 cols = [d.name for d in cur.description or ()]
                 rows = [dict(zip(cols, r, strict=False)) for r in cur.fetchall()]
+        from pipeline.signals.aggregator import derive_domain_assessments_from_verdict
+
         items = [
             {
                 "verdict_id": str(r["verdict_id"]),
@@ -3697,6 +3703,7 @@ def create_app(
                 "rhetoric_score": float(r.get("rhetoric_score") or 0.0),
                 "physical_commitment_score": float(r.get("physical_commitment_score") or 0.0),
                 "active_physical_families": list(r.get("active_physical_families") or []),
+                "domain_assessments": derive_domain_assessments_from_verdict(r),
                 "counter_indicators": list(r.get("counter_indicators") or []),
                 "prediction_market_signal": str(r.get("prediction_market_signal") or "UNAVAILABLE"),
                 "escalation_level": str(r.get("escalation_level") or "L1_WATCH"),

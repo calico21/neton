@@ -32,6 +32,29 @@ import httpx
 import psycopg
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
+from pipeline.signals.aggregator import (
+    aggregate_signals,
+    readings_from_legacy_signals,
+)
+from pipeline.signals.baseline import apply_warmup_shrinkage
+from pipeline.signals.connectors.air import evaluate_air_readings
+from pipeline.signals.connectors.context import (
+    build_gdelt_context_readings,
+    extract_counter_indicators,
+)
+from pipeline.signals.connectors.ew_net import evaluate_ew_net_readings
+from pipeline.signals.connectors.gates import (
+    build_space_weather_gate_reading,
+    query_latest_kp,
+)
+from pipeline.signals.connectors.maritime import evaluate_maritime_readings
+from pipeline.signals.connectors.markets import evaluate_market_reading
+from pipeline.signals.contract import Direction, DomainId, SignalReading
+from pipeline.signals.registry import (
+    DOMAIN_BY_ID,
+    map_label_to_domain,
+)
+
 OLLAMA_URL = "http://127.0.0.1:11434/api/generate"
 OLLAMA_MODEL = "qwen3.5:9b-q4_K_M"
 GPU_LOCK_PATH = Path("/tmp/neton_gpu.lock")
@@ -64,135 +87,21 @@ PredictionMarketSignal = Literal[
     "UNAVAILABLE",
 ]
 
-_STAND_DOWN_TEXT_RE = re.compile(
-    r"\b(postpon\w*|delay\w*|extend\w*|pause\w*|truce|ceasefire|mediat\w*|negotiat\w*|"
-    r"mou|talks?|suspend\w*|call(?:ed)?[\s_-]*off|cancel\w*|hold[\s_-]*off|"
-    r"rul(?:e|ed)[\s_-]*out|de-?escalat\w*|stand[\s_-]*down|resum\w*[\s_-]*flights?)\b",
-    re.IGNORECASE,
-)
-_DIPLO_COOP_ROOTS = {"03", "04", "05", "06", "08"}
-_THREAT_ONLY_ROOTS = {"13", "15"}
-_KINETIC_ACTION_ROOTS = {"18", "19", "20"}
-
-DOMAIN_TO_PHYSICAL_FAMILY: dict[str, str] = {
-    "ADS-B/MIL": "AIR_TANKER_ISR",
-    "AIR_TANKER_ISR": "AIR_TANKER_ISR",
-    "CIVIL_AIR_AVOIDANCE": "CIVIL_AIR_AVOIDANCE",
-    "CZIB/NOTAM": "AIRSPACE_ADVISORY",
-    "AIRSPACE_ADVISORY": "AIRSPACE_ADVISORY",
-    "AIS/OFAC": "MARITIME_EVASIVE",
-    "MARITIME_EVASIVE": "MARITIME_EVASIVE",
-    "GPSJam/EW": "EW_GNSS_CLEAN",
-    "EW_GNSS_CLEAN": "EW_GNSS_CLEAN",
-    "IODA/BGP": "INFRA_OUTAGE",
-    "INFRA_OUTAGE": "INFRA_OUTAGE",
-    "Sentinel-2": "SAR_OPTICAL",
-    "FIRMS": "SAR_OPTICAL",
-    "SAR_OPTICAL": "SAR_OPTICAL",
-}
-
-
 def map_domain_to_physical_family(domain: str) -> str | None:
-    """Map raw sensor domain label to one of the 7 canonical independent physical families."""
-    key = str(domain or "").strip()
-    if key in DOMAIN_TO_PHYSICAL_FAMILY:
-        return DOMAIN_TO_PHYSICAL_FAMILY[key]
-    low = key.lower()
-    if any(t in low for t in ("tanker", "isr", "awacs", "ads-b", "adsb")):
-        return "AIR_TANKER_ISR"
-    if "avoid" in low or "rerout" in low:
-        return "CIVIL_AIR_AVOIDANCE"
-    if "czib" in low or "notam" in low or "kicz" in low:
-        return "AIRSPACE_ADVISORY"
-    if any(t in low for t in ("ais", "ofac", "sanction", "dark_vessel")):
-        return "MARITIME_EVASIVE"
-    if "gps" in low or "ew" in low or "gnss" in low:
-        return "EW_GNSS_CLEAN"
-    if any(t in low for t in ("ioda", "bgp", "outage")):
-        return "INFRA_OUTAGE"
-    if any(t in low for t in ("sentinel", "sar", "firms")):
-        return "SAR_OPTICAL"
-    return None
+    """Map raw sensor domain or legacy family label to its canonical voting domain ID."""
+    did = map_label_to_domain(domain)
+    if did is None:
+        return None
+    spec = DOMAIN_BY_ID.get(did)
+    if spec is None or not spec.can_trigger_high_alert or not spec.enabled:
+        return None
+    return did.value
 
 
 def extract_active_physical_families(physical_signals: list[dict[str, Any]]) -> list[str]:
-    """Return sorted unique canonical physical families present in `physical_signals`."""
-    fams: set[str] = set()
-    for p in physical_signals:
-        fam = map_domain_to_physical_family(str(p.get("domain") or ""))
-        if fam:
-            fams.add(fam)
-    return sorted(fams)
-
-
-def extract_counter_indicators(
-    *,
-    narrative_claims: list[dict[str, Any]] | None = None,
-    raw_texts: list[str] | None = None,
-    cameo_threat_count: int = 0,
-    cameo_action_count: int = 0,
-    cameo_deesc_count: int = 0,
-    cameo_total_count: int = 0,
-    baseline_action_rate: float | None = None,
-    prediction_market_signal: str = "UNAVAILABLE",
-    physical_stand_down_flags: list[str] | None = None,
-) -> tuple[list[str], dict[str, float]]:
-    """Deterministic de-escalation / smoke counter-indicator extractor (zero hindsight)."""
-    indicators: list[str] = []
-    claims = narrative_claims or []
-    texts = list(raw_texts or [])
-    for c in claims:
-        texts.append(str(c.get("claim") or ""))
-
-    # 1. Keyword scan for postponement, pause, truce, mediation, MOU, talks, stand-down
-    matched_terms: set[str] = set()
-    for t in texts:
-        for m in _STAND_DOWN_TEXT_RE.finditer(t):
-            matched_terms.add(m.group(0).lower().replace("_", " ").replace("-", " "))
-    if matched_terms:
-        sample = ",".join(sorted(matched_terms)[:3])
-        indicators.append(f"DIPLO_STAND_DOWN_TERMS:{sample}")
-
-    # 2. CAMEO ratios: threat-only (13x,15x) vs kinetic (18x-20x) vs cooperation (03x-06x,08x)
-    denom = max(1, cameo_total_count or len(claims))
-    threat_n = cameo_threat_count or sum(
-        1 for c in claims if str(c.get("root_code") or "") in _THREAT_ONLY_ROOTS
-    )
-    action_n = cameo_action_count or sum(
-        1 for c in claims if str(c.get("root_code") or "") in _KINETIC_ACTION_ROOTS
-    )
-    deesc_n = cameo_deesc_count or sum(
-        1 for c in claims if str(c.get("root_code") or "") in _DIPLO_COOP_ROOTS
-    )
-    threat_vs_action = round(threat_n / max(1, action_n), 2)
-    deesc_ratio = round(deesc_n / denom, 3)
-
-    if deesc_ratio >= 0.30 and deesc_n >= 2:
-        indicators.append(f"DIPLO_COOP_RATIO:{deesc_ratio:.2f}")
-    if threat_n >= 3 and threat_vs_action >= 2.0:
-        indicators.append(f"THREAT_WITHOUT_ACTION:{threat_vs_action:.1f}x")
-    if (
-        baseline_action_rate is not None
-        and action_n <= baseline_action_rate * 0.85
-        and threat_n >= 2
-    ):
-        indicators.append("KINETIC_ACTIONS_FLAT_OR_FALLING")
-
-    # 3. Prediction market decoupling & physical stand-down flags
-    if prediction_market_signal == "DECOUPLING_SPIN":
-        indicators.append("MARKET_ODDS_DECOUPLING_SPIN")
-    for fl in physical_stand_down_flags or []:
-        if str(fl).strip():
-            indicators.append(str(fl).strip()[:48])
-
-    ratios = {
-        "cameo_threat_vs_action_ratio": threat_vs_action,
-        "cameo_deescalation_ratio": deesc_ratio,
-        "threat_count": float(threat_n),
-        "action_count": float(action_n),
-        "deesc_count": float(deesc_n),
-    }
-    return sorted(set(indicators))[:6], ratios
+    """Return sorted unique canonical physical voting domains via `aggregate_signals`."""
+    readings = readings_from_legacy_signals(physical_signals)
+    return aggregate_signals(readings).active_physical_domain_ids
 
 
 def compute_dual_axis_scores(
@@ -219,7 +128,11 @@ def compute_dual_axis_scores(
     )
 
     # Axis 2: Physical commitment (whether execution is actually underway)
-    n_fam = len(set(active_physical_families))
+    # Collapse through registry mapping so sub-signals inside one domain cannot double-count
+    canon_fams = {
+        mf for f in active_physical_families if (mf := map_domain_to_physical_family(str(f)))
+    }
+    n_fam = len(canon_fams)
     if n_fam == 0:
         phys = 0.0
     elif n_fam == 1:
@@ -244,6 +157,8 @@ def compute_dual_axis_scores(
 
 FAST_PHYSICAL_FAMILIES: frozenset[str] = frozenset(
     {
+        "AIR",
+        "EW_NET",
         "AIR_TANKER_ISR",
         "CIVIL_AIR_AVOIDANCE",
         "AIRSPACE_ADVISORY",
@@ -251,7 +166,9 @@ FAST_PHYSICAL_FAMILIES: frozenset[str] = frozenset(
         "INFRA_OUTAGE",
     }
 )
-SLOW_PHYSICAL_FAMILIES: frozenset[str] = frozenset({"SAR_OPTICAL", "MARITIME_EVASIVE"})
+SLOW_PHYSICAL_FAMILIES: frozenset[str] = frozenset(
+    {"SAR_OPTICAL", "MARITIME", "MARITIME_EVASIVE"}
+)
 
 EscalationLevel = Literal[
     "L1_WATCH",
@@ -263,20 +180,8 @@ EscalationLevel = Literal[
 ]
 
 
-def apply_warmup_shrinkage(
-    spike_ratio: float,
-    baseline_days: float,
-    maturity_days: float = 7.0,
-) -> float:
-    """Conservatively shrink `spike_ratio` toward 1.0 when baseline depth < `maturity_days`."""
-    if maturity_days <= 0.0:
-        return round(spike_ratio, 3)
-    weight = max(0.0, min(1.0, float(baseline_days) / float(maturity_days)))
-    return round(1.0 + (float(spike_ratio) - 1.0) * weight, 3)
-
-
 def split_family_horizons(active_families: list[str]) -> tuple[list[str], list[str]]:
-    """Split active independent physical families into (fast_2_12h, slow_cadence)."""
+    """Split active independent physical domains/families into (fast_2_12h, slow_cadence)."""
     uniq = sorted(set(active_families))
     fast = [f for f in uniq if f in FAST_PHYSICAL_FAMILIES]
     slow = [f for f in uniq if f in SLOW_PHYSICAL_FAMILIES]
@@ -292,7 +197,10 @@ def compute_escalation_level(
     compound_closure_confirmed: bool = False,
 ) -> EscalationLevel:
     """Deterministic AND-gate escalation ladder separating noise, buildup, and execution."""
-    n_fam = len(set(active_physical_families))
+    canon_fams = {
+        mf for f in active_physical_families if (mf := map_domain_to_physical_family(str(f)))
+    }
+    n_fam = len(canon_fams)
     if n_fam >= 3 or (compound_closure_confirmed and n_fam >= 2):
         return "L4_CONFIRMED"
     if n_fam >= 2 or compound_closure_confirmed:
@@ -509,25 +417,7 @@ def _bbox_match(
 
 
 def _latest_kp(cur: psycopg.Cursor[Any], t_v: datetime, t_k: datetime) -> float | None:
-    cur.execute(
-        """
-        SELECT metadata->>'kp_index'
-        FROM feed_items
-        WHERE source_id = 'noaa_swpc'
-          AND ingested_at <= %s
-          AND (source_event_time IS NULL OR source_event_time <= %s)
-        ORDER BY source_event_time DESC NULLS LAST, ingested_at DESC
-        LIMIT 1
-        """,
-        (t_k, t_v),
-    )
-    row = cur.fetchone()
-    if not row or row[0] is None:
-        return None
-    try:
-        return float(row[0])
-    except (TypeError, ValueError):
-        return None
+    return query_latest_kp(cur, t_v, t_k)
 
 
 def _stable_input_hash(packet: dict[str, Any]) -> str:
@@ -805,112 +695,35 @@ def build_verdict_context(
     if narrative_claims and all(bool(c["official_or_gov"]) for c in narrative_claims):
         contradictions.append("OFFICIAL_RHETORIC_ONLY")
 
-    # 5. Live Silver physical connectors (strictly <= (t_v, t_k), zero lookahead)
-    compound_closure_confirmed = False
-    market_signal: PredictionMarketSignal = "UNAVAILABLE"
+    # 5. Collect unified SignalReadings across registered domains (strictly <= (t_v, t_k))
+    all_readings: list[SignalReading] = readings_from_legacy_signals(physical_signals)
+    all_readings.append(build_space_weather_gate_reading(kp_val, t_v=tv, t_k=tk))
+
     connector_baseline_days = 0.0
     if use_live_connectors and bbox:
-        from pipeline.signal_connectors import (
-            compute_air_tanker_isr_and_avoidance,
-            compute_airspace_closure_compound,
-            compute_ais_evasive_flags,
-            compute_ew_and_infra_signals,
-            fetch_prediction_market_signal,
-        )
-
         country_iso2 = str(target.get("country_iso2") or "").strip().upper() or None
-        air_sig = compute_air_tanker_isr_and_avoidance(conn, bbox=bbox, t_v=tv, t_k=tk)
-        connector_baseline_days = max(
-            connector_baseline_days, float(air_sig.get("baseline_days") or 0.0)
-        )
-        if air_sig.get("civil_avoidance_flagged"):
-            ev_id = f"adsb:civil_drop:{int(air_sig.get('civil_drop_pct') or 0)}pct"
-            if ev_id not in valid_ids and len(physical_signals) < 20:
-                physical_signals.append(
-                    {
-                        "id": ev_id,
-                        "domain": "CIVIL_AIR_AVOIDANCE",
-                        "severity": "high",
-                        "score": 82.0,
-                        "detail": (
-                            f"Civil air drop {air_sig['civil_drop_pct']}% vs baseline"
-                        ),
-                    }
-                )
-                valid_ids.add(ev_id)
-        if air_sig.get("tanker_isr_active") and not any(
-            p.get("domain") == "ADS-B/MIL" for p in physical_signals
-        ):
-            ev_id = f"adsb:tanker_isr:{int(air_sig.get('tanker_isr_recent_6h') or 0)}"
-            if ev_id not in valid_ids and len(physical_signals) < 20:
-                physical_signals.append(
-                    {
-                        "id": ev_id,
-                        "domain": "AIR_TANKER_ISR",
-                        "severity": "medium",
-                        "score": 68.0,
-                        "detail": (
-                            f"Tanker/ISR surge z={air_sig.get('mil_z_score')} "
-                            f"(6h={air_sig.get('tanker_isr_recent_6h')})"
-                        ),
-                    }
-                )
-                valid_ids.add(ev_id)
-
         firs = ["MUFH"] if any(k in target_keywords for k in ("mufh", "cuba", "havana")) else []
-        closure_sig = compute_airspace_closure_compound(
+
+        air_readings, air_sig, closure_sig = evaluate_air_readings(
             conn,
+            bbox=bbox,
             fir_codes=firs,
-            civil_avoidance_flagged=bool(air_sig.get("civil_avoidance_flagged")),
             t_v=tv,
             t_k=tk,
             allow_network=allow_connector_network,
         )
-        compound_closure_confirmed = bool(closure_sig.get("compound_closure_confirmed"))
-        if closure_sig.get("kicz_firs") and not any(
-            p.get("domain") in ("CZIB/NOTAM", "AIRSPACE_ADVISORY") for p in physical_signals
-        ):
-            ev_id = f"faa:kicz:{','.join(closure_sig['kicz_firs'][:2])}"
-            if len(physical_signals) < 20:
-                physical_signals.append(
-                    {
-                        "id": ev_id,
-                        "domain": "AIRSPACE_ADVISORY",
-                        "severity": "high",
-                        "score": 80.0,
-                        "detail": f"FAA KICZ active for {','.join(closure_sig['kicz_firs'][:3])}",
-                    }
-                )
-                valid_ids.add(ev_id)
+        connector_baseline_days = max(
+            connector_baseline_days, float(air_sig.get("baseline_days") or 0.0)
+        )
+        all_readings.extend(air_readings)
 
-        ais_sig = compute_ais_evasive_flags(conn, bbox=bbox, t_v=tv, t_k=tk)
+        mar_readings, ais_sig = evaluate_maritime_readings(conn, bbox=bbox, t_v=tv, t_k=tk)
         connector_baseline_days = max(
             connector_baseline_days, float(ais_sig.get("baseline_days") or 0.0)
         )
-        if ais_sig.get("evasive_active") and not any(
-            p.get("domain") in ("AIS/OFAC", "MARITIME_EVASIVE") for p in physical_signals
-        ):
-            ev_id = (
-                f"ais:dark_gaps:{ais_sig['dark_gap_vessels']}"
-                if ais_sig.get("dark_gap_vessels", 0) >= 3
-                else f"ais:slowdowns:{ais_sig['slowdown_vessels']}"
-            )
-            if len(physical_signals) < 20:
-                physical_signals.append(
-                    {
-                        "id": ev_id,
-                        "domain": "MARITIME_EVASIVE",
-                        "severity": "medium",
-                        "score": 66.0,
-                        "detail": (
-                            f"AIS dark_gaps={ais_sig['dark_gap_vessels']} "
-                            f"slowdowns={ais_sig['slowdown_vessels']}"
-                        ),
-                    }
-                )
-                valid_ids.add(ev_id)
+        all_readings.extend(mar_readings)
 
-        ew_infra = compute_ew_and_infra_signals(
+        ew_readings, _ew_infra = evaluate_ew_net_readings(
             conn,
             bbox=bbox,
             country_iso2=country_iso2,
@@ -918,58 +731,64 @@ def build_verdict_context(
             t_k=tk,
             kp_index=kp_val,
         )
-        if ew_infra.get("ew_clean_active") and not any(
-            p.get("domain") in ("GPSJam/EW", "EW_GNSS_CLEAN") for p in physical_signals
-        ):
-            ev_id = f"gpsjam:clean_cells:{ew_infra['clean_ew_cells']}"
-            if len(physical_signals) < 20:
-                physical_signals.append(
-                    {
-                        "id": ev_id,
-                        "domain": "EW_GNSS_CLEAN",
-                        "severity": "medium",
-                        "score": 65.0,
-                        "detail": f"GPSJam clean cells={ew_infra['clean_ew_cells']} (Kp<5.0)",
-                    }
-                )
-                valid_ids.add(ev_id)
-        if ew_infra.get("infra_outage_active") and not any(
-            p.get("domain") in ("IODA/BGP", "INFRA_OUTAGE") for p in physical_signals
-        ):
-            ev_id = f"ioda:outage:{country_iso2}:{ew_infra['infra_outage_hits']}"
-            if len(physical_signals) < 20:
-                physical_signals.append(
-                    {
-                        "id": ev_id,
-                        "domain": "INFRA_OUTAGE",
-                        "severity": "high",
-                        "score": 78.0,
-                        "detail": f"IODA/BGP high outages={ew_infra['infra_outage_hits']}",
-                    }
-                )
-                valid_ids.add(ev_id)
+        all_readings.extend(ew_readings)
 
-        mkt_query = "strike Cuba" if country_iso2 == "CU" else (
-            "strikes Iran" if country_iso2 == "IR" else name
+        mkt_query = (
+            "strike Cuba"
+            if country_iso2 == "CU"
+            else ("strikes Iran" if country_iso2 == "IR" else name)
         )
-        mkt_res = fetch_prediction_market_signal(
+        mkt_reading, _mkt_res = evaluate_market_reading(
             mkt_query,
             theater_iso2=country_iso2,
             t_c=tk,
             rhetoric_elevated=len(narrative_buckets) >= 3,
             allow_network=allow_connector_network,
         )
-        raw_ms = str(mkt_res.get("signal") or "UNAVAILABLE")
-        if raw_ms in ("CONFIRMING", "DECOUPLING_SPIN", "NEUTRAL", "UNAVAILABLE"):
-            market_signal = raw_ms  # type: ignore[assignment]
+        all_readings.append(mkt_reading)
 
-    active_families = extract_active_physical_families(physical_signals)
-    fast_fams, slow_fams = split_family_horizons(active_families)
+        # Surface new connector evidence IDs in `physical_signals` / `valid_ids`
+        for rd in (*air_readings, *mar_readings, *ew_readings):
+            for eid in rd.evidence_ids[:1]:
+                if eid in valid_ids or len(physical_signals) >= 20:
+                    continue
+                physical_signals.append(
+                    {
+                        "id": eid,
+                        "domain": rd.domain.value,
+                        "severity": "high" if rd.anomaly_score >= 0.70 else "medium",
+                        "score": round(rd.anomaly_score * 100.0, 1),
+                        "detail": f"{rd.sub_signal} ({rd.connector_id})",
+                    }
+                )
+                valid_ids.add(eid)
+        _ = closure_sig
+
+    # Pre-aggregate voting domains & environmental gates before context scoring
+    agg_pre = aggregate_signals(all_readings)
+    market_signal: PredictionMarketSignal = "UNAVAILABLE"
+    for da in agg_pre.voting_domains:
+        if da.domain == DomainId.MARKETS_BEHAVIOR:
+            if da.direction == Direction.ESCALATING:
+                market_signal = "CONFIRMING"
+            elif da.direction == Direction.STAND_DOWN:
+                market_signal = "DECOUPLING_SPIN"
+            elif da.status.value in ("LIVE", "WARMUP"):
+                market_signal = "NEUTRAL"
+
+    active_families = agg_pre.active_physical_domain_ids
+    fast_fams = agg_pre.fast_domain_ids
+    slow_fams = agg_pre.slow_domain_ids
+    compound_closure_confirmed = agg_pre.compound_airspace_closure
+
     official_cnt = sum(1 for c in narrative_claims if bool(c.get("official_or_gov")))
     official_ratio = official_cnt / max(1, len(narrative_claims)) if narrative_claims else 0.0
     counter_inds, cameo_ratios = extract_counter_indicators(
         narrative_claims=narrative_claims,
         prediction_market_signal=market_signal,
+        physical_stand_down_flags=[
+            f for f in agg_pre.stand_down_flags if not f.startswith("MARKETS_BEHAVIOR:")
+        ],
     )
     raw_spike = 1.0 + 0.15 * len(narrative_claims)
     eff_spike = (
@@ -986,6 +805,17 @@ def build_verdict_context(
         counter_indicators=counter_inds,
         prediction_market_signal=market_signal,
     )
+    # Attach CONTEXT readings (0 physical votes) and re-run aggregator cleanly
+    ctx_readings = build_gdelt_context_readings(
+        narrative_claims=narrative_claims,
+        counter_indicators=counter_inds,
+        rhetoric_score=rhetoric_score,
+        t_v=tv,
+        t_k=tk,
+    )
+    agg = aggregate_signals([*all_readings, *ctx_readings])
+    domain_assessments = [da.model_dump(mode="json") for da in agg.voting_domains]
+
     esc_level = compute_escalation_level(
         active_physical_families=active_families,
         rhetoric_score=rhetoric_score,
@@ -1005,6 +835,7 @@ def build_verdict_context(
         "active_physical_families": active_families,
         "fast_physical_families": fast_fams,
         "slow_physical_families": slow_fams,
+        "domain_assessments": domain_assessments,
         "escalation_level": esc_level,
         "compound_closure_confirmed": compound_closure_confirmed,
         "baseline_days": connector_baseline_days,
@@ -1044,14 +875,19 @@ def apply_verdict_guardrails(
     ]
     data["disqualifiers"] = [_trim_words(x, 6, 48) for x in data["disqualifiers"][:3] if x.strip()]
 
-    # Always synchronize deterministic dual-axis telemetry from verified context
+    # Always synchronize deterministic domain-level telemetry from verified context
     physical_signals = list(context.get("physical_signals") or [])
     ctx_fams = context.get("active_physical_families")
-    active_fams = (
-        sorted(set(str(x) for x in ctx_fams if x))
-        if isinstance(ctx_fams, list)
-        else extract_active_physical_families(physical_signals)
-    )
+    if isinstance(ctx_fams, list):
+        active_fams = sorted(
+            {
+                canon
+                for x in ctx_fams
+                if x and (canon := map_domain_to_physical_family(str(x))) is not None
+            }
+        )
+    else:
+        active_fams = extract_active_physical_families(physical_signals)
     counter_inds = list(context.get("counter_indicators") or [])
     data["active_physical_families"] = active_fams[:7]
     data["counter_indicators"] = [str(x)[:64] for x in counter_inds[:6]]
@@ -1536,6 +1372,7 @@ def generate_and_persist_verdicts(
                 "counts": ctx["counts"],
                 "kp_index": ctx["kp_index"],
                 "contradictions_or_missing": ctx["contradictions_or_missing"],
+                "domain_assessments": ctx.get("domain_assessments") or [],
             },
         }
         results.append(rec)

@@ -842,6 +842,19 @@ export interface ConclusionItem {
   engine_version: string;
 }
 
+export interface DomainAssessmentItem {
+  domain: string;
+  vote_weight: number;
+  active_vote: boolean;
+  corroboration_count: number;
+  domain_score: number;
+  direction: "ESCALATING" | "NEUTRAL" | "STAND_DOWN";
+  dominant_cadence: string;
+  status: string;
+  contributing_connectors: string[];
+  evidence_ids: string[];
+}
+
 export interface VerdictItem {
   verdict_id: string;
   t_k: string | null;
@@ -878,6 +891,7 @@ export interface VerdictItem {
   rhetoric_score?: number;
   physical_commitment_score?: number;
   active_physical_families?: string[];
+  domain_assessments?: DomainAssessmentItem[];
   counter_indicators?: string[];
   prediction_market_signal?: "CONFIRMING" | "DECOUPLING_SPIN" | "NEUTRAL" | "UNAVAILABLE";
   escalation_level?:
@@ -897,12 +911,31 @@ export interface VerdictItem {
 
 export interface ConnectorHealthItem {
   connector: string;
+  domain?: string;
+  role?: string;
+  cadence?: string;
+  ui_badge?: string;
+  is_optional?: boolean;
   family: string;
   label: string;
   status: string;
   rows: number;
   baseline_days: number;
   latest_utc: string | null;
+}
+
+export interface DomainGroupItem {
+  domain: string;
+  display_name: string;
+  badge: string;
+  category: "voting" | "context" | "gate" | "planned";
+  max_votes: number;
+  can_trigger_high_alert: boolean;
+  enabled: boolean;
+  description: string;
+  planned_sources: string[];
+  status: string;
+  connectors: ConnectorHealthItem[];
 }
 
 export type Selection =

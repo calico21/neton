@@ -6,6 +6,11 @@ import { useTerminalStore } from "../../store/useTerminalStore";
 export function SourcesWorkspace() {
   const sources = useTerminalStore((s) => s.sources);
   const connectorHealth = useTerminalStore((s) => s.connectorHealth);
+  const signalDomains = useTerminalStore((s) => s.signalDomains);
+  const contextConnectors = useTerminalStore((s) => s.contextConnectors);
+  const signalGates = useTerminalStore((s) => s.signalGates);
+  const optionalConnectors = useTerminalStore((s) => s.optionalConnectors);
+  const plannedDomains = useTerminalStore((s) => s.plannedDomains);
   const intelFeed = useTerminalStore((s) => s.intelFeed);
 
   const [query, setQuery] = useState("");
@@ -116,36 +121,129 @@ export function SourcesWorkspace() {
         </div>
       </div>
 
-      {/* Physical & Market Signal Health */}
-      {connectorHealth.length > 0 && (
-        <section className="panel-card" style={{ padding: "8px 12px" }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
-            <span className="eyebrow" style={{ color: "var(--text-secondary)" }}>
-              Physical &amp; Market Signal Connectors ({connectorHealth.length})
-            </span>
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-              {connectorHealth.map((ch) => {
-                const cls =
-                  ch.status === "LIVE"
-                    ? "badge-ok"
-                    : ch.status === "WARMUP"
-                      ? "badge-warn"
-                      : "badge-crit";
-                return (
-                  <span
-                    key={ch.connector}
-                    className={`badge ${cls} mono`}
-                    title={`${ch.label} · ${ch.family} · ${ch.rows} rows · ${ch.baseline_days.toFixed(1)}d baseline`}
+      {/* Registry-Driven Signal Architecture Health */}
+      {(signalDomains.length > 0 || connectorHealth.length > 0) && (() => {
+        const votingDomains = signalDomains.filter(
+          (d) => d.category === "voting" && !d.connectors.every((c) => c.is_optional)
+        );
+        const statusBadgeCls = (status: string) =>
+          status === "LIVE"
+            ? "badge-ok"
+            : status === "WARMUP"
+              ? "badge-warn"
+              : status === "AUTH_MISSING" || status === "OPTIONAL_DISABLED" || status === "NOT_CONFIGURED"
+                ? "badge-preview"
+                : "badge-crit";
+
+        return (
+          <section className="panel-card" style={{ padding: "10px 12px", display: "flex", flexDirection: "column", gap: 8 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+              <span className="eyebrow" style={{ color: "var(--text-secondary)" }}>
+                Core Voting Domains ({votingDomains.length})
+              </span>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {votingDomains.map((dom) => (
+                  <div
+                    key={dom.domain}
+                    style={{ display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}
+                    title={dom.description}
                   >
-                    {ch.connector}: {ch.status}
-                    {ch.baseline_days > 0 ? ` (${ch.baseline_days.toFixed(1)}d)` : ""}
-                  </span>
-                );
-              })}
+                    <span className="badge mono" style={{ fontWeight: 600 }}>
+                      {dom.domain}
+                    </span>
+                    {dom.connectors.map((ch) => (
+                      <span
+                        key={ch.connector}
+                        className={`badge ${statusBadgeCls(ch.status)} mono`}
+                        title={`${ch.label} · ${ch.role ?? ""} · ${ch.rows} rows · ${ch.baseline_days.toFixed(1)}d baseline`}
+                      >
+                        {ch.connector}: {ch.status}
+                        {ch.baseline_days > 0 ? ` (${ch.baseline_days.toFixed(1)}d)` : ""}
+                      </span>
+                    ))}
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
-        </section>
-      )}
+
+            <div style={{ display: "flex", gap: 16, flexWrap: "wrap", borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: 6 }}>
+              {contextConnectors.length > 0 && (
+                <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                  <span className="eyebrow" style={{ color: "var(--text-muted)", fontSize: 9 }}>
+                    Context (0 votes)
+                  </span>
+                  {contextConnectors.map((ch) => (
+                    <span
+                      key={ch.connector}
+                      className={`badge ${statusBadgeCls(ch.status)} mono`}
+                      title={`${ch.label} · ${ch.rows} rows`}
+                    >
+                      {ch.connector}: {ch.status}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {signalGates.length > 0 && (
+                <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                  <span className="eyebrow" style={{ color: "var(--text-muted)", fontSize: 9 }}>
+                    Filter Gates (0 votes)
+                  </span>
+                  {signalGates.map((ch) => (
+                    <span
+                      key={ch.connector}
+                      className={`badge ${statusBadgeCls(ch.status)} mono`}
+                      title={`${ch.label} · ${ch.rows} rows · ${ch.baseline_days.toFixed(1)}d`}
+                    >
+                      {ch.connector}: {ch.status}
+                      {ch.baseline_days > 0 ? ` (${ch.baseline_days.toFixed(1)}d)` : ""}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {optionalConnectors.length > 0 && (
+                <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                  <span className="eyebrow" style={{ color: "var(--text-muted)", fontSize: 9 }}>
+                    Optional
+                  </span>
+                  {optionalConnectors.map((ch) => (
+                    <span
+                      key={ch.connector}
+                      className={`badge ${statusBadgeCls(ch.status)} mono`}
+                      title={`${ch.label} · optional connector`}
+                    >
+                      {ch.connector}: {ch.status}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {plannedDomains.length > 0 && (
+              <details style={{ borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: 4 }}>
+                <summary
+                  className="mono"
+                  style={{ fontSize: 10, color: "var(--text-muted)", cursor: "pointer", userSelect: "none" }}
+                >
+                  Planned Expansion Slots ({plannedDomains.length} · NOT_CONFIGURED)
+                </summary>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
+                  {plannedDomains.map((pd) => (
+                    <span
+                      key={pd.domain}
+                      className="badge badge-preview mono"
+                      title={`${pd.description} · planned: ${pd.planned_sources.join(", ")}`}
+                    >
+                      {pd.domain}: NOT_CONFIGURED
+                    </span>
+                  ))}
+                </div>
+              </details>
+            )}
+          </section>
+        );
+      })()}
 
       {/* Scheduler Heartbeat Strip */}
       {hb && (

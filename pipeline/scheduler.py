@@ -82,7 +82,8 @@ from pipeline.extraction import run_claim_extraction_batch
 from pipeline.fusion import run_fusion
 from pipeline.hotspots import compute_and_persist_hotspots
 from pipeline.iw.live_runner import GLOBAL_THEATERS, evaluate_all_theaters_live
-from pipeline.signal_connectors import fetch_faa_kicz_advisories
+from pipeline.signals.connectors.air import fetch_faa_kicz_advisories
+from pipeline.signals.registry import validate_scheduler_jobs
 from pipeline.verdict import generate_and_persist_verdicts
 from pipeline.worker import run_worker_once
 from sar.sentinel1_cfar import fetch_and_detect_sentinel1_quicklook
@@ -739,6 +740,18 @@ def main(argv: list[str] | None = None) -> int:
     jobs = _build_jobs(
         dsn=args.dsn, bronze=bronze, silver=silver, gib=gib, baltic=baltic, cuba=cuba
     )
+    reg_check = validate_scheduler_jobs({j.source_id for j in jobs})
+    if reg_check["missing_jobs"]:
+        _LOG.warning(
+            "Signal registry scheduler validation: missing jobs=%s (unscheduled connectors=%s)",
+            reg_check["missing_jobs"],
+            reg_check["unscheduled_connectors"],
+        )
+    else:
+        _LOG.info(
+            "Signal registry scheduler validation OK (%d registered jobs active)",
+            len(reg_check["registered_jobs_present"]),
+        )
 
     only_set = {s.strip() for s in args.only.split(",") if s.strip()}
     if only_set:

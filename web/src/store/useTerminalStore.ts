@@ -10,6 +10,7 @@ import type {
   BasemapMode,
   ConclusionItem,
   ConnectorHealthItem,
+  DomainGroupItem,
   EntityDetailResponse,
   ExtraLayersResponse,
   FusionAlert,
@@ -137,6 +138,12 @@ interface TerminalState {
   verdicts: VerdictItem[];
   sources: SourceInfo[];
   connectorHealth: ConnectorHealthItem[];
+  signalDomains: DomainGroupItem[];
+  coreHealth: ConnectorHealthItem[];
+  contextConnectors: ConnectorHealthItem[];
+  signalGates: ConnectorHealthItem[];
+  optionalConnectors: ConnectorHealthItem[];
+  plannedDomains: DomainGroupItem[];
   extraLayers: ExtraLayersResponse | null;
   viewportAircraft: AdsbAircraft[];
   graphData: GraphResponse | null;
@@ -299,6 +306,12 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
   verdicts: [],
   sources: [],
   connectorHealth: [],
+  signalDomains: [],
+  coreHealth: [],
+  contextConnectors: [],
+  signalGates: [],
+  optionalConnectors: [],
+  plannedDomains: [],
   extraLayers: null,
   viewportAircraft: [],
   graphData: null,

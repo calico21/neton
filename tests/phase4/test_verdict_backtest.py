@@ -269,8 +269,25 @@ def test_and_gate_family_caps_and_counter_indicator_deduction() -> None:
     assert v1.signal_vs_noise == "MIXED"
     assert "and_gate_1_family_cap_055" in f1
 
-    # >= 2 independent physical families -> allowed >= 0.60 & CONFIRMED_PHYSICAL
+    # >= 2 independent physical domains -> allowed >= 0.60 & CONFIRMED_PHYSICAL
     v2, f2 = apply_verdict_guardrails(
+        raw_high.model_copy(update={"evidence_ids": ["alert:mil-1", "alert:ais-1"]}),
+        {
+            "physical_signals": [
+                {"id": "alert:mil-1", "domain": "ADS-B/MIL"},
+                {"id": "alert:ais-1", "domain": "AIS/OFAC"},
+            ],
+            "active_physical_families": ["AIR", "MARITIME"],
+            "counter_indicators": [],
+        },
+        {"alert:mil-1", "alert:ais-1"},
+    )
+    assert v2.p_materialize == 0.85
+    assert v2.signal_vs_noise == "CONFIRMED_PHYSICAL"
+    assert not any("and_gate_" in x for x in f2)
+
+    # Anti-double-counting: two sub-signals inside AIR collapse to 1 vote (cap 0.55)
+    v_air_dup, f_air_dup = apply_verdict_guardrails(
         raw_high.model_copy(update={"evidence_ids": ["alert:mil-1", "feed:czib-1"]}),
         {
             "physical_signals": [
@@ -282,9 +299,10 @@ def test_and_gate_family_caps_and_counter_indicator_deduction() -> None:
         },
         {"alert:mil-1", "feed:czib-1"},
     )
-    assert v2.p_materialize == 0.85
-    assert v2.signal_vs_noise == "CONFIRMED_PHYSICAL"
-    assert not any("and_gate_" in x for x in f2)
+    assert v_air_dup.active_physical_families == ["AIR"]
+    assert v_air_dup.p_materialize == 0.55
+    assert v_air_dup.signal_vs_noise == "MIXED"
+    assert "and_gate_1_family_cap_055" in f_air_dup
 
 
 def test_warmup_shrinkage_escalation_ladder_and_connectors(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -337,7 +355,7 @@ def test_warmup_shrinkage_escalation_ladder_and_connectors(monkeypatch: pytest.M
     )
     assert (
         compute_escalation_level(
-            active_physical_families=["AIR_TANKER_ISR", "AIRSPACE_ADVISORY", "EW_GNSS_CLEAN"],
+            active_physical_families=["AIR", "MARITIME", "EW_NET"],
             rhetoric_score=0.5,
             counter_indicators=[],
         )

@@ -11,6 +11,7 @@ import type {
   Bookmark,
   ConclusionItem,
   ConnectorHealthItem,
+  DomainGroupItem,
   EntityDetailResponse,
   ExtraLayersResponse,
   FusionAlert,
@@ -88,6 +89,12 @@ export function useNetonData() {
           return r.json() as Promise<{
             sources: SourceInfo[];
             connector_health?: ConnectorHealthItem[];
+            domains?: DomainGroupItem[];
+            core_health?: ConnectorHealthItem[];
+            context_connectors?: ConnectorHealthItem[];
+            gates?: ConnectorHealthItem[];
+            optional_connectors?: ConnectorHealthItem[];
+            planned_domains?: DomainGroupItem[];
           }>;
         }),
       ])
@@ -107,6 +114,12 @@ export function useNetonData() {
             aois: a.aois ?? [],
             sources: s.sources ?? [],
             connectorHealth: s.connector_health ?? [],
+            signalDomains: s.domains ?? [],
+            coreHealth: s.core_health ?? [],
+            contextConnectors: s.context_connectors ?? [],
+            signalGates: s.gates ?? [],
+            optionalConnectors: s.optional_connectors ?? [],
+            plannedDomains: s.planned_domains ?? [],
             tK: maxTk,
             tV: maxTv,
             bootstrapped: true,
