@@ -906,6 +906,32 @@ def build_verdict_context(
     return packet, valid_ids, _stable_input_hash(packet)
 
 
+def classify_data_coverage_tag(
+    *,
+    active_physical_domains: list[str],
+    missing_historical_feeds: list[str] | None = None,
+    warmup_baseline: bool = False,
+    observable_core_domains: int = 0,
+) -> tuple[str, str]:
+    """Distinguish blind-spot cases (`INSUFFICIENT_PHYSICAL_DATA`) from observed quiet cases.
+
+    Returns `(coverage_tag, recommended_verdict_label)`:
+    - `coverage_tag`: `"INSUFFICIENT_PHYSICAL_DATA"` or `"OBSERVED_CLEAR"` or `"PHYSICAL_ACTIVE"`
+    - `recommended_verdict_label`: `"INSUFFICIENT_PHYSICAL_DATA"` when blind, else `""`
+    """
+    missing = list(missing_historical_feeds or [])
+    n_active = len(active_physical_domains)
+    if n_active >= 2:
+        return "PHYSICAL_ACTIVE", ""
+    # Predominantly blind: >= 3 core feeds missing OR warmup with < 2 observable core domains
+    predominantly_blind = len(missing) >= 3 or (warmup_baseline and observable_core_domains < 2)
+    if predominantly_blind and n_active <= 1:
+        return "INSUFFICIENT_PHYSICAL_DATA", "INSUFFICIENT_PHYSICAL_DATA"
+    if n_active == 0:
+        return "OBSERVED_CLEAR", ""
+    return "PHYSICAL_SINGLE_DOMAIN", ""
+
+
 def apply_verdict_guardrails(
     verdict: VerdictModel,
     context: dict[str, Any],
@@ -974,6 +1000,10 @@ def apply_verdict_guardrails(
 
     # Guardrail 2: Strict AND-gate on independent physical families
     n_fam = len(active_fams)
+    has_phys_stand_down = any(
+        str(c).startswith(("VIP_GOV", "AIR:STAND_DOWN", "MARITIME:STAND_DOWN"))
+        for c in counter_inds
+    ) or (data["prediction_market_signal"] == "DECOUPLING_SPIN")
     market_confirming_high_rhet = (
         data["prediction_market_signal"] == "CONFIRMING"
         and float(data["rhetoric_score"]) >= 0.50
@@ -1009,8 +1039,10 @@ def apply_verdict_guardrails(
         if data["signal_vs_noise"] == "CONFIRMED_PHYSICAL":
             data["signal_vs_noise"] = "MIXED"
         if counter_inds:
+            # v3.1: Protect active physical domain from being crushed by text-only chatter
+            floor = 0.05 if has_phys_stand_down else 0.40
             data["p_materialize"] = max(
-                0.05, round(float(data["p_materialize"]) - 0.06 * min(2, len(counter_inds)), 3)
+                floor, round(float(data["p_materialize"]) - 0.06 * min(2, len(counter_inds)), 3)
             )
             data["p_noise_or_spin"] = max(float(data["p_noise_or_spin"]), 0.45)
             flags.append("counter_indicator_deduction")
@@ -1461,6 +1493,14 @@ def generate_and_persist_verdicts(
                 "go_nogo_env": ctx.get("go_nogo_env") or {},
                 "anti_echo_metrics": ctx.get("anti_echo_metrics") or {},
                 "sequence_motifs": ctx.get("sequence_motifs") or [],
+                "data_coverage_tag": classify_data_coverage_tag(
+                    active_physical_domains=list(ctx.get("active_physical_families") or []),
+                    missing_historical_feeds=list(ctx.get("missing_historical_feeds") or []),
+                    warmup_baseline=bool(target.get("warmup_baseline")),
+                    observable_core_domains=int(
+                        ctx.get("counts", {}).get("physical_families") or 0
+                    ),
+                )[0],
             },
         }
         results.append(rec)

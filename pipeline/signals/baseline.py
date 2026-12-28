@@ -33,6 +33,51 @@ def compute_z_score(
     return round((float(value) - float(baseline_mean)) / std, 3)
 
 
+def _median(vals: Sequence[float]) -> float:
+    s = sorted(float(x) for x in vals)
+    n = len(s)
+    mid = n // 2
+    if n % 2 == 1:
+        return s[mid]
+    return 0.5 * (s[mid - 1] + s[mid])
+
+
+def robust_modified_z(
+    value: float,
+    history: Sequence[float],
+    *,
+    min_scale: float = 1.0,
+) -> tuple[float, float, float]:
+    """Compute Iglewicz-Hoaglin Modified Z-score: `0.6745 * (x - median) / MAD`.
+
+    Handles skewed/fat-tailed BGP churn and constant (`MAD == 0`) histories safely:
+    - Returns `(0.0, 0.0, 0.0)` when `history` is empty.
+    - When `MAD == 0`: falls back to IQR / 1.349 if positive, else `min_scale`.
+    - When `x == median`, modified z-score is exactly `0.0`.
+    Returns `(mod_z, median, eff_mad)`.
+    """
+    if not history:
+        return 0.0, 0.0, 0.0
+    med = _median(history)
+    abs_devs = [abs(float(x) - med) for x in history]
+    mad = _median(abs_devs)
+    scale = mad
+    if scale <= 0.0:
+        s_vals = sorted(float(x) for x in history)
+        n = len(s_vals)
+        q25 = s_vals[n // 4]
+        q75 = s_vals[(3 * n) // 4]
+        iqr_scale = (q75 - q25) / 1.349
+        scale = iqr_scale if iqr_scale > 0.0 else min_scale
+    else:
+        scale = max(scale, min_scale * 0.6745)
+    diff = float(value) - med
+    if diff == 0.0:
+        return 0.0, round(med, 4), round(scale, 4)
+    mod_z = 0.6745 * diff / scale
+    return round(mod_z, 3), round(med, 4), round(scale, 4)
+
+
 def compute_spike_ratio(value: float, baseline_mean: float, *, floor: float = 1.0) -> float:
     """Compute multiplicative spike ratio safely guarded against zero baselines."""
     denom = max(floor, float(baseline_mean))

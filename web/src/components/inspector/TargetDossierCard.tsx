@@ -507,6 +507,14 @@ export function TargetDossierCard({
                   ECHO
                 </span>
               )}
+              {matchedVerdict.data_coverage_tag === "INSUFFICIENT_PHYSICAL_DATA" && (
+                <span
+                  className="dossier-axis-pill mono"
+                  title="Core physical feeds missing/unmatured — cannot declare DEADLINE_NO_EXECUTION"
+                >
+                  BLIND DATA
+                </span>
+              )}
               {matchedVerdict.go_nogo_env?.go_nogo && (
                 <span
                   className="dossier-axis-pill mono"

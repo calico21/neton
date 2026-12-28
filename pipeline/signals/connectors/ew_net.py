@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -10,7 +11,12 @@ import duckdb
 import httpx
 import psycopg
 
-from pipeline.signals.baseline import clamp_score, compute_mean_std, compute_z_score
+from pipeline.signals.baseline import (
+    clamp_score,
+    compute_mean_std,
+    compute_z_score,
+    robust_modified_z,
+)
 from pipeline.signals.connectors._common import (
     DEFAULT_SILVER_DIR,
     SIGNAL_CACHE_DIR,
@@ -36,7 +42,184 @@ from pipeline.signals.contract import (
 )
 
 RIPESTAT_COUNTRY_STATS_URL = "https://stat.ripe.net/data/country-routing-stats/data.json"
+RIPESTAT_ROUTING_HISTORY_URL = "https://stat.ripe.net/data/routing-history/data.json"
 RIPE_ATLAS_PROBES_URL = "https://atlas.ripe.net/api/v2/probes/"
+CRITICAL_ASNS_PATH = Path("data/configs/theater_critical_asns.json")
+
+
+def load_critical_asns(
+    country_iso2: str, *, config_path: Path = CRITICAL_ASNS_PATH
+) -> list[dict[str, Any]]:
+    """Return verified pre-existing critical infrastructure ASNs for a country code."""
+    if not config_path.exists():
+        return []
+    cfg = json.loads(config_path.read_text(encoding="utf-8"))
+    return list((cfg.get("theaters") or {}).get(country_iso2.upper()) or [])
+
+
+def _extract_asn_hourly_series(
+    routing_history_data: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """Convert RIPEstat `routing-history` `by_origin` timelines into active-prefix series."""
+    by_origin = routing_history_data.get("by_origin") or []
+    events: list[tuple[datetime, int]] = []
+    for entry in by_origin:
+        if not isinstance(entry, dict):
+            continue
+        for pref in entry.get("prefixes") or []:
+            if not isinstance(pref, dict):
+                continue
+            for tl in pref.get("timelines") or []:
+                st_raw = tl.get("starttime")
+                en_raw = tl.get("endtime")
+                if not st_raw or not en_raw:
+                    continue
+                try:
+                    st = as_utc(datetime.fromisoformat(str(st_raw).replace("Z", "+00:00")))
+                    en = as_utc(datetime.fromisoformat(str(en_raw).replace("Z", "+00:00")))
+                except ValueError:
+                    continue
+                events.append((st, 1))
+                events.append((en, -1))
+    if not events:
+        return []
+    events.sort(key=lambda x: x[0])
+    # Bucket into 4-hour checkpoints across the span
+    t_min, t_max = events[0][0], events[-1][0]
+    series: list[dict[str, Any]] = []
+    cur_count = 0
+    idx = 0
+    t_cur = t_min
+    step = timedelta(hours=4)
+    while t_cur <= t_max and len(series) < 200:
+        while idx < len(events) and events[idx][0] <= t_cur:
+            cur_count += events[idx][1]
+            idx += 1
+        series.append({"ts": t_cur.isoformat(), "active_prefixes": max(0, cur_count)})
+        t_cur += step
+    return series
+
+
+def fetch_ripestat_asn_history(
+    asn: int,
+    *,
+    start_utc: datetime,
+    end_utc: datetime,
+    cache_dir: Path = SIGNAL_CACHE_DIR,
+    allow_network: bool = True,
+    timeout_s: float = 25.0,
+) -> list[dict[str, Any]]:
+    """Fetch historical RIPEstat `routing-history` prefix count series for one ASN."""
+    s_u = as_utc(start_utc)
+    e_u = as_utc(end_utc)
+    key = f"rhist:AS{asn}:{s_u.date()}:{e_u.date()}"
+    cpath = cache_dir / f"rhist_{slug_hash(key)}.json"
+    cached = cache_read(cpath, max_age_s=0.0)
+    if cached and isinstance(cached.get("series"), list):
+        return list(cached["series"])
+    if not allow_network or cb_is_open("ripestat_rhist"):
+        return []
+
+    try:
+        resp = httpx.get(
+            RIPESTAT_ROUTING_HISTORY_URL,
+            params={
+                "resource": f"AS{asn}",
+                "starttime": s_u.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "endtime": e_u.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            },
+            timeout=timeout_s,
+            headers={"User-Agent": USER_AGENT},
+        )
+        resp.raise_for_status()
+        data = (resp.json() or {}).get("data") or {}
+        series = _extract_asn_hourly_series(data)
+        cb_record_ok("ripestat_rhist")
+        cache_write(
+            cpath,
+            {"fetched_at": datetime.now(UTC).isoformat(), "asn": asn, "series": series},
+        )
+        return series
+    except Exception:
+        cb_record_fail("ripestat_rhist")
+        return []
+
+
+def score_critical_asns(
+    asn_series_map: dict[int, list[dict[str, Any]]],
+    *,
+    t_c: datetime,
+    recent_hours: int = 24,
+    baseline_days: int = 14,
+    use_median_mad: bool = True,
+    has_external_corrob: bool = False,
+) -> dict[str, Any]:
+    """Score critical-ASN prefix drops with anti-maintenance coordination gate.
+
+    Anti-maintenance rule:
+    - Single ISP churn can be routine peering maintenance.
+    - `ASN_BGP_COORDINATED` fires ONLY when `>= 2` independent critical ASNs deviate
+      concurrently in the rolling window OR `1` critical ASN deviates alongside
+      `RIPE Atlas` probe drop / `IODA` outage (`has_external_corrob=True`).
+    """
+    tc = as_utc(t_c)
+    rec_start = tc - timedelta(hours=recent_hours)
+    base_start = tc - timedelta(days=baseline_days)
+
+    deviating: list[dict[str, Any]] = []
+    inspected = 0
+    for asn, series in sorted(asn_series_map.items()):
+        rec_vals: list[float] = []
+        base_vals: list[float] = []
+        for row in series:
+            ts_raw = row.get("ts")
+            if not ts_raw:
+                continue
+            try:
+                dt_u = as_utc(datetime.fromisoformat(str(ts_raw).replace("Z", "+00:00")))
+            except ValueError:
+                continue
+            if dt_u > tc or dt_u < base_start:
+                continue
+            val = float(row.get("active_prefixes") or 0.0)
+            if dt_u >= rec_start:
+                rec_vals.append(val)
+            else:
+                base_vals.append(val)
+        if not rec_vals or len(base_vals) < 3:
+            continue
+        inspected += 1
+        r_min = min(rec_vals)
+        if use_median_mad:
+            mod_z, med, _mad = robust_modified_z(r_min, base_vals, min_scale=1.0)
+            drop_pct = round(max(0.0, (med - r_min) / max(1.0, med)) * 100.0, 2)
+            # Flag significant drop (negative modified z-score)
+            is_dev = (drop_pct >= 2.0 and mod_z <= -2.5) or drop_pct >= 5.0
+            score = clamp_score(max(abs(min(0.0, mod_z)) / 6.0, drop_pct / 12.0))
+        else:
+            mean, std = compute_mean_std(base_vals, min_std=1.0)
+            z = compute_z_score(r_min, mean, std, min_std=1.0)
+            drop_pct = round(max(0.0, (mean - r_min) / max(1.0, mean)) * 100.0, 2)
+            mod_z = z
+            is_dev = (drop_pct >= 2.0 and z <= -2.5) or drop_pct >= 5.0
+            score = clamp_score(max(abs(min(0.0, z)) / 6.0, drop_pct / 12.0))
+        if is_dev:
+            deviating.append(
+                {"asn": asn, "drop_pct": drop_pct, "z": mod_z, "score": score}
+            )
+
+    coordinated = len(deviating) >= 2 or (len(deviating) == 1 and has_external_corrob)
+    top_score = max((float(d["score"]) for d in deviating), default=0.0)
+    return {
+        "status": "OK" if inspected > 0 else "INSUFFICIENT_HISTORY",
+        "asns_inspected": inspected,
+        "deviating_count": len(deviating),
+        "deviating_asns": deviating,
+        "coordinated": coordinated,
+        "sub_signal": "ASN_BGP_COORDINATED" if coordinated else "ASN_SINGLE_MAINTENANCE",
+        "anomaly_score": clamp_score(top_score) if coordinated else 0.0,
+        "use_median_mad": use_median_mad,
+    }
 
 
 def score_bgp_microstructure(
@@ -45,6 +228,7 @@ def score_bgp_microstructure(
     t_c: datetime,
     recent_hours: int = 24,
     baseline_days: int = 14,
+    use_median_mad: bool = False,
 ) -> dict[str, Any]:
     """Detect prefix withdrawals, ASN drops & routing churn strictly <= `t_c`."""
     tc = as_utc(t_c)
@@ -102,12 +286,22 @@ def score_bgp_microstructure(
     base_diffs = [abs(b_v4_vals[i] - b_v4_vals[i - 1]) for i in range(1, len(b_v4_vals))]
     rec_diffs = [abs(recent_pts[i][1] - recent_pts[i - 1][1]) for i in range(1, len(recent_pts))]
     if base_diffs and rec_diffs:
-        ch_mean, ch_std = compute_mean_std(base_diffs, min_std=5.0)
-        churn_z = compute_z_score(max(rec_diffs), ch_mean, ch_std, min_std=5.0)
+        if use_median_mad:
+            churn_z, _med, _mad = robust_modified_z(max(rec_diffs), base_diffs, min_scale=5.0)
+        else:
+            ch_mean, ch_std = compute_mean_std(base_diffs, min_std=5.0)
+            churn_z = compute_z_score(max(rec_diffs), ch_mean, ch_std, min_std=5.0)
     else:
         churn_z = 0.0
 
-    v4_drop_z = compute_z_score(b_v4_mean - r_v4_min, 0.0, b_v4_std, min_std=10.0)
+    if use_median_mad:
+        v4_drop_z, b_v4_ref, _mad_v4 = robust_modified_z(
+            r_v4_min, b_v4_vals, min_scale=10.0
+        )
+        v4_drop_z = -v4_drop_z  # positive when dropped below median
+        prefix_drop_pct = round(max(0.0, (b_v4_ref - r_v4_min) / max(1.0, b_v4_ref)) * 100.0, 2)
+    else:
+        v4_drop_z = compute_z_score(b_v4_mean - r_v4_min, 0.0, b_v4_std, min_std=10.0)
     bgp_anomaly = prefix_drop_pct >= 2.5 or asn_drop_pct >= 3.0 or churn_z >= 3.0
     raw_score = max(
         prefix_drop_pct / 12.0,
@@ -124,6 +318,7 @@ def score_bgp_microstructure(
         "churn_z_score": round(churn_z, 2),
         "baseline_v4_mean": round(b_v4_mean, 1),
         "recent_v4_min": round(r_v4_min, 1),
+        "use_median_mad": use_median_mad,
     }
 
 

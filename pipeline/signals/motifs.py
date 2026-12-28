@@ -231,11 +231,30 @@ def detect_sequence_motifs(
                 }
             )
 
-    # 5. STAND_DOWN_CHAIN: loud echo/rhetoric + (VIP mediation OR diplo shift OR mkt decoupling)
+    # 5. STAND_DOWN_CHAIN (v3.1 tightened):
+    #    - Hard-blocked when >= 1 physical voting domain is actively escalating (>= 0.40)
+    #      UNLESS a physical/market stand-down corroborator is also present.
+    #    - Never triggered by diplomatic text boilerplate alone; requires >= 2 independent signals.
     echo_flag = bool(anti_echo_metrics and anti_echo_metrics.get("echo_flag"))
+    active_physical_escalating = any(
+        r.domain
+        in (
+            DomainId.AIR,
+            DomainId.MARITIME,
+            DomainId.EW_NET,
+            DomainId.GEOPHYSICAL,
+            DomainId.SAR_OPTICAL,
+        )
+        and r.direction == Direction.ESCALATING
+        and r.anomaly_score >= 0.40
+        for r in ordered
+    )
     vip_sd = _first_match(
         ordered,
-        lambda r: r.sub_signal == "vip_gov_mediation" and r.direction == Direction.STAND_DOWN,
+        lambda r: (
+            r.sub_signal in ("vip_gov_mediation", "civil_air_resuming")
+            and r.direction == Direction.STAND_DOWN
+        ),
     )
     ctx_sd = _first_match(
         ordered,
@@ -245,8 +264,10 @@ def detect_sequence_motifs(
         ordered,
         lambda r: r.domain == DomainId.MARKETS_BEHAVIOR and r.direction == Direction.STAND_DOWN,
     )
+    has_phys_or_mkt_sd = (vip_sd is not None) or (mkt_sd is not None)
     sd_hits = [x for x in (vip_sd, ctx_sd, mkt_sd) if x is not None]
-    if (echo_flag and sd_hits) or len(sd_hits) >= 2:
+    n_indep_sd = len(sd_hits) + (1 if echo_flag else 0)
+    if (not active_physical_escalating or has_phys_or_mkt_sd) and n_indep_sd >= 2:
         steps = (["gdelt_echo"] if echo_flag else []) + [x.sub_signal for x in sd_hits]
         motifs.append(
             {

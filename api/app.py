@@ -3711,6 +3711,7 @@ def create_app(
                 "anti_echo_metrics": dict(
                     (r.get("context_summary") or {}).get("anti_echo_metrics") or {}
                 ),
+                "data_coverage_tag": (r.get("context_summary") or {}).get("data_coverage_tag"),
                 "counter_indicators": list(r.get("counter_indicators") or []),
                 "prediction_market_signal": str(r.get("prediction_market_signal") or "UNAVAILABLE"),
                 "escalation_level": str(r.get("escalation_level") or "L1_WATCH"),

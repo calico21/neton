@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "description": "100% live-verified pre-existing public infrastructure ASNs resolved via RIPEstat as-overview (zero hindsight, misattributed/unannounced ASNs removed).",
+  "theaters": {
+    "IR": [
+      {"asn": 12880, "org_name": "DCI-AS Iran Information Technology Company PJSC", "role": "telecom", "source": "RIPEstat verified"},
+      {"asn": 43754, "org_name": "ASIATECH Asiatech Data Transmission company", "role": "telecom", "source": "RIPEstat verified"},
+      {"asn": 44244, "org_name": "IranCell-AS Iran Cell Service and Communication", "role": "telecom", "source": "RIPEstat verified"},
+      {"asn": 58224, "org_name": "TCI Iran Telecommunication Company PJS", "role": "telecom", "source": "RIPEstat verified"},
+      {"asn": 49666, "org_name": "TIC-GW-AS Telecommunication Infrastructure Company", "role": "ixp", "source": "RIPEstat verified"}
+    ],
+    "CU": [
+      {"asn": 11960, "org_name": "ETECSA - Empresa de Telecomunicaciones de Cuba", "role": "telecom", "source": "RIPEstat verified"},
+      {"asn": 27725, "org_name": "ETECSA - Empresa de Telecomunicaciones de Cuba (backbone)", "role": "telecom", "source": "RIPEstat verified"}
+    ],
+    "VE": [
+      {"asn": 8048, "org_name": "CANTV Servicios, Venezuela", "role": "telecom", "source": "RIPEstat verified"},
+      {"asn": 6306, "org_name": "TELEFONICA VENEZOLANA, C.A.", "role": "telecom", "source": "RIPEstat verified"},
+      {"asn": 21826, "org_name": "Corporacion Telemic C.A. (Inter)", "role": "telecom", "source": "RIPEstat verified"},
+      {"asn": 19192, "org_name": "Universidad Central de Venezuela", "role": "gov", "source": "RIPEstat verified"}
+    ],
+    "SY": [
+      {"asn": 29256, "org_name": "INT-PDN-STE-AS Syrian Telecommunication Private", "role": "telecom", "source": "RIPEstat verified"}
+    ],
+    "IL": [
+      {"asn": 12400, "org_name": "PARTNER-AS Partner Communications Ltd.", "role": "telecom", "source": "RIPEstat verified"},
+      {"asn": 8551, "org_name": "BEZEQ-INTERNATIONAL-AS Bezeq International Ltd.", "role": "telecom", "source": "RIPEstat verified"},
+      {"asn": 1680, "org_name": "NV-ASN Cellcom Fixed Line Communication L.P", "role": "telecom", "source": "RIPEstat verified"}
+    ],
+    "LB": [
+      {"asn": 42020, "org_name": "LibanTelecom OGERO", "role": "gov", "source": "RIPEstat verified"},
+      {"asn": 39010, "org_name": "TERRANET-AS TerraNet sal", "role": "telecom", "source": "RIPEstat verified"}
+    ]
+  }
+}

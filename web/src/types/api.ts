@@ -911,6 +911,7 @@ export interface VerdictItem {
     domain_entropy_norm?: number;
     unique_cluster_ratio?: number;
   };
+  data_coverage_tag?: string | null;
   counter_indicators?: string[];
   prediction_market_signal?: "CONFIRMING" | "DECOUPLING_SPIN" | "NEUTRAL" | "UNAVAILABLE";
   escalation_level?:

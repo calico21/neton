@@ -1,0 +1,89 @@
+{
+  "probed_at_utc": "2026-12-28T23:23:17.780143+00:00",
+  "test_asn": "AS12880",
+  "endpoints": {
+    "routing-status": {
+      "url": "https://stat.ripe.net/data/routing-status/data.json",
+      "http_status": 200,
+      "latency_ms": 7036,
+      "content_len": 958,
+      "ok": true,
+      "data_keys": [
+        "announced_space",
+        "first_seen",
+        "last_seen",
+        "observed_neighbours",
+        "query_time",
+        "resource",
+        "visibility"
+      ],
+      "preview": "{\"first_seen\": {\"prefix\": \"213.29.0.0/16\", \"origin\": \"12880\", \"time\": \"2000-08-18T08:00:00\"}, \"last_seen\": {\"prefix\": \"2.187.252.0/24\", \"origin\": \"12880\", \"time\": \"2026-12-28T16:00:00\"}, \"visibility\": {\"v4\": {\"ris_peers_seeing\": 327, \"total_ris_peers\": 327}, \"v6\": {\"ris_peers_seeing\": 323, \"total_ris_peers\": 323}}, \"an"
+    },
+    "routing-history": {
+      "url": "https://stat.ripe.net/data/routing-history/data.json",
+      "http_status": 200,
+      "latency_ms": 423,
+      "content_len": 39477,
+      "ok": true,
+      "data_keys": [
+        "by_origin",
+        "latest_max_ff_peers",
+        "query_endtime",
+        "query_starttime",
+        "resource",
+        "time_granularity"
+      ],
+      "preview": "{\"by_origin\": [{\"origin\": \"12880\", \"prefixes\": [{\"prefix\": \"2.176.0.0/12\", \"timelines\": [{\"starttime\": \"2026-07-03T00:00:00\", \"endtime\": \"2026-07-13T23:59:59\", \"full_peers_seeing\": 325.0}, {\"starttime\": \"2026-07-14T00:00:00\", \"endtime\": \"2026-07-14T15:59:59\", \"full_peers_seeing\": 327.0}, {\"starttime\": \"2026-07-14T16:00"
+    },
+    "visibility": {
+      "url": "https://stat.ripe.net/data/visibility/data.json",
+      "http_status": 200,
+      "latency_ms": 1195,
+      "content_len": 7568,
+      "ok": true,
+      "data_keys": [
+        "include",
+        "latest_time",
+        "query_time",
+        "related_prefixes",
+        "resource",
+        "visibilities"
+      ],
+      "preview": "{\"visibilities\": [{\"probe\": {\"city\": \"Amsterdam\", \"country\": \"NL\", \"longitude\": 4.8833, \"latitude\": 52.3667, \"name\": \"RRC00\", \"ipv4_peer_count\": 60, \"ipv6_peer_count\": 45, \"ixp\": \"RIPE-NCC Multihop\"}, \"ipv4_full_table_peers_not_seeing\": [], \"ipv6_full_table_peers_not_seeing\": [], \"ipv4_full_table_peer_count\": 45, \"ipv6"
+    },
+    "announced-prefixes": {
+      "url": "https://stat.ripe.net/data/announced-prefixes/data.json",
+      "http_status": 200,
+      "latency_ms": 3608,
+      "content_len": 9164,
+      "ok": true,
+      "data_keys": [
+        "earliest_time",
+        "latest_time",
+        "prefixes",
+        "query_endtime",
+        "query_starttime",
+        "resource"
+      ],
+      "preview": "{\"prefixes\": [{\"prefix\": \"2.188.25.0/24\", \"timelines\": [{\"starttime\": \"2026-07-17T00:00:00\", \"endtime\": \"2026-12-28T08:00:00\"}]}, {\"prefix\": \"78.38.240.0/24\", \"timelines\": [{\"starttime\": \"2026-07-17T00:00:00\", \"endtime\": \"2026-12-28T08:00:00\"}]}, {\"prefix\": \"217.218.155.0/24\", \"timelines\": [{\"starttime\": \"2026-07-17T00"
+    },
+    "as-routing-consistency": {
+      "url": "https://stat.ripe.net/data/as-routing-consistency/data.json",
+      "http_status": 200,
+      "latency_ms": 597,
+      "content_len": 81896,
+      "ok": true,
+      "data_keys": [
+        "authority",
+        "exports",
+        "imports",
+        "parameters",
+        "prefixes",
+        "query_endtime",
+        "query_starttime",
+        "resource"
+      ],
+      "preview": "{\"prefixes\": [{\"in_bgp\": true, \"in_whois\": true, \"irr_sources\": [\"RIPE\"], \"prefix\": \"2.176.0.0/12\"}, {\"in_bgp\": true, \"in_whois\": false, \"irr_sources\": [], \"prefix\": \"2.187.252.0/24\"}, {\"in_bgp\": true, \"in_whois\": true, \"irr_sources\": [\"RIPE\"], \"prefix\": \"2.188.2.0/24\"}, {\"in_bgp\": true, \"in_whois\": true, \"irr_sources\""
+    }
+  }
+}

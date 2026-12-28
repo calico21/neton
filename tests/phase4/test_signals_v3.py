@@ -436,3 +436,179 @@ def test_phase3_helpers_and_hour_of_week_edge_cases() -> None:
     mean, std, mode = compute_hour_of_week_baseline([(tv, 7.0)], tv, baseline_days=20.0)
     assert mode == BaselineMode.FLAT_14D  # sparse bucket falls back cleanly
     assert mean == 7.0 and std >= 1.0
+
+
+def test_v31_stand_down_chain_guardrails_and_physical_protection() -> None:
+    """v3.1: STAND_DOWN_CHAIN blocked on active physical escalation & never text-only."""
+    tv = datetime(2026, 7, 17, 1, 0, tzinfo=UTC)
+    tk = tv
+
+    # 1. Text-only diplomatic counter alone MUST NOT trigger STAND_DOWN_CHAIN
+    ctx_only = SignalReading(
+        connector_id="gdelt",
+        domain=DomainId.CONTEXT,
+        sub_signal="stand_down_counters",
+        cadence=Cadence.CONTINUOUS_CONTEXT,
+        role=SignalRole.CONTEXT_ONLY,
+        anomaly_score=0.5,
+        direction=Direction.STAND_DOWN,
+        status=ConnectorStatus.LIVE,
+        event_time=tv - timedelta(hours=1),
+        ingested_at=tk,
+    )
+    assert all(
+        m["motif"] != "STAND_DOWN_CHAIN"
+        for m in detect_sequence_motifs([ctx_only], t_v=tv, t_k=tk)
+    )
+
+    # 2. Active physical EW_NET escalating (>=0.40) + echo + text MUST block STAND_DOWN_CHAIN
+    ew_active = SignalReading(
+        connector_id="ripestat_bgp",
+        domain=DomainId.EW_NET,
+        sub_signal="bgp_microstructure",
+        cadence=Cadence.FAST_2_12H,
+        role=SignalRole.PRIMARY_VOTE,
+        anomaly_score=0.75,
+        direction=Direction.ESCALATING,
+        status=ConnectorStatus.LIVE,
+        event_time=tv - timedelta(hours=2),
+        ingested_at=tk,
+    )
+    assert all(
+        m["motif"] != "STAND_DOWN_CHAIN"
+        for m in detect_sequence_motifs(
+            [ew_active, ctx_only],
+            t_v=tv,
+            t_k=tk,
+            anti_echo_metrics={"echo_flag": True},
+        )
+    )
+
+    # 3. Physical VIP stand-down WITH active physical domain DOES allow STAND_DOWN_CHAIN
+    vip_sd = SignalReading(
+        connector_id="adsb_states",
+        domain=DomainId.AIR,
+        sub_signal="vip_gov_mediation",
+        cadence=Cadence.FAST_2_12H,
+        role=SignalRole.CORROBORATOR,
+        anomaly_score=0.65,
+        direction=Direction.STAND_DOWN,
+        status=ConnectorStatus.LIVE,
+        event_time=tv - timedelta(hours=1),
+        ingested_at=tk,
+    )
+    assert any(
+        m["motif"] == "STAND_DOWN_CHAIN"
+        for m in detect_sequence_motifs([ew_active, ctx_only, vip_sd], t_v=tv, t_k=tk)
+    )
+
+    # 4. Physical anchor protection in verdict.py: text counter alone cannot drop below 0.40
+    from pipeline.verdict import VerdictModel, apply_verdict_guardrails
+
+    raw = VerdictModel(
+        verdict="Single active EW_NET disruption observed in corridor",
+        category="MIL_ACTIVITY",
+        signal_vs_noise="MIXED",
+        predicted_next="Monitor for second independent physical domain corroboration",
+        p_materialize=0.48,
+        p_noise_or_spin=0.42,
+        evidence_ids=["bgp:1"],
+    )
+    checked, _ = apply_verdict_guardrails(
+        raw,
+        {
+            "physical_signals": [{"id": "bgp:1", "domain": "EW_NET"}],
+            "active_physical_families": ["EW_NET"],
+            "counter_indicators": ["DIPLO_COOP_RATIO:0.40", "DIPLO_STAND_DOWN_TERMS:talks"],
+        },
+        {"bgp:1"},
+    )
+    assert checked.p_materialize >= 0.40
+
+
+def test_v31_insufficient_physical_data_vs_deadline_no_execution() -> None:
+    from pipeline.verdict import classify_data_coverage_tag
+
+    tag_blind, rec_blind = classify_data_coverage_tag(
+        active_physical_domains=[],
+        missing_historical_feeds=["adsb_states", "ais_positions", "gpsjam_h3"],
+    )
+    assert tag_blind == "INSUFFICIENT_PHYSICAL_DATA"
+    assert rec_blind == "INSUFFICIENT_PHYSICAL_DATA"
+
+    tag_clear, rec_clear = classify_data_coverage_tag(
+        active_physical_domains=[],
+        missing_historical_feeds=[],
+        warmup_baseline=False,
+        observable_core_domains=3,
+    )
+    assert tag_clear == "OBSERVED_CLEAR"
+    assert rec_clear == ""
+
+
+def test_v31_median_mad_and_critical_asn_anti_maintenance() -> None:
+    from pipeline.signals.baseline import robust_modified_z
+    from pipeline.signals.connectors.ew_net import score_critical_asns
+
+    # Skewed outlier in history must NOT mask a moderate drop
+    hist = [100.0, 101.0, 99.0, 100.0, 102.0, 98.0, 350.0]  # 350 is huge past spike
+    mz, med, _mad = robust_modified_z(94.0, hist, min_scale=1.0)
+    assert med == 100.0
+    assert mz < -3.0
+
+    # Constant history (MAD == 0) safe floor & exact equality == 0.0
+    mz_eq, med_eq, _ = robust_modified_z(50.0, [50.0, 50.0, 50.0, 50.0])
+    assert mz_eq == 0.0 and med_eq == 50.0
+    mz_drop, _, _ = robust_modified_z(40.0, [50.0, 50.0, 50.0, 50.0], min_scale=1.0)
+    assert mz_drop < -5.0
+
+    # Empty history safe zero
+    assert robust_modified_z(10.0, []) == (0.0, 0.0, 0.0)
+
+    # Anti-maintenance rule: 1 ASN alone = maintenance, >=2 ASNs or +ext = coordinated
+    t0 = datetime(2026, 7, 17, 6, 0, tzinfo=UTC)
+    s_ok = [
+        {"ts": (t0 - timedelta(days=d)).isoformat(), "active_prefixes": 100}
+        for d in range(2, 10)
+    ] + [{"ts": (t0 - timedelta(hours=2)).isoformat(), "active_prefixes": 100}]
+    s_drop = [
+        {"ts": (t0 - timedelta(days=d)).isoformat(), "active_prefixes": 100}
+        for d in range(2, 10)
+    ] + [{"ts": (t0 - timedelta(hours=2)).isoformat(), "active_prefixes": 90}]
+
+    one_asn = score_critical_asns({1: s_drop, 2: s_ok}, t_c=t0, use_median_mad=True)
+    assert one_asn["deviating_count"] == 1
+    assert one_asn["coordinated"] is False
+    assert one_asn["anomaly_score"] == 0.0
+
+    one_plus_ext = score_critical_asns(
+        {1: s_drop, 2: s_ok}, t_c=t0, use_median_mad=True, has_external_corrob=True
+    )
+    assert one_plus_ext["coordinated"] is True
+    assert one_plus_ext["anomaly_score"] > 0.0
+
+    two_asns = score_critical_asns({1: s_drop, 2: s_drop}, t_c=t0, use_median_mad=True)
+    assert two_asns["deviating_count"] == 2
+    assert two_asns["coordinated"] is True
+    assert two_asns["sub_signal"] == "ASN_BGP_COORDINATED"
+
+
+def test_v31_roc_auc_bss_and_bounded_delta() -> None:
+    from scripts.run_historical_benchmark_v3_1 import (
+        clamp_bounded_delta,
+        compute_bss,
+        compute_roc_auc,
+    )
+
+    assert compute_roc_auc([0.8, 0.7, 0.2, 0.1], [1, 1, 0, 0]) == 1.0
+    assert compute_roc_auc([0.5, 0.5, 0.5, 0.5], [1, 1, 0, 0]) == 0.5
+    assert compute_roc_auc([0.6, 0.4, 0.4, 0.2], [1, 1, 0, 0]) == 0.875
+    assert compute_bss(0.20, 0.25) == 0.2
+    assert compute_bss(0.30, 0.25) == -0.2
+
+    # Bounded delta never crosses 0.35 cap when 0 voting domains active
+    assert clamp_bounded_delta(0.80, 0.28, active_physical_domains=0) == 0.35
+    # Bounded delta clamps to anchor ± 0.12
+    assert clamp_bounded_delta(0.05, 0.24, active_physical_domains=0) == 0.12
+    # Bounded delta protects active 1-domain floor >= 0.40 without physical stand-down
+    assert clamp_bounded_delta(0.10, 0.50, active_physical_domains=1) == 0.40
