@@ -30,6 +30,7 @@ export function TimeBar({ onJumpBookmark, onSyncLive }: TimeBarProps) {
   const health = useTerminalStore((s) => s.health);
   const snapshot = useTerminalStore((s) => s.snapshot);
   const alerts = useTerminalStore((s) => s.alerts);
+  const viewState = useTerminalStore((s) => s.viewState);
 
   const setTV = useTerminalStore((s) => s.setTV);
   const setTK = useTerminalStore((s) => s.setTK);
@@ -55,7 +56,7 @@ export function TimeBar({ onJumpBookmark, onSyncLive }: TimeBarProps) {
 
   const bookmarks = health?.timeline_bookmarks ?? [];
 
-  // Real diamond event markers along the 7-day scrubber track (deduped to <= 28 bins)
+  // Subtle diamond event markers along the 7-day timeline track (real alerts + events)
   const eventDiamonds = useMemo(() => {
     const span = maxMs - minMs;
     if (span <= 0) return [];
@@ -66,7 +67,7 @@ export function TimeBar({ onJumpBookmark, onSyncLive }: TimeBarProps) {
       const ms = new Date(al.ingested_at).getTime();
       if (Number.isNaN(ms) || ms < minMs || ms > maxMs) continue;
       const pct = ((ms - minMs) / span) * 100;
-      const bucket = Math.round(pct / 2.2);
+      const bucket = Math.round(pct / 3.0);
       const isCrit = al.severity === "critical";
       const prev = bins.get(bucket);
       if (!prev || (isCrit && !prev.critical)) {
@@ -79,7 +80,7 @@ export function TimeBar({ onJumpBookmark, onSyncLive }: TimeBarProps) {
         const ms = new Date(ev.event_time).getTime();
         if (Number.isNaN(ms) || ms < minMs || ms > maxMs) continue;
         const pct = ((ms - minMs) / span) * 100;
-        const bucket = Math.round(pct / 2.6);
+        const bucket = Math.round(pct / 3.8);
         if (!bins.has(bucket)) {
           bins.set(bucket, {
             pct,
@@ -91,11 +92,11 @@ export function TimeBar({ onJumpBookmark, onSyncLive }: TimeBarProps) {
       }
     }
 
-    return Array.from(bins.values()).slice(0, 28);
+    return Array.from(bins.values()).slice(0, 22);
   }, [alerts, snapshot, minMs, maxMs]);
 
   return (
-    <footer className="time-bar">
+    <footer className="floating-time-capsule">
       {popoverOpen && (
         <div className="bookmarks-popover">
           <div
@@ -108,11 +109,7 @@ export function TimeBar({ onJumpBookmark, onSyncLive }: TimeBarProps) {
             }}
           >
             <span className="eyebrow">Replay &amp; Bookmarks</span>
-            <button
-              type="button"
-              className="btn btn-xs"
-              onClick={() => setPopoverOpen(false)}
-            >
+            <button type="button" className="btn btn-xs" onClick={() => setPopoverOpen(false)}>
               Close
             </button>
           </div>
@@ -139,7 +136,15 @@ export function TimeBar({ onJumpBookmark, onSyncLive }: TimeBarProps) {
             </label>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 6, paddingBottom: 6, borderBottom: "1px solid var(--border-subtle)" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              paddingBottom: 6,
+              borderBottom: "1px solid var(--border-subtle)",
+            }}
+          >
             <select
               className="select-compact"
               aria-label="Track window"
@@ -156,9 +161,7 @@ export function TimeBar({ onJumpBookmark, onSyncLive }: TimeBarProps) {
               className="select-compact"
               aria-label="Event window"
               value={eventWindowMode}
-              onChange={(e) =>
-                setEventWindowMode(e.target.value as "all" | "1" | "7" | "30")
-              }
+              onChange={(e) => setEventWindowMode(e.target.value as "all" | "1" | "7" | "30")}
             >
               <option value="all">All ≤ T_v</option>
               <option value="1">Events 24h</option>
@@ -171,14 +174,26 @@ export function TimeBar({ onJumpBookmark, onSyncLive }: TimeBarProps) {
               style={{ marginLeft: "auto" }}
               onClick={() => setLockTk(!lockTk)}
             >
-              {lockTk ? <Lock size={11} strokeWidth={1.35} /> : <Unlock size={11} strokeWidth={1.35} />}
+              {lockTk ? <Lock size={11} strokeWidth={1.25} /> : <Unlock size={11} strokeWidth={1.25} />}
               {lockTk ? "Locked" : "Lock T_k"}
             </button>
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 1, paddingTop: 4, maxHeight: 190, overflowY: "auto" }}>
-            <span className="eyebrow" style={{ display: "flex", alignItems: "center", gap: 5, padding: "2px 0 4px" }}>
-              <BookmarkIcon size={10} strokeWidth={1.35} />
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: 1,
+              paddingTop: 4,
+              maxHeight: 190,
+              overflowY: "auto",
+            }}
+          >
+            <span
+              className="eyebrow"
+              style={{ display: "flex", alignItems: "center", gap: 5, padding: "2px 0 4px" }}
+            >
+              <BookmarkIcon size={10} strokeWidth={1.25} />
               Bookmarks
             </span>
             {bookmarks.length === 0 ? (
@@ -197,7 +212,15 @@ export function TimeBar({ onJumpBookmark, onSyncLive }: TimeBarProps) {
                   }}
                 >
                   <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-                    <span style={{ fontSize: 11, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    <span
+                      style={{
+                        fontSize: 11,
+                        color: "var(--text-primary)",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
                       {bm.label}
                     </span>
                     <span className="mono" style={{ fontSize: 9.5, color: "var(--text-muted)" }}>
@@ -211,40 +234,44 @@ export function TimeBar({ onJumpBookmark, onSyncLive }: TimeBarProps) {
         </div>
       )}
 
-      {/* Ultra-slim Single Hairline Playback + Diamond Scrubber + T_k Status Row */}
-      <div className="time-bar-row">
-        <div className="time-playback">
+      {/* Slim single-row hairline capsule */}
+      <div className="capsule-row">
+        <div className="capsule-playback">
           <button
             type="button"
-            className="btn btn-xs btn-icon"
+            className="capsule-icon-btn"
             aria-label="Step back 15 minutes"
             title="Step -15m"
             onClick={() => setTV((p) => stepIso(p, -15))}
           >
-            <StepBack size={12} strokeWidth={1.35} />
+            <StepBack size={12} strokeWidth={1.25} />
           </button>
           <button
             type="button"
-            className={`btn btn-xs btn-icon ${playing ? "btn-critical" : ""}`}
+            className={`capsule-icon-btn ${playing ? "active" : ""}`}
             aria-label={playing ? "Pause replay" : "Play replay"}
             title={playing ? "Pause" : "Play"}
             onClick={() => setPlaying((p) => !p)}
           >
-            {playing ? <Pause size={12} strokeWidth={1.35} /> : <Play size={12} strokeWidth={1.35} />}
+            {playing ? (
+              <Pause size={12} strokeWidth={1.25} />
+            ) : (
+              <Play size={12} strokeWidth={1.25} />
+            )}
           </button>
           <button
             type="button"
-            className="btn btn-xs btn-icon"
+            className="capsule-icon-btn"
             aria-label="Step forward 15 minutes"
             title="Step +15m"
             onClick={() => setTV((p) => stepIso(p, 15))}
           >
-            <StepForward size={12} strokeWidth={1.35} />
+            <StepForward size={12} strokeWidth={1.25} />
           </button>
-          <span className="time-tv-readout mono">{formatUtcShort(tV)}</span>
+          <span className="capsule-tv mono">T_v {formatUtcShort(tV)}</span>
         </div>
 
-        <div className="scrubber-wrap" title="7-day Valid Time (T_v) scrubber">
+        <div className="scrubber-wrap" title="7-day Valid Time (T_v) timeline">
           <div className="scrubber-track-bg">
             {eventDiamonds.map((dm, idx) => (
               <button
@@ -277,29 +304,31 @@ export function TimeBar({ onJumpBookmark, onSyncLive }: TimeBarProps) {
           />
         </div>
 
-        <div className="time-right">
+        <div className="capsule-right">
           <button
             type="button"
-            className="time-tk-btn mono"
+            className="capsule-sync-btn mono"
             onClick={onSyncLive}
-            title="Click to sync T_v and T_k to latest live ingest"
+            title="Sync T_v and T_k to latest live ingest"
           >
             <span className={isHistoricalTk ? "dot-replay" : "dot-live"} />
             <span>
               {isHistoricalTk
                 ? `T_k: -${tkDeltaMin >= 1440 ? `${Math.round(tkDeltaMin / 1440)}d` : `${Math.max(0, tkDeltaMin)}m`}`
-                : "T_k: LIVE SYNC"}
+                : "LIVE SYNC"}
             </span>
           </button>
-
+          <span className="capsule-coords mono hide-md">
+            [{viewState.latitude.toFixed(1)}°, {viewState.longitude.toFixed(1)}°]
+          </span>
           <button
             type="button"
-            className={`btn btn-xs btn-icon ${popoverOpen ? "btn-active" : ""}`}
+            className={`capsule-icon-btn ${popoverOpen ? "active" : ""}`}
             aria-label="Replay controls and bookmarks"
             title="Replay window, lock & bookmarks"
             onClick={() => setPopoverOpen((o) => !o)}
           >
-            <SlidersHorizontal size={12} strokeWidth={1.35} />
+            <SlidersHorizontal size={12} strokeWidth={1.25} />
           </button>
         </div>
       </div>

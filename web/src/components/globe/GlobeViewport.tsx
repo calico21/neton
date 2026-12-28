@@ -72,13 +72,24 @@ const ESRI_DARK_GRAY_REF_URL =
 // Bone / Cool Steel (#E6EAF0 / #7C8798): UI, normal tracks, gridlines, supporting arcs
 // Muted Crimson (#C93B43):               CRITICAL / OFAC / L4_CONFIRMED / primary critical arc
 // Desaturated Amber (#C78A2E):           L2_ELEVATED / L3_HIGH / GPSJam / MIL watch states
-const CLR_OCEAN: [number, number, number] = [9, 11, 14];
-const CLR_LAND: [number, number, number] = [22, 27, 34];
-const CLR_COAST: [number, number, number] = [45, 53, 66];
-const CLR_CRIMSON: [number, number, number] = [201, 59, 67];
+const CLR_OCEAN: [number, number, number] = [9, 12, 16];
+const CLR_LAND: [number, number, number] = [22, 27, 36];
+const CLR_COAST: [number, number, number] = [47, 57, 71];
+const CLR_CRIMSON: [number, number, number] = [209, 61, 69];
 const CLR_AMBER: [number, number, number] = [199, 138, 46];
-const CLR_STEEL: [number, number, number] = [124, 135, 152];
+const CLR_STEEL: [number, number, number] = [122, 132, 148];
 const CLR_BONE: [number, number, number] = [230, 234, 240];
+
+/** Split a polyline into crisp alternating dashed segments (WebGL-safe, zero extension deps). */
+function toDashedSegments(pts: [number, number][], dashPts = 2, gapPts = 1): [number, number][][] {
+  const out: [number, number][][] = [];
+  const step = Math.max(2, dashPts + gapPts);
+  for (let i = 0; i + 1 < pts.length; i += step) {
+    const end = Math.min(pts.length, i + dashPts);
+    if (end - i >= 2) out.push(pts.slice(i, end));
+  }
+  return out;
+}
 
 function buildPolarCap(latStart: number, latPole: number, segments = 180): Feature {
   const ring: [number, number][] = [];
@@ -331,18 +342,24 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
 
   const visibleEvents = useMemo(() => {
     if (!snapshot) return [];
+    const wideZoom = viewState.zoom < 3.2;
     return snapshot.events.filter((e) => {
       if (e.lat === null || e.lon === null) return false;
       if (e.source_id === "usgs_eq" || e.source_id === "ign_eq") return layers.quakes;
-      if (e.source_id === "gdelt_events") return layers.gdelt;
-      if (e.source_id === "nasa_firms") return layers.firms;
+      if (e.source_id === "gdelt_events") {
+        if (!layers.gdelt) return false;
+        // Keep wide global view calm — show only higher-severity or selected/linked events
+        if (wideZoom && (e.severity ?? 0) < 72 && selection?.kind !== "event") return false;
+        return true;
+      }
+      if (e.source_id === "nasa_firms") return layers.firms && !wideZoom;
       if (e.source_id === "gdacs" || e.source_id === "nasa_eonet" || e.source_id === "safecast")
-        return layers.globalHazards;
+        return layers.globalHazards && !wideZoom;
       if (e.event_type === "cyber_outage" || e.event_type === "internet_outage")
         return layers.cyber;
       return true;
     });
-  }, [snapshot, layers]);
+  }, [snapshot, layers, viewState.zoom, selection?.kind]);
 
   const coarseEvents = useMemo(
     () =>
@@ -354,6 +371,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
 
   const visibleEntities = useMemo(() => {
     if (!snapshot) return [];
+    const wideZoom = viewState.zoom < 3.0;
     return snapshot.entities.filter((e) => {
       if (e.entity_type === "power_plant" || e.entity_type === "substation")
         return layers.powerPoints;
@@ -362,10 +380,12 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
         e.entity_type === "sdr_receiver" ||
         e.entity_type === "camera"
       )
-        return layers.globalInfra;
+        return layers.globalInfra && !wideZoom;
+      // On wide global view show only flagship strategic nodes so continents breathe
+      if (wideZoom && !MAJOR_NODE_NAMES.has(e.name)) return false;
       return layers.infraCore;
     });
-  }, [snapshot, layers.infraCore, layers.powerPoints, layers.globalInfra]);
+  }, [snapshot, layers.infraCore, layers.powerPoints, layers.globalInfra, viewState.zoom]);
 
   // Honest dead-reckoning for live aircraft (opensky, <=180s) & vessels (AIS, <=900s)
   const { animatedTracks, trackDrMap } = useMemo(() => {
@@ -1159,14 +1179,16 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
       );
     }
 
-    // 10. Real-Time SGP4 Satellites + Delicate Nadir Footprints
+    // 10. Real-Time SGP4 Satellites + Delicate Dashed Ground Tracks & Nadir Cones
     if (layers.orbits && liveOrbits.length > 0) {
       const orbitSegs = liveOrbits.flatMap((s) =>
-        s.ground_track_segments.map((seg) => ({
-          name: s.name,
-          seg,
-          constellation: s.constellation,
-        }))
+        s.ground_track_segments.flatMap((rawSeg) =>
+          toDashedSegments(rawSeg, 2, 1).map((seg) => ({
+            name: s.name,
+            seg,
+            constellation: s.constellation,
+          }))
+        )
       );
       out.push(
         new PathLayer<{ name: string; seg: [number, number][]; constellation: string }>({
@@ -1174,8 +1196,8 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           data: orbitSegs,
           opacity: dim(selection?.kind === "orbit"),
           getPath: (d) => d.seg,
-          getColor: [...CLR_STEEL, 76],
-          widthMinPixels: viewState.zoom < 4.5 ? 0.95 : 0.75,
+          getColor: [...CLR_BONE, 78],
+          widthMinPixels: viewState.zoom < 4.5 ? 0.85 : 0.7,
         }),
         new ScatterplotLayer<OrbitSat>({
           id: "orbit-footprints",
@@ -1185,8 +1207,8 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           getRadius: (d) => d.footprint_radius_m,
           filled: true,
           stroked: true,
-          getFillColor: [...CLR_BONE, 7],
-          getLineColor: [...CLR_STEEL, 72],
+          getFillColor: [...CLR_BONE, 10],
+          getLineColor: [...CLR_STEEL, 82],
           lineWidthMinPixels: 0.7,
         }),
         new IconLayer<OrbitSat>({

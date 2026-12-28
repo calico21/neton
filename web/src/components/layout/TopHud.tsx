@@ -1,9 +1,19 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, Layers, ListFilter, Search, X } from "lucide-react";
+import {
+  Activity,
+  Database,
+  Globe2,
+  Layers,
+  ListFilter,
+  Network,
+  Search,
+  X,
+} from "lucide-react";
 import { useTerminalStore } from "../../store/useTerminalStore";
+import type { WorkspaceMode } from "../../types/api";
 
 function formatUtcClock(ms: number): string {
-  return new Date(ms).toISOString().slice(11, 19) + " UTC";
+  return new Date(ms).toISOString().slice(0, 19).replace("T", " ") + " UTC";
 }
 
 export function TopHud() {
@@ -32,7 +42,6 @@ export function TopHud() {
   const extraLayers = useTerminalStore((s) => s.extraLayers);
   const alerts = useTerminalStore((s) => s.alerts);
   const alertMeta = useTerminalStore((s) => s.alertMeta);
-  const apiError = useTerminalStore((s) => s.apiError);
   const selection = useTerminalStore((s) => s.selection);
   const focusedAlert = useTerminalStore((s) => s.focusedAlert);
   const clearFocus = useTerminalStore((s) => s.clearFocus);
@@ -57,115 +66,136 @@ export function TopHud() {
   ).length;
   const activeV2 = alertMeta.activeV2;
 
+  const navItems: { id: WorkspaceMode; label: string; icon: typeof Globe2 }[] = [
+    { id: "globe", label: "Globe (1)", icon: Globe2 },
+    { id: "graph", label: "Graph (2)", icon: Network },
+    { id: "signals", label: "Signals (3)", icon: Activity },
+    { id: "sources", label: "Sources (4)", icon: Database },
+  ];
+
   return (
-    <header className="top-hud">
-      {/* Left: Minimal geometric NETON wordmark + LIVE dot + UTC clock */}
-      <div className="hud-left">
+    <header className="floating-top-bar">
+      {/* Left: Geometric NETON wordmark + live dot + UTC clock */}
+      <div className="fbar-left">
         <button
           type="button"
-          className="hud-brand-btn"
+          className="fbar-brand"
           onClick={() => setWorkspace("globe")}
-          title="NETON Global Intelligence Terminal"
+          title="NETON Spatial Instrument"
         >
-          <span className="hud-brand-title">NETON</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 8V5H7M17 5H20V8M20 16V19H17M7 19H4V16" stroke="#7A8494" strokeWidth="1.25" strokeLinecap="round" />
+            <circle cx="12" cy="12" r="2.2" fill="#E6EAF0" />
+            <circle cx="12" cy="12" r="5.5" stroke="#E6EAF0" strokeWidth="0.9" strokeOpacity="0.45" />
+          </svg>
+          <span className="fbar-wordmark">NETON</span>
         </button>
 
         <button
           type="button"
-          className="hud-live-btn"
+          className="fbar-live-toggle"
           onClick={() => setLivePush((v) => !v)}
           title="Toggle live SSE /api/stream sync"
         >
-          <span
-            className={
-              streamPaused ? "dot-replay" : livePush ? "dot-live" : "dot-idle"
-            }
-          />
-          <span>{streamPaused ? "PAUSED" : livePush ? "LIVE" : "IDLE"}</span>
+          <span className={streamPaused ? "dot-replay" : livePush ? "dot-live" : "dot-idle"} />
+          <span className="mono">{formatUtcClock(clockMs)}</span>
         </button>
-
-        <span className="hud-clock mono">{formatUtcClock(clockMs)}</span>
       </div>
 
-      {/* Center: Clean ⌘K search pill */}
+      {/* Center: Compact rounded ⌘K search pill */}
       <button
         type="button"
-        className="search-trigger"
+        className="fbar-search"
         onClick={() => setCommandPaletteOpen(true)}
       >
-        <Search size={12} strokeWidth={1.35} />
-        <span className="search-placeholder">
-          entities, vessels, coordinates, theaters…
+        <Search size={12} strokeWidth={1.25} />
+        <span className="fbar-search-text">
+          Search target, vessel, aircraft, airspace…
         </span>
-        <span className="kbd-hint">⌘K</span>
+        <span className="fbar-kbd mono">⌘K</span>
       </button>
 
-      {/* Right: Compact KPIs + Watchlist / Layers toggle */}
-      <div className="hud-right">
-        {apiError && (
-          <span className="error-strip" title={apiError}>
-            <AlertTriangle size={11} strokeWidth={1.4} />
-            API
-          </span>
-        )}
-
+      {/* Right: Quiet tabular KPIs + minimal icon toggles */}
+      <div className="fbar-right">
         {(selection || focusedAlert) && (
-          <button type="button" className="btn btn-xs" onClick={clearFocus} title="Clear active focus (Esc)">
-            <X size={11} strokeWidth={1.35} />
-            Clear
+          <button
+            type="button"
+            className="fbar-icon-btn"
+            onClick={clearFocus}
+            title="Clear active focus (Esc)"
+            aria-label="Clear focus"
+          >
+            <X size={13} strokeWidth={1.25} />
           </button>
         )}
 
-        <div className="telemetry-strip">
-          <div className="tel-cell hide-md">
-            <span className="tel-lbl">AIR</span>
-            <span className="tel-val">{airCnt}</span>
+        <div className="fbar-kpis hide-md">
+          <div className="fbar-kpi">
+            <span className="fbar-kpi-lbl">AIR</span>
+            <span className="fbar-kpi-val mono">{airCnt}</span>
           </div>
-          <div className="tel-cell hide-md">
-            <span className="tel-lbl">SEA</span>
-            <span className="tel-val">{seaCnt}</span>
+          <div className="fbar-kpi">
+            <span className="fbar-kpi-lbl">SEA</span>
+            <span className="fbar-kpi-val mono">{seaCnt}</span>
           </div>
-          <div
-            className="tel-cell hide-md"
-            title="NOAA SWPC Planetary K-index (Kp >= 5 suppresses EW alerts)"
-          >
-            <span className="tel-lbl">KP</span>
-            <span className="tel-val" style={{ color: kpColor }}>
+          <div className="fbar-kpi">
+            <span className="fbar-kpi-lbl">KP</span>
+            <span className="fbar-kpi-val mono" style={{ color: kpColor }}>
               {kpVal !== undefined ? kpVal.toFixed(1) : "—"}
             </span>
           </div>
-
           <button
             type="button"
-            className={`btn btn-xs ${criticalCount > 0 ? "btn-critical" : ""}`}
+            className={`fbar-alert-chip mono ${criticalCount > 0 ? "critical" : ""}`}
             onClick={() => setWorkspace("signals")}
-            title={`Active alerts: ${activeV2} (${criticalCount} critical)`}
+            title={`${criticalCount} critical · ${activeV2} active alerts`}
           >
-            {criticalCount > 0 ? criticalCount : activeV2}
+            {criticalCount > 0 ? `${criticalCount} CRIT` : `${activeV2}`}
           </button>
         </div>
 
-        <span className="hud-sep" />
+        <span className="fbar-sep" />
+
+        {/* Subtle workspace switch icons (replaces permanent left sidebar) */}
+        <div className="fbar-ws-group">
+          {navItems.map((it) => {
+            const Icon = it.icon;
+            const active = workspace === it.id;
+            return (
+              <button
+                key={it.id}
+                type="button"
+                className={`fbar-icon-btn ${active ? "active" : ""}`}
+                onClick={() => setWorkspace(it.id)}
+                title={it.label}
+                aria-label={it.label}
+              >
+                <Icon size={13} strokeWidth={1.25} />
+              </button>
+            );
+          })}
+        </div>
 
         {workspace === "globe" && (
           <>
+            <span className="fbar-sep" />
             <button
               type="button"
-              className={`btn btn-xs ${watchlistOpen ? "btn-active" : ""}`}
+              className={`fbar-icon-btn ${watchlistOpen ? "active" : ""}`}
               onClick={() => setWatchlistOpen(!watchlistOpen)}
-              title="Toggle Global Pulse & Watchlist"
+              title="Watchlist & Global Pulse"
+              aria-label="Toggle watchlist"
             >
-              <ListFilter size={12} strokeWidth={1.35} />
-              Watchlist
+              <ListFilter size={13} strokeWidth={1.25} />
             </button>
             <button
               type="button"
-              className={`btn btn-xs ${layerDockOpen ? "btn-active" : ""}`}
+              className={`fbar-icon-btn ${layerDockOpen ? "active" : ""}`}
               onClick={() => setLayerDockOpen(!layerDockOpen)}
-              title="Toggle Layers & Basemap"
+              title="Layers & Basemap"
+              aria-label="Toggle layers"
             >
-              <Layers size={12} strokeWidth={1.35} />
-              Layers
+              <Layers size={13} strokeWidth={1.25} />
             </button>
           </>
         )}

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Crosshair, FileCode2, ListFilter, X } from "lucide-react";
+import { ArrowUpRight, X } from "lucide-react";
 import {
   deadReckon,
   formatAgeLabel,
@@ -20,17 +20,28 @@ interface TargetDossierCardProps {
 type AccentTone = "critical" | "watch" | "neutral";
 
 function toneColor(tone: AccentTone): string {
-  if (tone === "critical") return "#C93B43";
+  if (tone === "critical") return "#D13D45";
   if (tone === "watch") return "#C78A2E";
-  return "#7C8798";
+  return "#7A8494";
 }
 
 function tierFromLevel(level: string | null | undefined): AccentTone {
   const up = (level ?? "").toUpperCase();
-  if (up === "CRITICAL" || up === "L4_CONFIRMED" || up.includes("OFAC") || up.includes("SANCTION")) {
+  if (
+    up === "CRITICAL" ||
+    up === "L4_CONFIRMED" ||
+    up.includes("OFAC") ||
+    up.includes("SANCTION")
+  ) {
     return "critical";
   }
-  if (up === "HIGH" || up === "L3_HIGH" || up === "L2_ELEVATED" || up === "L4_UNCORROBORATED" || up.includes("EW")) {
+  if (
+    up === "HIGH" ||
+    up === "L3_HIGH" ||
+    up === "L2_ELEVATED" ||
+    up === "L4_UNCORROBORATED" ||
+    up.includes("EW")
+  ) {
     return "watch";
   }
   return "neutral";
@@ -51,6 +62,39 @@ function extractSha(sel: Selection): string | null {
   return null;
 }
 
+function MiniSparkline({ values, color }: { values: number[]; color: string }) {
+  if (values.length < 2) return null;
+  const max = Math.max(...values, 1);
+  const min = Math.min(...values, 0);
+  const range = Math.max(1, max - min);
+  const w = 64;
+  const h = 18;
+  const pts = values
+    .map((v, i) => {
+      const x = (i / (values.length - 1)) * w;
+      const y = h - 2 - ((v - min) / range) * (h - 4);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
+  const lastX = w;
+  const lastY = h - 2 - ((values[values.length - 1] - min) / range) * (h - 4);
+
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="dossier-sparkline" aria-hidden="true">
+      <polyline
+        fill="none"
+        stroke={color}
+        strokeWidth="1.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        points={pts}
+        opacity="0.88"
+      />
+      <circle cx={lastX} cy={lastY} r="1.8" fill={color} />
+    </svg>
+  );
+}
+
 export function TargetDossierCard({
   onFocusAlert,
   onInspectArtifact,
@@ -64,6 +108,7 @@ export function TargetDossierCard({
   const dossierDismissed = useTerminalStore((s) => s.dossierDismissed);
   const inspectorOpen = useTerminalStore((s) => s.inspectorOpen);
   const watchlistOpen = useTerminalStore((s) => s.watchlistOpen);
+  const layerDockOpen = useTerminalStore((s) => s.layerDockOpen);
   const liveClockMs = useTerminalStore((s) => s.liveClockMs);
   const tV = useTerminalStore((s) => s.tV);
   const lockTk = useTerminalStore((s) => s.lockTk);
@@ -77,18 +122,18 @@ export function TargetDossierCard({
   const setInspectorTab = useTerminalStore((s) => s.setInspectorTab);
   const flyTo = useTerminalStore((s) => s.flyTo);
 
-  // Smart progressive disclosure:
-  // Surface automatically ONLY for an un-suppressed CRITICAL / L4 / OFAC alert if nothing else is selected.
+  // Only surface automatically for an un-suppressed CRITICAL / L4 / OFAC alert
   const autoAlert = useMemo<FusionAlert | null>(() => {
     if (selection || focusedAlert || dossierDismissed) return null;
-    const critical = alerts.find(
-      (a) =>
-        !a.suppressed_reason &&
-        (a.severity === "critical" ||
-          a.alert_type === "sanctioned_or_dark_vessel" ||
-          a.title.toUpperCase().includes("OFAC"))
+    return (
+      alerts.find(
+        (a) =>
+          !a.suppressed_reason &&
+          (a.severity === "critical" ||
+            a.alert_type === "sanctioned_or_dark_vessel" ||
+            a.title.toUpperCase().includes("OFAC"))
+      ) ?? null
     );
-    return critical ?? null;
   }, [selection, focusedAlert, dossierDismissed, alerts]);
 
   const activeSel = useMemo<Selection | null>(() => {
@@ -106,61 +151,76 @@ export function TargetDossierCard({
     return Number.isNaN(ms) ? liveClockMs : ms;
   }, [lockTk, playing, livePush, liveClockMs, tV]);
 
+  // Real score trajectory derived from active un-suppressed alerts sorted chronologically
+  const alertSparkValues = useMemo(() => {
+    const active = alerts
+      .filter((a) => !a.suppressed_reason)
+      .slice()
+      .sort((a, b) => new Date(a.ingested_at).getTime() - new Date(b.ingested_at).getTime())
+      .slice(-10)
+      .map((a) => a.score);
+    return active.length >= 2 ? active : [];
+  }, [alerts]);
+
   const model = useMemo(() => {
     if (!activeSel) return null;
 
-    let kicker = "";
+    let statusTag = "";
     let title = "";
     let tone: AccentTone = "neutral";
     let confidencePct: number | null = null;
+    let sourceLine = "";
+    let rows: { label: string; value: string }[] = [];
     let lat: number | null = null;
     let lon: number | null = null;
-    let facts: { label: string; value: string }[] = [];
     let matchNodeIds: string[] = [];
-    let linkedNames: { label: string; relation: string; lat: number | null; lon: number | null }[] = [];
 
     switch (activeSel.kind) {
       case "alert": {
         const a = activeSel.data;
         tone = a.alert_type === "sanctioned_or_dark_vessel" ? "critical" : tierFromLevel(a.severity);
-        kicker = isAutoMode ? "ACTIVE CRITICAL" : a.alert_type.replaceAll("_", " ").toUpperCase();
+        statusTag =
+          tone === "critical" ? "CRITICAL · L4" : tone === "watch" ? "WATCH · ELEVATED" : "NOTICE";
         title = a.title;
         confidencePct = Math.max(0, Math.min(100, Math.round(a.score)));
+        sourceLine = `${a.alert_type.replaceAll("_", " ").toUpperCase()}`;
         lat = a.lat;
         lon = a.lon;
-        facts = [
-          { label: "SEVERITY", value: a.severity.toUpperCase() },
-          { label: "SCORE", value: `${Math.round(a.score)} / 100` },
-          { label: "INGESTED", value: formatUtcShort(a.ingested_at) },
+        const mmsi = a.evidence?.mmsi ? `MMSI ${String(a.evidence.mmsi)}` : null;
+        rows = [
+          { label: "EVENT", value: a.alert_type.replaceAll("_", " ") },
+          {
+            label: "COORDS",
+            value:
+              a.lat !== null && a.lon !== null
+                ? `${a.lat.toFixed(4)}°, ${a.lon.toFixed(4)}°`
+                : "Global / Non-point",
+          },
+          { label: "VESSEL", value: mmsi ?? (a.region_label ?? "—") },
+          { label: "AIRSPACE", value: a.aoi_id ? a.aoi_id.replaceAll("_", " ").toUpperCase() : "MONITORED" },
+          { label: "VERIFICATION", value: `SHA-256 · ${formatUtcShort(a.ingested_at)}` },
         ];
-        if (a.region_label) facts.push({ label: "REGION", value: a.region_label });
         matchNodeIds = [`alert:${a.id}`];
         break;
       }
       case "hotspot": {
         const h = activeSel.data;
         tone = tierFromLevel(h.level);
-        kicker = `HOTSPOT · ${h.kind.toUpperCase()}`;
+        statusTag = h.level.replaceAll("_", " ");
         title = h.name;
         confidencePct = Math.max(0, Math.min(100, Math.round(h.score)));
+        sourceLine = h.signal_domains.slice(0, 3).join(" / ").toUpperCase() || "MULTI-DOMAIN";
         lat = h.lat;
         lon = h.lon;
-        facts = [
-          { label: "LEVEL", value: h.level },
-          { label: "DOMAINS", value: h.signal_domains.slice(0, 3).join(", ") || "—" },
-          { label: "SIGNALS", value: `${h.event_count} EV · ${h.gpsjam_cells} EW · ${h.alert_count} AL` },
-        ];
         const conc = conclusions.find((c) => c.hotspot_id === h.hotspot_id);
-        if (conc) {
-          for (const ref of [...conc.linked_entities, ...conc.exposed_infrastructure].slice(0, 4)) {
-            linkedNames.push({
-              label: ref.name,
-              relation: ref.type ?? "linked",
-              lat: null,
-              lon: null,
-            });
-          }
-        }
+        const topEnt = conc?.linked_entities?.[0]?.name ?? conc?.exposed_infrastructure?.[0]?.name ?? "—";
+        rows = [
+          { label: "EVENT", value: `${h.event_count} events · ${h.alert_count} alerts` },
+          { label: "COORDS", value: `${h.lat.toFixed(4)}°, ${h.lon.toFixed(4)}°` },
+          { label: "VESSEL", value: topEnt },
+          { label: "AIRSPACE", value: `${h.mil_aircraft_count} MIL · ${h.gpsjam_cells} EW` },
+          { label: "VERIFICATION", value: `SHA-256 · ${h.artifact_ids.length} sources` },
+        ];
         break;
       }
       case "track": {
@@ -169,20 +229,23 @@ export function TargetDossierCard({
         const maxSec = tr.kind === "aircraft" ? MAX_AIR_EXTRAP_SEC : MAX_SEA_EXTRAP_SEC;
         const dr = deadReckon(tr.lat, tr.lon, tr.heading_deg, spdMs, tr.event_time, motionRefMs, maxSec);
         tone = "neutral";
-        kicker = tr.kind === "vessel" ? "AIS VESSEL" : "OPENSKY TRACK";
-        title = `${tr.label} (${tr.track_id})`;
+        statusTag = tr.kind === "vessel" ? "AIS LIVE" : "OPENSKY";
+        title = `${tr.label}`;
+        sourceLine = tr.dataset.toUpperCase();
         lat = tr.lat;
         lon = tr.lon;
-        facts = [
+        rows = [
           {
-            label: "SPEED / HDG",
+            label: "EVENT",
             value:
               tr.kind === "aircraft"
-                ? `${Math.round(tr.velocity * 1.94384)} kt · ${Math.round(tr.heading_deg)}°`
-                : `${tr.velocity.toFixed(1)} kn · ${Math.round(tr.heading_deg)}°`,
+                ? `${Math.round(tr.velocity * 1.94384)} kt · hdg ${Math.round(tr.heading_deg)}°`
+                : `${tr.velocity.toFixed(1)} kn · hdg ${Math.round(tr.heading_deg)}°`,
           },
-          { label: "ALTITUDE", value: tr.kind === "aircraft" ? formatFlightLevel(tr.altitude_m) : "SURFACE" },
-          { label: "PING AGE", value: formatAgeLabel(dr) },
+          { label: "COORDS", value: `${tr.lat.toFixed(4)}°, ${tr.lon.toFixed(4)}°` },
+          { label: "VESSEL", value: `${tr.track_id}` },
+          { label: "AIRSPACE", value: tr.kind === "aircraft" ? formatFlightLevel(tr.altitude_m) : "SURFACE" },
+          { label: "VERIFICATION", value: formatAgeLabel(dr) },
         ];
         matchNodeIds = [tr.kind === "vessel" ? `vessel:${tr.track_id}` : `track:${tr.track_id}`];
         break;
@@ -199,42 +262,57 @@ export function TargetDossierCard({
           MAX_AIR_EXTRAP_SEC
         );
         tone = a.is_military ? "watch" : "neutral";
-        kicker = a.is_military ? "MILITARY ADS-B" : "CIVIL ADS-B";
+        statusTag = a.is_military ? "MIL ADS-B" : "CIVIL ADS-B";
         title = `${a.callsign ?? a.icao24} (${a.aircraft_type ?? "?"})`;
+        sourceLine = `${a.source_id.toUpperCase()} · NACp ${a.nac_p ?? "—"}`;
         lat = a.lat;
         lon = a.lon;
-        facts = [
-          { label: "REG / ICAO", value: `${a.registration ?? "—"} · ${a.icao24.toUpperCase()}` },
-          { label: "ALT / GS", value: `${a.alt_baro_ft ?? "—"} ft · ${a.gs_kn?.toFixed(0) ?? "—"} kt` },
-          { label: "NACp / SQK", value: `${a.nac_p ?? "—"} · ${a.squawk ?? "—"}` },
-          { label: "PING AGE", value: formatAgeLabel(dr) },
+        rows = [
+          { label: "EVENT", value: `Reg ${a.registration ?? "—"} · ${a.icao24.toUpperCase()}` },
+          { label: "COORDS", value: `${a.lat.toFixed(4)}°, ${a.lon.toFixed(4)}°` },
+          { label: "VESSEL", value: `${a.gs_kn?.toFixed(0) ?? "—"} kt · ${a.track_deg?.toFixed(0) ?? "—"}°` },
+          { label: "AIRSPACE", value: `${a.alt_baro_ft ?? "—"} ft · sqk ${a.squawk ?? "—"}` },
+          { label: "VERIFICATION", value: formatAgeLabel(dr) },
         ];
         break;
       }
       case "orbit": {
         const o = activeSel.data;
         tone = "neutral";
-        kicker = `ORBIT · ${o.constellation.toUpperCase()}`;
-        title = `${o.name} (${o.norad_id})`;
+        statusTag = o.tle_line1 && o.tle_line2 ? "SGP4 LIVE" : "ORBIT";
+        title = `${o.name}`;
+        sourceLine = `NORAD ${o.norad_id} · ${o.constellation.toUpperCase()}`;
         lat = o.lat;
         lon = o.lon;
-        facts = [
-          { label: "ALT / VEL", value: `${o.alt_km} km · ${o.vel_kms} km/s` },
-          { label: "PROPAGATOR", value: o.tle_line1 && o.tle_line2 ? "SGP4 LIVE (1s)" : "SNAPSHOT" },
-          { label: "EPOCH", value: formatUtcShort(o.epoch) },
+        rows = [
+          { label: "EVENT", value: `alt ${o.alt_km} km · v ${o.vel_kms} km/s` },
+          { label: "COORDS", value: `${o.lat.toFixed(4)}°, ${o.lon.toFixed(4)}°` },
+          { label: "VESSEL", value: `Swath ${(o.footprint_radius_m / 1000).toFixed(0)} km` },
+          { label: "AIRSPACE", value: `LEO · ${o.constellation.toUpperCase()}` },
+          { label: "VERIFICATION", value: `Epoch ${formatUtcShort(o.epoch)}` },
         ];
         break;
       }
       case "entity": {
         const e = activeSel.data;
         tone = "neutral";
-        kicker = e.entity_type.replaceAll("_", " ").toUpperCase();
+        statusTag = e.entity_type.replaceAll("_", " ").toUpperCase();
         title = e.name;
+        sourceLine = e.aoi_id ? e.aoi_id.replaceAll("_", " ").toUpperCase() : "INFRASTRUCTURE";
         lat = e.lat;
         lon = e.lon;
-        facts = [
-          { label: "PRECISION", value: e.geo_precision.toUpperCase() },
-          { label: "H3 R5", value: e.h3_r5 ?? "—" },
+        const linkCount = graphData
+          ? graphData.edges.filter(
+              (ge) =>
+                ge.source === `entity:${e.entity_id}` || ge.target === `entity:${e.entity_id}`
+            ).length
+          : 0;
+        rows = [
+          { label: "EVENT", value: `${linkCount} linked graph edges` },
+          { label: "COORDS", value: `${e.lat.toFixed(4)}°, ${e.lon.toFixed(4)}°` },
+          { label: "VESSEL", value: e.identifiers[0] ? `${e.identifiers[0].scheme}: ${e.identifiers[0].value}` : "—" },
+          { label: "AIRSPACE", value: e.geo_precision.toUpperCase() },
+          { label: "VERIFICATION", value: e.artifact_id ? "SHA-256 Verified" : "OSM Static" },
         ];
         matchNodeIds = [`entity:${e.entity_id}`];
         break;
@@ -242,14 +320,24 @@ export function TargetDossierCard({
       case "event": {
         const e = activeSel.data;
         tone = e.severity && e.severity >= 75 ? "watch" : "neutral";
-        kicker = `${e.source_id.toUpperCase()} · ${e.event_type}`;
+        statusTag = e.source_id.toUpperCase();
         title = e.summary ?? e.logical_key;
         confidencePct = e.confidence !== null ? Math.round(e.confidence * 100) : null;
+        sourceLine = `${e.event_type.replaceAll("_", " ").toUpperCase()}`;
         lat = e.lat;
         lon = e.lon;
-        facts = [
-          { label: "VALID T_v", value: formatUtcShort(e.event_time) },
-          { label: "PRECISION", value: e.geo_precision.toUpperCase() },
+        rows = [
+          { label: "EVENT", value: e.event_type.replaceAll("_", " ") },
+          {
+            label: "COORDS",
+            value:
+              e.lat !== null && e.lon !== null
+                ? `${e.lat.toFixed(4)}°, ${e.lon.toFixed(4)}°`
+                : "Coarse / Global",
+          },
+          { label: "VESSEL", value: `r${e.revision_no} · ${e.knowledge_mode}` },
+          { label: "AIRSPACE", value: e.geo_precision.toUpperCase() },
+          { label: "VERIFICATION", value: `SHA-256 · ${formatUtcShort(e.event_time)}` },
         ];
         matchNodeIds = [`event:${e.id}`];
         break;
@@ -258,50 +346,45 @@ export function TargetDossierCard({
         return null;
     }
 
-    if (matchNodeIds.length > 0 && graphData) {
+    if (matchNodeIds.length > 0 && graphData && !rows[2].value.includes("MMSI")) {
       const idSet = new Set(matchNodeIds);
       const nodeMap = new Map(graphData.nodes.map((n) => [n.id, n]));
       for (const ge of graphData.edges) {
         const otherId = idSet.has(ge.source) ? ge.target : idSet.has(ge.target) ? ge.source : null;
-        if (!otherId) continue;
-        const other = nodeMap.get(otherId);
-        if (!other) continue;
-        linkedNames.push({
-          label: other.label,
-          relation: ge.relation,
-          lat: other.lat,
-          lon: other.lon,
-        });
-        if (linkedNames.length >= 4) break;
+        if (otherId && nodeMap.has(otherId)) {
+          sourceLine = `${sourceLine} · ${ge.relation}`;
+          break;
+        }
       }
     }
 
     return {
-      kicker,
+      statusTag,
       title,
       tone,
       confidencePct,
+      sourceLine,
+      rows,
       lat,
       lon,
-      facts,
-      linkedNames: linkedNames.slice(0, 4),
       sha256: extractSha(activeSel),
     };
-  }, [activeSel, isAutoMode, graphData, conclusions, motionRefMs]);
+  }, [activeSel, graphData, conclusions, motionRefMs]);
 
-  // Hide floating dossier when user explicitly opened full inspector or watchlist drawer
-  if (inspectorOpen || watchlistOpen || !activeSel || !model) return null;
+  if (inspectorOpen || watchlistOpen || layerDockOpen || !activeSel || !model) return null;
 
   const accent = toneColor(model.tone);
 
   return (
     <aside className="dossier-card" aria-label="Target dossier">
-      <div className="dossier-accent-bar" style={{ background: accent }} />
-
       <div className="dossier-head">
-        <span className="dossier-kicker" style={{ color: accent }}>
-          {model.kicker}
-        </span>
+        <div className="dossier-head-text">
+          <div className="dossier-title">{model.title}</div>
+          <div className="dossier-status" style={{ color: accent }}>
+            <span className="dossier-status-dot" style={{ background: accent }} />
+            <span>{model.statusTag}</span>
+          </div>
+        </div>
         <button
           type="button"
           className="dossier-close"
@@ -316,23 +399,18 @@ export function TargetDossierCard({
             }
           }}
         >
-          <X size={13} strokeWidth={1.35} />
+          <X size={13} strokeWidth={1.25} />
         </button>
       </div>
 
-      <div className="dossier-title">{model.title}</div>
-
-      {model.lat !== null && model.lon !== null && (
-        <div className="dossier-coords mono">
-          {model.lat.toFixed(4)}°, {model.lon.toFixed(4)}°
-        </div>
-      )}
-
       {model.confidencePct !== null && (
-        <div className="dossier-conf">
-          <div className="dossier-conf-row">
-            <span>CONFIDENCE</span>
-            <span className="mono">{model.confidencePct}%</span>
+        <div className="dossier-conf-block">
+          <div className="dossier-conf-top">
+            <div>
+              <span className="dossier-conf-lbl">CONFIDENCE</span>
+              <span className="dossier-conf-num mono">{model.confidencePct}%</span>
+            </div>
+            <MiniSparkline values={alertSparkValues} color={accent} />
           </div>
           <div className="dossier-conf-track">
             <div
@@ -340,93 +418,58 @@ export function TargetDossierCard({
               style={{ width: `${model.confidencePct}%`, background: accent }}
             />
           </div>
+          {model.sourceLine && <div className="dossier-source-line mono">{model.sourceLine}</div>}
         </div>
       )}
 
-      <div className="dossier-facts">
-        {model.facts.map((f) => (
-          <div key={f.label} className="dossier-fact">
-            <span className="dossier-fact-lbl">{f.label}</span>
-            <span className="dossier-fact-val mono">{f.value}</span>
+      <div className="dossier-rows">
+        {model.rows.map((r) => (
+          <div key={r.label} className="dossier-row">
+            <span className="dossier-row-lbl">{r.label}</span>
+            <span className="dossier-row-val mono">{r.value}</span>
           </div>
         ))}
       </div>
 
-      {model.linkedNames.length > 0 && (
-        <div className="dossier-links">
-          <span className="dossier-fact-lbl">LINKED ENTITIES</span>
-          {model.linkedNames.map((lk, i) => (
-            <button
-              key={`${lk.label}-${i}`}
-              type="button"
-              className="dossier-link-row"
-              onClick={() => {
-                if (lk.lat !== null && lk.lon !== null) {
-                  flyTo(lk.lat, lk.lon, 6.2, undefined, true);
-                }
-              }}
-            >
-              <span className="dossier-link-name">{lk.label}</span>
-              <span className="dossier-link-rel mono">{lk.relation}</span>
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div className="dossier-actions">
-        {model.lat !== null && model.lon !== null && (
-          <button
-            type="button"
-            className="btn btn-xs"
-            onClick={() => {
-              if (autoAlert && isAutoMode) {
-                onFocusAlert(autoAlert);
-              } else {
-                flyTo(model.lat as number, model.lon as number, 6.5, undefined, true);
-              }
-            }}
-          >
-            <Crosshair size={12} strokeWidth={1.35} />
-            Focus
-          </button>
-        )}
-
-        {model.sha256 ? (
-          <button
-            type="button"
-            className="btn btn-xs btn-primary"
-            onClick={() => {
+      <div className="dossier-footer">
+        <button
+          type="button"
+          className="dossier-sha-link mono"
+          onClick={() => {
+            if (model.sha256) {
               setSelection(activeSel, true);
               setInspectorTab("detail");
               setInspectorOpen(true);
-              onInspectArtifact(model.sha256!);
-            }}
-          >
-            <FileCode2 size={12} strokeWidth={1.35} />
-            SHA-256
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="btn btn-xs btn-primary"
-            onClick={() => {
+              onInspectArtifact(model.sha256);
+            } else if (autoAlert && isAutoMode) {
+              onFocusAlert(autoAlert);
+            } else {
               setSelection(activeSel, true);
               setInspectorTab("detail");
               setInspectorOpen(true);
-            }}
-          >
-            Inspect
-          </button>
-        )}
+            }
+          }}
+        >
+          <span>
+            {model.sha256
+              ? `Inspect SHA-256 · ${model.sha256.slice(0, 8)}…`
+              : "Inspect Details"}
+          </span>
+          <ArrowUpRight size={11} strokeWidth={1.25} />
+        </button>
 
         <button
           type="button"
-          className="btn btn-xs"
-          style={{ marginLeft: "auto" }}
-          onClick={onOpenWatchlist}
+          className="dossier-pulse-link"
+          onClick={() => {
+            if (model.lat !== null && model.lon !== null) {
+              flyTo(model.lat, model.lon, 6.2, undefined, true);
+            } else {
+              onOpenWatchlist();
+            }
+          }}
         >
-          <ListFilter size={12} strokeWidth={1.35} />
-          Pulse
+          {model.lat !== null && model.lon !== null ? "Focus" : "Pulse"}
         </button>
       </div>
     </aside>

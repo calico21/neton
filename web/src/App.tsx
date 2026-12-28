@@ -5,7 +5,6 @@ import { LayerDock } from "./components/globe/LayerDock";
 import { NetworkWorkspace } from "./components/graph/NetworkWorkspace";
 import { InspectorPanel } from "./components/inspector/InspectorPanel";
 import { TargetDossierCard } from "./components/inspector/TargetDossierCard";
-import { NavRail } from "./components/layout/NavRail";
 import { TimeBar } from "./components/layout/TimeBar";
 import { TopHud } from "./components/layout/TopHud";
 import { CommandPalette } from "./components/search/CommandPalette";
@@ -27,6 +26,7 @@ export function App() {
   const bumpStreamTick = useTerminalStore((s) => s.bumpStreamTick);
   const watchlistOpen = useTerminalStore((s) => s.watchlistOpen);
   const setWatchlistOpen = useTerminalStore((s) => s.setWatchlistOpen);
+  const layerDockOpen = useTerminalStore((s) => s.layerDockOpen);
 
   const [cubaDrawerOpen, setCubaDrawerOpen] = useState(false);
 
@@ -68,84 +68,84 @@ export function App() {
   );
 
   return (
-    <div className="terminal-shell">
-      <NavRail />
+    <div className="spatial-root">
+      {/* Floating translucent top bar (zero permanent sidebar) */}
+      <TopHud />
 
-      <div className="terminal-column">
-        <TopHud />
+      {/* Full-bleed viewport */}
+      <main className={`spatial-stage ${workspace !== "globe" ? "with-subpage-pad" : ""}`}>
+        {workspace === "globe" && (
+          <div className="globe-stage">
+            <GlobeViewport
+              onEmptyClick={(lat, lon) => void loadAreaDossier(lat, lon)}
+              onFocusAlert={focusAlertOnGlobe}
+            />
 
-        <div className="terminal-body">
-          {workspace === "globe" && (
-            <div className="terminal-center">
-              <GlobeViewport
-                onEmptyClick={(lat, lon) => void loadAreaDossier(lat, lon)}
-                onFocusAlert={focusAlertOnGlobe}
-              />
+            {/* Collapsible floating LayerDock (hidden by default) */}
+            <LayerDock onInspectArtifact={(sha) => handleInspectArtifact(sha)} />
 
-              {/* Floating LayerDock — collapsed by default on landing */}
-              <LayerDock onInspectArtifact={(sha) => handleInspectArtifact(sha)} />
-
-              {/* Sleek floating Target Dossier card (smart progressive disclosure) */}
-              <TargetDossierCard
-                onFocusAlert={focusAlertOnGlobe}
-                onInspectArtifact={(sha) => handleInspectArtifact(sha)}
-                onOpenWatchlist={() => {
-                  setCubaDrawerOpen(false);
-                  setWatchlistOpen(true);
-                }}
-              />
-
-              {/* Cuba theater contextual trigger only inside Cuba AOI */}
-              {(selectedAoi === "cuba_caribbean_theater" ||
-                selectedAoi === "cuba_florida_strait") &&
-                !cubaDrawerOpen &&
-                !watchlistOpen && (
-                  <button
-                    type="button"
-                    className="btn btn-xs cuba-brief-fab"
-                    onClick={() => {
-                      setWatchlistOpen(false);
-                      setCubaDrawerOpen(true);
-                    }}
-                  >
-                    <ShieldAlert size={11} strokeWidth={1.35} color="#C93B43" />
-                    Cuba Brief
-                  </button>
-                )}
-
-              <CubaTheaterDrawer
-                open={cubaDrawerOpen}
-                onClose={() => setCubaDrawerOpen(false)}
-                onInspectArtifact={(sha) => handleInspectArtifact(sha)}
-              />
-              <GlobalWatchlistDrawer
-                open={watchlistOpen}
-                onClose={() => setWatchlistOpen(false)}
-                refreshTick={streamTick}
-                onInspectArtifact={(sha) => handleInspectArtifact(sha)}
-              />
-            </div>
-          )}
-
-          {workspace === "graph" && <NetworkWorkspace />}
-
-          {workspace === "signals" && (
-            <SignalsWorkspace
+            {/* Single sleek floating Target Dossier card when something matters */}
+            <TargetDossierCard
               onFocusAlert={focusAlertOnGlobe}
               onInspectArtifact={(sha) => handleInspectArtifact(sha)}
+              onOpenWatchlist={() => {
+                setCubaDrawerOpen(false);
+                setWatchlistOpen(true);
+              }}
             />
-          )}
 
-          {workspace === "sources" && <SourcesWorkspace />}
+            {/* Contextual Cuba Brief button only inside Cuba theater */}
+            {(selectedAoi === "cuba_caribbean_theater" ||
+              selectedAoi === "cuba_florida_strait") &&
+              !cubaDrawerOpen &&
+              !watchlistOpen &&
+              !layerDockOpen && (
+                <button
+                  type="button"
+                  className="btn btn-xs cuba-brief-fab"
+                  onClick={() => {
+                    setWatchlistOpen(false);
+                    setCubaDrawerOpen(true);
+                  }}
+                >
+                  <ShieldAlert size={11} strokeWidth={1.25} color="#D13D45" />
+                  Cuba Brief
+                </button>
+              )}
 
-          <InspectorPanel
-            onInspectArtifact={handleInspectArtifact}
-            onLoadEntityDetail={handleLoadEntityDetail}
+            <CubaTheaterDrawer
+              open={cubaDrawerOpen}
+              onClose={() => setCubaDrawerOpen(false)}
+              onInspectArtifact={(sha) => handleInspectArtifact(sha)}
+            />
+            <GlobalWatchlistDrawer
+              open={watchlistOpen}
+              onClose={() => setWatchlistOpen(false)}
+              refreshTick={streamTick}
+              onInspectArtifact={(sha) => handleInspectArtifact(sha)}
+            />
+          </div>
+        )}
+
+        {workspace === "graph" && <NetworkWorkspace />}
+
+        {workspace === "signals" && (
+          <SignalsWorkspace
+            onFocusAlert={focusAlertOnGlobe}
+            onInspectArtifact={(sha) => handleInspectArtifact(sha)}
           />
-        </div>
+        )}
 
-        <TimeBar onJumpBookmark={jumpToBookmark} onSyncLive={() => syncLive(false)} />
-      </div>
+        {workspace === "sources" && <SourcesWorkspace />}
+
+        <InspectorPanel
+          onInspectArtifact={handleInspectArtifact}
+          onLoadEntityDetail={handleLoadEntityDetail}
+        />
+      </main>
+
+      {/* Ultra-slim floating bottom timeline capsule */}
+      <TimeBar onJumpBookmark={jumpToBookmark} onSyncLive={() => syncLive(false)} />
 
       <CommandPalette
         onJumpBookmark={jumpToBookmark}

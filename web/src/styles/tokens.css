@@ -1,72 +1,73 @@
-/* NETON Design Tokens — Apple Dark Restraint × Matte Tactical Precision */
+/* NETON Design Tokens — Apple-meets-Palantir Spatial Instrument */
 
 :root {
   color-scheme: dark;
 
-  /* Matte Obsidian Canvas & Flat Tactical Panel Surfaces */
-  --bg-canvas: #090b0e;
-  --bg-panel: #101318;
-  --bg-panel-glass: rgba(16, 19, 24, 0.88);
-  --bg-elevated: #141820;
+  /* Deep Matte Obsidian Space & Sculpted Dark Slate Surfaces */
+  --bg-canvas: #07090c;
+  --bg-ocean: #090c10;
+  --bg-land: #161b24;
+  --bg-coast: #2f3947;
+
+  /* Translucent-Matte Floating Glass Chrome */
+  --bg-panel: rgba(12, 15, 20, 0.78);
+  --bg-panel-glass: rgba(12, 15, 20, 0.74);
+  --bg-elevated: rgba(16, 20, 27, 0.92);
   --bg-hover: rgba(230, 234, 240, 0.06);
-  --bg-input: #0c0f14;
-  --bg-active: rgba(230, 234, 240, 0.09);
+  --bg-input: rgba(8, 10, 14, 0.65);
+  --bg-active: rgba(230, 234, 240, 0.1);
 
   /* Razor-thin 1px Hairline Borders */
   --border-subtle: rgba(255, 255, 255, 0.06);
-  --border-default: rgba(255, 255, 255, 0.08);
+  --border-default: rgba(255, 255, 255, 0.085);
   --border-strong: rgba(255, 255, 255, 0.16);
   --border-accent: #e6eaf0;
-  --border-critical: rgba(201, 59, 67, 0.55);
+  --border-critical: rgba(209, 61, 69, 0.55);
 
-  /* Crisp Proportional Sans Primary + Tabular Mono for Data Tokens */
-  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* Refined Sans + Strict Tabular Mono for Data Tokens */
+  --font-sans: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Strict 3-Tone Text Hierarchy */
+  /* Strict 3-Tone Palette (95% bone/steel) */
   --text-primary: #e6eaf0;
-  --text-secondary: #9aa4b2;
-  --text-muted: #7c8798;
+  --text-secondary: #a4aebc;
+  --text-muted: #7a8494;
   --text-faint: #4b5463;
 
-  /* Bone / Cool Steel */
   --accent-primary: #e6eaf0;
-  --accent-steel: #7c8798;
+  --accent-steel: #7a8494;
 
-  /* Strict 3-Tone Semantic Hierarchy:
-     Bone / Steel (#E6EAF0 / #7C8798) — all UI, normal tracks, gridlines
-     Muted Crimson (#C93B43)          — CRITICAL / OFAC / L4_CONFIRMED / primary critical arc
-     Desaturated Amber (#C78A2E)      — L2_ELEVATED / L3_HIGH / GPSJam / MIL watch states */
-  --sig-critical: #c93b43;
-  --sig-critical-soft: #e06c73;
-  --sig-critical-bg: rgba(201, 59, 67, 0.13);
+  /* Muted Tactical Crimson — CRITICAL / OFAC / L4 / primary arc ONLY */
+  --sig-critical: #d13d45;
+  --sig-critical-soft: #e36f75;
+  --sig-critical-bg: rgba(209, 61, 69, 0.14);
 
+  /* Desaturated Amber — L2 / L3 / EW / GPSJam watch states ONLY */
   --sig-amber: #c78a2e;
-  --sig-amber-soft: #dfb05d;
-  --sig-amber-bg: rgba(199, 138, 46, 0.12);
+  --sig-amber-soft: #e0b262;
+  --sig-amber-bg: rgba(199, 138, 46, 0.13);
 
-  /* Neutralized aliases — zero teal/purple/magenta cyberpunk noise */
-  --sig-teal: #7c8798;
+  /* Neutralized aliases — zero teal/purple/cyan/neon */
+  --sig-teal: #7a8494;
   --sig-teal-soft: #b6c0ce;
-  --sig-teal-bg: rgba(124, 135, 152, 0.12);
-  --sig-ochre: #7c8798;
+  --sig-teal-bg: rgba(122, 132, 148, 0.12);
+  --sig-ochre: #7a8494;
   --sig-silver: #cfd6e0;
   --sig-olive: #e6eaf0;
   --sig-olive-bg: rgba(230, 234, 240, 0.1);
-  --sig-slate: #7c8798;
+  --sig-slate: #7a8494;
 
-  /* Compact Tactical Layout Dimensions */
-  --rail-w: 42px;
-  --top-hud-h: 40px;
-  --layer-dock-w: 264px;
-  --inspector-w: 372px;
+  /* Floating Overlay Dimensions */
+  --layer-dock-w: 268px;
+  --inspector-w: 368px;
 
-  /* Crisp Corners (4px–6px max, zero bubbly pills) */
+  /* Refined Instrument Radii */
   --r-sm: 4px;
-  --r-md: 5px;
-  --r-lg: 6px;
+  --r-md: 6px;
+  --r-lg: 8px;
+  --r-bar: 10px;
 
   /* Motion */
-  --t-fast: 110ms;
-  --t-med: 180ms;
+  --t-fast: 120ms;
+  --t-med: 200ms;
 }
