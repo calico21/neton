@@ -16,8 +16,14 @@ import { feature } from "topojson-client";
 import type { Topology, GeometryCollection } from "topojson-specification";
 import type { Feature, FeatureCollection } from "geojson";
 import worldAtlas from "world-atlas/countries-50m.json";
-import { Crosshair, Layers, Minus, Plus } from "lucide-react";
-import { getEntityIcon, getEventIcon, ICONS } from "../../lib/icons";
+import { ChevronDown, Crosshair, Minus, Plus } from "lucide-react";
+import {
+  getEntityIcon,
+  getEventIcon,
+  getSatelliteIcon,
+  ICONS,
+  isTankerOrIsr,
+} from "../../lib/icons";
 import {
   deadReckon,
   formatAgeLabel,
@@ -28,6 +34,7 @@ import {
   type DeadReckonResult,
 } from "../../lib/motion";
 import {
+  CAMERA_PRESETS,
   EMERGENCY_SQUAWKS,
   formatFlightLevel,
   haversineKm,
@@ -61,12 +68,17 @@ const ESRI_DARK_GRAY_URL =
 const ESRI_DARK_GRAY_REF_URL =
   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}";
 
-// 1-accent hierarchy RGB tokens:
-// crimson = critical (OFAC / L3 / L4), amber = watch/EW (GPSJam / L2), cool steel/bone = everything else
-const CLR_CRIMSON: [number, number, number] = [209, 67, 75];
-const CLR_AMBER: [number, number, number] = [207, 148, 56];
-const CLR_STEEL: [number, number, number] = [143, 160, 179];
-const CLR_BONE: [number, number, number] = [226, 232, 240];
+// Strict 3-Tone Palette RGB
+// Bone / Cool Steel (#E6EAF0 / #7C8798): UI, normal tracks, gridlines, supporting arcs
+// Muted Crimson (#C93B43):               CRITICAL / OFAC / L4_CONFIRMED / primary critical arc
+// Desaturated Amber (#C78A2E):           L2_ELEVATED / L3_HIGH / GPSJam / MIL watch states
+const CLR_OCEAN: [number, number, number] = [9, 11, 14];
+const CLR_LAND: [number, number, number] = [22, 27, 34];
+const CLR_COAST: [number, number, number] = [45, 53, 66];
+const CLR_CRIMSON: [number, number, number] = [201, 59, 67];
+const CLR_AMBER: [number, number, number] = [199, 138, 46];
+const CLR_STEEL: [number, number, number] = [124, 135, 152];
+const CLR_BONE: [number, number, number] = [230, 234, 240];
 
 function buildPolarCap(latStart: number, latPole: number, segments = 180): Feature {
   const ring: [number, number][] = [];
@@ -117,9 +129,9 @@ const OCEAN_SPHERE: Feature = {
 const NORTH_POLAR_CAP = buildPolarCap(84.2, 89.95, 180);
 const SOUTH_POLAR_CAP = buildPolarCap(-89.95, -84.2, 180);
 
-// 30° instrument graticule (parallels + meridians) + 75° polar ring
+// Fine 15° parallel / 30° meridian cartographic graticule
 const GRATICULE_PATHS: { path: [number, number][]; major?: boolean }[] = [
-  ...[-60, -30, 0, 30, 60, 75].map((lat) => ({
+  ...[-75, -60, -45, -30, -15, 0, 15, 30, 45, 60, 75].map((lat) => ({
     path: buildParallelRing(lat, 180),
     major: lat === 0,
   })),
@@ -160,12 +172,19 @@ function isFeaturedCubaCable(geomId: string, name: string): boolean {
 
 function isCriticalLevel(level: string | undefined | null): boolean {
   const up = (level ?? "").toUpperCase();
-  return up === "CRITICAL" || up.startsWith("L3") || up.startsWith("L4");
+  return up === "CRITICAL" || up === "L4_CONFIRMED";
 }
 
 function isWatchLevel(level: string | undefined | null): boolean {
   const up = (level ?? "").toUpperCase();
-  return up === "HIGH" || up === "MEDIUM" || up.startsWith("L2") || up.includes("EW");
+  return (
+    up === "HIGH" ||
+    up === "MEDIUM" ||
+    up.startsWith("L2") ||
+    up.startsWith("L3") ||
+    up === "L4_UNCORROBORATED" ||
+    up.includes("EW")
+  );
 }
 
 function featureMidpoint(f: Feature): [number, number] | null {
@@ -225,14 +244,16 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
   const s2Opacity = useTerminalStore((s) => s.s2Opacity);
   const layers = useTerminalStore((s) => s.layers);
   const selectedAoi = useTerminalStore((s) => s.selectedAoi);
+  const activePresetId = useTerminalStore((s) => s.activePresetId);
   const globalScope = useTerminalStore((s) => s.globalScope);
   const aois = useTerminalStore((s) => s.aois);
   const viewState = useTerminalStore((s) => s.viewState);
+  const setSelectedAoi = useTerminalStore((s) => s.setSelectedAoi);
+  const setGlobalScope = useTerminalStore((s) => s.setGlobalScope);
   const setViewState = useTerminalStore((s) => s.setViewState);
   const setActivePresetId = useTerminalStore((s) => s.setActivePresetId);
   const resetCamera = useTerminalStore((s) => s.resetCamera);
   const layerDockOpen = useTerminalStore((s) => s.layerDockOpen);
-  const setLayerDockOpen = useTerminalStore((s) => s.setLayerDockOpen);
 
   const snapshot = useTerminalStore((s) => s.snapshot);
   const vectors = useTerminalStore((s) => s.vectors);
@@ -277,7 +298,6 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
       ? new Date(health.data_bounds.max_event_time).getTime()
       : tvMs;
     if (Number.isNaN(tvMs)) return false;
-    // Live clock runs when T_v is near live edge (within 15 min of wall clock or latest event)
     return (
       livePush &&
       (Math.abs(nowTickMs - tvMs) < 900_000 || Math.abs(maxEvMs - tvMs) < 300_000)
@@ -397,11 +417,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
         MAX_AIR_EXTRAP_SEC
       );
       map.set(a.icao24, dr);
-      if (dr.isExtrapolated) {
-        out.push({ ...a, lat: dr.lat, lon: dr.lon });
-      } else {
-        out.push(a);
-      }
+      out.push(dr.isExtrapolated ? { ...a, lat: dr.lat, lon: dr.lon } : a);
     }
     return { animatedAdsb: out, adsbDrMap: map };
   }, [extraLayers, layers.adsbMil, motionRefMs]);
@@ -452,8 +468,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
 
     const pushEdge = (e: UnifiedMapEdge) => {
       if (e.srcKey === e.dstKey) return;
-      const dist = haversineKm(e.srcPos[1], e.srcPos[0], e.dstPos[1], e.dstPos[0]);
-      if (dist < 0.2) return;
+      if (haversineKm(e.srcPos[1], e.srcPos[0], e.dstPos[1], e.dstPos[0]) < 0.2) return;
       const pairKey = [e.srcKey, e.dstKey].sort().join("|") + "|" + e.relation;
       if (seen.has(pairKey)) return;
       seen.add(pairKey);
@@ -464,7 +479,6 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
       posMap.set(e.dstKey, e.dstPos);
     };
 
-    // Index real entities & cables by normalized name for conclusion matching (zero invented coords)
     const entityByName = new Map<string, { id: string; name: string; pos: [number, number] }>();
     if (snapshot?.entities) {
       for (const ent of snapshot.entities) {
@@ -492,7 +506,6 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
       }
     }
 
-    // 1. Real /api/graph geo-located edges (TRACK_HIT, EW_INTERFERENCE, IMPACTS_CHOKEPOINT, etc.)
     if (graphData) {
       const geoNodes = new Map(
         graphData.nodes
@@ -530,11 +543,8 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
       }
     }
 
-    // 2. Real /api/conclusions linked to geo-located /api/hotspots + real entities/cables
     const hotspotById = new Map<string, HotspotItem>();
-    for (const hs of hotspots) {
-      hotspotById.set(hs.hotspot_id, hs);
-    }
+    for (const hs of hotspots) hotspotById.set(hs.hotspot_id, hs);
     for (const c of conclusions) {
       if (!c.hotspot_id) continue;
       const hs = hotspotById.get(c.hotspot_id);
@@ -568,7 +578,6 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
       }
     }
 
-    // 3. Snapshot event_entity_links (if layer enabled) & event_links
     if (layers.infraArcs && snapshot) {
       for (const l of snapshot.event_entity_links) {
         pushEdge({
@@ -607,7 +616,6 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
     return { unifiedEdges: edges, nodeLabelByKey: labelMap, nodePosByKey: posMap };
   }, [graphData, hotspots, conclusions, snapshot, vectors, layers.infraArcs, layers.eventArcs]);
 
-  // Determine active focus key (hover takes immediate priority over click selection)
   const selectedFocusKey = useMemo<string | null>(() => {
     if (focusedAlert) return `alert:${focusedAlert.id}`;
     if (!selection) return null;
@@ -637,7 +645,6 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
 
   const activeFocusKey = hoveredFocusKey ?? selectedFocusKey;
 
-  // Compute connected edges + endpoint badges for spotlight highlighting (1-hop + short 2-hop chain)
   const spotlight = useMemo(() => {
     if (!activeFocusKey) return null;
     const adj = new Map<string, UnifiedMapEdge[]>();
@@ -657,7 +664,6 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
       hitNodeKeys.add(e.srcKey);
       hitNodeKeys.add(e.dstKey);
     }
-    // Expand 1 extra hop if clean & sparse (so multi-step chains like A -> B -> C light up)
     if (hop1.length > 0 && hop1.length <= 6) {
       for (const nk of Array.from(hitNodeKeys)) {
         if (nk === activeFocusKey) continue;
@@ -671,34 +677,44 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
     }
 
     const edges = unifiedEdges.filter((e) => hitEdgeIds.has(e.id));
+    // Single primary critical arc when highlighted (highest-score or first critical edge)
+    const primaryEdge =
+      edges.find((e) => e.tier === "critical") ??
+      edges.slice().sort((a, b) => b.score - a.score)[0] ??
+      null;
+
     const badges: FocusNodeBadge[] = [];
     for (const nk of hitNodeKeys) {
       const pos = nodePosByKey.get(nk);
       const lbl = nodeLabelByKey.get(nk);
       if (!pos || !lbl) continue;
-      const tier = nk === activeFocusKey
-        ? edges.some((e) => e.tier === "critical")
-          ? "critical"
-          : edges.some((e) => e.tier === "watch")
-            ? "watch"
-            : "default"
-        : edges.find((e) => e.srcKey === nk || e.dstKey === nk)?.tier ?? "default";
+      const tier =
+        nk === activeFocusKey
+          ? edges.some((e) => e.tier === "critical")
+            ? "critical"
+            : edges.some((e) => e.tier === "watch")
+              ? "watch"
+              : "default"
+          : edges.find((e) => e.srcKey === nk || e.dstKey === nk)?.tier ?? "default";
       badges.push({ key: nk, label: lbl, pos, tier });
     }
 
-    // Build compact non-intrusive chain summary string
     let chainLabel: string | null = null;
     if (edges.length > 0) {
       const rootLabel = nodeLabelByKey.get(activeFocusKey) ?? activeFocusKey.split(":").slice(1).join(":");
-      const first = edges[0];
+      const first = primaryEdge ?? edges[0];
       const other1 = first.srcKey === activeFocusKey ? first.dstLabel : first.srcLabel;
       const second = edges.find(
         (e) =>
-          (e.srcKey === first.dstKey && e.dstKey !== activeFocusKey) ||
-          (e.dstKey === first.srcKey && e.srcKey !== activeFocusKey)
+          e.id !== first.id &&
+          ((e.srcKey === first.dstKey && e.dstKey !== activeFocusKey) ||
+            (e.dstKey === first.srcKey && e.srcKey !== activeFocusKey))
       );
       if (second) {
-        const other2 = second.srcKey === first.dstKey || second.srcKey === first.srcKey ? second.dstLabel : second.srcLabel;
+        const other2 =
+          second.srcKey === first.dstKey || second.srcKey === first.srcKey
+            ? second.dstLabel
+            : second.srcLabel;
         chainLabel = `${shortNodeLabel(rootLabel)} → ${other1} → ${other2}`;
       } else if (edges.length === 1) {
         chainLabel = `${shortNodeLabel(rootLabel)} → ${other1} · ${first.relation}`;
@@ -707,7 +723,15 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
       }
     }
 
-    return { activeFocusKey, hitEdgeIds, hitNodeKeys, edges, badges, chainLabel };
+    return {
+      activeFocusKey,
+      primaryEdgeId: primaryEdge?.id ?? null,
+      hitEdgeIds,
+      hitNodeKeys,
+      edges,
+      badges,
+      chainLabel,
+    };
   }, [activeFocusKey, unifiedEdges, nodeLabelByKey, nodePosByKey]);
 
   const readableSatLabels = useMemo(() => {
@@ -724,9 +748,9 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
     const hasSpotlight =
       spotlight !== null && (spotlight.edges.length > 0 || activeFocusKey !== null);
     const dim = (keep: boolean) => (!hasSpotlight || keep ? 1.0 : 0.14);
-    const useVectorWide = basemap === "offline" || (basemap === "dark" && viewState.zoom < 4.8);
+    const useVectorWide = basemap === "offline" || (basemap === "dark" && viewState.zoom < 5.0);
 
-    // 1. Matte Slate Ocean vs Visible Charcoal Land + Crisp Coastlines + 30° Graticule
+    // 1. Crisp Cartography: #090B0E Ocean, #161B22 Land, #2D3542 Coastlines, 15°–30° Graticule
     if (useVectorWide) {
       out.push(
         new GeoJsonLayer({
@@ -734,16 +758,16 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           data: OCEAN_SPHERE,
           filled: true,
           stroked: false,
-          getFillColor: [12, 17, 24, 255],
+          getFillColor: [...CLR_OCEAN, 255],
         }),
         new GeoJsonLayer({
           id: "vector-land-50m",
           data: COUNTRIES_GEOJSON,
           filled: true,
           stroked: true,
-          getFillColor: [31, 38, 48, 255],
-          getLineColor: [78, 92, 112, 235],
-          lineWidthMinPixels: 0.9,
+          getFillColor: [...CLR_LAND, 255],
+          getLineColor: [...CLR_COAST, 255],
+          lineWidthMinPixels: 0.85,
           parameters: GROUND_OVERLAY_PARAMS,
         })
       );
@@ -775,7 +799,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
             data: { type: "FeatureCollection", features: [NORTH_POLAR_CAP, SOUTH_POLAR_CAP] },
             filled: true,
             stroked: false,
-            getFillColor: basemap === "satellite" ? [16, 23, 32, 255] : [18, 23, 31, 255],
+            getFillColor: [...CLR_LAND, 255],
             parameters: GROUND_OVERLAY_PARAMS,
           })
         );
@@ -788,7 +812,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
             minZoom: 0,
             maxZoom: 16,
             tileSize: 256,
-            opacity: basemap === "satellite" ? 0.44 : 0.58,
+            opacity: basemap === "satellite" ? 0.4 : 0.52,
             renderSubLayers: (props) => {
               const [[west, south], [east, north]] = props.tile.boundingBox;
               return new BitmapLayer(props, {
@@ -803,15 +827,15 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
       }
     }
 
-    // Crisp 30° instrument graticule (parallels & meridians)
+    // Subtle 15°–30° hairline graticule
     if (viewState.zoom < 6.8) {
       out.push(
         new PathLayer<{ path: [number, number][]; major?: boolean }>({
           id: "graticule-grid",
           data: GRATICULE_PATHS,
           getPath: (d) => d.path,
-          getColor: (d) => (d.major ? [78, 92, 112, 115] : [62, 74, 90, 72]),
-          widthMinPixels: 0.65,
+          getColor: (d) => (d.major ? [66, 77, 94, 115] : [45, 53, 66, 80]),
+          widthMinPixels: 0.6,
           parameters: GROUND_OVERLAY_PARAMS,
         })
       );
@@ -834,7 +858,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
       );
     }
 
-    // 3. Restrained Reference Infrastructure Vectors (1-accent hierarchy)
+    // 3. Geodesic Airspace Outlines & Reference Infrastructure (strict 3-tone)
     if (filteredVectorFeatures.length > 0) {
       const inCubaTheater =
         selectedAoi === "cuba_florida_strait" || selectedAoi === "cuba_caribbean_theater";
@@ -850,11 +874,11 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
             const lt = String(p?.layer_type ?? "");
             if (lt === "military_zone") {
               if (p?.kind === "airspace_fir") {
-                return p?.fir_id === "MUFH" ? [...CLR_CRIMSON, 18] : [0, 0, 0, 0];
+                return p?.fir_id === "MUFH" ? [...CLR_CRIMSON, 10] : [0, 0, 0, 0];
               }
-              return [...CLR_CRIMSON, Math.round(20 * dim(false))];
+              return [...CLR_CRIMSON, Math.round(14 * dim(false))];
             }
-            if (lt === "anchorage") return [...CLR_STEEL, Math.round(18 * dim(false))];
+            if (lt === "anchorage") return [...CLR_STEEL, Math.round(14 * dim(false))];
             return [0, 0, 0, 0];
           },
           getLineColor: (f) => {
@@ -866,34 +890,34 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
             if (lt === "submarine_cable") {
               if (hov) return [...CLR_BONE, 235];
               if (inCubaTheater && isFeaturedCubaCable(gid, nm)) {
-                return [...CLR_BONE, Math.round(190 * dim(false))];
+                return [...CLR_BONE, Math.round(170 * dim(false))];
               }
-              return [...CLR_STEEL, Math.round(58 * dim(false))];
+              return [...CLR_STEEL, Math.round(48 * dim(false))];
             }
             if (lt === "pipeline" || lt === "power_line") {
-              return hov ? [...CLR_BONE, 215] : [...CLR_STEEL, Math.round(88 * dim(false))];
+              return hov ? [...CLR_BONE, 210] : [...CLR_STEEL, Math.round(72 * dim(false))];
             }
             if (lt === "military_zone") {
               if (p?.kind === "airspace_fir") {
                 return p?.fir_id === "MUFH"
-                  ? [...CLR_CRIMSON, Math.round(215 * dim(false))]
-                  : [...CLR_STEEL, Math.round(70 * dim(false))];
+                  ? [...CLR_CRIMSON, Math.round(195 * dim(false))]
+                  : [...CLR_STEEL, Math.round(62 * dim(false))];
               }
-              return [...CLR_CRIMSON, Math.round(140 * dim(false))];
+              return [...CLR_CRIMSON, Math.round(130 * dim(false))];
             }
-            return [...CLR_STEEL, Math.round(75 * dim(false))];
+            return [...CLR_STEEL, Math.round(60 * dim(false))];
           },
           getLineWidth: (f) => {
             const p = f.properties as Record<string, unknown> | null;
             const gid = String(p?.geom_id ?? "");
             const nm = String(p?.name ?? "");
-            if (hoveredGeomId !== null && gid === hoveredGeomId) return 2.2;
-            if (p?.kind === "airspace_fir") return p?.fir_id === "MUFH" ? 1.8 : 0.8;
-            if (inCubaTheater && isFeaturedCubaCable(gid, nm)) return 1.9;
-            return String(p?.layer_type ?? "") === "submarine_cable" ? 0.8 : 1.0;
+            if (hoveredGeomId !== null && gid === hoveredGeomId) return 2.0;
+            if (p?.kind === "airspace_fir") return p?.fir_id === "MUFH" ? 1.35 : 0.7;
+            if (inCubaTheater && isFeaturedCubaCable(gid, nm)) return 1.5;
+            return String(p?.layer_type ?? "") === "submarine_cable" ? 0.7 : 0.9;
           },
           lineWidthUnits: "pixels",
-          lineWidthMinPixels: 0.7,
+          lineWidthMinPixels: 0.65,
           updateTriggers: {
             getLineColor: [hoveredGeomId, hasSpotlight, inCubaTheater],
             getLineWidth: [hoveredGeomId, inCubaTheater],
@@ -932,11 +956,11 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
             characterSet: "auto",
             getPosition: (d) => d.pos,
             getText: (d) => d.label,
-            getSize: 9.5,
+            getSize: 9,
             getColor: [...CLR_BONE, 225],
-            getBackgroundColor: [14, 18, 24, 215],
+            getBackgroundColor: [16, 19, 24, 228],
             background: true,
-            backgroundPadding: [3, 1],
+            backgroundPadding: [4, 2],
             fontFamily: "JetBrains Mono Variable, ui-monospace, monospace",
           })
         );
@@ -951,8 +975,8 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           data: aoiBoxFeature,
           filled: false,
           stroked: true,
-          getLineColor: [...CLR_STEEL, 125],
-          lineWidthMinPixels: 1,
+          getLineColor: [...CLR_STEEL, 110],
+          lineWidthMinPixels: 0.9,
           parameters: GROUND_OVERLAY_PARAMS,
         })
       );
@@ -965,16 +989,16 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           id: "h3-hex-density",
           data: h3Counts,
           getHexagon: (d) => d.hex,
-          getFillColor: (d) => [...CLR_STEEL, Math.min(95, 18 + d.count * 12)],
-          getLineColor: [...CLR_STEEL, 125],
-          lineWidthMinPixels: 0.75,
+          getFillColor: (d) => [...CLR_STEEL, Math.min(82, 16 + d.count * 11)],
+          getLineColor: [...CLR_STEEL, 110],
+          lineWidthMinPixels: 0.7,
           extruded: false,
           parameters: GROUND_OVERLAY_PARAMS,
         })
       );
     }
 
-    // 6. GPSJam H3 r4 Interference (amber = watch/EW)
+    // 6. GPSJam H3 r4 Interference (amber watch state)
     if (layers.gpsjam && extraLayers && extraLayers.gpsjam_cells.length > 0) {
       out.push(
         new H3HexagonLayer<GpsJamCell>({
@@ -987,14 +1011,14 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           parameters: GROUND_OVERLAY_PARAMS,
           getFillColor: (d) => {
             const keep = spotlight ? spotlight.hitNodeKeys.has(`gpsjam:${d.h3_hex}`) : true;
-            const alpha = Math.min(155, Math.round(45 + d.score * 95));
-            return [...CLR_AMBER, keep ? alpha : Math.round(alpha * 0.16)];
+            const alpha = Math.min(135, Math.round(38 + d.score * 82));
+            return [...CLR_AMBER, keep ? alpha : Math.round(alpha * 0.14)];
           },
           getLineColor: (d) => {
             const keep = spotlight ? spotlight.hitNodeKeys.has(`gpsjam:${d.h3_hex}`) : true;
-            return [...CLR_AMBER, keep ? 165 : 28];
+            return [...CLR_AMBER, keep ? 145 : 22];
           },
-          lineWidthMinPixels: 0.8,
+          lineWidthMinPixels: 0.75,
           updateTriggers: {
             getFillColor: [activeFocusKey],
             getLineColor: [activeFocusKey],
@@ -1018,7 +1042,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
       );
     }
 
-    // 7. Coarse Geo Rings (amber watch)
+    // 7. Coarse Geo Rings (amber watch hairline)
     if (layers.uncertaintyRings && coarseEvents.length > 0) {
       out.push(
         new ScatterplotLayer<EventItem>({
@@ -1028,8 +1052,8 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           getRadius: (d) => Math.min(d.geo_radius_m ?? 75_000, 120_000),
           filled: false,
           stroked: true,
-          getLineColor: [...CLR_AMBER, 120],
-          lineWidthMinPixels: 1,
+          getLineColor: [...CLR_AMBER, 105],
+          lineWidthMinPixels: 0.9,
           parameters: GROUND_OVERLAY_PARAMS,
         })
       );
@@ -1041,13 +1065,13 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
         new IconLayer<WeatherPoint>({
           id: "weather-wind",
           data: weather,
-          opacity: dim(false) * 0.65,
+          opacity: dim(false) * 0.55,
           getPosition: (d) => [d.lon, d.lat],
           getIcon: () => ICONS.windArrow,
           getAngle: (d) => -((d.wind_direction_10m_deg ?? 0) + 180),
-          getSize: (d) => 13 + Math.min(10, (d.wind_speed_10m_ms ?? 0) * 1.0),
-          sizeMinPixels: 11,
-          sizeMaxPixels: 22,
+          getSize: (d) => 12 + Math.min(9, (d.wind_speed_10m_ms ?? 0) * 0.9),
+          sizeMinPixels: 10,
+          sizeMaxPixels: 20,
           pickable: true,
           onHover: (info: PickingInfo<WeatherPoint>) => {
             if (!info.object) {
@@ -1065,7 +1089,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
       );
     }
 
-    // 9. Unified On-Map Relationship Arcs (restrained steel-gray default; spotlight on hover/click)
+    // 9. Hairline Geodesic Relationship Arcs (1 crisp crimson primary link when highlighted)
     if (unifiedEdges.length > 0) {
       out.push(
         new ArcLayer<UnifiedMapEdge>({
@@ -1077,34 +1101,33 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           getSourcePosition: (d) => d.srcPos,
           getTargetPosition: (d) => d.dstPos,
           getSourceColor: (d) => {
-            const rgb =
-              d.tier === "critical" ? CLR_CRIMSON : d.tier === "watch" ? CLR_AMBER : CLR_STEEL;
             if (spotlight) {
-              return spotlight.hitEdgeIds.has(d.id)
-                ? [...rgb, 240]
-                : [...rgb, 10];
+              if (!spotlight.hitEdgeIds.has(d.id)) return [...CLR_STEEL, 8];
+              if (d.id === spotlight.primaryEdgeId && d.tier === "critical") return [...CLR_CRIMSON, 245];
+              if (d.tier === "watch") return [...CLR_AMBER, 220];
+              return [...CLR_BONE, 210];
             }
-            const baseA = d.tier === "critical" ? 90 : d.tier === "watch" ? 72 : 42;
-            return [...rgb, baseA];
+            const baseRgb = d.tier === "critical" ? CLR_CRIMSON : CLR_STEEL;
+            return [...baseRgb, d.tier === "critical" ? 72 : 34];
           },
           getTargetColor: (d) => {
-            const rgb =
-              d.tier === "critical" ? CLR_CRIMSON : d.tier === "watch" ? CLR_AMBER : CLR_BONE;
             if (spotlight) {
-              return spotlight.hitEdgeIds.has(d.id)
-                ? [...rgb, 225]
-                : [...rgb, 8];
+              if (!spotlight.hitEdgeIds.has(d.id)) return [...CLR_STEEL, 6];
+              if (d.id === spotlight.primaryEdgeId && d.tier === "critical") return [...CLR_CRIMSON, 230];
+              if (d.tier === "watch") return [...CLR_AMBER, 190];
+              return [...CLR_STEEL, 190];
             }
-            const baseA = d.tier === "critical" ? 72 : d.tier === "watch" ? 56 : 28;
-            return [...rgb, baseA];
+            return [...CLR_STEEL, d.tier === "critical" ? 54 : 24];
           },
           getWidth: (d) => {
             if (spotlight) {
-              return spotlight.hitEdgeIds.has(d.id) ? 2.4 : 0.5;
+              if (!spotlight.hitEdgeIds.has(d.id)) return 0.4;
+              if (d.id === spotlight.primaryEdgeId) return 2.1;
+              return 1.3;
             }
-            return d.tier === "critical" ? 1.25 : 0.85;
+            return d.tier === "critical" ? 1.0 : 0.75;
           },
-          getHeight: (d) => (spotlight?.hitEdgeIds.has(d.id) ? 0.22 : 0.14),
+          getHeight: (d) => (spotlight?.hitEdgeIds.has(d.id) ? 0.2 : 0.13),
           updateTriggers: {
             getSourceColor: [activeFocusKey],
             getTargetColor: [activeFocusKey],
@@ -1136,7 +1159,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
       );
     }
 
-    // 10. Real-Time SGP4 Satellite Orbits (propagated every 1s via satellite.js)
+    // 10. Real-Time SGP4 Satellites + Delicate Nadir Footprints
     if (layers.orbits && liveOrbits.length > 0) {
       const orbitSegs = liveOrbits.flatMap((s) =>
         s.ground_track_segments.map((seg) => ({
@@ -1151,8 +1174,8 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           data: orbitSegs,
           opacity: dim(selection?.kind === "orbit"),
           getPath: (d) => d.seg,
-          getColor: [...CLR_STEEL, 82],
-          widthMinPixels: viewState.zoom < 4.5 ? 1.1 : 0.85,
+          getColor: [...CLR_STEEL, 76],
+          widthMinPixels: viewState.zoom < 4.5 ? 0.95 : 0.75,
         }),
         new ScatterplotLayer<OrbitSat>({
           id: "orbit-footprints",
@@ -1162,24 +1185,24 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           getRadius: (d) => d.footprint_radius_m,
           filled: true,
           stroked: true,
-          getFillColor: [...CLR_BONE, 10],
-          getLineColor: [...CLR_STEEL, 80],
-          lineWidthMinPixels: 0.75,
+          getFillColor: [...CLR_BONE, 7],
+          getLineColor: [...CLR_STEEL, 72],
+          lineWidthMinPixels: 0.7,
         }),
         new IconLayer<OrbitSat>({
           id: "orbit-sats",
           data: liveOrbits,
           opacity: dim(selection?.kind === "orbit"),
           getPosition: (d) => [d.lon, d.lat],
-          getIcon: () => ICONS.satellite,
-          getSize: 22,
-          sizeMinPixels: 16,
-          sizeMaxPixels: 26,
+          getIcon: (d) => getSatelliteIcon(d.name, d.constellation),
+          getSize: 24,
+          sizeMinPixels: 18,
+          sizeMaxPixels: 28,
           pickable: true,
           onClick: (info: PickingInfo<OrbitSat>) => {
             if (info.object) {
               setFocusedAlert(null);
-              setSelection({ kind: "orbit", data: info.object }, true);
+              setSelection({ kind: "orbit", data: info.object }, false);
             }
           },
           onHover: (info: PickingInfo<OrbitSat>) => {
@@ -1203,12 +1226,12 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           getPosition: (d) => [d.lon, d.lat],
           getText: (d) => `${shortSatLabel(d.name)} ${Math.round(d.alt_km)}km`,
           characterSet: "auto",
-          getSize: 9,
-          getColor: [...CLR_BONE, 220],
-          getBackgroundColor: [14, 18, 24, 215],
+          getSize: 8.5,
+          getColor: [...CLR_BONE, 215],
+          getBackgroundColor: [16, 19, 24, 224],
           background: true,
-          backgroundPadding: [3, 1],
-          getPixelOffset: [0, -17],
+          backgroundPadding: [3, 1.5],
+          getPixelOffset: [0, -18],
           fontFamily: "JetBrains Mono Variable, ui-monospace, monospace",
         })
       );
@@ -1230,7 +1253,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           onClick: (info: PickingInfo<SarDetection>) => {
             if (info.object) {
               setFocusedAlert(null);
-              setSelection({ kind: "sar", data: info.object }, true);
+              setSelection({ kind: "sar", data: info.object }, false);
             }
           },
           onHover: (info: PickingInfo<SarDetection>) => {
@@ -1259,17 +1282,17 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           getIcon: (d) => getEntityIcon(d.entity_type),
           getColor: (d) => {
             const keep = spotlight ? spotlight.hitNodeKeys.has(`entity:${d.entity_id}`) : true;
-            return [255, 255, 255, keep ? 240 : 32];
+            return [255, 255, 255, keep ? 240 : 28];
           },
-          getSize: (d) => (MAJOR_NODE_NAMES.has(d.name) ? 20 : 14),
+          getSize: (d) => (MAJOR_NODE_NAMES.has(d.name) ? 18 : 13),
           sizeMinPixels: 10,
-          sizeMaxPixels: 24,
+          sizeMaxPixels: 22,
           updateTriggers: { getColor: [activeFocusKey] },
           pickable: true,
           onClick: (info: PickingInfo<EntityItem>) => {
             if (info.object) {
               setFocusedAlert(null);
-              setSelection({ kind: "entity", data: info.object }, true);
+              setSelection({ kind: "entity", data: info.object }, false);
             }
           },
           onHover: (info: PickingInfo<EntityItem>) => {
@@ -1302,19 +1325,19 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
             characterSet: "auto",
             getPosition: (d) => [d.lon, d.lat],
             getText: (d) => shortNodeLabel(d.name),
-            getSize: 9.5,
-            getColor: [...CLR_BONE, 220],
-            getBackgroundColor: [14, 18, 24, 215],
+            getSize: 9,
+            getColor: [...CLR_BONE, 225],
+            getBackgroundColor: [16, 19, 24, 228],
             background: true,
-            backgroundPadding: [3, 1],
-            getPixelOffset: [0, 16],
+            backgroundPadding: [3, 1.5],
+            getPixelOffset: [0, 15],
             fontFamily: "Inter Variable, system-ui, sans-serif",
           })
         );
       }
     }
 
-    // 13. Events & Age-Decayed Seismic Rings
+    // 13. Events & Subtle Seismic Rings
     if (visibleEvents.length > 0) {
       const tvMs = motionRefMs;
       const quakes = visibleEvents.filter(
@@ -1323,8 +1346,8 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
       const ageAlpha = (iso: string): number => {
         const dtMs = tvMs - new Date(iso).getTime();
         if (dtMs <= 86_400_000) return 225;
-        if (dtMs <= 7 * 86_400_000) return 150;
-        return 85;
+        if (dtMs <= 7 * 86_400_000) return 145;
+        return 80;
       };
       if (quakes.length > 0) {
         out.push(
@@ -1338,12 +1361,12 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
               return Math.max(2800, Math.pow(Math.max(1, mag), 2.15) * 1600);
             },
             radiusMinPixels: 5,
-            radiusMaxPixels: 38,
+            radiusMaxPixels: 34,
             filled: true,
             stroked: true,
-            getFillColor: (d) => [...CLR_AMBER, Math.round(ageAlpha(d.event_time) * 0.14)],
+            getFillColor: (d) => [...CLR_AMBER, Math.round(ageAlpha(d.event_time) * 0.1)],
             getLineColor: (d) => [...CLR_AMBER, ageAlpha(d.event_time)],
-            lineWidthMinPixels: 1.1,
+            lineWidthMinPixels: 0.9,
           })
         );
       }
@@ -1355,18 +1378,18 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           getIcon: (d) => getEventIcon(d.source_id, d.event_type),
           getColor: (d) => {
             const keep = spotlight ? spotlight.hitNodeKeys.has(`event:${d.id}`) : true;
-            return [255, 255, 255, keep ? ageAlpha(d.event_time) : 26];
+            return [255, 255, 255, keep ? ageAlpha(d.event_time) : 22];
           },
           getSize: (d) =>
-            d.source_id === "usgs_eq" || d.source_id === "ign_eq" ? 24 : 18,
-          sizeMinPixels: 13,
-          sizeMaxPixels: 28,
+            d.source_id === "usgs_eq" || d.source_id === "ign_eq" ? 22 : 16,
+          sizeMinPixels: 12,
+          sizeMaxPixels: 26,
           updateTriggers: { getColor: [activeFocusKey] },
           pickable: true,
           onClick: (info: PickingInfo<EventItem>) => {
             if (info.object) {
               setFocusedAlert(null);
-              setSelection({ kind: "event", data: info.object }, true);
+              setSelection({ kind: "event", data: info.object }, false);
             }
           },
           onHover: (info: PickingInfo<EventItem>) => {
@@ -1386,7 +1409,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
       );
     }
 
-    // 14. Live Dead-Reckoned Tracks (OpenSky & AIS with OFAC Crimson Highlighting)
+    // 14. Live Dead-Reckoned Tracks (hairline geometric hulls & silhouettes; zero giant blobs)
     if (animatedTracks.length > 0) {
       if (layers.trails) {
         const trails = animatedTracks.filter((tr) => tr.trail.length >= 2);
@@ -1399,31 +1422,12 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
               getPath: (d) => d.trail,
               getColor: (d) =>
                 sanctionedMmsiSet.has(d.track_id)
-                  ? [...CLR_CRIMSON, 230]
-                  : [...CLR_STEEL, d.kind === "aircraft" ? 130 : 105],
-              widthMinPixels: 1.25,
+                  ? [...CLR_CRIMSON, 215]
+                  : [...CLR_STEEL, d.kind === "aircraft" ? 115 : 88],
+              widthMinPixels: 1.0,
             })
           );
         }
-      }
-
-      const sanctionedTracks = animatedTracks.filter((t) => sanctionedMmsiSet.has(t.track_id));
-      if (sanctionedTracks.length > 0) {
-        out.push(
-          new ScatterplotLayer<TrackItem>({
-            id: "sanctioned-vessel-halos",
-            data: sanctionedTracks,
-            getPosition: (d) => [d.lon, d.lat],
-            getRadius: 12000,
-            radiusMinPixels: 15,
-            radiusMaxPixels: 34,
-            filled: true,
-            stroked: true,
-            getFillColor: [...CLR_CRIMSON, 42],
-            getLineColor: [...CLR_CRIMSON, 240],
-            lineWidthMinPixels: 1.6,
-          })
-        );
       }
 
       out.push(
@@ -1445,22 +1449,22 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
             const key = `${d.kind}:${d.track_id}`;
             const keep = spotlight ? spotlight.hitNodeKeys.has(key) : true;
             const dr = trackDrMap.get(key);
-            const baseA = dr?.isStale ? 165 : 245;
-            return [255, 255, 255, keep ? baseA : 32];
+            const baseA = dr?.isStale ? 158 : 245;
+            return [255, 255, 255, keep ? baseA : 28];
           },
           getAngle: (d) => -d.heading_deg,
           getSize: (d) => {
-            if (sanctionedMmsiSet.has(d.track_id)) return 28;
-            return d.kind === "vessel" ? 15 : 22;
+            if (sanctionedMmsiSet.has(d.track_id)) return 26;
+            return d.kind === "vessel" ? 14 : 20;
           },
           sizeMinPixels: 10,
-          sizeMaxPixels: 32,
+          sizeMaxPixels: 30,
           updateTriggers: { getColor: [activeFocusKey] },
           pickable: true,
           onClick: (info: PickingInfo<TrackItem>) => {
             if (info.object) {
               setFocusedAlert(null);
-              setSelection({ kind: "track", data: info.object }, true);
+              setSelection({ kind: "track", data: info.object }, false);
             }
           },
           onHover: (info: PickingInfo<TrackItem>) => {
@@ -1488,7 +1492,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
       );
     }
 
-    // 15. adsb.lol Military & Regional ADS-B (dead-reckoned <=180s)
+    // 15. adsb.lol Military / Tanker / Regional ADS-B
     if (animatedAdsb.length > 0) {
       out.push(
         new IconLayer<AdsbAircraft>({
@@ -1499,17 +1503,18 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           getPosition: (d) => [d.lon, d.lat],
           getIcon: (d) => {
             if (d.squawk && EMERGENCY_SQUAWKS.has(d.squawk)) return ICONS.aircraftAlert;
+            if (isTankerOrIsr(d.aircraft_type)) return ICONS.aircraftTanker;
             return d.is_military ? ICONS.aircraftMil : ICONS.aircraftCivil;
           },
           getAngle: (d) => -(d.track_deg ?? 0),
-          getSize: (d) => (d.is_military ? 20 : 17),
-          sizeMinPixels: 12,
+          getSize: (d) => (isTankerOrIsr(d.aircraft_type) ? 21 : d.is_military ? 19 : 16),
+          sizeMinPixels: 11,
           sizeMaxPixels: 24,
           pickable: true,
           onClick: (info: PickingInfo<AdsbAircraft>) => {
             if (info.object) {
               setFocusedAlert(null);
-              setSelection({ kind: "adsb", data: info.object }, true);
+              setSelection({ kind: "adsb", data: info.object }, false);
             }
           },
           onHover: (info: PickingInfo<AdsbAircraft>) => {
@@ -1519,56 +1524,43 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
             }
             const a = info.object;
             const dr = adsbDrMap.get(a.icao24);
+            const tag = isTankerOrIsr(a.aircraft_type)
+              ? "[TANKER/ISR] "
+              : a.is_military
+                ? "[MIL] "
+                : "";
             setHoverTooltip({
               x: info.x,
               y: info.y,
-              text: `${a.is_military ? "[MIL] " : ""}${a.callsign ?? a.icao24} (${a.aircraft_type ?? "?"})\nReg ${a.registration ?? "?"} · ${a.alt_baro_ft ?? "?"} ft · NACp ${a.nac_p ?? "?"}\n${formatAgeLabel(dr)}`,
+              text: `${tag}${a.callsign ?? a.icao24} (${a.aircraft_type ?? "?"})\nReg ${a.registration ?? "?"} · ${a.alt_baro_ft ?? "?"} ft · NACp ${a.nac_p ?? "?"}\n${formatAgeLabel(dr)}`,
             });
           },
         })
       );
     }
 
-    // 16. Global Dynamic & Theater Hotspots (clickable/hoverable for conclusion arcs)
+    // 16. Global Dynamic & Theater Hotspots (precision flat reticle icons)
     if (layers.alertBeacons && hotspots.length > 0) {
       out.push(
-        new ScatterplotLayer<HotspotItem>({
-          id: "hotspot-beacons",
+        new IconLayer<HotspotItem>({
+          id: "hotspot-reticles",
           data: hotspots,
           getPosition: (d) => [d.lon, d.lat],
-          getRadius: (d) => (isCriticalLevel(d.level) ? 95_000 : isWatchLevel(d.level) ? 70_000 : 50_000),
-          radiusMinPixels: 5,
-          radiusMaxPixels: 18,
-          filled: true,
-          stroked: true,
-          getFillColor: (d) => {
+          getIcon: (d) =>
+            isCriticalLevel(d.level) ? ICONS.reticleCritical : ICONS.reticleWatch,
+          getColor: (d) => {
             const keep = spotlight ? spotlight.hitNodeKeys.has(`hotspot:${d.hotspot_id}`) : true;
-            const rgb = isCriticalLevel(d.level)
-              ? CLR_CRIMSON
-              : isWatchLevel(d.level)
-                ? CLR_AMBER
-                : CLR_STEEL;
-            return [...rgb, keep ? 36 : 8];
+            return [255, 255, 255, keep ? 235 : 28];
           },
-          getLineColor: (d) => {
-            const keep = spotlight ? spotlight.hitNodeKeys.has(`hotspot:${d.hotspot_id}`) : true;
-            const rgb = isCriticalLevel(d.level)
-              ? CLR_CRIMSON
-              : isWatchLevel(d.level)
-                ? CLR_AMBER
-                : CLR_STEEL;
-            return [...rgb, keep ? 210 : 28];
-          },
-          lineWidthMinPixels: 1.4,
-          updateTriggers: {
-            getFillColor: [activeFocusKey],
-            getLineColor: [activeFocusKey],
-          },
+          getSize: (d) => (isCriticalLevel(d.level) ? 24 : 19),
+          sizeMinPixels: 13,
+          sizeMaxPixels: 28,
+          updateTriggers: { getColor: [activeFocusKey] },
           pickable: true,
           onClick: (info: PickingInfo<HotspotItem>) => {
             if (info.object) {
               setFocusedAlert(null);
-              setSelection({ kind: "hotspot", data: info.object }, true);
+              setSelection({ kind: "hotspot", data: info.object }, false);
             }
           },
           onHover: (info: PickingInfo<HotspotItem>) => {
@@ -1589,35 +1581,27 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
       );
     }
 
-    // 17. Fusion Alert Beacons (crimson = critical, amber = watch/EW)
+    // 17. Fusion Alert Markers (precision flat reticles, zero bulky blobs)
     if (layers.alertBeacons && alerts.length > 0) {
       const geoAlerts = alerts.filter((a) => a.lat !== null && a.lon !== null && !a.suppressed_reason);
       if (geoAlerts.length > 0) {
         out.push(
-          new ScatterplotLayer<FusionAlert>({
-            id: "fusion-alert-beacons",
+          new IconLayer<FusionAlert>({
+            id: "fusion-alert-reticles",
             data: geoAlerts,
             getPosition: (d) => [d.lon as number, d.lat as number],
-            getRadius: (d) => (d.severity === "critical" ? 28_000 : 16_000),
-            radiusMinPixels: 5.5,
-            radiusMaxPixels: 24,
-            filled: true,
-            stroked: true,
-            getFillColor: (d) => {
+            getIcon: (d) =>
+              d.severity === "critical" || d.alert_type === "sanctioned_or_dark_vessel"
+                ? ICONS.reticleCritical
+                : ICONS.reticleWatch,
+            getColor: (d) => {
               const keep = spotlight ? spotlight.hitNodeKeys.has(`alert:${d.id}`) : true;
-              const rgb = isCriticalLevel(d.severity) ? CLR_CRIMSON : CLR_AMBER;
-              return [...rgb, keep ? (d.severity === "critical" ? 58 : 34) : 8];
+              return [255, 255, 255, keep ? 245 : 26];
             },
-            getLineColor: (d) => {
-              const keep = spotlight ? spotlight.hitNodeKeys.has(`alert:${d.id}`) : true;
-              const rgb = isCriticalLevel(d.severity) ? CLR_CRIMSON : CLR_AMBER;
-              return [...rgb, keep ? (d.severity === "critical" ? 235 : 175) : 26];
-            },
-            lineWidthMinPixels: 1.3,
-            updateTriggers: {
-              getFillColor: [activeFocusKey],
-              getLineColor: [activeFocusKey],
-            },
+            getSize: (d) => (d.severity === "critical" ? 26 : 20),
+            sizeMinPixels: 14,
+            sizeMaxPixels: 30,
+            updateTriggers: { getColor: [activeFocusKey] },
             pickable: true,
             onClick: (info: PickingInfo<FusionAlert>) => {
               if (info.object) onFocusAlert(info.object);
@@ -1633,7 +1617,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
               setHoverTooltip({
                 x: info.x,
                 y: info.y,
-                text: `[${al.severity.toUpperCase()} · ${Math.round(al.score)}] ${al.title}\nClick to focus & inspect provenance`,
+                text: `[${al.severity.toUpperCase()} · ${Math.round(al.score)}] ${al.title}\nClick to focus & inspect dossier`,
               });
             },
           })
@@ -1641,16 +1625,16 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
       }
     }
 
-    // 18. Spotlight Endpoint Rings & Compact Labels
+    // 18. Spotlight Endpoint Rings + Vertical Leader Callout Labels
     if (spotlight && spotlight.badges.length > 0 && spotlight.edges.length > 0) {
       out.push(
         new ScatterplotLayer<FocusNodeBadge>({
           id: "spotlight-endpoint-rings",
           data: spotlight.badges,
           getPosition: (d) => d.pos,
-          getRadius: (d) => (d.key === spotlight.activeFocusKey ? 22_000 : 12_000),
-          radiusMinPixels: 6,
-          radiusMaxPixels: 20,
+          getRadius: (d) => (d.key === spotlight.activeFocusKey ? 18_000 : 10_000),
+          radiusMinPixels: 5,
+          radiusMaxPixels: 16,
           filled: false,
           stroked: true,
           getLineColor: (d) =>
@@ -1659,9 +1643,21 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
               : d.tier === "critical"
                 ? [...CLR_CRIMSON, 235]
                 : d.tier === "watch"
-                  ? [...CLR_AMBER, 225]
-                  : [...CLR_BONE, 200],
-          lineWidthMinPixels: 1.8,
+                  ? [...CLR_AMBER, 220]
+                  : [...CLR_BONE, 195],
+          lineWidthMinPixels: 1.4,
+        }),
+        new TextLayer<FocusNodeBadge>({
+          id: "spotlight-leader-stems",
+          data: spotlight.badges.slice(0, 8),
+          characterSet: ["│"],
+          getPosition: (d) => d.pos,
+          getText: () => "│",
+          getSize: 11,
+          getColor: (d) =>
+            d.tier === "critical" ? [...CLR_CRIMSON, 210] : [...CLR_STEEL, 200],
+          getPixelOffset: [0, -13],
+          fontFamily: "JetBrains Mono Variable, ui-monospace, monospace",
         }),
         new TextLayer<FocusNodeBadge>({
           id: "spotlight-endpoint-labels",
@@ -1669,32 +1665,31 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           characterSet: "auto",
           getPosition: (d) => d.pos,
           getText: (d) => d.label,
-          getSize: 9.5,
-          getColor: [...CLR_BONE, 240],
-          getBackgroundColor: [11, 15, 20, 228],
+          getSize: 9,
+          getColor: [...CLR_BONE, 245],
+          getBackgroundColor: [16, 19, 24, 238],
           background: true,
-          backgroundPadding: [4, 2],
-          getPixelOffset: [0, -16],
+          backgroundPadding: [5, 2.5],
+          getPixelOffset: [0, -28],
           fontFamily: "Inter Variable, system-ui, sans-serif",
         })
       );
     }
 
-    // 19. Focused Alert Reticle
+    // 19. Focused Alert Precision Reticle Ring
     if (focusedAlert && focusedAlert.lat !== null && focusedAlert.lon !== null) {
       out.push(
         new ScatterplotLayer<FusionAlert>({
           id: "focused-alert-halo",
           data: [focusedAlert],
           getPosition: (d) => [d.lon as number, d.lat as number],
-          getRadius: 42_000,
+          getRadius: 36_000,
           radiusMinPixels: 18,
-          radiusMaxPixels: 56,
-          filled: true,
+          radiusMaxPixels: 44,
+          filled: false,
           stroked: true,
-          getFillColor: [...CLR_CRIMSON, 34],
-          getLineColor: [...CLR_BONE, 240],
-          lineWidthMinPixels: 1.8,
+          getLineColor: [...CLR_BONE, 235],
+          lineWidthMinPixels: 1.25,
         })
       );
     }
@@ -1739,14 +1734,18 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
     setFocusedAlert,
     setHoverTooltip,
     onFocusAlert,
+    onEmptyClick,
   ]);
 
   const floatingChain = hoveredEdgeChain ?? spotlight?.chainLabel ?? null;
 
   return (
     <>
+      {/* Subtle physical-instrument atmospheric horizon limb behind the globe */}
+      {viewState.zoom < 3.6 && <div className="globe-atmosphere" aria-hidden="true" />}
+
       <div
-        className={`globe-layer-host ${basemap === "dark" && viewState.zoom >= 4.8 ? "dim-basemap" : ""}`}
+        className={`globe-layer-host ${basemap === "dark" && viewState.zoom >= 5.0 ? "dim-basemap" : ""}`}
       >
         <DeckGL
           views={globeView}
@@ -1777,36 +1776,51 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
         />
       </div>
 
+      {/* Whisper-quiet top-left Theater switcher (only when LayerDock is collapsed) */}
       {!layerDockOpen && (
-        <button
-          type="button"
-          className="btn"
-          style={{ position: "absolute", top: 10, left: 10, zIndex: 28 }}
-          onClick={() => setLayerDockOpen(true)}
-        >
-          <Layers size={13} color="#8fa0b3" />
-          Layers
-        </button>
+        <div className="globe-theater-chip">
+          <select
+            className="theater-select"
+            aria-label="Select theater view"
+            value={activePresetId ?? ""}
+            onChange={(e) => {
+              const p = CAMERA_PRESETS.find((x) => x.id === e.target.value);
+              if (!p) return;
+              setSelectedAoi(p.aoi);
+              setActivePresetId(p.id);
+              setGlobalScope(p.global);
+              setViewState(p.view);
+            }}
+          >
+            {!activePresetId && <option value="">Custom View</option>}
+            {CAMERA_PRESETS.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown size={11} strokeWidth={1.35} className="theater-select-icon" />
+        </div>
       )}
 
-      {/* Tiny Non-Intrusive Floating Link-Chain Label */}
+      {/* Minimal Floating Link-Chain Callout */}
       {floatingChain && (
         <div className="link-chain-pill" role="status" aria-live="polite">
           <span
             className="legend-dot"
             style={{
               background: spotlight?.edges.some((e) => e.tier === "critical")
-                ? "#d1434b"
+                ? "#C93B43"
                 : spotlight?.edges.some((e) => e.tier === "watch")
-                  ? "#cf9438"
-                  : "#8fa0b3",
+                  ? "#C78A2E"
+                  : "#E6EAF0",
             }}
           />
           <span>{floatingChain}</span>
         </div>
       )}
 
-      {/* Flat Matte Camera Stack */}
+      {/* Ultra-slim Matte Camera Controls (bottom-left above footer) */}
       <div className="cam-stack">
         <button
           type="button"
@@ -1817,7 +1831,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
             setViewState((v) => ({ ...v, zoom: Math.min(v.maxZoom, v.zoom + 0.8) }));
           }}
         >
-          <Plus size={14} />
+          <Plus size={13} strokeWidth={1.35} />
         </button>
         <button
           type="button"
@@ -1828,42 +1842,42 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
             setViewState((v) => ({ ...v, zoom: Math.max(v.minZoom, v.zoom - 0.8) }));
           }}
         >
-          <Minus size={14} />
+          <Minus size={13} strokeWidth={1.35} />
         </button>
         <button
           type="button"
           className="cam-btn"
           aria-label="Reset camera"
-          title="Reset camera to active AOI"
+          title="Reset camera"
           onClick={resetCamera}
         >
-          <Crosshair size={13} />
+          <Crosshair size={12} strokeWidth={1.35} />
         </button>
       </div>
 
-      {/* Non-overlapping Footer Row: Legend + Attribution */}
+      {/* Non-overlapping Footer Row: Minimal 3-Tone Legend + Attribution */}
       <div className="globe-footer-bar">
         <div className="globe-legend-bar">
           <span className="legend-item">
-            <span className="legend-dot" style={{ background: "#d1434b" }} />
-            Critical
+            <span className="legend-dot" style={{ background: "#C93B43" }} />
+            Critical / OFAC
           </span>
           <span className="legend-item">
-            <span className="legend-dot" style={{ background: "#cf9438" }} />
+            <span className="legend-dot" style={{ background: "#C78A2E" }} />
             Watch / EW
           </span>
           <span className="legend-item">
-            <span className="legend-dot" style={{ background: "#8fa0b3" }} />
-            Air / AIS / Infra
+            <span className="legend-dot" style={{ background: "#7C8798" }} />
+            Air / AIS / Sat
           </span>
           <span className="legend-item">
-            <span className="legend-line" style={{ background: "#8fa0b3" }} />
+            <span className="legend-line" style={{ background: "#7C8798" }} />
             Arc ({unifiedEdges.length})
           </span>
         </div>
 
         <div className="globe-attribution">
-          {basemap === "offline" || (basemap === "dark" && viewState.zoom < 4.8)
+          {basemap === "offline" || (basemap === "dark" && viewState.zoom < 5.0)
             ? "© Natural Earth 50m"
             : "© Esri"}{" "}
           · Copernicus · Digitraffic · CelesTrak

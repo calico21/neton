@@ -93,6 +93,8 @@ interface TerminalState {
   // Focus & inspection
   selection: Selection | null;
   focusedAlert: FusionAlert | null;
+  dossierDismissed: boolean;
+  watchlistOpen: boolean;
   dossier: AreaDossierResponse | null;
   dossierLoading: boolean;
   entityDetail: EntityDetailResponse | null;
@@ -155,6 +157,8 @@ interface TerminalState {
   toggleLayer: (key: keyof LayerToggles) => void;
   setSelection: (sel: Selection | null, openInspector?: boolean) => void;
   setFocusedAlert: (alert: FusionAlert | null) => void;
+  setDossierDismissed: (dismissed: boolean) => void;
+  setWatchlistOpen: (open: boolean) => void;
   clearFocus: () => void;
   setHoverTooltip: (tip: HoverTooltip | null) => void;
   setArtifactState: (s: {
@@ -192,7 +196,7 @@ interface TerminalState {
 
 export const useTerminalStore = create<TerminalState>((set, get) => ({
   workspace: "globe",
-  layerDockOpen: true,
+  layerDockOpen: false,
   inspectorOpen: false,
   inspectorTab: "detail",
   commandPaletteOpen: false,
@@ -205,9 +209,9 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
   eventWindowMode: "30",
 
   selectedAoi: "gibraltar_wmed",
-  activePresetId: "gibraltar_wmed",
-  globalScope: false,
-  viewState: GIBRALTAR_VIEW,
+  activePresetId: "global",
+  globalScope: true,
+  viewState: GLOBAL_VIEW,
   basemap: "dark",
   showLabelsOverlay: true,
   s2Enabled: true,
@@ -245,6 +249,8 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
 
   selection: null,
   focusedAlert: null,
+  dossierDismissed: false,
+  watchlistOpen: false,
   dossier: null,
   dossierLoading: false,
   entityDetail: null,
@@ -311,20 +317,28 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
   setS2Opacity: (s2Opacity) => set({ s2Opacity }),
   toggleLayer: (key) =>
     set((s) => ({ layers: { ...s.layers, [key]: !s.layers[key] } })),
-  setSelection: (selection, openInspector = true) =>
+  setSelection: (selection, openInspector = false) =>
     set({
       selection,
+      dossierDismissed: selection ? false : get().dossierDismissed,
       inspectorOpen: selection ? openInspector : get().inspectorOpen,
       inspectorTab: selection ? "detail" : get().inspectorTab,
       artifact: null,
       artifactError: null,
       entityDetail: null,
     }),
-  setFocusedAlert: (focusedAlert) => set({ focusedAlert }),
+  setFocusedAlert: (focusedAlert) =>
+    set({
+      focusedAlert,
+      dossierDismissed: focusedAlert ? false : get().dossierDismissed,
+    }),
+  setDossierDismissed: (dossierDismissed) => set({ dossierDismissed }),
+  setWatchlistOpen: (watchlistOpen) => set({ watchlistOpen }),
   clearFocus: () =>
     set({
       selection: null,
       focusedAlert: null,
+      dossierDismissed: true,
       artifact: null,
       artifactError: null,
       entityDetail: null,

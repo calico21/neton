@@ -1,12 +1,12 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Bookmark as BookmarkIcon,
   Lock,
   Pause,
   Play,
-  Radio,
-  SkipBack,
-  SkipForward,
+  SlidersHorizontal,
+  StepBack,
+  StepForward,
   Unlock,
 } from "lucide-react";
 import { formatUtcShort, stepIso } from "../../lib/presets";
@@ -19,7 +19,7 @@ interface TimeBarProps {
 }
 
 export function TimeBar({ onJumpBookmark, onSyncLive }: TimeBarProps) {
-  const [bookmarksOpen, setBookmarksOpen] = useState(false);
+  const [popoverOpen, setPopoverOpen] = useState(false);
 
   const tV = useTerminalStore((s) => s.tV);
   const tK = useTerminalStore((s) => s.tK);
@@ -28,8 +28,8 @@ export function TimeBar({ onJumpBookmark, onSyncLive }: TimeBarProps) {
   const trackWindowMin = useTerminalStore((s) => s.trackWindowMin);
   const eventWindowMode = useTerminalStore((s) => s.eventWindowMode);
   const health = useTerminalStore((s) => s.health);
-  const viewState = useTerminalStore((s) => s.viewState);
-  const workspace = useTerminalStore((s) => s.workspace);
+  const snapshot = useTerminalStore((s) => s.snapshot);
+  const alerts = useTerminalStore((s) => s.alerts);
 
   const setTV = useTerminalStore((s) => s.setTV);
   const setTK = useTerminalStore((s) => s.setTK);
@@ -51,116 +51,219 @@ export function TimeBar({ onJumpBookmark, onSyncLive }: TimeBarProps) {
 
   const maxIngMs = bounds?.max_ingested_at ? new Date(bounds.max_ingested_at).getTime() : maxMs;
   const tkDeltaMin = Math.round((maxIngMs - new Date(effectiveTk).getTime()) / 60_000);
-  const isHistoricalTk = !Number.isNaN(tkDeltaMin) && tkDeltaMin > 5;
+  const isHistoricalTk = lockTk || (!Number.isNaN(tkDeltaMin) && tkDeltaMin > 5);
 
   const bookmarks = health?.timeline_bookmarks ?? [];
 
+  // Real diamond event markers along the 7-day scrubber track (deduped to <= 28 bins)
+  const eventDiamonds = useMemo(() => {
+    const span = maxMs - minMs;
+    if (span <= 0) return [];
+    const bins = new Map<number, { pct: number; critical: boolean; iso: string; title: string }>();
+
+    for (const al of alerts) {
+      if (al.suppressed_reason) continue;
+      const ms = new Date(al.ingested_at).getTime();
+      if (Number.isNaN(ms) || ms < minMs || ms > maxMs) continue;
+      const pct = ((ms - minMs) / span) * 100;
+      const bucket = Math.round(pct / 2.2);
+      const isCrit = al.severity === "critical";
+      const prev = bins.get(bucket);
+      if (!prev || (isCrit && !prev.critical)) {
+        bins.set(bucket, { pct, critical: isCrit, iso: al.ingested_at, title: al.title });
+      }
+    }
+
+    if (snapshot?.events) {
+      for (const ev of snapshot.events) {
+        const ms = new Date(ev.event_time).getTime();
+        if (Number.isNaN(ms) || ms < minMs || ms > maxMs) continue;
+        const pct = ((ms - minMs) / span) * 100;
+        const bucket = Math.round(pct / 2.6);
+        if (!bins.has(bucket)) {
+          bins.set(bucket, {
+            pct,
+            critical: false,
+            iso: ev.event_time,
+            title: ev.summary ?? ev.logical_key,
+          });
+        }
+      }
+    }
+
+    return Array.from(bins.values()).slice(0, 28);
+  }, [alerts, snapshot, minMs, maxMs]);
+
   return (
     <footer className="time-bar">
-      {bookmarksOpen && (
+      {popoverOpen && (
         <div className="bookmarks-popover">
           <div
             style={{
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
-              padding: "3px 5px 5px",
+              paddingBottom: 6,
               borderBottom: "1px solid var(--border-default)",
             }}
           >
-            <span className="eyebrow">Data Bookmarks</span>
+            <span className="eyebrow">Replay &amp; Bookmarks</span>
             <button
               type="button"
               className="btn btn-xs"
-              onClick={() => setBookmarksOpen(false)}
+              onClick={() => setPopoverOpen(false)}
             >
               Close
             </button>
           </div>
-          {bookmarks.length === 0 ? (
-            <div style={{ padding: 8, color: "var(--text-muted)", fontSize: 10.5 }}>
-              No bookmarks reported.
-            </div>
-          ) : (
-            bookmarks.map((bm) => (
-              <button
-                key={bm.id}
-                type="button"
-                className="link-item"
-                onClick={() => {
-                  onJumpBookmark(bm);
-                  setBookmarksOpen(false);
-                }}
-              >
-                <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-                  <span
-                    style={{
-                      fontSize: 11,
-                      color: "var(--text-primary)",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {bm.label}
-                  </span>
-                  <span className="mono" style={{ fontSize: 9, color: "var(--text-muted)" }}>
-                    {bm.aoi_id} · T_v {formatUtcShort(bm.t_v)}
-                  </span>
-                </div>
-              </button>
-            ))
-          )}
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, padding: "6px 0" }}>
+            <label style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+              <span className="kv-label">T_v (Valid)</span>
+              <input
+                className="time-input"
+                style={{ width: "100%" }}
+                value={tV}
+                onChange={(e) => setTV(e.target.value)}
+              />
+            </label>
+            <label style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+              <span className="kv-label">T_k (Knowledge)</span>
+              <input
+                className="time-input"
+                style={{ width: "100%" }}
+                value={effectiveTk}
+                disabled={lockTk}
+                onChange={(e) => setTK(e.target.value)}
+              />
+            </label>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 6, paddingBottom: 6, borderBottom: "1px solid var(--border-subtle)" }}>
+            <select
+              className="select-compact"
+              aria-label="Track window"
+              value={trackWindowMin}
+              onChange={(e) => setTrackWindowMin(Number(e.target.value))}
+            >
+              <option value={5}>Tracks 5m</option>
+              <option value={30}>Tracks 30m</option>
+              <option value={60}>Tracks 1h</option>
+              <option value={120}>Tracks 2h</option>
+              <option value={1440}>Tracks 24h</option>
+            </select>
+            <select
+              className="select-compact"
+              aria-label="Event window"
+              value={eventWindowMode}
+              onChange={(e) =>
+                setEventWindowMode(e.target.value as "all" | "1" | "7" | "30")
+              }
+            >
+              <option value="all">All ≤ T_v</option>
+              <option value="1">Events 24h</option>
+              <option value="7">Events 7d</option>
+              <option value="30">Events 30d</option>
+            </select>
+            <button
+              type="button"
+              className={`btn btn-xs ${lockTk ? "btn-active" : ""}`}
+              style={{ marginLeft: "auto" }}
+              onClick={() => setLockTk(!lockTk)}
+            >
+              {lockTk ? <Lock size={11} strokeWidth={1.35} /> : <Unlock size={11} strokeWidth={1.35} />}
+              {lockTk ? "Locked" : "Lock T_k"}
+            </button>
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 1, paddingTop: 4, maxHeight: 190, overflowY: "auto" }}>
+            <span className="eyebrow" style={{ display: "flex", alignItems: "center", gap: 5, padding: "2px 0 4px" }}>
+              <BookmarkIcon size={10} strokeWidth={1.35} />
+              Bookmarks
+            </span>
+            {bookmarks.length === 0 ? (
+              <span style={{ fontSize: 11, color: "var(--text-muted)", padding: "4px 0" }}>
+                No bookmarks reported.
+              </span>
+            ) : (
+              bookmarks.map((bm) => (
+                <button
+                  key={bm.id}
+                  type="button"
+                  className="link-item"
+                  onClick={() => {
+                    onJumpBookmark(bm);
+                    setPopoverOpen(false);
+                  }}
+                >
+                  <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+                    <span style={{ fontSize: 11, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {bm.label}
+                    </span>
+                    <span className="mono" style={{ fontSize: 9.5, color: "var(--text-muted)" }}>
+                      {bm.aoi_id} · {formatUtcShort(bm.t_v)}
+                    </span>
+                  </div>
+                </button>
+              ))
+            )}
+          </div>
         </div>
       )}
 
+      {/* Ultra-slim Single Hairline Playback + Diamond Scrubber + T_k Status Row */}
       <div className="time-bar-row">
-        <div className="time-field">
-          <span className="badge" title="Valid Time — when the event occurred">
-            T_v
-          </span>
+        <div className="time-playback">
           <button
             type="button"
             className="btn btn-xs btn-icon"
-            title="Step -1 hour"
-            onClick={() => setTV((p) => stepIso(p, -60))}
+            aria-label="Step back 15 minutes"
+            title="Step -15m"
+            onClick={() => setTV((p) => stepIso(p, -15))}
           >
-            <SkipBack size={10} />
-          </button>
-          <button type="button" className="btn btn-xs" onClick={() => setTV((p) => stepIso(p, -15))}>
-            -15m
-          </button>
-          <input
-            className="time-input"
-            aria-label="Valid time UTC ISO"
-            value={tV}
-            onChange={(e) => setTV(e.target.value)}
-          />
-          <button type="button" className="btn btn-xs" onClick={() => setTV((p) => stepIso(p, 15))}>
-            +15m
+            <StepBack size={12} strokeWidth={1.35} />
           </button>
           <button
             type="button"
-            className="btn btn-xs btn-icon"
-            title="Step +1 hour"
-            onClick={() => setTV((p) => stepIso(p, 60))}
-          >
-            <SkipForward size={10} />
-          </button>
-          <button
-            type="button"
-            className={`btn btn-xs ${playing ? "btn-critical" : "btn-primary"}`}
+            className={`btn btn-xs btn-icon ${playing ? "btn-critical" : ""}`}
+            aria-label={playing ? "Pause replay" : "Play replay"}
+            title={playing ? "Pause" : "Play"}
             onClick={() => setPlaying((p) => !p)}
           >
-            {playing ? <Pause size={10} /> : <Play size={10} />}
-            {playing ? "Pause" : "Play"}
+            {playing ? <Pause size={12} strokeWidth={1.35} /> : <Play size={12} strokeWidth={1.35} />}
           </button>
+          <button
+            type="button"
+            className="btn btn-xs btn-icon"
+            aria-label="Step forward 15 minutes"
+            title="Step +15m"
+            onClick={() => setTV((p) => stepIso(p, 15))}
+          >
+            <StepForward size={12} strokeWidth={1.35} />
+          </button>
+          <span className="time-tv-readout mono">{formatUtcShort(tV)}</span>
         </div>
 
-        <div className="scrubber-wrap" title="7-day Valid Time scrubber">
+        <div className="scrubber-wrap" title="7-day Valid Time (T_v) scrubber">
+          <div className="scrubber-track-bg">
+            {eventDiamonds.map((dm, idx) => (
+              <button
+                key={`${dm.iso}-${idx}`}
+                type="button"
+                className={`scrubber-diamond ${dm.critical ? "critical" : ""}`}
+                style={{ left: `${dm.pct}%` }}
+                title={`${formatUtcShort(dm.iso)} — ${dm.title}`}
+                aria-label={`Jump to ${dm.title}`}
+                onClick={() => {
+                  setPlaying(false);
+                  setTV(dm.iso.slice(0, 19) + "Z");
+                }}
+              />
+            ))}
+          </div>
           <input
             type="range"
-            className="range-slider"
+            className="range-slider timeline-slider"
             min={0}
             max={1000}
             value={sliderPct}
@@ -174,140 +277,30 @@ export function TimeBar({ onJumpBookmark, onSyncLive }: TimeBarProps) {
           />
         </div>
 
-        <div className="time-field">
-          <span className="badge badge-warn" title="Knowledge Cutoff — ingested_at <= T_k">
-            T_k
-          </span>
-          <input
-            className="time-input"
-            aria-label="Knowledge cutoff UTC ISO"
-            value={effectiveTk}
-            disabled={lockTk}
-            onChange={(e) => setTK(e.target.value)}
-          />
+        <div className="time-right">
           <button
             type="button"
-            className={`btn btn-xs ${lockTk ? "btn-active" : ""}`}
-            onClick={() => setLockTk(!lockTk)}
-            title="Lock T_k = T_v for strict no-lookahead replay"
-          >
-            {lockTk ? <Lock size={10} /> : <Unlock size={10} />}
-            Lock
-          </button>
-        </div>
-
-        <button type="button" className="btn btn-xs btn-primary" onClick={onSyncLive}>
-          <Radio size={10} />
-          Live
-        </button>
-
-        <button
-          type="button"
-          className={`btn btn-xs ${bookmarksOpen ? "btn-active" : ""}`}
-          onClick={() => setBookmarksOpen((o) => !o)}
-        >
-          <BookmarkIcon size={10} />
-          Bookmarks
-        </button>
-      </div>
-
-      <div className="time-bar-row" style={{ fontSize: 9.5, color: "var(--text-muted)" }}>
-        <div className="time-field">
-          <span className="eyebrow" style={{ fontSize: 8.5 }}>
-            Tracks
-          </span>
-          <select
-            className="select-compact"
-            aria-label="Track window"
-            value={trackWindowMin}
-            onChange={(e) => setTrackWindowMin(Number(e.target.value))}
-          >
-            <option value={5}>5m</option>
-            <option value={30}>30m</option>
-            <option value={60}>1h</option>
-            <option value={120}>2h</option>
-            <option value={1440}>24h</option>
-          </select>
-        </div>
-
-        <div className="time-field">
-          <span className="eyebrow" style={{ fontSize: 8.5 }}>
-            Events
-          </span>
-          <select
-            className="select-compact"
-            aria-label="Event window"
-            value={eventWindowMode}
-            onChange={(e) =>
-              setEventWindowMode(e.target.value as "all" | "1" | "7" | "30")
-            }
-          >
-            <option value="all">All ≤ T_v</option>
-            <option value="1">24h</option>
-            <option value="7">7d</option>
-            <option value="30">30d</option>
-          </select>
-        </div>
-
-        <span className={`badge ${isHistoricalTk ? "badge-warn" : "badge-ok"}`}>
-          {isHistoricalTk
-            ? `REPLAY · T_k -${tkDeltaMin >= 1440 ? `${Math.round(tkDeltaMin / 1440)}d` : `${tkDeltaMin}m`}`
-            : "BITEMPORAL · LATEST T_k"}
-        </span>
-
-        <div style={{ display: "flex", alignItems: "center", gap: 3 }}>
-          <button
-            type="button"
-            className="btn btn-xs"
-            title="Jump to earliest ingested baseline"
-            onClick={() => {
-              const t0 = bounds?.min_ingested_at;
-              if (t0) {
-                setPlaying(false);
-                setLockTk(false);
-                setTV(t0);
-                setTK(t0);
-              }
-            }}
-          >
-            Baseline
-          </button>
-          <button
-            type="button"
-            className="btn btn-xs"
-            title="Jump to EASA CZIB-2026-10 / Cuba theater window"
-            onClick={() => {
-              setPlaying(false);
-              setLockTk(false);
-              setTV("2026-12-28T14:30:00Z");
-              setTK("2026-12-28T14:40:00Z");
-            }}
-          >
-            CZIB Window
-          </button>
-          <button
-            type="button"
-            className="btn btn-xs"
-            title="Jump to latest live ingested T_k"
+            className="time-tk-btn mono"
             onClick={onSyncLive}
+            title="Click to sync T_v and T_k to latest live ingest"
           >
-            Latest
+            <span className={isHistoricalTk ? "dot-replay" : "dot-live"} />
+            <span>
+              {isHistoricalTk
+                ? `T_k: -${tkDeltaMin >= 1440 ? `${Math.round(tkDeltaMin / 1440)}d` : `${Math.max(0, tkDeltaMin)}m`}`
+                : "T_k: LIVE SYNC"}
+            </span>
           </button>
-        </div>
 
-        <div
-          style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 10 }}
-          className="mono"
-        >
-          {workspace === "globe" && (
-            <>
-              <span>
-                {viewState.latitude.toFixed(2)}°, {viewState.longitude.toFixed(2)}°
-              </span>
-              <span>Z{viewState.zoom.toFixed(1)}</span>
-            </>
-          )}
-          <span>{health?.counts.artifacts ?? 0} BRONZE ARTIFACTS</span>
+          <button
+            type="button"
+            className={`btn btn-xs btn-icon ${popoverOpen ? "btn-active" : ""}`}
+            aria-label="Replay controls and bookmarks"
+            title="Replay window, lock & bookmarks"
+            onClick={() => setPopoverOpen((o) => !o)}
+          >
+            <SlidersHorizontal size={12} strokeWidth={1.35} />
+          </button>
         </div>
       </div>
     </footer>

@@ -1,71 +1,72 @@
-/* NETON Design Tokens — Editorial Dark Institutional Terminal */
+/* NETON Design Tokens — Apple Dark Restraint × Matte Tactical Precision */
 
 :root {
   color-scheme: dark;
 
-  /* Calm Matte Charcoal Surfaces */
-  --bg-canvas: #0a0c0f;
-  --bg-panel: #0e1115;
-  --bg-elevated: #14181e;
-  --bg-hover: #1a1f27;
-  --bg-input: #11151a;
-  --bg-active: #1b2028;
+  /* Matte Obsidian Canvas & Flat Tactical Panel Surfaces */
+  --bg-canvas: #090b0e;
+  --bg-panel: #101318;
+  --bg-panel-glass: rgba(16, 19, 24, 0.88);
+  --bg-elevated: #141820;
+  --bg-hover: rgba(230, 234, 240, 0.06);
+  --bg-input: #0c0f14;
+  --bg-active: rgba(230, 234, 240, 0.09);
 
-  /* Quiet Single-Axis Hairlines (used sparingly) */
+  /* Razor-thin 1px Hairline Borders */
   --border-subtle: rgba(255, 255, 255, 0.06);
-  --border-default: rgba(255, 255, 255, 0.1);
-  --border-strong: rgba(255, 255, 255, 0.17);
-  --border-accent: #eceff3;
-  --border-critical: rgba(209, 67, 75, 0.5);
+  --border-default: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --border-accent: #e6eaf0;
+  --border-critical: rgba(201, 59, 67, 0.55);
 
-  /* Crisp Proportional Sans Primary + Tabular Mono Strictly for Data Tokens */
+  /* Crisp Proportional Sans Primary + Tabular Mono for Data Tokens */
   --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* High-Legibility Text Hierarchy */
-  --text-primary: #eceff3;
-  --text-secondary: #a2abb8;
-  --text-muted: #707a88;
-  --text-faint: #4d5561;
+  /* Strict 3-Tone Text Hierarchy */
+  --text-primary: #e6eaf0;
+  --text-secondary: #9aa4b2;
+  --text-muted: #7c8798;
+  --text-faint: #4b5463;
 
-  /* Neutral UI Accent */
-  --accent-primary: #eceff3;
-  --accent-steel: #9aa3b2;
+  /* Bone / Cool Steel */
+  --accent-primary: #e6eaf0;
+  --accent-steel: #7c8798;
 
-  /* Surgical 1-Accent Semantic Hierarchy:
-     crimson = critical (OFAC / L3 / L4)
-     amber   = watch / EW (GPSJam / L2)
-     steel/bone = everything else */
-  --sig-critical: #d1434b;
-  --sig-critical-soft: #ea787f;
-  --sig-critical-bg: rgba(209, 67, 75, 0.14);
+  /* Strict 3-Tone Semantic Hierarchy:
+     Bone / Steel (#E6EAF0 / #7C8798) — all UI, normal tracks, gridlines
+     Muted Crimson (#C93B43)          — CRITICAL / OFAC / L4_CONFIRMED / primary critical arc
+     Desaturated Amber (#C78A2E)      — L2_ELEVATED / L3_HIGH / GPSJam / MIL watch states */
+  --sig-critical: #c93b43;
+  --sig-critical-soft: #e06c73;
+  --sig-critical-bg: rgba(201, 59, 67, 0.13);
 
-  --sig-amber: #cf9438;
-  --sig-amber-soft: #e6b868;
-  --sig-amber-bg: rgba(207, 148, 56, 0.13);
+  --sig-amber: #c78a2e;
+  --sig-amber-soft: #dfb05d;
+  --sig-amber-bg: rgba(199, 138, 46, 0.12);
 
-  --sig-teal: #8fa0b3;
-  --sig-teal-soft: #b8c4d1;
-  --sig-teal-bg: rgba(143, 160, 179, 0.13);
+  /* Neutralized aliases — zero teal/purple/magenta cyberpunk noise */
+  --sig-teal: #7c8798;
+  --sig-teal-soft: #b6c0ce;
+  --sig-teal-bg: rgba(124, 135, 152, 0.12);
+  --sig-ochre: #7c8798;
+  --sig-silver: #cfd6e0;
+  --sig-olive: #e6eaf0;
+  --sig-olive-bg: rgba(230, 234, 240, 0.1);
+  --sig-slate: #7c8798;
 
-  --sig-ochre: #8fa0b3;
-  --sig-silver: #cbd3dd;
-  --sig-olive: #b8c4d1;
-  --sig-olive-bg: rgba(184, 196, 209, 0.12);
-  --sig-slate: #7e8a98;
+  /* Compact Tactical Layout Dimensions */
+  --rail-w: 42px;
+  --top-hud-h: 40px;
+  --layer-dock-w: 264px;
+  --inspector-w: 372px;
 
-  /* Layout Dimensions */
-  --rail-w: 48px;
-  --top-hud-h: 44px;
-  --layer-dock-w: 272px;
-  --inspector-w: 396px;
-
-  /* Refined Subtle Radii (Neither Boxy Brutalist nor Puffy Pills) */
-  --r-sm: 3px;
-  --r-md: 4px;
+  /* Crisp Corners (4px–6px max, zero bubbly pills) */
+  --r-sm: 4px;
+  --r-md: 5px;
   --r-lg: 6px;
 
   /* Motion */
-  --t-fast: 120ms;
+  --t-fast: 110ms;
   --t-med: 180ms;
 }

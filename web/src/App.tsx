@@ -1,9 +1,10 @@
-import { Globe2, ShieldAlert } from "lucide-react";
+import { ShieldAlert } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { GlobeViewport } from "./components/globe/GlobeViewport";
 import { LayerDock } from "./components/globe/LayerDock";
 import { NetworkWorkspace } from "./components/graph/NetworkWorkspace";
 import { InspectorPanel } from "./components/inspector/InspectorPanel";
+import { TargetDossierCard } from "./components/inspector/TargetDossierCard";
 import { NavRail } from "./components/layout/NavRail";
 import { TimeBar } from "./components/layout/TimeBar";
 import { TopHud } from "./components/layout/TopHud";
@@ -24,9 +25,10 @@ export function App() {
   const livePush = useTerminalStore((s) => s.livePush);
   const streamTick = useTerminalStore((s) => s.streamTick);
   const bumpStreamTick = useTerminalStore((s) => s.bumpStreamTick);
+  const watchlistOpen = useTerminalStore((s) => s.watchlistOpen);
+  const setWatchlistOpen = useTerminalStore((s) => s.setWatchlistOpen);
 
   const [cubaDrawerOpen, setCubaDrawerOpen] = useState(false);
-  const [watchlistOpen, setWatchlistOpen] = useState(false);
 
   const {
     loadAreaDossier,
@@ -74,76 +76,55 @@ export function App() {
 
         <div className="terminal-body">
           {workspace === "globe" && (
-            <>
-              <LayerDock onInspectArtifact={(sha) => void inspectArtifact(sha)} />
-              <div className="terminal-center">
-                <GlobeViewport
-                  onEmptyClick={(lat, lon) => void loadAreaDossier(lat, lon)}
-                  onFocusAlert={focusAlertOnGlobe}
-                />
-                <div
-                  style={{
-                    position: "absolute",
-                    top: 10,
-                    right: watchlistOpen ? 432 : cubaDrawerOpen ? 432 : 48,
-                    zIndex: 28,
-                    display: "flex",
-                    gap: 6,
-                    transition: "right 140ms ease",
-                  }}
-                >
-                  {!watchlistOpen && (
-                    <button
-                      type="button"
-                      className="btn btn-xs"
-                      style={{
-                        background: "rgba(14, 17, 21, 0.88)",
-                        border: "1px solid var(--border-subtle)",
-                        color: "var(--text-primary)",
-                      }}
-                      onClick={() => {
-                        setCubaDrawerOpen(false);
-                        setWatchlistOpen(true);
-                      }}
-                    >
-                      <Globe2 size={12} color="#8fa0b3" />
-                      Watchlist
-                    </button>
-                  )}
-                  {(selectedAoi === "cuba_caribbean_theater" ||
-                    selectedAoi === "cuba_florida_strait") &&
-                    !cubaDrawerOpen && (
-                      <button
-                        type="button"
-                        className="btn btn-xs"
-                        style={{
-                          background: "rgba(14, 17, 21, 0.88)",
-                          border: "1px solid var(--border-subtle)",
-                          color: "var(--text-primary)",
-                        }}
-                        onClick={() => {
-                          setWatchlistOpen(false);
-                          setCubaDrawerOpen(true);
-                        }}
-                      >
-                        <ShieldAlert size={12} color="#d1434b" />
-                        Cuba Brief
-                      </button>
-                    )}
-                </div>
-                <CubaTheaterDrawer
-                  open={cubaDrawerOpen}
-                  onClose={() => setCubaDrawerOpen(false)}
-                  onInspectArtifact={(sha) => void inspectArtifact(sha)}
-                />
-                <GlobalWatchlistDrawer
-                  open={watchlistOpen}
-                  onClose={() => setWatchlistOpen(false)}
-                  refreshTick={streamTick}
-                  onInspectArtifact={(sha) => void inspectArtifact(sha)}
-                />
-              </div>
-            </>
+            <div className="terminal-center">
+              <GlobeViewport
+                onEmptyClick={(lat, lon) => void loadAreaDossier(lat, lon)}
+                onFocusAlert={focusAlertOnGlobe}
+              />
+
+              {/* Floating LayerDock — collapsed by default on landing */}
+              <LayerDock onInspectArtifact={(sha) => handleInspectArtifact(sha)} />
+
+              {/* Sleek floating Target Dossier card (smart progressive disclosure) */}
+              <TargetDossierCard
+                onFocusAlert={focusAlertOnGlobe}
+                onInspectArtifact={(sha) => handleInspectArtifact(sha)}
+                onOpenWatchlist={() => {
+                  setCubaDrawerOpen(false);
+                  setWatchlistOpen(true);
+                }}
+              />
+
+              {/* Cuba theater contextual trigger only inside Cuba AOI */}
+              {(selectedAoi === "cuba_caribbean_theater" ||
+                selectedAoi === "cuba_florida_strait") &&
+                !cubaDrawerOpen &&
+                !watchlistOpen && (
+                  <button
+                    type="button"
+                    className="btn btn-xs cuba-brief-fab"
+                    onClick={() => {
+                      setWatchlistOpen(false);
+                      setCubaDrawerOpen(true);
+                    }}
+                  >
+                    <ShieldAlert size={11} strokeWidth={1.35} color="#C93B43" />
+                    Cuba Brief
+                  </button>
+                )}
+
+              <CubaTheaterDrawer
+                open={cubaDrawerOpen}
+                onClose={() => setCubaDrawerOpen(false)}
+                onInspectArtifact={(sha) => handleInspectArtifact(sha)}
+              />
+              <GlobalWatchlistDrawer
+                open={watchlistOpen}
+                onClose={() => setWatchlistOpen(false)}
+                refreshTick={streamTick}
+                onInspectArtifact={(sha) => handleInspectArtifact(sha)}
+              />
+            </div>
           )}
 
           {workspace === "graph" && <NetworkWorkspace />}
@@ -151,7 +132,7 @@ export function App() {
           {workspace === "signals" && (
             <SignalsWorkspace
               onFocusAlert={focusAlertOnGlobe}
-              onInspectArtifact={(sha) => void inspectArtifact(sha)}
+              onInspectArtifact={(sha) => handleInspectArtifact(sha)}
             />
           )}
 
