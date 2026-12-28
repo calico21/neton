@@ -2,6 +2,7 @@ import { ShieldAlert } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { GlobeViewport } from "./components/globe/GlobeViewport";
 import { LayerDock } from "./components/globe/LayerDock";
+import { QuickLayerRail } from "./components/globe/QuickLayerRail";
 import { NetworkWorkspace } from "./components/graph/NetworkWorkspace";
 import { InspectorPanel } from "./components/inspector/InspectorPanel";
 import { TargetDossierCard } from "./components/inspector/TargetDossierCard";
@@ -80,6 +81,9 @@ export function App() {
               onEmptyClick={(lat, lon) => void loadAreaDossier(lat, lon)}
               onFocusAlert={focusAlertOnGlobe}
             />
+
+            {/* Left slim quick-toggle icon rail */}
+            <QuickLayerRail />
 
             {/* Collapsible floating LayerDock (hidden by default) */}
             <LayerDock onInspectArtifact={(sha) => handleInspectArtifact(sha)} />

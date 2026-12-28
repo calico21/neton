@@ -50,6 +50,7 @@ export interface LayerToggles {
   cables: boolean;
   pipelines: boolean;
   zones: boolean;
+  airspace: boolean;
   powerLines: boolean;
   transport: boolean;
   infraArcs: boolean;
@@ -58,6 +59,8 @@ export interface LayerToggles {
   h3Hex: boolean;
   aoiBox: boolean;
 }
+
+export type AlertFilterMode = "critical" | "elevated" | "all";
 
 export interface HoverTooltip {
   x: number;
@@ -93,6 +96,7 @@ interface TerminalState {
   layers: LayerToggles;
 
   // Focus & inspection
+  alertFilter: AlertFilterMode;
   selection: Selection | null;
   focusedAlert: FusionAlert | null;
   dossierDismissed: boolean;
@@ -158,6 +162,8 @@ interface TerminalState {
   setS2Enabled: (enabled: boolean) => void;
   setS2Opacity: (opacity: number) => void;
   toggleLayer: (key: keyof LayerToggles) => void;
+  setAlertFilter: (mode: AlertFilterMode) => void;
+  cycleAlertFilter: () => void;
   setSelection: (sel: Selection | null, openInspector?: boolean) => void;
   setFocusedAlert: (alert: FusionAlert | null) => void;
   setDossierDismissed: (dismissed: boolean) => void;
@@ -216,7 +222,7 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
   activePresetId: "global",
   globalScope: true,
   viewState: GLOBAL_VIEW,
-  basemap: "dark",
+  basemap: "satellite",
   showLabelsOverlay: true,
   s2Enabled: false,
   s2Opacity: 0.65,
@@ -224,7 +230,7 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
   layers: {
     opensky: false,
     adsbMil: true,
-    gpsjam: true,
+    gpsjam: false,
     ais: false,
     trails: false,
     orbits: true,
@@ -242,6 +248,7 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
     cables: false,
     pipelines: false,
     zones: true,
+    airspace: true,
     powerLines: false,
     transport: false,
     infraArcs: true,
@@ -251,6 +258,7 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
     aoiBox: false,
   },
 
+  alertFilter: "all",
   selection: null,
   focusedAlert: null,
   dossierDismissed: false,
@@ -322,6 +330,16 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
   setS2Opacity: (s2Opacity) => set({ s2Opacity }),
   toggleLayer: (key) =>
     set((s) => ({ layers: { ...s.layers, [key]: !s.layers[key] } })),
+  setAlertFilter: (alertFilter) => set({ alertFilter }),
+  cycleAlertFilter: () =>
+    set((s) => ({
+      alertFilter:
+        s.alertFilter === "critical"
+          ? "elevated"
+          : s.alertFilter === "elevated"
+            ? "all"
+            : "critical",
+    })),
   setSelection: (selection, openInspector = false) =>
     set({
       selection,

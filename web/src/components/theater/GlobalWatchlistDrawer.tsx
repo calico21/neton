@@ -139,6 +139,8 @@ export function GlobalWatchlistDrawer({
   const setViewState = useTerminalStore((s) => s.setViewState);
   const setSelection = useTerminalStore((s) => s.setSelection);
   const setFocusedAlert = useTerminalStore((s) => s.setFocusedAlert);
+  const alertFilter = useTerminalStore((s) => s.alertFilter);
+  const setAlertFilter = useTerminalStore((s) => s.setAlertFilter);
 
   const effectiveTk = lockTk ? tV : tK;
 
@@ -242,6 +244,39 @@ export function GlobalWatchlistDrawer({
           >
             <X size={12} />
           </button>
+        </div>
+      </div>
+
+      {/* 3-State Progressive Alert Severity Filter */}
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          padding: "6px 12px",
+          borderBottom: "1px solid var(--border-subtle)",
+        }}
+      >
+        <span style={{ fontSize: 9.5, color: "var(--text-muted)", fontFamily: "var(--font-mono)" }}>
+          MAP FILTER
+        </span>
+        <div className="alert-filter-strip" role="group" aria-label="Alert severity filter">
+          {(
+            [
+              ["critical", "Critical"],
+              ["elevated", "Elevated"],
+              ["all", "All (Dots)"],
+            ] as const
+          ).map(([id, lbl]) => (
+            <button
+              key={id}
+              type="button"
+              className={`af-btn ${alertFilter === id ? "active" : ""}`}
+              onClick={() => setAlertFilter(id)}
+            >
+              {lbl}
+            </button>
+          ))}
         </div>
       </div>
 

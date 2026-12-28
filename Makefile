@@ -110,14 +110,21 @@ test-phase3:
 	NETON_TEST_DSN="$(NETON_TEST_DSN)" $(PYTEST) -v tests/phase3
 
 api:
-	NETON_DATABASE_URL="$(NETON_TEST_DSN)" $(PYTHON) -m api
+	@if ss -ltnp 2>/dev/null | grep -q ':8000 '; then \
+		owner=$$(ss -ltnp 2>/dev/null | awk '/:8000 /{print $$NF}' | head -n1); \
+		echo "Port 8000 is already in use ($${owner:-unknown}). Run 'make api-restart' to restart cleanly."; \
+		exit 0; \
+	else \
+		NETON_DATABASE_URL="$(NETON_TEST_DSN)" $(PYTHON) -m api; \
+	fi
 
 API_PID_FILE := /tmp/neton_api.pid
 API_LOG_FILE := /tmp/neton_api.log
 API_HEALTH_URL := http://127.0.0.1:8000/api/health
 
 api-stop:
-	@if [ -f "$(API_PID_FILE)" ]; then \
+	@stopped=0; \
+	if [ -f "$(API_PID_FILE)" ]; then \
 		pid=$$(cat "$(API_PID_FILE)" 2>/dev/null || true); \
 		if [ -n "$$pid" ] && kill -0 "$$pid" 2>/dev/null; then \
 			echo "Stopping Neton API (PID $$pid)..."; \
@@ -130,15 +137,30 @@ api-stop:
 				echo "Force-killing stuck Neton API (PID $$pid)..."; \
 				kill -9 "$$pid" 2>/dev/null || true; \
 			fi; \
+			stopped=1; \
 		fi; \
 		rm -f "$(API_PID_FILE)"; \
+	fi; \
+	stale_pids=$$(ps -eo pid=,comm=,args= 2>/dev/null | awk '$$2 ~ /python/ && $$0 ~ /-m api($$| )/ {print $$1}' || true); \
+	if [ -n "$$stale_pids" ]; then \
+		for sp in $$stale_pids; do \
+			echo "Stopping stale Neton API (PID $$sp)..."; \
+			kill "$$sp" 2>/dev/null || true; \
+			for i in $$(seq 1 15); do \
+				kill -0 "$$sp" 2>/dev/null || break; \
+				sleep 0.2; \
+			done; \
+			kill -9 "$$sp" 2>/dev/null || true; \
+			stopped=1; \
+		done; \
 	fi
 	@for i in $$(seq 1 15); do \
-		if ! ss -tln 2>/dev/null | grep -q ':8000 '; then break; fi; \
+		if ! ss -ltn 2>/dev/null | grep -q ':8000 '; then break; fi; \
 		sleep 0.2; \
 	done
-	@if ss -tln 2>/dev/null | grep -q ':8000 '; then \
-		echo "Port 8000 still in use by another process (not touched)." >&2; \
+	@if ss -ltn 2>/dev/null | grep -q ':8000 '; then \
+		owner=$$(ss -ltnp 2>/dev/null | awk '/:8000 /{print $$NF}' | head -n1); \
+		echo "Port 8000 still in use by non-Neton process ($${owner:-unknown})." >&2; \
 		exit 1; \
 	fi
 	@echo "Neton API stopped (port 8000 free)."
