@@ -447,7 +447,8 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
 
     // 3. Quiet Desaturated Reference Infrastructure Vectors
     if (filteredVectorFeatures.length > 0) {
-      const inCubaTheater = selectedAoi === "cuba_florida_strait";
+      const inCubaTheater =
+        selectedAoi === "cuba_florida_strait" || selectedAoi === "cuba_caribbean_theater";
       out.push(
         new GeoJsonLayer({
           id: "infra-vectors",
@@ -456,8 +457,14 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           stroked: true,
           parameters: GROUND_OVERLAY_PARAMS,
           getFillColor: (f) => {
-            const lt = String((f.properties as Record<string, unknown> | null)?.layer_type ?? "");
-            if (lt === "military_zone") return [201, 59, 67, Math.round(22 * dim(false))];
+            const p = f.properties as Record<string, unknown> | null;
+            const lt = String(p?.layer_type ?? "");
+            if (lt === "military_zone") {
+              if (p?.kind === "airspace_fir") {
+                return p?.fir_id === "MUFH" ? [201, 59, 67, 18] : [0, 0, 0, 0];
+              }
+              return [201, 59, 67, Math.round(22 * dim(false))];
+            }
             if (lt === "anchorage") return [79, 138, 148, Math.round(20 * dim(false))];
             return [0, 0, 0, 0];
           },
@@ -477,7 +484,14 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
             if (lt === "pipeline")
               return hov ? [223, 176, 93, 220] : [179, 116, 58, Math.round(115 * dim(false))];
             if (lt === "power_line") return [179, 116, 58, Math.round(90 * dim(false))];
-            if (lt === "military_zone") return [201, 59, 67, Math.round(145 * dim(false))];
+            if (lt === "military_zone") {
+              if (p?.kind === "airspace_fir") {
+                return p?.fir_id === "MUFH"
+                  ? [201, 59, 67, Math.round(215 * dim(false))]
+                  : [107, 114, 128, Math.round(90 * dim(false))];
+              }
+              return [201, 59, 67, Math.round(145 * dim(false))];
+            }
             if (lt === "anchorage") return [79, 138, 148, Math.round(125 * dim(false))];
             if (lt === "rail") return [122, 131, 143, Math.round(110 * dim(false))];
             return [107, 114, 128, Math.round(80 * dim(false))];
@@ -487,6 +501,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
             const gid = String(p?.geom_id ?? "");
             const nm = String(p?.name ?? "");
             if (hoveredGeomId !== null && gid === hoveredGeomId) return 2.4;
+            if (p?.kind === "airspace_fir") return p?.fir_id === "MUFH" ? 1.8 : 0.8;
             if (inCubaTheater && isFeaturedCubaCable(gid, nm)) return 2.2;
             return String(p?.layer_type ?? "") === "submarine_cable" ? 0.85 : 1.1;
           },
@@ -519,6 +534,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
             data: [
               { label: "ALBA-1", pos: [-73.8, 17.6] },
               { label: "ARIMAO", pos: [-79.9, 20.6] },
+              { label: "MUFH FIR · CZIB-2026-10", pos: [-80.6, 22.1] },
             ],
             characterSet: "auto",
             getPosition: (d) => d.pos,

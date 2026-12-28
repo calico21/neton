@@ -60,11 +60,18 @@ CHOKEPOINTS: tuple[dict[str, Any], ...] = (
     {"id": "havana_corridor", "name": "Havana-Mariel-Matanzas Corridor",
      "lat": 23.09, "lon": -82.35,
      "aliases": (
-         "port of havana", "havana", "la habana", "mariel",
-         "matanzas", "san antonio de los baños", "alba-1", "arimao",
+         "port of havana", "havana", "la habana", "mariel", "matanzas",
+         "santa cruz del norte", "san antonio de los baños", "alba-1", "arimao",
+         "mufh", "czib-2026-10", "mv grace",
      )},
     {"id": "guantanamo", "name": "Guantánamo Bay", "lat": 19.92, "lon": -75.16,
-     "aliases": ("guantanamo", "guantánamo", "guantanamo bay")},
+     "aliases": (
+         "guantanamo", "guantánamo", "guantanamo bay", "felton",
+         "santiago de cuba", "camaguey", "camagüey", "playa covarrubias",
+     )},
+    {"id": "windward_passage", "name": "Windward Passage", "lat": 19.95, "lon": -73.81,
+     "aliases": ("windward passage", "port of haina", "haina", "yucatan channel",
+                 "old bahama channel")},
 )
 
 COUNTRIES: tuple[dict[str, Any], ...] = (
@@ -91,9 +98,13 @@ COUNTRIES: tuple[dict[str, Any], ...] = (
     {"code": "NL", "name": "Netherlands", "aliases": ("netherlands", "dutch")},
     {"code": "DE", "name": "Germany", "aliases": ("germany", "german")},
     {"code": "FR", "name": "France", "aliases": ("france", "french")},
-    {"code": "CU", "name": "Cuba", "aliases": ("cuba", "cuban", "gaesa", "cubametales")},
+    {"code": "CU", "name": "Cuba", "aliases": ("cuba", "cuban", "gaesa", "cubametales", "bruno rodriguez")},
     {"code": "VE", "name": "Venezuela", "aliases": ("venezuela", "venezuelan", "pdvsa")},
     {"code": "MX", "name": "Mexico", "aliases": ("mexico", "mexican")},
+    {"code": "DO", "name": "Dominican Republic", "aliases": ("dominican republic", "santo domingo")},
+    {"code": "HT", "name": "Haiti", "aliases": ("haiti", "haitian")},
+    {"code": "JM", "name": "Jamaica", "aliases": ("jamaica", "jamaican")},
+    {"code": "BS", "name": "Bahamas", "aliases": ("bahamas",)},
 )
 
 COUNTRY_TOKENS: frozenset[str] = frozenset(

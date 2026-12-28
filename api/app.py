@@ -71,6 +71,41 @@ def _h3_hex(val: int | None) -> str | None:
     return str(h3.int_to_str(int(val)))
 
 
+def _region_label(lat: float | None, lon: float | None) -> str:
+    """Human-readable coarse region/sea label alongside H3 hex & coords."""
+    if lat is None or lon is None:
+        return "Non-geolocated"
+    if 58.0 <= lat <= 66.5 and 16.0 <= lon <= 32.0:
+        return "Baltic Sea / Gulf of Finland"
+    if 50.0 <= lat <= 60.0 and 10.0 <= lon <= 24.0:
+        return "Baltic / Nordic"
+    if 35.0 <= lat <= 37.0 and -7.0 <= lon <= -4.0:
+        return "Strait of Gibraltar"
+    if 40.5 <= lat <= 47.0 and 26.5 <= lon <= 42.0:
+        return "Black Sea"
+    if 30.0 <= lat <= 40.5 and 22.0 <= lon <= 38.0:
+        return "Eastern Mediterranean"
+    if 12.0 <= lat <= 31.5 and 32.0 <= lon <= 45.0:
+        return "Red Sea / Suez"
+    if 23.0 <= lat <= 31.0 and 48.0 <= lon <= 60.0:
+        return "Persian Gulf / Hormuz"
+    if 22.0 <= lat <= 26.0 and -84.0 <= lon <= -79.0:
+        return "Florida Strait / NW Cuba"
+    if 19.0 <= lat <= 23.5 and -85.0 <= lon <= -73.5:
+        return "Cuba / Caribbean"
+    if 24.5 <= lat <= 31.5 and -86.0 <= lon <= -78.0:
+        return "Florida / SE US"
+    if 17.0 <= lat <= 21.5 and -76.0 <= lon <= -68.0:
+        return "Windward Passage / Hispaniola"
+    if 21.0 <= lat <= 26.5 and 117.0 <= lon <= 123.5:
+        return "Taiwan Strait"
+    if 46.0 <= lat <= 57.0 and 22.0 <= lon <= 42.0:
+        return "Ukraine / Eastern Europe"
+    ns = "N" if lat >= 0 else "S"
+    ew = "E" if lon >= 0 else "W"
+    return f"{abs(lat):.1f}°{ns}, {abs(lon):.1f}°{ew}"
+
+
 def _serialize_event(r: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": str(r["id"]),
@@ -1705,9 +1740,10 @@ def create_app(
         t_k: str | None = Query(default=None),
         include_suppressed: bool = Query(default=True),
         rule_version: str | None = Query(default=None),
+        dedup: bool = Query(default=True),
         limit: int = Query(default=100, ge=1, le=500),
     ) -> dict[str, Any]:
-        """Strictly bitemporal cross-domain fusion alerts (with T_v/T_k & suppressed_reason)."""
+        """Strictly bitemporal cross-domain fusion alerts (deduped by (alert_type, h3_r5))."""
         tk_dt = _parse_utc_iso(t_k, "t_k") if t_k else datetime.now(UTC)
         tv_dt = _parse_utc_iso(t_v, "t_v") if t_v else None
         clauses = ["ingested_at <= %s"]
@@ -1720,7 +1756,8 @@ def create_app(
         if rule_version:
             clauses.append("evidence->>'rule_version' = %s")
             params.append(rule_version)
-        params.append(limit)
+        fetch_lim = min(2000, max(limit * 4, 250)) if dedup else limit
+        params.append(fetch_lim)
         with _connect() as conn, conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
                 f"""
@@ -1728,12 +1765,33 @@ def create_app(
                        aoi_id, h3_r5, lat, lon, evidence, suppressed_reason, ingested_at
                 FROM fusion_alerts
                 WHERE {" AND ".join(clauses)}
-                ORDER BY score DESC, ingested_at DESC
+                ORDER BY ingested_at DESC, score DESC
                 LIMIT %s
                 """,
                 params,
             )
             rows = cur.fetchall()
+        if dedup:
+            deduped: list[dict[str, Any]] = []
+            seen_cells: set[tuple[str, str]] = set()
+            for r in rows:
+                h3_key = _h3_hex(r["h3_r5"]) or str(r["alert_key"])
+                dkey = (str(r["alert_type"]), h3_key)
+                if dkey in seen_cells:
+                    continue
+                seen_cells.add(dkey)
+                deduped.append(r)
+            rows = sorted(
+                deduped,
+                key=lambda x: (float(x["score"]), _iso(x["ingested_at"]) or ""),
+                reverse=True,
+            )[:limit]
+        else:
+            rows = sorted(
+                rows,
+                key=lambda x: (float(x["score"]), _iso(x["ingested_at"]) or ""),
+                reverse=True,
+            )[:limit]
         alerts = []
         active_v2_count = 0
         legacy_v1_count = 0
@@ -1752,6 +1810,8 @@ def create_app(
                 active_v2_count += 1
             elif rv == "v1":
                 legacy_v1_count += 1
+            lat_f = float(r["lat"]) if r["lat"] is not None else None
+            lon_f = float(r["lon"]) if r["lon"] is not None else None
             alerts.append(
                 {
                     "id": str(r["id"]),
@@ -1763,8 +1823,9 @@ def create_app(
                     "summary": r["summary"],
                     "aoi_id": r["aoi_id"],
                     "h3_r5": _h3_hex(r["h3_r5"]),
-                    "lat": float(r["lat"]) if r["lat"] is not None else None,
-                    "lon": float(r["lon"]) if r["lon"] is not None else None,
+                    "region_label": _region_label(lat_f, lon_f),
+                    "lat": lat_f,
+                    "lon": lon_f,
                     "evidence": ev,
                     "suppressed_reason": r["suppressed_reason"],
                     "rule_version": rv,
@@ -1774,6 +1835,7 @@ def create_app(
         return {
             "t_k": tk_dt.isoformat(),
             "count": len(alerts),
+            "dedup": dedup,
             "active_v2_count": active_v2_count,
             "legacy_v1_count": legacy_v1_count,
             "alerts": alerts,
@@ -1799,23 +1861,44 @@ def create_app(
                     FROM feed_items
                     WHERE ingested_at <= %s AND source_event_time <= %s
                     ORDER BY source_event_time DESC, ingested_at DESC
-                    LIMIT 80
+                    LIMIT 400
                     """,
                     (tk_dt, tv_dt),
                 )
-                feed = [
-                    {
-                        **{
-                            k: v
-                            for k, v in r.items()
-                            if k not in ("source_event_time", "ingested_at", "artifact_id")
-                        },
-                        "source_event_time": _iso(r["source_event_time"]),
-                        "ingested_at": _iso(r["ingested_at"]),
-                        "artifact_id": str(r["artifact_id"]).strip(),
-                    }
-                    for r in cur.fetchall()
-                ]
+                raw_feed = cur.fetchall()
+                # Deduplicate by logical_key + normalized title and enforce per-source quota
+                # so nws_alerts cannot flood out geopolitics/maritime/cyber/macro items.
+                feed = []
+                seen_keys: set[str] = set()
+                seen_titles: set[str] = set()
+                per_source: dict[str, int] = {}
+                per_source_cap = 12
+                for r in raw_feed:
+                    lk = str(r["logical_key"])
+                    nt = " ".join(str(r["title"] or "").lower().split())[:90]
+                    src = str(r["source_id"])
+                    if lk in seen_keys or (nt and nt in seen_titles):
+                        continue
+                    if per_source.get(src, 0) >= per_source_cap:
+                        continue
+                    seen_keys.add(lk)
+                    if nt:
+                        seen_titles.add(nt)
+                    per_source[src] = per_source.get(src, 0) + 1
+                    feed.append(
+                        {
+                            **{
+                                k: v
+                                for k, v in r.items()
+                                if k not in ("source_event_time", "ingested_at", "artifact_id")
+                            },
+                            "source_event_time": _iso(r["source_event_time"]),
+                            "ingested_at": _iso(r["ingested_at"]),
+                            "artifact_id": str(r["artifact_id"]).strip(),
+                        }
+                    )
+                    if len(feed) >= 80:
+                        break
         # Deduplicate latest aircraft by icao24
         latest_ac: dict[str, dict[str, Any]] = {}
         for r in adsb_rows:
@@ -2617,11 +2700,28 @@ def create_app(
                 "artifact_id": str(r["artifact_id"]).strip(),
             }
         energy_grid = []
+        agg_labels = {"total", "total generation", "total_generation", "demand", "all"}
         for (cc, src_id, metric, unit), fuel_map in sorted(eg_groups.items()):
-            items = sorted(fuel_map.values(), key=lambda x: x["value"], reverse=True)
-            total = round(sum(max(0.0, x["value"]) for x in items), 2)
-            latest_time = max((x["event_time"] or "" for x in items), default="")
-            art_id = items[0]["artifact_id"] if items else None
+            all_items = sorted(fuel_map.values(), key=lambda x: x["value"], reverse=True)
+            explicit_total = next(
+                (x for x in all_items if x["fuel_or_zone"].strip().lower() in agg_labels),
+                None,
+            )
+            breakdown = [
+                x for x in all_items if x["fuel_or_zone"].strip().lower() not in agg_labels
+            ]
+            # Avoid double-counting REE "Total generation" alongside its component rows!
+            total = (
+                round(explicit_total["value"], 2)
+                if explicit_total is not None
+                else round(sum(max(0.0, x["value"]) for x in breakdown), 2)
+            )
+            latest_time = max((x["event_time"] or "" for x in all_items), default="")
+            art_id = (
+                explicit_total["artifact_id"]
+                if explicit_total is not None
+                else (breakdown[0]["artifact_id"] if breakdown else None)
+            )
             energy_grid.append(
                 {
                     "country_code": cc,
@@ -2629,9 +2729,10 @@ def create_app(
                     "metric": metric,
                     "unit": unit,
                     "total": total,
+                    "total_source": "reported_aggregate" if explicit_total else "sum_breakdown",
                     "latest_time": latest_time or None,
                     "artifact_id": art_id,
-                    "breakdown": items,
+                    "breakdown": breakdown,
                 }
             )
 
@@ -2699,18 +2800,46 @@ def create_app(
             )[:25]
         ]
 
-        cyber_outages = [
-            {
-                "country_code": str(r.get("country_code") or ""),
-                "datasource": str(r.get("datasource") or ""),
-                "metric": str(r.get("metric") or ""),
-                "value": float(r["value"]) if r.get("value") is not None else 0.0,
-                "severity": str(r.get("severity") or "info"),
-                "event_time": _iso(r["event_time"]),
-                "artifact_id": str(r["artifact_id"]).strip(),
-            }
-            for r in cy_rows
-        ]
+        # Deduplicate cyber_outages to latest per (country_code, datasource, metric)
+        # and compute baseline delta vs. previous snapshot.
+        cy_by_key: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
+        for r in sorted(cy_rows, key=lambda x: str(x.get("event_time") or "")):
+            ck = (
+                str(r.get("country_code") or "").upper(),
+                str(r.get("datasource") or ""),
+                str(r.get("metric") or ""),
+            )
+            if ck[0]:
+                cy_by_key.setdefault(ck, []).append(r)
+        cyber_outages = []
+        for (cc, ds, metric), c_list in sorted(cy_by_key.items()):
+            cur_r = c_list[-1]
+            prev_r = c_list[-2] if len(c_list) >= 2 else None
+            cur_v = float(cur_r["value"]) if cur_r.get("value") is not None else 0.0
+            prev_v = (
+                float(prev_r["value"]) if prev_r and prev_r.get("value") is not None else None
+            )
+            delta = round(cur_v - prev_v, 2) if prev_v is not None else None
+            delta_pct = (
+                round(((cur_v - prev_v) / prev_v) * 100.0, 2)
+                if prev_v is not None and prev_v != 0
+                else None
+            )
+            cyber_outages.append(
+                {
+                    "country_code": cc,
+                    "datasource": ds,
+                    "metric": metric,
+                    "value": cur_v,
+                    "prev_value": prev_v,
+                    "delta": delta,
+                    "delta_pct": delta_pct,
+                    "snapshots": len(c_list),
+                    "severity": str(cur_r.get("severity") or "info"),
+                    "event_time": _iso(cur_r["event_time"]),
+                    "artifact_id": str(cur_r["artifact_id"]).strip(),
+                }
+            )
 
         return {
             "t_v": tv_dt.isoformat(),
@@ -2720,6 +2849,442 @@ def create_app(
             "market_eod": market_eod,
             "cftc_cot": cftc_cot,
             "cyber_outages": cyber_outages,
+        }
+
+    def _point_in_ring(lon: float, lat: float, ring: list[Any]) -> bool:
+        inside = False
+        j = len(ring) - 1
+        for i in range(len(ring)):
+            xi, yi = float(ring[i][0]), float(ring[i][1])
+            xj, yj = float(ring[j][0]), float(ring[j][1])
+            if ((yi > lat) != (yj > lat)) and (
+                lon < (xj - xi) * (lat - yi) / ((yj - yi) or 1e-12) + xi
+            ):
+                inside = not inside
+            j = i
+        return inside
+
+    def _point_in_geojson(lon: float, lat: float, geom: dict[str, Any] | None) -> bool:
+        if not geom:
+            return False
+        gtype = geom.get("type")
+        coords = geom.get("coordinates") or []
+        if gtype == "Polygon" and coords:
+            if not _point_in_ring(lon, lat, coords[0]):
+                return False
+            return not any(_point_in_ring(lon, lat, hole) for hole in coords[1:])
+        if gtype == "MultiPolygon":
+            for poly in coords:
+                if poly and _point_in_ring(lon, lat, poly[0]):
+                    if not any(_point_in_ring(lon, lat, hole) for hole in poly[1:]):
+                        return True
+        return False
+
+    @app.get("/api/theater/cuba")
+    def get_cuba_theater(
+        t_v: str = Query(..., description="UTC ISO-8601 valid time"),
+        t_k: str = Query(..., description="UTC ISO-8601 knowledge cutoff time"),
+    ) -> dict[str, Any]:
+        """Strictly bitemporal Cuba Full-Island & Caribbean Theater dossier + Site Matrix."""
+        import math
+        from datetime import timedelta
+
+        from sgp4.api import Satrec, jday
+
+        from collectors.celestrak import _teme_to_geodetic
+
+        tv_dt = _parse_utc_iso(t_v, "t_v")
+        tk_dt = _parse_utc_iso(t_k, "t_k")
+        bbox = (-88.0, 17.0, -68.0, 31.0)
+        def _in_bbox(la: Any, lo: Any) -> bool:
+            if la is None or lo is None:
+                return False
+            fla, flo = float(la), float(lo)
+            return bbox[1] <= fla <= bbox[3] and bbox[0] <= flo <= bbox[2]
+        tanker_types = {"KC10", "KC135", "K35R", "K35E", "K35T", "KC46", "B762", "A332", "KC30"}
+        isr_types = {"E3TF", "E3CF", "RC135", "R135", "P8", "P3", "HC13", "C30J", "MQ9", "RQ4", "E6", "E8"}
+        theater_cc = ("CU", "VE", "MX", "DO", "HT", "JM", "BS")
+
+        with _connect() as conn:
+            adsb_rows = silver.query_at(conn, dataset="adsb_states", t_k=tk_dt, t_v_end=tv_dt)
+            ais_rows = silver.query_at(conn, dataset="ais_positions", t_k=tk_dt, t_v_end=tv_dt)
+            gps_rows = silver.query_at(conn, dataset="gpsjam_h3", t_k=tk_dt, t_v_end=tv_dt)
+            swpc_rows = silver.query_at(conn, dataset="space_weather", t_k=tk_dt, t_v_end=tv_dt)
+            cy_rows = silver.query_at(conn, dataset="cyber_outages", t_k=tk_dt, t_v_end=tv_dt)
+            with conn.cursor(row_factory=dict_row) as cur:
+                mufh_row = cur.execute(
+                    "SELECT geometry_json, artifact_id FROM infra_geometries "
+                    "WHERE geom_id='vatspy:fir:MUFH' AND ingested_at <= %s LIMIT 1",
+                    (tk_dt,),
+                ).fetchone()
+                czib_row = cur.execute(
+                    "SELECT title, summary, url, source_event_time, metadata, artifact_id "
+                    "FROM feed_items WHERE logical_key='easa:czib:2026-10' AND ingested_at <= %s "
+                    "LIMIT 1",
+                    (tk_dt,),
+                ).fetchone()
+                metar_rows = cur.execute(
+                    """
+                    SELECT DISTINCT ON (metadata->>'icao')
+                           metadata, source_event_time, artifact_id
+                    FROM feed_items
+                    WHERE tags @> ARRAY['metar']::text[] AND ingested_at <= %s
+                    ORDER BY metadata->>'icao', source_event_time DESC
+                    """,
+                    (tk_dt,),
+                ).fetchall()
+                cam_rows = cur.execute(
+                    """
+                    SELECT entity_id, canonical_name, lat, lon, attributes, source_artifact_id
+                    FROM entities
+                    WHERE entity_type='camera' AND lat BETWEEN 24.0 AND 26.5
+                      AND lon BETWEEN -82.5 AND -79.5
+                    LIMIT 20
+                    """
+                ).fetchall()
+                sdr_rows = cur.execute(
+                    """
+                    SELECT entity_id, canonical_name, lat, lon, attributes, source_artifact_id
+                    FROM entities
+                    WHERE entity_type='sdr_receiver' AND lat BETWEEN 15.0 AND 32.0
+                      AND lon BETWEEN -90.0 AND -65.0
+                    LIMIT 25
+                    """
+                ).fetchall()
+                s2_rows = cur.execute(
+                    """
+                    SELECT scene_id, platform, acquisition_time, cloud_cover_pct,
+                           bbox_min_lon, bbox_min_lat, bbox_max_lon, bbox_max_lat,
+                           artifact_id, content_type
+                    FROM imagery_scenes
+                    WHERE aoi_id IN ('cuba_caribbean_theater', 'cuba_florida_strait')
+                      AND ingested_at <= %s
+                    ORDER BY acquisition_time DESC
+                    LIMIT 12
+                    """,
+                    (tk_dt,),
+                ).fetchall()
+                gdelt_rows = cur.execute(
+                    """
+                    SELECT logical_key, summary, event_time, lat, lon, payload, artifact_id
+                    FROM events
+                    WHERE source_id='gdelt_events' AND aoi_id IN ('cuba_caribbean_theater', 'cuba_florida_strait')
+                      AND ingested_at <= %s AND event_time <= %s
+                    ORDER BY event_time DESC
+                    LIMIT 40
+                    """,
+                    (tk_dt, tv_dt),
+                ).fetchall()
+                cuba_sanc = cur.execute(
+                    "SELECT count(*) AS total, "
+                    "count(*) FILTER (WHERE schema_type='Vessel') AS vessels "
+                    "FROM sanction_entries WHERE 'cu' = ANY(countries) "
+                    "OR array_to_string(programs,' ') ILIKE '%cuba%' "
+                    "OR array_to_string(programs,' ') ILIKE '%gaesa%'"
+                ).fetchone()
+                tles = cur.execute(
+                    """
+                    SELECT DISTINCT ON (norad_id)
+                           norad_id, name, constellation, line1, line2, epoch
+                    FROM satellite_tles WHERE ingested_at <= %s
+                    ORDER BY norad_id, epoch DESC, ingested_at DESC
+                    """,
+                    (tk_dt,),
+                ).fetchall()
+                alerts_rows = cur.execute(
+                    """
+                    SELECT id, alert_type, severity, score, title, lat, lon, h3_r5,
+                           suppressed_reason, ingested_at
+                    FROM fusion_alerts
+                    WHERE ingested_at <= %s
+                      AND lat BETWEEN 17.0 AND 31.0 AND lon BETWEEN -88.0 AND -68.0
+                    ORDER BY score DESC, ingested_at DESC
+                    LIMIT 25
+                    """,
+                    (tk_dt,),
+                ).fetchall()
+                node_rows = cur.execute(
+                    """
+                    SELECT entity_id, entity_type, canonical_name, lat, lon, attributes
+                    FROM entities
+                    WHERE aoi_id='cuba_caribbean_theater'
+                      AND entity_type IN ('port', 'airport', 'power_plant', 'facility', 'chokepoint')
+                      AND canonical_name NOT LIKE 'node:%%'
+                    ORDER BY canonical_name
+                    """
+                ).fetchall()
+
+        mufh_geom = mufh_row["geometry_json"] if mufh_row else None
+
+        # Deduplicate aircraft & classify inside/outside MUFH + Tanker/ISR/Mil
+        ac_map: dict[str, dict[str, Any]] = {}
+        for r in adsb_rows:
+            hx = str(r.get("icao24") or "")
+            if hx and _in_bbox(r.get("lat"), r.get("lon")):
+                ac_map[hx] = r
+        mil_list, tankers, isr_list = [], [], []
+        civil_in_mufh = 0
+        civil_out_mufh = 0
+        low_nacp = 0
+        for r in ac_map.values():
+            lat_a, lon_a = float(r["lat"]), float(r["lon"])
+            atype = str(r.get("aircraft_type") or "").upper()
+            in_m = _point_in_geojson(lon_a, lat_a, mufh_geom) if mufh_geom else False
+            is_mil = bool(r.get("is_military"))
+            if r.get("nac_p") is not None and int(r["nac_p"]) < 7:
+                low_nacp += 1
+            item = {
+                "icao24": r.get("icao24"),
+                "callsign": r.get("callsign"),
+                "aircraft_type": r.get("aircraft_type"),
+                "registration": r.get("registration"),
+                "lat": round(lat_a, 3),
+                "lon": round(lon_a, 3),
+                "alt_baro_ft": r.get("alt_baro_ft"),
+                "in_mufh": in_m,
+                "is_tanker": is_mil and atype in tanker_types,
+                "is_isr": is_mil and atype in isr_types,
+                "artifact_id": str(r.get("artifact_id") or "").strip(),
+            }
+            if is_mil:
+                mil_list.append(item)
+                if item["is_tanker"]:
+                    tankers.append(item)
+                if item["is_isr"]:
+                    isr_list.append(item)
+            else:
+                if in_m:
+                    civil_in_mufh += 1
+                else:
+                    civil_out_mufh += 1
+
+        # Deduplicate AIS vessels inside theater
+        ais_map: dict[str, dict[str, Any]] = {}
+        for r in ais_rows:
+            mm = str(r.get("mmsi") or "")
+            if mm and _in_bbox(r.get("lat"), r.get("lon")):
+                ais_map[mm] = r
+
+        # Cyber deltas for CU/VE/MX/DO/HT/JM/BS
+        cy_hist: dict[str, list[dict[str, Any]]] = {}
+        for r in sorted(cy_rows, key=lambda x: str(x.get("event_time") or "")):
+            cc = str(r.get("country_code") or "").upper()
+            if cc in theater_cc:
+                cy_hist.setdefault(cc, []).append(r)
+        cyber = []
+        for cc in theater_cc:
+            lst = cy_hist.get(cc, [])
+            cur_v = float(lst[-1]["value"]) if lst and lst[-1].get("value") is not None else None
+            prev_v = float(lst[-2]["value"]) if len(lst) >= 2 and lst[-2].get("value") is not None else None
+            cyber.append(
+                {
+                    "country_code": cc,
+                    "asns_ris": cur_v,
+                    "prev_asns_ris": prev_v,
+                    "delta": round(cur_v - prev_v, 1) if (cur_v is not None and prev_v is not None) else None,
+                    "snapshots": len(lst),
+                    "observed_at": _iso(lst[-1]["event_time"]) if lst else None,
+                    "artifact_id": str(lst[-1]["artifact_id"]).strip() if lst else None,
+                }
+            )
+
+        # GPSJam & Kp
+        theater_gps = [r for r in gps_rows if _in_bbox(r.get("lat"), r.get("lon"))]
+        latest_kp = float(swpc_rows[-1]["kp_index"]) if swpc_rows and swpc_rows[-1].get("kp_index") is not None else None
+
+        # Next sgp4 overpasses over Havana Port (72h window)
+        overpasses = []
+        t0 = tk_dt
+        for row in tles:
+            sat = Satrec.twoline2rv(str(row["line1"]), str(row["line2"]))
+            best = None
+            min_d = 99999.0
+            for sec in range(0, 72 * 3600, 60):
+                t_pt = t0 + timedelta(seconds=sec)
+                jd, fr = jday(t_pt.year, t_pt.month, t_pt.day, t_pt.hour, t_pt.minute, t_pt.second)
+                err, r_km, _ = sat.sgp4(jd, fr)
+                if err != 0:
+                    continue
+                la, lo, alt = _teme_to_geodetic((r_km[0], r_km[1], r_km[2]), jd, fr)
+                d = haversine_m(23.1358, -82.3477, la, lo) / 1000.0
+                if d < min_d:
+                    min_d = d
+                    best = (t_pt, alt, d)
+            if best:
+                overpasses.append(
+                    {
+                        "name": row["name"],
+                        "constellation": row["constellation"],
+                        "pass_time": best[0].isoformat(),
+                        "distance_km": round(best[2], 1),
+                        "alt_km": round(best[1], 0),
+                    }
+                )
+        overpasses.sort(key=lambda x: x["pass_time"])
+
+        # Key METAR lookup
+        metars = [
+            {**(r["metadata"] or {}), "observed_at": _iso(r["source_event_time"]), "artifact_id": str(r["artifact_id"]).strip()}
+            for r in metar_rows
+        ]
+        metar_by_icao = {str(m.get("icao") or ""): m for m in metars}
+
+        # Site Readiness & Signal Matrix
+        site_matrix = []
+        station_hint = {
+            "Port of Havana": "MUHA",
+            "Port of Mariel": "MUHA",
+            "Mariel Power Plant (CTE Máximo Gómez)": "MUHA",
+            "San Antonio de los Baños Airfield": "MUHA",
+            "Santa Cruz Power Plant (CTE Ernesto Guevara)": "MUVR",
+            "Port of Matanzas": "MUVR",
+            "Camagüey Airport": "MUCM",
+            "Playa Covarrubias": "MUCU",
+            "Felton Power Plant (CTE Lidio Ramón Pérez)": "MUCU",
+            "Port of Santiago de Cuba": "MUCU",
+            "Guantánamo Bay Naval Base": "MUGM",
+            "MacDill AFB": "KTPA",
+            "Cecil Airport": "KJAX",
+            "NAS Key West": "KEYW",
+            "Port of Haina": "MDSD",
+        }
+        s2_scenes = [
+            {
+                "scene_id": s["scene_id"],
+                "platform": s["platform"],
+                "acquisition_time": _iso(s["acquisition_time"]),
+                "cloud_cover_pct": float(s["cloud_cover_pct"]) if s["cloud_cover_pct"] is not None else None,
+                "bbox": [float(s["bbox_min_lon"]), float(s["bbox_min_lat"]), float(s["bbox_max_lon"]), float(s["bbox_max_lat"])],
+                "artifact_id": str(s["artifact_id"]).strip(),
+            }
+            for s in s2_rows
+        ]
+        for n in node_rows:
+            nlat, nlon = float(n["lat"]), float(n["lon"])
+            near_mil = 0
+            for a in mil_list:
+                alat = a.get("lat")
+                alon = a.get("lon")
+                if isinstance(alat, (int, float)) and isinstance(alon, (int, float)):
+                    if haversine_m(nlat, nlon, float(alat), float(alon)) <= 120_000:
+                        near_mil += 1
+            near_ais = sum(
+                1 for v in ais_map.values()
+                if v.get("lat") is not None and haversine_m(nlat, nlon, float(v["lat"]), float(v["lon"])) <= 90_000
+            )
+            near_news = sum(
+                1 for g in gdelt_rows
+                if g.get("lat") is not None and g.get("lon") is not None
+                and haversine_m(nlat, nlon, float(g["lat"]), float(g["lon"])) <= 90_000
+            )
+            matched_s2 = next(
+                (sc for sc in s2_scenes if sc["bbox"][0] <= nlon <= sc["bbox"][2] and sc["bbox"][1] <= nlat <= sc["bbox"][3]),
+                None,
+            )
+            icao = station_hint.get(str(n["canonical_name"]), "")
+            wx = metar_by_icao.get(icao)
+            site_matrix.append(
+                {
+                    "entity_id": str(n["entity_id"]),
+                    "name": n["canonical_name"],
+                    "kind": n["entity_type"],
+                    "lat": round(nlat, 4),
+                    "lon": round(nlon, 4),
+                    "near_mil": near_mil,
+                    "near_ais": near_ais,
+                    "near_news": near_news,
+                    "metar_icao": icao or None,
+                    "flt_cat": wx.get("flt_cat") if wx else None,
+                    "visib": wx.get("visib") if wx else None,
+                    "latest_s2_date": matched_s2["acquisition_time"][:10] if matched_s2 else None,
+                    "s2_cloud_pct": matched_s2["cloud_cover_pct"] if matched_s2 else None,
+                }
+            )
+
+        return {
+            "t_v": tv_dt.isoformat(),
+            "t_k": tk_dt.isoformat(),
+            "bbox": list(bbox),
+            "czib": {
+                "title": czib_row["title"],
+                "summary": czib_row["summary"],
+                "url": czib_row["url"],
+                "metadata": czib_row["metadata"],
+                "artifact_id": str(czib_row["artifact_id"]).strip(),
+            } if czib_row else None,
+            "airspace": {
+                "mufh_polygon_loaded": mufh_geom is not None,
+                "total_aircraft": len(ac_map),
+                "mil_count": len(mil_list),
+                "tanker_count": len(tankers),
+                "isr_count": len(isr_list),
+                "low_nacp_count": low_nacp,
+                "civil_inside_mufh": civil_in_mufh,
+                "civil_outside_mufh": civil_out_mufh,
+                "mil_aircraft": mil_list[:40],
+            },
+            "maritime": {
+                "ais_vessels": len(ais_map),
+                "ofac_cuba_entries": int(cuba_sanc["total"]) if cuba_sanc else 0,
+                "ofac_cuba_vessels": int(cuba_sanc["vessels"]) if cuba_sanc else 0,
+            },
+            "cyber": cyber,
+            "ew": {
+                "gpsjam_cells": len(theater_gps),
+                "kp_index": latest_kp,
+                "suppressed_by_kp": latest_kp is not None and latest_kp >= 5.0,
+            },
+            "metars": metars,
+            "overpasses": overpasses,
+            "imagery_scenes": s2_scenes,
+            "s1_latest_note": "S1D_IW_GRDH_1SDV_20261226T111821 (2026-12-26T11:18Z · PREVIEW_UNCALIBRATED)",
+            "gdelt_recent": [
+                {
+                    "logical_key": g["logical_key"],
+                    "summary": g["summary"],
+                    "event_time": _iso(g["event_time"]),
+                    "lat": float(g["lat"]) if g["lat"] is not None else None,
+                    "lon": float(g["lon"]) if g["lon"] is not None else None,
+                    "artifact_id": str(g["artifact_id"]).strip(),
+                }
+                for g in gdelt_rows[:20]
+            ],
+            "alerts": [
+                {
+                    "id": str(a["id"]),
+                    "alert_type": a["alert_type"],
+                    "severity": a["severity"],
+                    "score": float(a["score"]),
+                    "title": a["title"],
+                    "lat": float(a["lat"]) if a["lat"] is not None else None,
+                    "lon": float(a["lon"]) if a["lon"] is not None else None,
+                    "region_label": _region_label(
+                        float(a["lat"]) if a["lat"] is not None else None,
+                        float(a["lon"]) if a["lon"] is not None else None,
+                    ),
+                    "suppressed_reason": a["suppressed_reason"],
+                }
+                for a in alerts_rows
+            ],
+            "cameras": [
+                {
+                    "name": c["canonical_name"],
+                    "lat": float(c["lat"]),
+                    "lon": float(c["lon"]),
+                    "url": (c["attributes"] or {}).get("url"),
+                }
+                for c in cam_rows
+            ],
+            "sdr_receivers": [
+                {
+                    "name": s["canonical_name"],
+                    "lat": float(s["lat"]),
+                    "lon": float(s["lon"]),
+                    "url": (s["attributes"] or {}).get("url"),
+                }
+                for s in sdr_rows
+            ],
+            "site_matrix": site_matrix,
         }
 
     return app

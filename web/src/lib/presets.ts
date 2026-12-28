@@ -73,20 +73,43 @@ export const BLACK_SEA_VIEW: ViewState = {
 };
 
 export const CUBA_FL_VIEW: ViewState = {
-  longitude: -79.4,
-  latitude: 22.8,
-  zoom: 4.8,
+  longitude: -78.4,
+  latitude: 23.2,
+  zoom: 4.5,
   minZoom: 0.8,
   maxZoom: 14,
 };
 
 export const HAVANA_PORT_VIEW: ViewState = {
-  longitude: -82.32,
-  latitude: 23.04,
-  zoom: 9.8,
+  longitude: -82.18,
+  latitude: 23.06,
+  zoom: 9.0,
   minZoom: 0.8,
   maxZoom: 14,
 };
+
+export const ORIENTE_GTMO_VIEW: ViewState = {
+  longitude: -76.0,
+  latitude: 20.6,
+  zoom: 7.0,
+  minZoom: 0.8,
+  maxZoom: 14,
+};
+
+export const FL_TANKER_VIEW: ViewState = {
+  longitude: -81.8,
+  latitude: 27.9,
+  zoom: 6.1,
+  minZoom: 0.8,
+  maxZoom: 14,
+};
+
+export const CUBA_CHOKEPOINTS: { label: string; lat: number; lon: number; zoom: number }[] = [
+  { label: "Windward Passage", lat: 19.95, lon: -73.81, zoom: 7.5 },
+  { label: "Yucatán Channel", lat: 21.72, lon: -85.81, zoom: 7.2 },
+  { label: "Old Bahama Ch.", lat: 21.56, lon: -76.50, zoom: 7.4 },
+  { label: "Port of Haina (DO)", lat: 18.42, lon: -70.02, zoom: 9.8 },
+];
 
 export interface CameraPreset {
   id: string;
@@ -100,11 +123,11 @@ export const CAMERA_PRESETS: CameraPreset[] = [
   { id: "global", label: "Global", aoi: "gibraltar_wmed", global: true, view: GLOBAL_VIEW },
   { id: "gibraltar_wmed", label: "Gibraltar", aoi: "gibraltar_wmed", global: false, view: GIBRALTAR_VIEW },
   { id: "baltic_ais", label: "Baltic", aoi: "baltic_ais", global: false, view: BALTIC_VIEW },
-  { id: "cuba_fl", label: "Cuba / FL", aoi: "cuba_florida_strait", global: true, view: CUBA_FL_VIEW },
-  { id: "havana_port", label: "Havana", aoi: "cuba_florida_strait", global: false, view: HAVANA_PORT_VIEW },
-  { id: "eu_core", label: "EU", aoi: "eu_core", global: true, view: EU_MILAIR_VIEW },
+  { id: "cuba_theater", label: "Cuba", aoi: "cuba_caribbean_theater", global: true, view: CUBA_FL_VIEW },
+  { id: "havana_mariel", label: "Havana", aoi: "cuba_caribbean_theater", global: false, view: HAVANA_PORT_VIEW },
+  { id: "oriente_gtmo", label: "Oriente", aoi: "cuba_caribbean_theater", global: false, view: ORIENTE_GTMO_VIEW },
+  { id: "fl_tanker", label: "FL Hub", aoi: "cuba_caribbean_theater", global: true, view: FL_TANKER_VIEW },
   { id: "hormuz_gulf", label: "Hormuz", aoi: "hormuz_gulf", global: true, view: HORMUZ_VIEW },
-  { id: "suez_red_sea", label: "Suez", aoi: "suez_red_sea", global: true, view: SUEZ_VIEW },
   { id: "taiwan_strait", label: "Taiwan", aoi: "taiwan_strait", global: true, view: TAIWAN_VIEW },
   { id: "black_sea_east_med", label: "Black Sea", aoi: "black_sea_east_med", global: true, view: BLACK_SEA_VIEW },
 ];
@@ -127,8 +150,18 @@ export const MAJOR_NODE_NAMES = new Set([
   "Port of Havana",
   "Port of Matanzas",
   "Port of Mariel",
+  "Port of Santiago de Cuba",
+  "Port of Haina",
+  "Camagüey Airport",
+  "Mariel Power Plant (CTE Máximo Gómez)",
+  "Santa Cruz Power Plant (CTE Ernesto Guevara)",
+  "Felton Power Plant (CTE Lidio Ramón Pérez)",
+  "Playa Covarrubias",
   "Guantánamo Bay Naval Base",
   "Florida Strait Chokepoint",
+  "Windward Passage",
+  "Yucatán Channel",
+  "Old Bahama Channel",
 ]);
 
 export function toIsoInput(iso: string): string {

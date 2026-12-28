@@ -92,7 +92,7 @@ export function NetworkWorkspace() {
   const setSelection = useTerminalStore((s) => s.setSelection);
   const setHoverTooltip = useTerminalStore((s) => s.setHoverTooltip);
 
-  const [activeGroup, setActiveGroup] = useState<GraphGroup | "all">("all");
+  const [activeGroup, setActiveGroup] = useState<GraphGroup | "all" | "cuba">("all");
   const [enabledClasses, setEnabledClasses] = useState<Set<LinkClass>>(
     () => new Set(["news_entity", "story_clusters", "geo_cooc", "sanctions", "corporate"])
   );
@@ -149,8 +149,13 @@ export function NetworkWorkspace() {
       connectedIds.add(e.target);
     }
 
+    const cubaRe = /cuba|havana|habana|mariel|matanzas|guant[aá]namo|felton|mufh|czib|alba-1|arimao|gaesa|ofac|lmt|noc|rtx|cl=f|ng=f|xle/i;
     const nodes = graphData.nodes.filter((n) => {
-      if (activeGroup !== "all" && n.group !== activeGroup) return false;
+      if (activeGroup === "cuba") {
+        if (!cubaRe.test(`${n.label} ${n.sublabel} ${n.id}`)) return false;
+      } else if (activeGroup !== "all" && n.group !== activeGroup) {
+        return false;
+      }
       if (q && !n.label.toLowerCase().includes(q) && !n.sublabel.toLowerCase().includes(q))
         return false;
       if (enabledClasses.size < LINK_CLASSES.length && !connectedIds.has(n.id)) return false;
@@ -436,6 +441,14 @@ export function NetworkWorkspace() {
               onClick={() => setActiveGroup("all")}
             >
               All ({graphData?.nodes.length ?? 0})
+            </button>
+            <button
+              type="button"
+              className={`btn btn-xs ${activeGroup === "cuba" ? "btn-active" : ""}`}
+              onClick={() => setActiveGroup("cuba")}
+            >
+              <span style={{ width: 6, height: 6, background: "#c93b43" }} />
+              Cuba Theater
             </button>
             {ALL_GROUPS.map((g) => (
               <button

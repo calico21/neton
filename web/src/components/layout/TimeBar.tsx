@@ -255,6 +255,46 @@ export function TimeBar({ onJumpBookmark, onSyncLive }: TimeBarProps) {
             : "BITEMPORAL · LATEST T_k"}
         </span>
 
+        <div style={{ display: "flex", alignItems: "center", gap: 3 }}>
+          <button
+            type="button"
+            className="btn btn-xs"
+            title="Jump to earliest ingested baseline"
+            onClick={() => {
+              const t0 = bounds?.min_ingested_at;
+              if (t0) {
+                setPlaying(false);
+                setLockTk(false);
+                setTV(t0);
+                setTK(t0);
+              }
+            }}
+          >
+            Baseline
+          </button>
+          <button
+            type="button"
+            className="btn btn-xs"
+            title="Jump to EASA CZIB-2026-10 / Cuba theater window"
+            onClick={() => {
+              setPlaying(false);
+              setLockTk(false);
+              setTV("2026-12-28T14:30:00Z");
+              setTK("2026-12-28T14:40:00Z");
+            }}
+          >
+            CZIB Window
+          </button>
+          <button
+            type="button"
+            className="btn btn-xs"
+            title="Jump to latest live ingested T_k"
+            onClick={onSyncLive}
+          >
+            Latest
+          </button>
+        </div>
+
         <div
           style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 10 }}
           className="mono"

@@ -353,6 +353,7 @@ export function SignalsWorkspace({ onFocusAlert, onInspectArtifact }: SignalsWor
                         </div>
                       )}
                       <div className="mono" style={{ fontSize: 10.5, color: "var(--text-muted)" }}>
+                        {al.region_label ? `${al.region_label} · ` : ""}
                         {al.h3_r5 ? `${al.h3_r5} · ` : ""}
                         {formatUtcShort(al.ingested_at)}
                       </div>
@@ -682,11 +683,27 @@ export function SignalsWorkspace({ onFocusAlert, onInspectArtifact }: SignalsWor
                       <strong className="mono" style={{ fontSize: 11.5 }}>{co.country_code}</strong>
                       <span className="badge">{co.severity}</span>
                     </div>
-                    <div className="mono" style={{ fontSize: 14, fontWeight: 600, color: "var(--text-primary)", marginTop: 3 }}>
-                      {Math.round(co.value)}
+                    <div className="mono" style={{ fontSize: 14, fontWeight: 600, color: "var(--text-primary)", marginTop: 3, display: "flex", alignItems: "baseline", gap: 6 }}>
+                      <span>{Math.round(co.value)}</span>
+                      {co.delta !== null && co.delta !== undefined && (
+                        <span
+                          style={{
+                            fontSize: 10.5,
+                            color:
+                              co.delta < 0
+                                ? "var(--sig-critical-soft)"
+                                : co.delta > 0
+                                ? "var(--sig-olive)"
+                                : "var(--text-muted)",
+                          }}
+                        >
+                          {co.delta === 0 ? "±0" : co.delta > 0 ? `+${co.delta}` : co.delta}
+                        </span>
+                      )}
                     </div>
                     <div className="mono" style={{ fontSize: 8.5, color: "var(--text-muted)" }}>
                       {co.metric}
+                      {co.snapshots && co.snapshots > 1 ? ` · n=${co.snapshots}` : ""}
                     </div>
                   </div>
                 ))}

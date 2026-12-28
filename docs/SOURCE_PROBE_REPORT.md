@@ -134,3 +134,18 @@ Probed zero-key public NOTAM / airspace endpoints for FIR **`MUFH`** (Havana) an
 | `https://api.core.openaip.net/api/airports` | `?country=CU` | **`403 Forbidden`** | `AUTH_GATED` | Requires OpenAIP user API key. |
 
 **Decision:** No unauthenticated zero-key feed provides Cuban **`MUFH`** military/FIR NOTAMs without bot-blocking or credentials. Per strict honesty rules, no NOTAM scraper/bypass was added; `tfr.faa.gov/tfrapi/exportTfrList` is verified `LIVE_OK` for US **`KZMA`/`ZJX`** TFRs only.
+
+## Cuba Full-Island & Caribbean Theater Expansion Probes (`2026-12-28`)
+
+| Endpoint | Target | HTTP Status | Result | Notes |
+| --- | --- | --- | --- | --- |
+| `https://www.easa.europa.eu/en/domains/air-operations/czibs/czib-2026-10` | **EASA CZIB-2026-10** | **`200 OK`** | **`LIVE_OK`** | Active (`28/12/2026` → `04/01/2027`): *"All altitudes/flight levels in the airspace of FIR Habana (MUFH)"*, Cuba. |
+| `https://raw.githubusercontent.com/vatsimnetwork/vatspy-data-project/master/Boundaries.geojson` | **`MUFH` / `KZMA` FIR** | **`200 OK`** | **`LIVE_OK`** | `2.42 MB` GeoJSON containing `MultiPolygon` boundaries for `MUFH`, `KZMA`, `MKJK`, `MDCS`, `MTEG`, `MMFR`. |
+| `https://raw.githubusercontent.com/openflightmaps/ofmx/master/fir.json` | FIR GeoJSON alt | **`404`** | `MISSING` | Not present. |
+| `https://raw.githubusercontent.com/vatsimnetwork/simaware-tracon-project/main/Boundaries.geojson` | TRACON GeoJSON | **`404`** | `MISSING` | Not present. |
+| `https://aviationweather.gov/api/data/metar` | `MUHA,MUVR,MUCU,MUGM,KEYW,KTPA,KJAX,MDSD` | **`200 OK`** | **`LIVE_OK`** | All 8 METAR stations live (ceiling/visibility/wind/temp). |
+| `https://aviationweather.gov/api/data/taf` | `MUHA,MUVR,MUCU,MUGM,KEYW,KTPA,KJAX,MDSD` | **`200 OK`** | **`LIVE_OK`** | All 8 TAF forecasts live. |
+| `https://fl511.com/map/mapIcons/Cameras` | FL511 Public Cams | **`200 OK`** | **`LIVE_OK`** | `5,038` cameras (`1,017` South FL / Keys). Metadata & link references ONLY — zero video archiving. |
+| `https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=8724580` | NOAA CO-OPS Key West | **`200 OK`** | **`LIVE_OK`** | Live wind/met data at `24.5557, -81.8079`. |
+| `https://www.ndbc.noaa.gov/data/realtime2/42056.txt` | NOAA NDBC Buoy 42056 | **`200 OK`** | **`LIVE_OK`** | Yucatan Basin real-time marine buoy text feed. |
+| `nasa_firms` / `cloudflare_radar` / `cdse_sar` full GRD | Optional auth feeds | — | `skipped_auth` | `FIRMS_MAP_KEY`, `CLOUDFLARE_RADAR_TOKEN`, and `CDSE_CLIENT_ID` are not configured in env. |

@@ -273,3 +273,124 @@ aois:
         lat: 24.0000
         lon: -81.0000
         unlocode: null
+
+  - aoi_id: cuba_caribbean_theater
+    name: Cuba Full-Island & Caribbean Theater
+    status: active
+    priority: 9
+    description: >
+      Full-island Cuba, Florida tanker/fighter bases (Jacksonville/Cecil, Tampa/MacDill,
+      Key West), Bahamas/Old Bahama Channel, Yucatán Channel, Windward Passage, Haiti,
+      Dominican Republic (Port of Haina), and northern Jamaica.
+    bbox: [-88.00, 17.00, -68.00, 31.00]
+    h3_cover_resolution: 4
+    max_sar_tile_mb: 256
+    sar_enabled: false
+    enabled_layers:
+      - usgs_eq
+      - gdelt_events
+      - osm_dense
+      - telegeography
+      - adsb_lol
+      - opensky_adsb
+      - open_waters_ais
+      - open_meteo
+      - nws_alerts
+      - gdacs
+      - rainviewer
+      - ioda_ripestat
+      - cdse_sar
+      - sentinel2
+      - celestrak_tle
+      - gpsjam
+    key_nodes:
+      - name: MacDill AFB
+        kind: airport
+        lat: 27.8436
+        lon: -82.5029
+        icao: KMCF
+      - name: Cecil Airport
+        kind: airport
+        lat: 30.2174
+        lon: -81.8801
+        icao: KVQQ
+      - name: NAS Key West
+        kind: airport
+        lat: 24.5782
+        lon: -81.6837
+        icao: KNQX
+      - name: San Antonio de los Baños Airfield
+        kind: airport
+        lat: 22.8656
+        lon: -82.5163
+        icao: MUSA
+      - name: Camagüey Airport
+        kind: airport
+        lat: 21.4201
+        lon: -77.8496
+        icao: MUCM
+      - name: Port of Havana
+        kind: port
+        lat: 23.1358
+        lon: -82.3477
+        unlocode: CUHAV
+      - name: Port of Mariel
+        kind: port
+        lat: 23.0224
+        lon: -82.7604
+        unlocode: CUMAR
+      - name: Port of Matanzas
+        kind: port
+        lat: 23.0601
+        lon: -81.5510
+        unlocode: CUQMA
+      - name: Port of Santiago de Cuba
+        kind: port
+        lat: 19.9985
+        lon: -75.8637
+        unlocode: CUSCU
+      - name: Port of Haina
+        kind: port
+        lat: 18.4207
+        lon: -70.0169
+        unlocode: DOHAI
+      - name: Mariel Power Plant (CTE Máximo Gómez)
+        kind: power_plant
+        lat: 23.0194
+        lon: -82.7520
+        unlocode: null
+      - name: Santa Cruz Power Plant (CTE Ernesto Guevara)
+        kind: power_plant
+        lat: 23.1585
+        lon: -81.9573
+        unlocode: null
+      - name: Felton Power Plant (CTE Lidio Ramón Pérez)
+        kind: power_plant
+        lat: 20.7482
+        lon: -75.5961
+        unlocode: null
+      - name: Playa Covarrubias
+        kind: facility
+        lat: 21.3499
+        lon: -76.6615
+        unlocode: null
+      - name: Guantánamo Bay Naval Base
+        kind: facility
+        lat: 19.9186
+        lon: -75.1593
+        icao: MUGM
+      - name: Windward Passage
+        kind: chokepoint
+        lat: 19.9515
+        lon: -73.8141
+        unlocode: null
+      - name: Yucatán Channel
+        kind: chokepoint
+        lat: 21.7200
+        lon: -85.8120
+        unlocode: null
+      - name: Old Bahama Channel
+        kind: chokepoint
+        lat: 21.5571
+        lon: -76.4969
+        unlocode: null

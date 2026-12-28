@@ -436,6 +436,7 @@ export interface FusionAlert {
   summary: string | null;
   aoi_id: string | null;
   h3_r5: string | null;
+  region_label?: string | null;
   lat: number | null;
   lon: number | null;
   evidence: Record<string, unknown>;
@@ -656,9 +657,131 @@ export interface CyberOutageRow {
   datasource: string;
   metric: string;
   value: number;
+  prev_value?: number | null;
+  delta?: number | null;
+  delta_pct?: number | null;
+  snapshots?: number;
   severity: string;
   event_time: string | null;
   artifact_id: string;
+}
+
+export interface CubaTheaterResponse {
+  t_v: string;
+  t_k: string;
+  bbox: [number, number, number, number];
+  czib: {
+    title: string;
+    summary: string | null;
+    url: string | null;
+    metadata: Record<string, unknown>;
+    artifact_id: string;
+  } | null;
+  airspace: {
+    mufh_polygon_loaded: boolean;
+    total_aircraft: number;
+    mil_count: number;
+    tanker_count: number;
+    isr_count: number;
+    low_nacp_count: number;
+    civil_inside_mufh: number;
+    civil_outside_mufh: number;
+    mil_aircraft: {
+      icao24: string | null;
+      callsign: string | null;
+      aircraft_type: string | null;
+      registration: string | null;
+      lat: number;
+      lon: number;
+      alt_baro_ft: number | null;
+      in_mufh: boolean;
+      is_tanker: boolean;
+      is_isr: boolean;
+      artifact_id: string;
+    }[];
+  };
+  maritime: {
+    ais_vessels: number;
+    ofac_cuba_entries: number;
+    ofac_cuba_vessels: number;
+  };
+  cyber: {
+    country_code: string;
+    asns_ris: number | null;
+    prev_asns_ris: number | null;
+    delta: number | null;
+    snapshots: number;
+    observed_at: string | null;
+    artifact_id: string | null;
+  }[];
+  ew: {
+    gpsjam_cells: number;
+    kp_index: number | null;
+    suppressed_by_kp: boolean;
+  };
+  metars: {
+    icao: string;
+    flt_cat?: string | null;
+    visib?: string | null;
+    temp_c?: number | null;
+    wdir?: number | null;
+    wspd_kt?: number | null;
+    raw_ob?: string | null;
+    observed_at: string | null;
+    artifact_id: string;
+  }[];
+  overpasses: {
+    name: string;
+    constellation: string;
+    pass_time: string;
+    distance_km: number;
+    alt_km: number;
+  }[];
+  imagery_scenes: {
+    scene_id: string;
+    platform: string;
+    acquisition_time: string;
+    cloud_cover_pct: number | null;
+    bbox: [number, number, number, number];
+    artifact_id: string;
+  }[];
+  s1_latest_note: string;
+  gdelt_recent: {
+    logical_key: string;
+    summary: string | null;
+    event_time: string | null;
+    lat: number | null;
+    lon: number | null;
+    artifact_id: string;
+  }[];
+  alerts: {
+    id: string;
+    alert_type: string;
+    severity: string;
+    score: number;
+    title: string;
+    lat: number | null;
+    lon: number | null;
+    region_label: string;
+    suppressed_reason: string | null;
+  }[];
+  cameras: { name: string; lat: number; lon: number; url: string | null }[];
+  sdr_receivers: { name: string; lat: number; lon: number; url: string | null }[];
+  site_matrix: {
+    entity_id: string;
+    name: string;
+    kind: string;
+    lat: number;
+    lon: number;
+    near_mil: number;
+    near_ais: number;
+    near_news: number;
+    metar_icao: string | null;
+    flt_cat: string | null;
+    visib: string | null;
+    latest_s2_date: string | null;
+    s2_cloud_pct: number | null;
+  }[];
 }
 
 export interface MacroResponse {
