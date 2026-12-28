@@ -13,7 +13,8 @@ LEVEL_ORDER = {
     "L1_WATCH": 1,
     "L2_ELEVATED": 2,
     "L3_HIGH": 3,
-    "L4_CONFIRMED": 4,
+    "L4_UNCORROBORATED": 4,
+    "L4_CONFIRMED": 5,
 }
 
 
@@ -41,6 +42,7 @@ class StateMachineConfig:
     tau_up_l3: float = 5.0
     tau_down_l3: float = 3.6
     l4_confirm_min_llr: float = 3.5
+    l4_require_corroboration: bool = True
     l2_window_hours: int = 48
     l3_window_hours: int = 36
     l3_require_physical: bool = True
@@ -103,12 +105,38 @@ def run_state_machine(
         target = cur_level
         horizon = "precursor"
 
+        # v2.2 dual-channel L4 confirmation check:
+        # (a) vertical Polymarket shock (F_crowd confirmation) self-corroborates, OR
+        # (b) >= 2 independent escalation families (e.g. GDELT confirm + crowd/physical/cyber), OR
+        # (c) physical/cyber confirmation hit. Single-channel GDELT caps at L4_UNCORROBORATED!
+        win_l4 = te - timedelta(hours=c.l3_window_hours)
+        conf_fams = {
+            s.family
+            for s in signals
+            if s.suppressed_reason is None
+            and s.horizon_class == "confirmation"
+            and win_l4 <= parse_utc(s.ts) <= te
+            and (enabled_families is None or s.family in enabled_families)
+        }
+        has_crowd_shock = "F_crowd" in conf_fams
+        has_phys_conf = any(f not in ("F_narrative", "F_crowd", "F_macro_ctx") for f in conf_fams)
+        is_corroborated = (
+            (not c.l4_require_corroboration)
+            or has_crowd_shock
+            or has_phys_conf
+            or len(snap.escalation_families) >= 2
+        )
+
         # Upward transitions
-        if snap.confirmation_llr >= c.l4_confirm_min_llr:
+        if snap.confirmation_llr >= c.l4_confirm_min_llr and is_corroborated:
             target = "L4_CONFIRMED"
             horizon = "continuation" if in_campaign else "confirmation"
             if not in_campaign:
                 last_l4_ts = te
+        elif snap.confirmation_llr >= c.l4_confirm_min_llr and not is_corroborated:
+            if cur_rank < 4:
+                target = "L4_UNCORROBORATED"
+                horizon = "continuation" if in_campaign else "precursor"
         elif (
             len(snap.escalation_families) >= 3
             and (not c.l3_require_physical or len(snap.physical_families) >= 1)
@@ -127,7 +155,7 @@ def run_state_machine(
                 horizon = "continuation" if in_campaign else "precursor"
         else:
             # Hysteresis downward transitions (tau_down < tau_up)
-            if cur_level == "L4_CONFIRMED" and snap.confirmation_llr < 0.5:
+            if cur_level in ("L4_CONFIRMED", "L4_UNCORROBORATED") and snap.confirmation_llr < 0.5:
                 target = "L2_ELEVATED" if snap_l2.total_llr >= c.tau_down_l2 else "L0_NORMAL"
                 horizon = "decay"
             elif cur_level == "L3_HIGH" and snap.total_llr < c.tau_down_l3:

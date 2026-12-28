@@ -7,10 +7,12 @@ and decimal strings so JavaScript never loses precision (>2^53).
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import re
 import time
+from collections.abc import AsyncGenerator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -20,7 +22,7 @@ import h3
 import psycopg
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response
+from fastapi.responses import Response, StreamingResponse
 from psycopg.rows import dict_row
 
 from collectors.celestrak import propagate_satellites_at
@@ -3286,6 +3288,168 @@ def create_app(
             ],
             "site_matrix": site_matrix,
         }
+
+    @app.get("/api/iw/theaters")
+    def get_iw_theaters(
+        t_k: str | None = Query(default=None),
+    ) -> dict[str, Any]:
+        """Strictly bitemporal live L0->L4 status across all 8 global strategic theaters."""
+        from pipeline.iw.live_runner import GLOBAL_THEATERS, THEATER_BY_ID
+        from pipeline.iw.state_machine import LEVEL_ORDER
+
+        tk_dt = _parse_utc_iso(t_k, "t_k") if t_k else datetime.now(UTC)
+        with _connect() as conn, conn.cursor(row_factory=dict_row) as cur:
+            rows = cur.execute(
+                """
+                SELECT DISTINCT ON (theater_id)
+                    theater_id, t_k, t_v, level, horizon_class, p_calibrated, total_llr,
+                    warmup_baseline, active_families, escalation_families, physical_families,
+                    family_llrs, baseline_days, top_evidence, engine_version
+                FROM iw_state
+                WHERE t_k <= %s
+                ORDER BY theater_id, t_k DESC
+                """,
+                (tk_dt,),
+            ).fetchall()
+            tr_rows = cur.execute(
+                """
+                SELECT theater_id, from_level, to_level, horizon_class, t_k, p_calibrated
+                FROM iw_transitions
+                WHERE t_k <= %s
+                ORDER BY t_k DESC
+                LIMIT 20
+                """,
+                (tk_dt,),
+            ).fetchall()
+        by_id = {str(r["theater_id"]): r for r in rows}
+        items = []
+        for th in GLOBAL_THEATERS:
+            r = by_id.get(th.theater_id)
+            if r:
+                items.append(
+                    {
+                        "theater_id": th.theater_id,
+                        "name": th.name,
+                        "countries": list(th.countries),
+                        "center": list(th.center),
+                        "zoom": th.zoom,
+                        "aoi_id": th.aoi_id,
+                        "t_k": _iso(r["t_k"]),
+                        "level": r["level"],
+                        "horizon_class": r["horizon_class"],
+                        "p_calibrated": float(r["p_calibrated"]),
+                        "total_llr": float(r["total_llr"]),
+                        "warmup_baseline": bool(r["warmup_baseline"]),
+                        "active_families": list(r["active_families"] or []),
+                        "escalation_families": list(r["escalation_families"] or []),
+                        "physical_families": list(r["physical_families"] or []),
+                        "family_llrs": r["family_llrs"] or {},
+                        "baseline_days": r["baseline_days"]
+                        or {"air": 0.0, "sea": 0.0, "target": 7.0},
+                        "top_evidence": r["top_evidence"] or [],
+                        "engine_version": r["engine_version"],
+                    }
+                )
+            else:
+                items.append(
+                    {
+                        "theater_id": th.theater_id,
+                        "name": th.name,
+                        "countries": list(th.countries),
+                        "center": list(th.center),
+                        "zoom": th.zoom,
+                        "aoi_id": th.aoi_id,
+                        "t_k": None,
+                        "level": "L0_NORMAL",
+                        "horizon_class": "baseline",
+                        "p_calibrated": 0.001,
+                        "total_llr": 0.0,
+                        "warmup_baseline": True,
+                        "active_families": [],
+                        "escalation_families": [],
+                        "physical_families": [],
+                        "family_llrs": {},
+                        "baseline_days": {"air": 0.0, "sea": 0.0, "target": 7.0},
+                        "top_evidence": [],
+                        "engine_version": "v2.2",
+                    }
+                )
+        items.sort(
+            key=lambda x: (LEVEL_ORDER.get(str(x["level"]), 0), float(x["total_llr"])),
+            reverse=True,
+        )
+        return {
+            "t_k": tk_dt.isoformat(),
+            "count": len(items),
+            "theaters": items,
+            "recent_transitions": [
+                {
+                    "theater_id": tr["theater_id"],
+                    "theater_name": THEATER_BY_ID[tr["theater_id"]].name
+                    if tr["theater_id"] in THEATER_BY_ID
+                    else tr["theater_id"],
+                    "from_level": tr["from_level"],
+                    "to_level": tr["to_level"],
+                    "horizon_class": tr["horizon_class"],
+                    "t_k": _iso(tr["t_k"]),
+                    "p_calibrated": float(tr["p_calibrated"]),
+                }
+                for tr in tr_rows
+            ],
+        }
+
+    @app.get("/api/stream")
+    async def stream_updates() -> StreamingResponse:
+        """Read-only SSE stream pushing compact deltas when live data updates."""
+
+        def _snapshot_sig() -> dict[str, Any]:
+            with _connect() as conn:
+                art_n = int((conn.execute("SELECT count(*) FROM artifacts").fetchone() or [0])[0])
+                al_n = int(
+                    (conn.execute("SELECT count(*) FROM fusion_alerts").fetchone() or [0])[0]
+                )
+                iw_n = int(
+                    (conn.execute("SELECT count(*) FROM iw_transitions").fetchone() or [0])[0]
+                )
+                run_row = conn.execute(
+                    "SELECT max(finished_at) FROM collector_runs"
+                ).fetchone()
+                last_run = _iso(run_row[0]) if run_row and run_row[0] else None
+            return {
+                "artifacts": art_n,
+                "alerts": al_n,
+                "iw_transitions": iw_n,
+                "last_collector_run": last_run,
+                "ts": datetime.now(UTC).isoformat(),
+            }
+
+        async def _gen() -> AsyncGenerator[str, None]:
+            prev: dict[str, Any] | None = None
+            try:
+                while True:
+                    cur = _snapshot_sig()
+                    if prev is None:
+                        yield f"event: hello\ndata: {json.dumps(cur)}\n\n"
+                        prev = cur
+                    elif (
+                        cur["artifacts"] != prev["artifacts"]
+                        or cur["alerts"] != prev["alerts"]
+                        or cur["iw_transitions"] != prev["iw_transitions"]
+                        or cur["last_collector_run"] != prev["last_collector_run"]
+                    ):
+                        yield f"event: delta\ndata: {json.dumps(cur)}\n\n"
+                        prev = cur
+                    else:
+                        yield ": keepalive\n\n"
+                    await asyncio.sleep(5.0)
+            except asyncio.CancelledError:
+                return
+
+        return StreamingResponse(
+            _gen(),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
 
     return app
 

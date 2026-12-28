@@ -14,10 +14,7 @@ from pipeline.iw_detector import (
 
 def test_crowd_odds_jump_no_lookahead() -> None:
     t0 = datetime(2026, 12, 20, 0, 0, tzinfo=UTC)
-    base = [
-        {"iso": (t0 + timedelta(hours=h)).isoformat(), "p": 0.12}
-        for h in range(48)
-    ]
+    base = [{"iso": (t0 + timedelta(hours=h)).isoformat(), "p": 0.12} for h in range(48)]
     cutoff = t0 + timedelta(hours=47)
     with_future_spike = [
         *base,
@@ -47,10 +44,7 @@ def test_narrative_surge_no_lookahead() -> None:
 
 def test_tanker_surge_and_composite_gating() -> None:
     t0 = datetime(2026, 12, 20, 0, 0, tzinfo=UTC)
-    counts = [
-        {"ts": (t0 + timedelta(hours=h)).isoformat(), "count": 1}
-        for h in range(24)
-    ]
+    counts = [{"ts": (t0 + timedelta(hours=h)).isoformat(), "count": 1} for h in range(24)]
     counts.append({"ts": (t0 + timedelta(hours=24)).isoformat(), "count": 9})
     tk_pre = t0 + timedelta(hours=23)
     tk_post = t0 + timedelta(hours=25)

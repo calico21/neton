@@ -75,6 +75,7 @@ from contracts.core import AoiConfig, load_aoi_configs
 from lake.bronze import BronzeStore
 from lake.silver import SilverStore
 from pipeline.fusion import run_fusion
+from pipeline.iw.live_runner import evaluate_all_theaters_live
 from pipeline.worker import run_worker_once
 from sar.sentinel1_cfar import fetch_and_detect_sentinel1_quicklook
 
@@ -142,10 +143,10 @@ def _build_jobs(
         return _run
 
     return [
-        # Domain A — Maritime
+        # Domain A — Maritime (T0: 60s cadence)
         JobSpec(
             "digitraffic_ais",
-            180,
+            60,
             lambda: _w(
                 lambda c: (
                     "ok",
@@ -158,7 +159,7 @@ def _build_jobs(
         ),
         JobSpec(
             "open_waters_ais",
-            300,
+            60,
             lambda: _w(
                 lambda c: (
                     "ok",
@@ -167,8 +168,8 @@ def _build_jobs(
                         bronze=bronze,
                         silver=silver,
                         conn=c,
-                        duration_sec=10,
-                        max_messages=120,
+                        duration_sec=8,
+                        max_messages=100,
                     ).position_rows,
                     "open_waters_v1 (fl_strait)",
                 )
@@ -565,12 +566,12 @@ def _build_jobs(
         ),
         JobSpec(
             "iw_v21_baseline",
-            900,
+            300,
             lambda: _w(
                 lambda c: (
                     "ok",
-                    len(silver.query_at(c, dataset="adsb_states", t_k=datetime.now(UTC))),
-                    "iw_v2.1 baseline tick (F_airspace_phys/F_maritime_phys)",
+                    len(evaluate_all_theaters_live(c, silver, persist=True)),
+                    "iw_v2.2 8-theater live evaluation persisted",
                 )
             ),
         ),

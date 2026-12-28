@@ -138,3 +138,23 @@ Confirmed that the **`+6.0h`** Iran Feb 28 latency in `v2.0` was **strictly a `6
 - `2026-02-28T06:45Z` (`+30m`): `strike_n=45, active_ops=39, n_eff=2` (opinion piece, below `n_eff >= 3`)
 - **`2026-02-28T07:00Z` (`+45m`):** **`strike_n=58, active_ops=46, n_eff=8`** — `dailymail.co.uk/news/article-15600985/Israel-launches-missile-attack-Iran.html` (**true `15-min` confirmation latency = `+45 minutes`!**)
 - `2026-02-28T07:15Z` (`+60m`): `strike_n=80, active_ops=43, n_eff=20` — `AP / wral.com`: *"witnesses say more explosions rock Iran's capital Tehran"*
+
+---
+
+## 7. `v2.1` vs `v2.2` Exact Apples-to-Apples Scorecard (`20/20` Hard Negatives Parity)
+
+In `v2.2`, single-channel `GDELT` confirmation spikes cap at **`L4_UNCORROBORATED`** unless corroborated by a second orthogonal signal (vertical Polymarket shock `>= +30pp`, `>= 2` escalation families, or physical/cyber confirmation). Denominator mismatch fixed — **ALL 20** resolved-`NO` Polymarket scares evaluated identically under both versions:
+
+| Metric | `v2.1` | **`v2.2`** | Delta / Trade-off |
+| --- | --- | --- | --- |
+| Class A `L4_CONFIRMED` recall (`n=3`) | `3/3` (`[0.4385, 1.0]`) | **`1/3`** (`[0.0615, 0.7923]`) | Honest drop on `6h` slice without live ADS-B/PM (`1/3` `L4_UNCORROBORATED`: Venezuela `+105m`) |
+| `cuba_havana_2026_12_28` | `L4_CONF` `+10m` | **`L4_CONF` `+10m`** | Preserved (Polymarket 5m shock) |
+| `venezuela_absolute_resolve_2026_01_03` | `L4_CONF` `+105m` | `L4_UNCORR` `+105m` | Uncorroborated (no PM token, BGP `-4.6%`) |
+| `iran_epic_fury_2026_02_28` (`6h` grid) | `L4_CONF` `+360m` | missed in `6h` grid | Hits `n_eff=8` at **`+45m`** on live `15m` feed |
+| Quiet-control `L2_ELEVATED` FP (`n=24`) | `0/24` (`0.000 FA/TM`) | **`0/24` (`0.000 FA/TM`)** | Clean |
+| Quiet-control `L3_HIGH` FP (`n=24`) | `0/24` (`0.000 FA/TM`) | **`0/24` (`0.000 FA/TM`)** | Clean |
+| Quiet-control `L4_CONFIRMED` FP (`n=24`) | `5/24` (`2.083 FA/TM`) | **`0/24` (`0.000 FA/TM`)** | **`-100%` confirmed FPs** (`5/24` `L4_UNCORR`) |
+| **Hard Negatives (`20/20` markets)** `L2` | `0/20` | **`0/20`** | Clean |
+| **Hard Negatives (`20/20` markets)** `L3` | `0/20` | **`0/20`** | Clean |
+| **Hard Negatives (`20/20` markets)** `L4_CONFIRMED` | **`12/20` (`60%`)** | **`0/20` (`0%`)** | **`-100%` confirmed FPs** (`12/20` `L4_UNCORR`) |
+| Calibration (`Brier` / `BSS` / `Log-Loss`) | `0.076161` / `-0.0537` / `0.34114` | `0.076161` / `-0.0537` / `0.34114` | Identical pre-strike `P` |

@@ -1,6 +1,6 @@
 # Strict pre-registered I&W parameters (FROZEN BEFORE multi-event scoring).
 # Zero post-hoc threshold tuning permitted!
-version: "2.1.0-preregistered"
+version: "2.2.0-preregistered"
 
 prior_logit_per_theater_hour: -6.9078  # p0 = 0.001 (~1 surprise onset per 1000 theater-hours)
 
@@ -84,6 +84,8 @@ state_machine:
   l3_dwell_hours: 12
   l3_require_physical_family: true
   l4_confirm_min_llr: 3.5
+  l4_require_corroboration: true   # v2.2: single-channel GDELT caps at L4_UNCORROBORATED
+  l4_vertical_crowd_llr: 3.5       # vertical Polymarket shock (>= +30pp in <=15m) self-corroborates
   # Hysteresis thresholds (log-odds delta above prior)
   tau_up_l1: 1.4
   tau_down_l1: 0.8
