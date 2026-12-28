@@ -863,4 +863,6 @@ export interface ViewState {
   zoom: number;
   minZoom: number;
   maxZoom: number;
+  transitionDuration?: number;
+  transitionInterpolator?: unknown;
 }

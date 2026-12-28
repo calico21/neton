@@ -198,6 +198,7 @@ export function GlobalWatchlistDrawer({
         WebkitBackdropFilter: "blur(18px)",
         border: "1px solid var(--border-default)",
         borderRadius: 8,
+        animation: "panelFadeInRight 220ms cubic-bezier(0.22, 1, 0.36, 1) both",
         display: "flex",
         flexDirection: "column",
         overflow: "hidden",

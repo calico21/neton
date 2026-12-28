@@ -19,6 +19,7 @@ from typing import Any
 from uuid import UUID
 
 import h3
+import httpx
 import psycopg
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -1959,16 +1960,21 @@ def create_app(
             }
             for r in sorted(
                 gpsjam_rows, key=lambda x: float(x.get("interference_score") or 0), reverse=True
-            )[:400]
+            )[:800]
         ]
         with _connect() as conn:
             news_res = build_bitemporal_news_graph(
                 conn, t_v=tv_dt, t_k=tk_dt, min_confidence=0.45, silver=None
             )
         latest_kp = swpc_rows[-1] if swpc_rows else None
+        sorted_ac = sorted(
+            latest_ac.values(),
+            key=lambda x: str(x.get("event_time") or ""),
+            reverse=True,
+        )[:2500]
         return {
             "t_k": tk_dt.isoformat(),
-            "adsb_aircraft": list(latest_ac.values())[:600],
+            "adsb_aircraft": sorted_ac,
             "gpsjam_cells": gps_items,
             "space_weather": {
                 "kp_index": float(latest_kp["kp_index"]),
@@ -3620,6 +3626,106 @@ def create_app(
             "conclusions": items[:limit],
         }
 
+    _viewport_cache: dict[tuple[int, int, int], tuple[float, list[dict[str, Any]], str]] = {}
+
+    @app.get("/api/live/viewport")
+    def get_live_viewport(
+        lat: float = Query(..., ge=-90, le=90),
+        lon: float = Query(..., ge=-180, le=180),
+        dist_nm: int = Query(default=250, ge=25, le=250),
+    ) -> dict[str, Any]:
+        """Worldwide on-zoom real-time ADS-B via public adsb.lol /v2/point (8s TTL cache)."""
+        key = (round(lat), round(lon), dist_nm)
+        now_mono = time.monotonic()
+        cached_entry = _viewport_cache.get(key)
+        if cached_entry and now_mono - cached_entry[0] < 8.0:
+            return {
+                "aircraft": cached_entry[1],
+                "fetched_at": cached_entry[2],
+                "cached": True,
+            }
+
+        now_iso = datetime.now(UTC).isoformat()
+        url = f"https://api.adsb.lol/v2/point/{lat:.3f}/{lon:.3f}/{dist_nm}"
+        try:
+            with httpx.Client(timeout=4.0) as client:
+                resp = client.get(url)
+                resp.raise_for_status()
+                doc = resp.json()
+        except Exception:
+            return {"aircraft": [], "fetched_at": now_iso, "cached": False}
+
+        now_raw = doc.get("now")
+        try:
+            base_ts = (
+                datetime.fromtimestamp(
+                    float(now_raw) / 1000.0 if float(now_raw) > 1e12 else float(now_raw),
+                    tz=UTC,
+                ).isoformat()
+                if now_raw
+                else now_iso
+            )
+        except (TypeError, ValueError):
+            base_ts = now_iso
+
+        aircraft: list[dict[str, Any]] = []
+        for ac in doc.get("ac") or []:
+            if not isinstance(ac, dict):
+                continue
+            hex_id = str(ac.get("hex") or "").strip().lower()
+            ac_lat = ac.get("lat")
+            ac_lon = ac.get("lon")
+            if not hex_id or ac_lat is None or ac_lon is None:
+                continue
+            try:
+                lat_f = float(ac_lat)
+                lon_f = float(ac_lon)
+            except (TypeError, ValueError):
+                continue
+            if not (-90.0 <= lat_f <= 90.0 and -180.0 <= lon_f <= 180.0):
+                continue
+            alt_baro = ac.get("alt_baro")
+            try:
+                alt_b: float | None = 0.0 if alt_baro == "ground" else (float(alt_baro) if alt_baro is not None else None)
+            except (TypeError, ValueError):
+                alt_b = None
+            gs_raw = ac.get("gs")
+            trk_raw = ac.get("track")
+            nac_raw = ac.get("nac_p")
+            db_flags = ac.get("dbFlags") or 0
+            try:
+                is_mil = bool(int(db_flags) & 1)
+            except (TypeError, ValueError):
+                is_mil = False
+            aircraft.append(
+                {
+                    "icao24": hex_id,
+                    "callsign": str(ac.get("flight") or "").strip() or None,
+                    "registration": str(ac.get("r") or "").strip() or None,
+                    "aircraft_type": str(ac.get("t") or "").strip() or None,
+                    "is_military": is_mil,
+                    "lat": lat_f,
+                    "lon": lon_f,
+                    "alt_baro_ft": alt_b,
+                    "gs_kn": float(gs_raw) if isinstance(gs_raw, (int, float)) else None,
+                    "track_deg": float(trk_raw) if isinstance(trk_raw, (int, float)) else None,
+                    "squawk": str(ac.get("squawk") or "").strip() or None,
+                    "nac_p": int(nac_raw) if isinstance(nac_raw, (int, float)) else None,
+                    "source_id": "adsb_lol_live",
+                    "artifact_id": "",
+                    "event_time": base_ts,
+                    "ingested_at": now_iso,
+                }
+            )
+            if len(aircraft) >= 600:
+                break
+
+        if len(_viewport_cache) > 64:
+            oldest_key = min(_viewport_cache, key=lambda k: _viewport_cache[k][0])
+            _viewport_cache.pop(oldest_key, None)
+        _viewport_cache[key] = (now_mono, aircraft, now_iso)
+        return {"aircraft": aircraft, "fetched_at": now_iso, "cached": False}
+
     @app.get("/api/stream")
     async def stream_updates() -> StreamingResponse:
         """Read-only SSE stream pushing compact deltas when live data updates."""
@@ -3663,7 +3769,7 @@ def create_app(
                         prev = cur
                     else:
                         yield ": keepalive\n\n"
-                    await asyncio.sleep(5.0)
+                    await asyncio.sleep(2.0)
             except asyncio.CancelledError:
                 return
 

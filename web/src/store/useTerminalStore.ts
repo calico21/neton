@@ -1,7 +1,9 @@
 import { create } from "zustand";
+import { FlyToInterpolator } from "@deck.gl/core";
 import type { FeatureCollection } from "geojson";
 import { BALTIC_VIEW, GIBRALTAR_VIEW, GLOBAL_VIEW } from "../lib/presets";
 import type {
+  AdsbAircraft,
   AoiInfo,
   AreaDossierResponse,
   ArtifactResponse,
@@ -128,6 +130,7 @@ interface TerminalState {
   conclusions: ConclusionItem[];
   sources: SourceInfo[];
   extraLayers: ExtraLayersResponse | null;
+  viewportAircraft: AdsbAircraft[];
   graphData: GraphResponse | null;
   macroData: MacroResponse | null;
   isFetching: boolean;
@@ -189,6 +192,7 @@ interface TerminalState {
       }
     >
   ) => void;
+  setViewportAircraft: (ac: AdsbAircraft[]) => void;
   patchData: (partial: Partial<TerminalState>) => void;
   flyTo: (lat: number, lon: number, zoom?: number, aoiId?: string, enableGlobal?: boolean) => void;
   resetCamera: () => void;
@@ -214,7 +218,7 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
   viewState: GLOBAL_VIEW,
   basemap: "dark",
   showLabelsOverlay: true,
-  s2Enabled: true,
+  s2Enabled: false,
   s2Opacity: 0.65,
 
   layers: {
@@ -282,6 +286,7 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
   conclusions: [],
   sources: [],
   extraLayers: null,
+  viewportAircraft: [],
   graphData: null,
   macroData: null,
   isFetching: false,
@@ -355,6 +360,7 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
   bumpStreamTick: () => set((s) => ({ streamTick: s.streamTick + 1 })),
   setLiveClockMs: (liveClockMs) => set({ liveClockMs }),
   setTrackAgeMap: (trackAgeMap) => set({ trackAgeMap }),
+  setViewportAircraft: (viewportAircraft) => set({ viewportAircraft }),
   patchData: (partial) => set(partial),
   flyTo: (lat, lon, zoom = 7.5, aoiId, enableGlobal) =>
     set((s) => ({
@@ -366,12 +372,23 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
         latitude: lat,
         longitude: lon,
         zoom: Math.max(s.viewState.minZoom, Math.min(s.viewState.maxZoom, zoom)),
+        transitionDuration: 900,
+        transitionInterpolator: new FlyToInterpolator({ speed: 1.3 }),
       },
     })),
   resetCamera: () => {
     const { selectedAoi, globalScope } = get();
-    if (globalScope) set({ viewState: GLOBAL_VIEW });
-    else if (selectedAoi === "baltic_ais") set({ viewState: BALTIC_VIEW });
-    else set({ viewState: GIBRALTAR_VIEW });
+    const target = globalScope
+      ? GLOBAL_VIEW
+      : selectedAoi === "baltic_ais"
+        ? BALTIC_VIEW
+        : GIBRALTAR_VIEW;
+    set({
+      viewState: {
+        ...target,
+        transitionDuration: 900,
+        transitionInterpolator: new FlyToInterpolator({ speed: 1.3 }),
+      },
+    });
   },
 }));

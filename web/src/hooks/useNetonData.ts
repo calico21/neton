@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef } from "react";
+import { FlyToInterpolator } from "@deck.gl/core";
 import type { FeatureCollection } from "geojson";
 import { BALTIC_VIEW, GIBRALTAR_VIEW, GLOBAL_VIEW, stepIso, toIsoInput } from "../lib/presets";
 import { useTerminalStore } from "../store/useTerminalStore";
 import type {
+  AdsbAircraft,
   AoiInfo,
   AreaDossierResponse,
   ArtifactResponse,
@@ -32,12 +34,16 @@ export function useNetonData() {
     tK,
     lockTk,
     playing,
+    livePush,
+    workspace,
+    viewState,
     selectedAoi,
     globalScope,
     trackWindowMin,
     eventWindowMode,
     bootstrapped,
     patchData,
+    setViewportAircraft,
     setTV,
     setTK,
     setPlaying,
@@ -262,6 +268,110 @@ export function useNetonData() {
     return () => window.clearInterval(id);
   }, [playing, setTV]);
 
+  // Silent 15s live refresh for snapshot / extraLayers / alerts when in live mode
+  useEffect(() => {
+    if (!bootstrapped || !livePush || lockTk || playing) return;
+    const id = window.setInterval(async () => {
+      const st = useTerminalStore.getState();
+      if (!st.livePush || st.lockTk || st.playing) return;
+      const nowIso = toIsoInput(new Date().toISOString());
+      const base = new URLSearchParams({ t_v: nowIso, t_k: nowIso });
+      const snapParams = new URLSearchParams({
+        t_v: nowIso,
+        t_k: nowIso,
+        track_window_min: String(st.trackWindowMin),
+      });
+      if (!st.globalScope) snapParams.set("aoi_id", st.selectedAoi);
+      if (st.eventWindowMode === "all") snapParams.set("all_events_up_to_tv", "true");
+      else snapParams.set("event_window_days", st.eventWindowMode);
+      try {
+        const [sRes, exRes, alRes] = await Promise.all([
+          fetch(`/api/snapshot?${snapParams.toString()}`),
+          fetch(`/api/layers/extra?${base.toString()}`),
+          fetch(`/api/alerts?${base.toString()}&include_suppressed=true&limit=100`),
+        ]);
+        const patch: Partial<ReturnType<typeof useTerminalStore.getState>> = {};
+        if (sRes.ok) {
+          patch.snapshot = (await sRes.json()) as SnapshotResponse;
+          patch.apiError = null;
+        }
+        if (exRes.ok) patch.extraLayers = (await exRes.json()) as ExtraLayersResponse;
+        if (alRes.ok) {
+          const ad = (await alRes.json()) as {
+            alerts: FusionAlert[];
+            active_v2_count?: number;
+            legacy_v1_count?: number;
+          };
+          patch.alerts = ad.alerts ?? [];
+          patch.alertMeta = {
+            activeV2:
+              ad.active_v2_count ?? (ad.alerts ?? []).filter((a) => !a.suppressed_reason).length,
+            legacyV1: ad.legacy_v1_count ?? 0,
+          };
+        }
+        if (Object.keys(patch).length > 0) patchData(patch);
+      } catch {
+        // Silent background refresh — ignore transient errors
+      }
+    }, 15_000);
+    return () => window.clearInterval(id);
+  }, [bootstrapped, livePush, lockTk, playing, patchData]);
+
+  // Debounced worldwide on-zoom live ADS-B viewport fetch (refreshes every 10s while zoomed in)
+  useEffect(() => {
+    if (!bootstrapped || workspace !== "globe" || !livePush || lockTk || playing) return;
+    if (viewState.zoom < 4.2) {
+      setViewportAircraft([]);
+      return;
+    }
+
+    let cancelled = false;
+    let ctrl: AbortController | null = null;
+    let pollTimer: number | undefined;
+
+    const doFetch = () => {
+      ctrl?.abort();
+      ctrl = new AbortController();
+      const params = new URLSearchParams({
+        lat: viewState.latitude.toFixed(3),
+        lon: viewState.longitude.toFixed(3),
+        dist_nm: "250",
+      });
+      fetch(`/api/live/viewport?${params.toString()}`, { signal: ctrl.signal })
+        .then((r) => (r.ok ? (r.json() as Promise<{ aircraft?: AdsbAircraft[] }>) : null))
+        .then((d) => {
+          if (!cancelled && d && Array.isArray(d.aircraft)) {
+            setViewportAircraft(d.aircraft);
+          }
+        })
+        .catch(() => {
+          // Aborted or offline — keep previous aircraft
+        });
+    };
+
+    const debounceTimer = window.setTimeout(() => {
+      doFetch();
+      pollTimer = window.setInterval(doFetch, 10_000);
+    }, 600);
+
+    return () => {
+      cancelled = true;
+      ctrl?.abort();
+      window.clearTimeout(debounceTimer);
+      if (pollTimer !== undefined) window.clearInterval(pollTimer);
+    };
+  }, [
+    bootstrapped,
+    workspace,
+    livePush,
+    lockTk,
+    playing,
+    viewState.latitude,
+    viewState.longitude,
+    viewState.zoom,
+    setViewportAircraft,
+  ]);
+
   // Global keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -399,8 +509,12 @@ export function useNetonData() {
       setTV(toIsoInput(bm.t_v));
       setTK(toIsoInput(bm.t_k));
       setWorkspace("globe");
-      if (bm.aoi_id === "baltic_ais") setViewState(BALTIC_VIEW);
-      else setViewState(GIBRALTAR_VIEW);
+      const target = bm.aoi_id === "baltic_ais" ? BALTIC_VIEW : GIBRALTAR_VIEW;
+      setViewState({
+        ...target,
+        transitionDuration: 900,
+        transitionInterpolator: new FlyToInterpolator({ speed: 1.3 }),
+      });
     },
     [setPlaying, setLockTk, setSelectedAoi, setGlobalScope, setTV, setTK, setWorkspace, setViewState]
   );
@@ -425,9 +539,15 @@ export function useNetonData() {
           zoom: al.alert_type === "sanctioned_or_dark_vessel" ? 8.4 : 6.0,
           minZoom: 0.8,
           maxZoom: 14,
+          transitionDuration: 900,
+          transitionInterpolator: new FlyToInterpolator({ speed: 1.3 }),
         });
       } else {
-        setViewState(GLOBAL_VIEW);
+        setViewState({
+          ...GLOBAL_VIEW,
+          transitionDuration: 900,
+          transitionInterpolator: new FlyToInterpolator({ speed: 1.3 }),
+        });
       }
       setWorkspace("globe");
     },

@@ -11,7 +11,7 @@ export interface IconSpec {
   mask: false;
 }
 
-function makeIcon(svgBody: string, size = 40): IconSpec {
+function makeIcon(svgBody: string, size = 64): IconSpec {
   const half = size / 2;
   return {
     url: svgUrl(
@@ -26,105 +26,106 @@ function makeIcon(svgBody: string, size = 40): IconSpec {
 }
 
 /**
- * Precision 3-Tone CAD Tactical Iconography
- * - Bone / Cool Steel: #E6EAF0 / #7C8798 (normal air, AIS, satellites, infra, grid)
- * - Muted Crimson:     #C93B43 (CRITICAL / OFAC / L4_CONFIRMED / emergency squawk)
- * - Desaturated Amber: #C78A2E (L2_ELEVATED / L3_HIGH / MIL / GPSJam watch states)
+ * Refined 64×64 Retina CAD Tactical Iconography
+ * - Cool Bone:       #DCE3EC (civil aircraft, satellites, active glyphs)
+ * - Steel Slate:     #8EA2B8 (vessels, infra edges, supporting events)
+ * - Champagne Sand:  #C9B38C (military / tanker / watch — zero garish orange)
+ * - Muted Crimson:   #D13D45 (critical alerts, OFAC, emergency squawk)
  */
 export const ICONS = {
-  // Sleek swept-wing civil aircraft silhouette
+  // Sleek ultra-sharp civil jet silhouette
   aircraftCivil: makeIcon(
-    `<path d="M16 3.5L17.6 12.2L28.5 18.2L28.5 20.1L17.4 16.5L17.1 24.4L20.8 27.1L20.8 28.6L16 27.1L11.2 28.6L11.2 27.1L14.9 24.4L14.6 16.5L3.5 20.1L3.5 18.2L14.4 12.2Z" fill="#C8D0DC" stroke="#090B0E" stroke-width="1.15" stroke-linejoin="round"/>`
+    `<path d="M16 3.6L17.3 12.6L27.8 18.4V19.9L17.1 16.4L16.9 24.1L20.3 26.6V27.9L16 26.6L11.7 27.9V26.6L15.1 24.1L14.9 16.4L4.2 19.9V18.4L14.7 12.6Z" fill="#DCE3EC" stroke="#07090C" stroke-width="0.9" stroke-linejoin="round"/>`
   ),
-  // Crisp tactical military silhouette (amber watch tone)
+  // Understated champagne-sand tactical military delta silhouette
   aircraftMil: makeIcon(
-    `<path d="M16 3L18 11.4L28.5 19.6L28.5 21.5L17.8 17.6L17.5 24.5L21.5 27.4L21.5 29L16 27.2L10.5 29L10.5 27.4L14.5 24.5L14.2 17.6L3.5 21.5L3.5 19.6L14 11.4Z" fill="#C78A2E" stroke="#090B0E" stroke-width="1.2" stroke-linejoin="round"/><line x1="16" y1="6.5" x2="16" y2="12" stroke="#090B0E" stroke-width="0.9"/>`
+    `<path d="M16 3.2L17.7 11.8L27.8 19.8V21.2L17.5 17.5L17.2 24.2L20.9 26.9V28.2L16 26.7L11.1 28.2V26.9L14.8 24.2L14.5 17.5L4.2 21.2V19.8L14.3 11.8Z" fill="#C9B38C" stroke="#07090C" stroke-width="0.95" stroke-linejoin="round"/><line x1="16" y1="6.8" x2="16" y2="11.6" stroke="#07090C" stroke-width="0.75"/>`
   ),
-  // Distinct wide-span tanker / ISR silhouette with pod marks
+  // Wide-span tanker / ISR silhouette with fine wing pod markers
   aircraftTanker: makeIcon(
-    `<path d="M16 3.2L17.9 11.8L29.5 17.2L29.5 18.9L17.7 15.8L17.4 23.8L21.6 26.8L21.6 28.4L16 26.8L10.4 28.4L10.4 26.8L14.6 23.8L14.3 15.8L2.5 18.9L2.5 17.2L14.1 11.8Z" fill="#C78A2E" stroke="#090B0E" stroke-width="1.15" stroke-linejoin="round"/><line x1="10" y1="13.5" x2="10" y2="17.5" stroke="#E6EAF0" stroke-width="0.9"/><line x1="22" y1="13.5" x2="22" y2="17.5" stroke="#E6EAF0" stroke-width="0.9"/><line x1="16" y1="26.8" x2="16" y2="30.5" stroke="#E6EAF0" stroke-width="1"/>`
+    `<path d="M16 3.4L17.5 12L28.8 17.2V18.5L17.4 15.6L17.2 23.6L21.2 26.4V27.7L16 26.3L10.8 27.7V26.4L14.8 23.6L14.6 15.6L3.2 18.5V17.2L14.5 12Z" fill="#C9B38C" stroke="#07090C" stroke-width="0.9" stroke-linejoin="round"/><line x1="10.2" y1="13.8" x2="10.2" y2="17" stroke="#E6EAF0" stroke-width="0.7"/><line x1="21.8" y1="13.8" x2="21.8" y2="17" stroke="#E6EAF0" stroke-width="0.7"/><line x1="16" y1="26.3" x2="16" y2="29.6" stroke="#E6EAF0" stroke-width="0.8"/>`
   ),
-  // Emergency squawk aircraft (crimson + precision outer reticle)
+  // Emergency squawk aircraft: crimson jet inside razor-thin ring
   aircraftAlert: makeIcon(
-    `<circle cx="16" cy="16" r="13.8" stroke="#C93B43" stroke-width="1.15"/><path d="M16 5.5L17.5 13L26 17.8L26 19.4L17.3 16.4L17 22.8L20 25L20 26.3L16 25L12 26.3L12 25L15 22.8L14.7 16.4L6 19.4L6 17.8L14.5 13Z" fill="#C93B43" stroke="#E6EAF0" stroke-width="0.95" stroke-linejoin="round"/>`
+    `<circle cx="16" cy="16" r="13.2" stroke="#D13D45" stroke-width="0.95" stroke-opacity="0.9"/><path d="M16 5.8L17.2 13L25.4 17.6V19L17 16.2L16.8 22.6L19.6 24.7V25.9L16 24.7L12.4 25.9V24.7L15.2 22.6L15 16.2L6.6 19V17.6L14.8 13Z" fill="#D13D45" stroke="#E6EAF0" stroke-width="0.65" stroke-linejoin="round"/>`
   ),
-  // Sleek geometric marine chevron / hull (cool steel)
+  // Tiny sharp cool-steel marine directional chevron (no bulky white dot)
   vessel: makeIcon(
-    `<path d="M16 4L21.5 13.8L19.6 27.5H12.4L10.5 13.8Z" fill="#7C8798" stroke="#090B0E" stroke-width="1.3" stroke-linejoin="round"/><line x1="16" y1="6.5" x2="16" y2="24" stroke="#E6EAF0" stroke-width="0.8" opacity="0.65"/>`
+    `<path d="M16 4.8L21 15.2L18.8 26.8H13.2L11 15.2Z" fill="#8EA2B8" stroke="#07090C" stroke-width="1.05" stroke-linejoin="round"/><line x1="16" y1="7.2" x2="16" y2="23.5" stroke="#E6EAF0" stroke-width="0.75" stroke-opacity="0.55"/>`
   ),
-  // OFAC sanctioned vessel: sleek crimson hull + delicate 1px outer ring (no giant blob)
+  // OFAC sanctioned vessel: crisp crimson chevron + delicate concentric hairline reticle
   vesselSanctioned: makeIcon(
-    `<circle cx="16" cy="16" r="13.5" stroke="#C93B43" stroke-width="1.25"/><line x1="16" y1="0.8" x2="16" y2="3.5" stroke="#C93B43" stroke-width="1.1"/><line x1="16" y1="28.5" x2="16" y2="31.2" stroke="#C93B43" stroke-width="1.1"/><line x1="0.8" y1="16" x2="3.5" y2="16" stroke="#C93B43" stroke-width="1.1"/><line x1="28.5" y1="16" x2="31.2" y2="16" stroke="#C93B43" stroke-width="1.1"/><path d="M16 6.5L20.5 14.5L18.9 25.5H13.1L11.5 14.5Z" fill="#C93B43" stroke="#E6EAF0" stroke-width="0.9" stroke-linejoin="round"/>`
+    `<circle cx="16" cy="16" r="13.4" stroke="#D13D45" stroke-width="0.95"/><circle cx="16" cy="16" r="10.2" stroke="#D13D45" stroke-width="0.55" stroke-opacity="0.55"/><path d="M16 6.8L20 15L18.3 24.8H13.7L12 15Z" fill="#D13D45" stroke="#E6EAF0" stroke-width="0.65" stroke-linejoin="round"/>`
   ),
-  // CAD-style micro-satellites with delicate solar-array lines
+  // Clean geometric CAD micro-satellites with fine solar-array lines
   satellite: makeIcon(
-    `<rect x="13.2" y="13.2" width="5.6" height="5.6" fill="#E6EAF0" stroke="#090B0E" stroke-width="1"/><rect x="2.5" y="13.6" width="9.2" height="4.8" fill="#101318" stroke="#7C8798" stroke-width="1"/><rect x="20.3" y="13.6" width="9.2" height="4.8" fill="#101318" stroke="#7C8798" stroke-width="1"/><line x1="5.6" y1="13.6" x2="5.6" y2="18.4" stroke="#7C8798" stroke-width="0.7"/><line x1="8.7" y1="13.6" x2="8.7" y2="18.4" stroke="#7C8798" stroke-width="0.7"/><line x1="23.4" y1="13.6" x2="23.4" y2="18.4" stroke="#7C8798" stroke-width="0.7"/><line x1="26.5" y1="13.6" x2="26.5" y2="18.4" stroke="#7C8798" stroke-width="0.7"/><line x1="16" y1="18.8" x2="16" y2="23.8" stroke="#E6EAF0" stroke-width="0.9"/><circle cx="16" cy="24.8" r="1" fill="#E6EAF0"/>`
+    `<rect x="13.6" y="13.6" width="4.8" height="4.8" fill="#E6EAF0" stroke="#07090C" stroke-width="0.8"/><rect x="3" y="13.9" width="9" height="4.2" fill="#0C0F14" fill-opacity="0.9" stroke="#8EA2B8" stroke-width="0.85"/><rect x="20" y="13.9" width="9" height="4.2" fill="#0C0F14" fill-opacity="0.9" stroke="#8EA2B8" stroke-width="0.85"/><line x1="6" y1="13.9" x2="6" y2="18.1" stroke="#8EA2B8" stroke-width="0.55"/><line x1="9" y1="13.9" x2="9" y2="18.1" stroke="#8EA2B8" stroke-width="0.55"/><line x1="23" y1="13.9" x2="23" y2="18.1" stroke="#8EA2B8" stroke-width="0.55"/><line x1="26" y1="13.9" x2="26" y2="18.1" stroke="#8EA2B8" stroke-width="0.55"/><line x1="16" y1="18.4" x2="16" y2="23.2" stroke="#E6EAF0" stroke-width="0.75"/><circle cx="16" cy="24.2" r="0.9" fill="#E6EAF0"/>`
   ),
   satelliteSar: makeIcon(
-    `<rect x="13.5" y="13.5" width="5" height="5" fill="#E6EAF0" stroke="#090B0E" stroke-width="1"/><rect x="3" y="14.2" width="9" height="3.6" fill="#101318" stroke="#E6EAF0" stroke-width="0.9"/><rect x="20" y="14.2" width="9" height="3.6" fill="#101318" stroke="#E6EAF0" stroke-width="0.9"/><line x1="11" y1="21.2" x2="21" y2="21.2" stroke="#E6EAF0" stroke-width="1.2"/><line x1="16" y1="18.5" x2="16" y2="21.2" stroke="#7C8798" stroke-width="0.9"/>`
+    `<rect x="13.8" y="13.8" width="4.4" height="4.4" fill="#E6EAF0" stroke="#07090C" stroke-width="0.8"/><rect x="3.2" y="14.4" width="8.8" height="3.2" fill="#0C0F14" fill-opacity="0.9" stroke="#E6EAF0" stroke-width="0.75"/><rect x="20" y="14.4" width="8.8" height="3.2" fill="#0C0F14" fill-opacity="0.9" stroke="#E6EAF0" stroke-width="0.75"/><line x1="11.2" y1="21.2" x2="20.8" y2="21.2" stroke="#E6EAF0" stroke-width="1"/><line x1="16" y1="18.2" x2="16" y2="21.2" stroke="#8EA2B8" stroke-width="0.75"/>`
   ),
   satelliteIss: makeIcon(
-    `<line x1="3" y1="16" x2="29" y2="16" stroke="#E6EAF0" stroke-width="1.3"/><rect x="4" y="9" width="2.4" height="14" fill="#101318" stroke="#7C8798" stroke-width="0.9"/><rect x="8.2" y="9" width="2.4" height="14" fill="#101318" stroke="#7C8798" stroke-width="0.9"/><rect x="21.4" y="9" width="2.4" height="14" fill="#101318" stroke="#7C8798" stroke-width="0.9"/><rect x="25.6" y="9" width="2.4" height="14" fill="#101318" stroke="#7C8798" stroke-width="0.9"/><rect x="14" y="12.5" width="4" height="7" fill="#E6EAF0" stroke="#090B0E" stroke-width="0.9"/>`
+    `<line x1="3.2" y1="16" x2="28.8" y2="16" stroke="#E6EAF0" stroke-width="1.1"/><rect x="4.5" y="9.5" width="2.2" height="13" fill="#0C0F14" stroke="#8EA2B8" stroke-width="0.75"/><rect x="8.3" y="9.5" width="2.2" height="13" fill="#0C0F14" stroke="#8EA2B8" stroke-width="0.75"/><rect x="21.5" y="9.5" width="2.2" height="13" fill="#0C0F14" stroke="#8EA2B8" stroke-width="0.75"/><rect x="25.3" y="9.5" width="2.2" height="13" fill="#0C0F14" stroke="#8EA2B8" stroke-width="0.75"/><rect x="14.2" y="12.8" width="3.6" height="6.4" fill="#E6EAF0" stroke="#07090C" stroke-width="0.75"/>`
   ),
-  // Precision flat reticle target (critical & watch variants)
+  // Ultra-fine flat precision crosshair reticles
   reticleCritical: makeIcon(
-    `<circle cx="16" cy="16" r="10.5" stroke="#C93B43" stroke-width="1.15"/><line x1="16" y1="2.5" x2="16" y2="8.5" stroke="#C93B43" stroke-width="1.15"/><line x1="16" y1="23.5" x2="16" y2="29.5" stroke="#C93B43" stroke-width="1.15"/><line x1="2.5" y1="16" x2="8.5" y2="16" stroke="#C93B43" stroke-width="1.15"/><line x1="23.5" y1="16" x2="29.5" y2="16" stroke="#C93B43" stroke-width="1.15"/><circle cx="16" cy="16" r="2.6" fill="#C93B43" stroke="#E6EAF0" stroke-width="0.8"/>`
+    `<circle cx="16" cy="16" r="10.2" stroke="#D13D45" stroke-width="0.95"/><line x1="16" y1="3" x2="16" y2="8.8" stroke="#D13D45" stroke-width="0.95"/><line x1="16" y1="23.2" x2="16" y2="29" stroke="#D13D45" stroke-width="0.95"/><line x1="3" y1="16" x2="8.8" y2="16" stroke="#D13D45" stroke-width="0.95"/><line x1="23.2" y1="16" x2="29" y2="16" stroke="#D13D45" stroke-width="0.95"/><circle cx="16" cy="16" r="2.2" fill="#D13D45" stroke="#E6EAF0" stroke-width="0.6"/>`
   ),
   reticleWatch: makeIcon(
-    `<circle cx="16" cy="16" r="10" stroke="#C78A2E" stroke-width="1.1"/><line x1="16" y1="3" x2="16" y2="8.5" stroke="#C78A2E" stroke-width="1.1"/><line x1="16" y1="23.5" x2="16" y2="29" stroke="#C78A2E" stroke-width="1.1"/><line x1="3" y1="16" x2="8.5" y2="16" stroke="#C78A2E" stroke-width="1.1"/><line x1="23.5" y1="16" x2="29" y2="16" stroke="#C78A2E" stroke-width="1.1"/><circle cx="16" cy="16" r="2.2" fill="#C78A2E"/>`
+    `<circle cx="16" cy="16" r="9.6" stroke="#C9B38C" stroke-width="0.9" stroke-opacity="0.9"/><line x1="16" y1="3.5" x2="16" y2="8.8" stroke="#C9B38C" stroke-width="0.85"/><line x1="16" y1="23.2" x2="16" y2="28.5" stroke="#C9B38C" stroke-width="0.85"/><line x1="3.5" y1="16" x2="8.8" y2="16" stroke="#C9B38C" stroke-width="0.85"/><line x1="23.2" y1="16" x2="28.5" y2="16" stroke="#C9B38C" stroke-width="0.85"/><circle cx="16" cy="16" r="1.9" fill="#C9B38C"/>`
   ),
   sarTarget: makeIcon(
-    `<path d="M7 11V7H11M21 7H25V11M25 21V25H21M11 25H7V21" stroke="#E6EAF0" stroke-width="1.35"/><circle cx="16" cy="16" r="2.3" fill="#E6EAF0"/>`
-  ),
-  cyberAlert: makeIcon(
-    `<polygon points="16,5 27,24.5 5,24.5" fill="#101318" stroke="#C78A2E" stroke-width="1.3"/><line x1="16" y1="11.5" x2="16" y2="17.8" stroke="#E6EAF0" stroke-width="1.5" stroke-linecap="round"/><circle cx="16" cy="21" r="1.2" fill="#E6EAF0"/>`
+    `<path d="M8 11.5V8H11.5M20.5 8H24V11.5M24 20.5V24H20.5M11.5 24H8V20.5" stroke="#E6EAF0" stroke-width="1.05"/><circle cx="16" cy="16" r="1.8" fill="#E6EAF0"/>`
   ),
   windArrow: makeIcon(
-    `<path d="M16 5.5L20 20L16 17L12 20Z" stroke="#7C8798" stroke-width="1.2" fill="none" stroke-linejoin="round"/>`
+    `<path d="M16 6.5L19.4 19.5L16 17L12.6 19.5Z" stroke="#64748B" stroke-width="1" fill="none" stroke-linejoin="round"/>`
   ),
-  // Precision hairline infrastructure glyphs (strict bone/steel matte tiles)
+  // Subtle translucent #0C0F14 micro-markers (1px #64748B border + crisp #DCE3EC glyph)
   port: makeIcon(
-    `<rect x="6" y="6" width="20" height="20" rx="2.5" fill="#101318" fill-opacity="0.92" stroke="#7C8798" stroke-width="1.15"/><path d="M16 10.5v10.5M13 13h6M11.2 17.5c0 2.6 2 4 4.8 4s4.8-1.4 4.8-4" stroke="#E6EAF0" stroke-width="1.3" stroke-linecap="round"/>`
+    `<circle cx="16" cy="16" r="9.2" fill="#0C0F14" fill-opacity="0.88" stroke="#64748B" stroke-width="0.95"/><path d="M16 11.2v9M13.5 13.4h5M12 17.2c0 2.2 1.7 3.4 4 3.4s4-1.2 4-3.4" stroke="#DCE3EC" stroke-width="1.15" stroke-linecap="round"/>`
   ),
   airport: makeIcon(
-    `<rect x="6" y="6" width="20" height="20" rx="2.5" fill="#101318" fill-opacity="0.92" stroke="#7C8798" stroke-width="1.15"/><path d="M16 9.5L17.2 14.5L22 17V18.3L17.1 17L16.9 20.8L18.8 22.1V23L16 22.2L13.2 23V22.1L15.1 20.8L14.9 17L10 18.3V17L14.8 14.5Z" fill="#E6EAF0"/>`
+    `<circle cx="16" cy="16" r="9.2" fill="#0C0F14" fill-opacity="0.88" stroke="#64748B" stroke-width="0.95"/><path d="M16 10.2L17 14.2L21 16.4V17.5L16.9 16.4L16.7 19.8L18.4 21V21.8L16 21.1L13.6 21.8V21L15.3 19.8L15.1 16.4L11 17.5V16.4L15 14.2Z" fill="#DCE3EC"/>`
   ),
   power_plant: makeIcon(
-    `<rect x="6" y="6" width="20" height="20" rx="2.5" fill="#101318" fill-opacity="0.92" stroke="#7C8798" stroke-width="1.15"/><path d="M17.2 9.5L11.5 16.8H15.8L14.8 22.5L20.5 15.2H16.2Z" stroke="#E6EAF0" stroke-width="1.2" stroke-linejoin="round"/>`
+    `<circle cx="16" cy="16" r="9.2" fill="#0C0F14" fill-opacity="0.88" stroke="#64748B" stroke-width="0.95"/><path d="M17 10.4L12.2 16.6H15.8L15 21.6L19.8 15.4H16.2Z" stroke="#DCE3EC" stroke-width="1.05" stroke-linejoin="round"/>`
   ),
   substation: makeIcon(
-    `<rect x="8" y="8" width="16" height="16" rx="2" fill="#101318" fill-opacity="0.92" stroke="#7C8798" stroke-width="1.1"/><circle cx="16" cy="16" r="2.2" fill="#E6EAF0"/>`
+    `<circle cx="16" cy="16" r="7.4" fill="#0C0F14" fill-opacity="0.88" stroke="#64748B" stroke-width="0.9"/><circle cx="16" cy="16" r="2" fill="#DCE3EC"/>`
   ),
   refinery: makeIcon(
-    `<rect x="6" y="6" width="20" height="20" rx="2.5" fill="#101318" fill-opacity="0.92" stroke="#7C8798" stroke-width="1.15"/><path d="M16 10.2C16 10.2 20.5 15 20.5 18a4.5 4.5 0 0 1-9 0c0-3 4.5-7.8 4.5-7.8Z" stroke="#E6EAF0" stroke-width="1.25"/>`
+    `<circle cx="16" cy="16" r="9.2" fill="#0C0F14" fill-opacity="0.88" stroke="#64748B" stroke-width="0.95"/><path d="M16 11C16 11 19.6 14.8 19.6 17.4a3.6 3.6 0 0 1-7.2 0c0-2.6 3.6-6.4 3.6-6.4Z" stroke="#DCE3EC" stroke-width="1.1"/>`
   ),
   chokepoint: makeIcon(
-    `<path d="M16 5.5L26.5 16L16 26.5L5.5 16Z" fill="#101318" fill-opacity="0.92" stroke="#E6EAF0" stroke-width="1.25"/><circle cx="16" cy="16" r="2.1" fill="#E6EAF0"/>`
+    `<path d="M16 6.8L25.2 16L16 25.2L6.8 16Z" fill="#0C0F14" fill-opacity="0.9" stroke="#DCE3EC" stroke-width="0.95"/><circle cx="16" cy="16" r="1.8" fill="#DCE3EC"/>`
   ),
   landing_point: makeIcon(
-    `<circle cx="16" cy="16" r="7.5" fill="#101318" fill-opacity="0.9" stroke="#7C8798" stroke-width="1.1"/><circle cx="16" cy="16" r="1.8" fill="#E6EAF0"/>`
+    `<circle cx="16" cy="16" r="5.8" fill="#0C0F14" fill-opacity="0.88" stroke="#64748B" stroke-width="0.9"/><circle cx="16" cy="16" r="1.5" fill="#DCE3EC"/>`
   ),
   sdr_receiver: makeIcon(
-    `<rect x="7.5" y="7.5" width="17" height="17" rx="2" fill="#101318" fill-opacity="0.92" stroke="#7C8798" stroke-width="1.1"/><path d="M11.5 18.2a5.5 5.5 0 0 1 9 0" stroke="#E6EAF0" stroke-width="1.2" stroke-linecap="round"/><circle cx="16" cy="19.8" r="1.3" fill="#E6EAF0"/>`
+    `<circle cx="16" cy="16" r="7.8" fill="#0C0F14" fill-opacity="0.88" stroke="#64748B" stroke-width="0.9"/><path d="M12.2 17.6a4.8 4.8 0 0 1 7.6 0" stroke="#DCE3EC" stroke-width="1.05" stroke-linecap="round"/><circle cx="16" cy="19.1" r="1.2" fill="#DCE3EC"/>`
   ),
   camera: makeIcon(
-    `<rect x="6.5" y="10.5" width="14" height="11" rx="1.5" fill="#101318" fill-opacity="0.92" stroke="#7C8798" stroke-width="1.1"/><polygon points="20.5,13.5 26,11 26,21 20.5,18.5" stroke="#E6EAF0" stroke-width="1.1" fill="none" stroke-linejoin="round"/>`
+    `<circle cx="16" cy="16" r="8.2" fill="#0C0F14" fill-opacity="0.88" stroke="#64748B" stroke-width="0.9"/><rect x="11.2" y="13" width="6.8" height="6" rx="1" stroke="#DCE3EC" stroke-width="0.95"/><polygon points="18.2,14.5 21.4,13 21.4,19 18.2,17.5" stroke="#DCE3EC" stroke-width="0.9" fill="none" stroke-linejoin="round"/>`
   ),
-  // Precision event glyphs (amber watch / crimson seismic-critical)
+  // Minimal geometric micro-dots & thin diamonds (zero clunky orange icons)
   earthquake: makeIcon(
-    `<circle cx="16" cy="16" r="11" stroke="#C78A2E" stroke-width="1.1"/><circle cx="16" cy="16" r="5.8" stroke="#C78A2E" stroke-width="1"/><circle cx="16" cy="16" r="2.2" fill="#E6EAF0"/>`
+    `<circle cx="16" cy="16" r="9.8" stroke="#C9B38C" stroke-width="0.75" stroke-opacity="0.75"/><circle cx="16" cy="16" r="5.4" stroke="#C9B38C" stroke-width="0.75" stroke-opacity="0.9"/><circle cx="16" cy="16" r="1.8" fill="#DCE3EC"/>`
   ),
   thermal: makeIcon(
-    `<circle cx="16" cy="16" r="9.5" fill="#101318" fill-opacity="0.82" stroke="#C78A2E" stroke-width="1.15"/><circle cx="16" cy="16" r="2.8" fill="#C78A2E"/>`
+    `<circle cx="16" cy="16" r="5.6" fill="#0C0F14" fill-opacity="0.85" stroke="#C9B38C" stroke-width="0.9"/><circle cx="16" cy="16" r="2" fill="#C9B38C"/>`
   ),
   news: makeIcon(
-    `<path d="M16 6.5L25.5 16L16 25.5L6.5 16Z" fill="#101318" fill-opacity="0.9" stroke="#7C8798" stroke-width="1.15"/><circle cx="16" cy="16" r="1.8" fill="#C78A2E"/>`
+    `<path d="M16 9.5L22.5 16L16 22.5L9.5 16Z" fill="#0C0F14" fill-opacity="0.85" stroke="#94A3B8" stroke-width="0.9"/><circle cx="16" cy="16" r="1.4" fill="#C9B38C"/>`
   ),
   disaster: makeIcon(
-    `<circle cx="16" cy="16" r="10" fill="#101318" fill-opacity="0.88" stroke="#C78A2E" stroke-width="1.15"/><path d="M16 10.5L21 20H11Z" stroke="#E6EAF0" stroke-width="1.2" stroke-linejoin="round"/>`
+    `<path d="M16 9.2L22.8 21.2H9.2Z" fill="#0C0F14" fill-opacity="0.88" stroke="#C9B38C" stroke-width="0.95" stroke-linejoin="round"/><circle cx="16" cy="17.8" r="1.1" fill="#DCE3EC"/>`
+  ),
+  cyberAlert: makeIcon(
+    `<path d="M16 8.8L23 21H9Z" fill="#0C0F14" fill-opacity="0.88" stroke="#C9B38C" stroke-width="0.95" stroke-linejoin="round"/><line x1="16" y1="13.2" x2="16" y2="16.8" stroke="#DCE3EC" stroke-width="1.1" stroke-linecap="round"/><circle cx="16" cy="19" r="0.9" fill="#DCE3EC"/>`
   ),
   radiation: makeIcon(
-    `<circle cx="16" cy="16" r="9.5" fill="#101318" fill-opacity="0.88" stroke="#C78A2E" stroke-width="1.15"/><circle cx="16" cy="16" r="2.4" fill="#C78A2E"/>`
+    `<circle cx="16" cy="16" r="6.4" fill="#0C0F14" fill-opacity="0.88" stroke="#C9B38C" stroke-width="0.9"/><circle cx="16" cy="16" r="1.9" fill="#C9B38C"/>`
   ),
 } as const;
 
