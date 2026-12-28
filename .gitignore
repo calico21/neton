@@ -16,3 +16,5 @@ data/sar/*
 node_modules/
 web/dist/
 *.log
+.env.local
+web/.env.local

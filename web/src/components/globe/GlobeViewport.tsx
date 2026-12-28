@@ -61,10 +61,12 @@ const COUNTRIES_GEOJSON = feature(
 ) as unknown as FeatureCollection;
 
 // Continuous seamless retina basemap across ALL zoom levels (0–16)
+const CARTO_KEY = import.meta.env.VITE_CARTO_API_KEY as string | undefined;
+const CARTO_KEY_QS = CARTO_KEY ? `?key=${encodeURIComponent(CARTO_KEY)}` : "";
 const CARTO_DARK_NOLABELS_URL =
-  "https://a.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}@2x.png";
+  `https://basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}@2x.png${CARTO_KEY_QS}`;
 const CARTO_DARK_LABELS_URL =
-  "https://a.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}@2x.png";
+  `https://basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}@2x.png${CARTO_KEY_QS}`;
 const ESRI_IMAGERY_URL =
   "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
 const ESRI_LABELS_URL =
