@@ -97,21 +97,41 @@ function toDashedSegments(pts: [number, number][], dashPts = 2, gapPts = 1): [nu
   return out;
 }
 
-/** Sanitize track trail: keep last 24 points & split whenever consecutive points jump > 120 km. */
+/** Sanitize track trail: keep short tail (last 10 points) & split whenever jump > 35 km. */
 function sanitizeTrail(pts: [number, number][]): [number, number][][] {
-  const recent = pts.length > 24 ? pts.slice(-24) : pts;
+  const recent = pts.length > 10 ? pts.slice(-10) : pts;
   if (recent.length < 2) return [];
   const segs: [number, number][][] = [[recent[0]]];
   for (let i = 1; i < recent.length; i++) {
     const prev = recent[i - 1];
     const cur = recent[i];
-    if (haversineKm(prev[1], prev[0], cur[1], cur[0]) > 120) {
+    if (haversineKm(prev[1], prev[0], cur[1], cur[0]) > 35) {
       segs.push([cur]);
     } else {
       segs[segs.length - 1].push(cur);
     }
   }
   return segs.filter((s) => s.length >= 2);
+}
+
+// Unique operational labels that don't duplicate basemap city names (Algeciras, Ceuta, Tetouan, Asilah, Tangier, etc.)
+const UNIQUE_OPERATIONAL_LABELS = new Set([
+  "Strait of Gibraltar TSS Center",
+  "Tangier Med Port",
+  "MacDill AFB",
+  "NAS Key West",
+  "Cecil Airport",
+  "Guantánamo Bay Naval Base",
+  "Florida Strait Chokepoint",
+  "Windward Passage",
+  "Yucatán Channel",
+  "Old Bahama Channel",
+  "San Antonio de los Baños Airfield",
+]);
+
+function isNoisyClusterRelation(rel: string): boolean {
+  const r = rel.toLowerCase();
+  return r === "same_incident_cluster" || r === "same_story_cluster";
 }
 
 function buildParallelRing(lat: number, segments = 180): [number, number][] {
@@ -348,161 +368,22 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
     return set;
   }, [alerts]);
 
-  const visibleEvents = useMemo(() => {
-    if (!snapshot) return [];
-    const wideZoom = viewState.zoom < 3.2;
-    return snapshot.events.filter((e) => {
-      if (e.lat === null || e.lon === null) return false;
-      if (e.source_id === "usgs_eq" || e.source_id === "ign_eq") return layers.quakes;
-      if (e.source_id === "gdelt_events") {
-        if (!layers.gdelt) return false;
-        if (wideZoom && (e.severity ?? 0) < 72 && selection?.kind !== "event") return false;
-        return true;
-      }
-      if (e.source_id === "nasa_firms") return layers.firms && !wideZoom;
-      if (e.source_id === "gdacs" || e.source_id === "nasa_eonet" || e.source_id === "safecast")
-        return layers.globalHazards && !wideZoom;
-      if (e.event_type === "cyber_outage" || e.event_type === "internet_outage")
-        return layers.cyber;
-      return true;
-    });
-  }, [snapshot, layers, viewState.zoom, selection?.kind]);
-
-  const coarseEvents = useMemo(
-    () =>
-      visibleEvents.filter(
-        (e) => e.geo_precision === "country" || e.geo_precision === "admin1"
-      ),
-    [visibleEvents]
-  );
-
-  const visibleEntities = useMemo(() => {
-    if (!snapshot) return [];
-    const wideZoom = viewState.zoom < 3.0;
-    return snapshot.entities.filter((e) => {
-      if (e.entity_type === "power_plant" || e.entity_type === "substation")
-        return layers.powerPoints;
-      if (
-        e.entity_type === "landing_point" ||
-        e.entity_type === "sdr_receiver" ||
-        e.entity_type === "camera"
-      )
-        return layers.globalInfra && !wideZoom;
-      if (wideZoom && !MAJOR_NODE_NAMES.has(e.name)) return false;
-      return layers.infraCore;
-    });
-  }, [snapshot, layers.infraCore, layers.powerPoints, layers.globalInfra, viewState.zoom]);
-
-  // Smooth continuous dead-reckoning for OpenSky aircraft (<=180s) & AIS vessels (<=900s)
-  const { animatedTracks, trackDrMap, sanitizedTrailSegments } = useMemo(() => {
-    const map = new Map<string, DeadReckonResult>();
-    const trailSegs: { trackId: string; kind: "aircraft" | "vessel"; path: [number, number][] }[] = [];
-    if (!snapshot) {
-      return { animatedTracks: [] as TrackItem[], trackDrMap: map, sanitizedTrailSegments: trailSegs };
-    }
-    const out: TrackItem[] = [];
-    for (const tr of snapshot.tracks) {
-      if (tr.kind === "aircraft" ? !layers.opensky : !layers.ais) continue;
-      const spdMs = tr.kind === "aircraft" ? tr.velocity : tr.velocity * KTS_TO_MS;
-      const maxSec = tr.kind === "aircraft" ? MAX_AIR_EXTRAP_SEC : MAX_SEA_EXTRAP_SEC;
-      const dr = deadReckon(tr.lat, tr.lon, tr.heading_deg, spdMs, tr.event_time, motionRefMs, maxSec);
-      map.set(`${tr.kind}:${tr.track_id}`, dr);
-      const nextTrack = dr.isExtrapolated ? { ...tr, lat: dr.lat, lon: dr.lon } : tr;
-      out.push(nextTrack);
-      if (layers.trails && tr.trail.length >= 2) {
-        const pts: [number, number][] = dr.isExtrapolated
-          ? [...tr.trail, [dr.lon, dr.lat]]
-          : tr.trail;
-        for (const seg of sanitizeTrail(pts)) {
-          trailSegs.push({ trackId: tr.track_id, kind: tr.kind, path: seg });
-        }
-      }
-    }
-    return { animatedTracks: out, trackDrMap: map, sanitizedTrailSegments: trailSegs };
-  }, [snapshot, layers.opensky, layers.ais, layers.trails, motionRefMs]);
-
-  // Merge worldwide on-zoom `/api/live/viewport` aircraft with global `extraLayers.adsb_aircraft`
-  const mergedAdsbSource = useMemo(() => {
-    const byHex = new Map<string, AdsbAircraft>();
-    if (extraLayers) {
-      for (const a of extraLayers.adsb_aircraft) {
-        byHex.set(a.icao24, a);
-      }
-    }
-    // Prefer fresher live viewport fixes whenever zoomed in
-    for (const a of viewportAircraft) {
-      byHex.set(a.icao24, a);
-    }
-    return Array.from(byHex.values());
-  }, [extraLayers, viewportAircraft]);
-
-  // Smooth continuous dead-reckoning for merged ADS-B aircraft (<=180s)
-  const { animatedAdsb, adsbDrMap } = useMemo(() => {
-    const map = new Map<string, DeadReckonResult>();
-    if (!layers.adsbMil || mergedAdsbSource.length === 0) {
-      return { animatedAdsb: [] as AdsbAircraft[], adsbDrMap: map };
-    }
-    const out: AdsbAircraft[] = [];
-    for (const a of mergedAdsbSource) {
-      const spdMs = a.gs_kn !== null ? a.gs_kn * KTS_TO_MS : 0;
-      const dr = deadReckon(
-        a.lat,
-        a.lon,
-        a.track_deg,
-        spdMs,
-        a.event_time,
-        motionRefMs,
-        MAX_AIR_EXTRAP_SEC
-      );
-      map.set(a.icao24, dr);
-      out.push(dr.isExtrapolated ? { ...a, lat: dr.lat, lon: dr.lon } : a);
-    }
-    return { animatedAdsb: out, adsbDrMap: map };
-  }, [mergedAdsbSource, layers.adsbMil, motionRefMs]);
-
-  const filteredVectorFeatures = useMemo(() => {
-    if (!vectors) return [];
-    return vectors.features.filter((f: Feature) => {
-      const lt = String((f.properties as Record<string, unknown> | null)?.layer_type ?? "");
-      if (lt === "submarine_cable") return layers.cables;
-      if (lt === "pipeline") return layers.pipelines;
-      if (lt === "power_line") return layers.powerLines;
-      if (lt === "rail" || lt === "highway") return layers.transport;
-      if (lt === "anchorage" || lt === "military_zone") return layers.zones;
-      return false;
-    });
-  }, [vectors, layers]);
-
-  const aoiBoxFeature = useMemo(() => {
-    if (globalScope) return null;
-    const aoi = aois.find((a) => a.aoi_id === selectedAoi);
-    if (!aoi) return null;
-    const [minLon, minLat, maxLon, maxLat] = aoi.bbox;
-    return {
-      type: "Feature" as const,
-      properties: {},
-      geometry: {
-        type: "Polygon" as const,
-        coordinates: [
-          [[minLon, minLat], [maxLon, minLat], [maxLon, maxLat], [minLon, maxLat], [minLon, minLat]],
-        ],
-      },
-    };
-  }, [aois, selectedAoi, globalScope]);
-
-  const h3Counts = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const e of visibleEvents) if (e.h3_r5) map.set(e.h3_r5, (map.get(e.h3_r5) ?? 0) + 1);
-    for (const tr of animatedTracks) if (tr.h3_r5) map.set(tr.h3_r5, (map.get(tr.h3_r5) ?? 0) + 1);
-    return Array.from(map.entries()).map(([hex, count]) => ({ hex, count }));
-  }, [visibleEvents, animatedTracks]);
-
   // Unified real geo-located relationship arcs from /api/graph, /api/conclusions & /api/snapshot
-  const { unifiedEdges, nodeLabelByKey, nodePosByKey } = useMemo(() => {
+  // Built BEFORE entity/event/track filtering so signal-only mode always shows every linked endpoint!
+  const { unifiedEdges, nodeLabelByKey, nodePosByKey, linkedEntityIds, linkedEventIds, linkedVesselIds } = useMemo(() => {
     const edges: UnifiedMapEdge[] = [];
     const seen = new Set<string>();
     const labelMap = new Map<string, string>();
     const posMap = new Map<string, [number, number]>();
+    const entIds = new Set<string>();
+    const evIds = new Set<string>();
+    const vslIds = new Set<string>();
+
+    const recordKey = (k: string) => {
+      if (k.startsWith("entity:")) entIds.add(k.slice(7));
+      else if (k.startsWith("event:")) evIds.add(k.slice(6));
+      else if (k.startsWith("vessel:")) vslIds.add(k.slice(7));
+    };
 
     const pushEdge = (e: UnifiedMapEdge) => {
       if (e.srcKey === e.dstKey) return;
@@ -515,6 +396,8 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
       labelMap.set(e.dstKey, e.dstLabel);
       posMap.set(e.srcKey, e.srcPos);
       posMap.set(e.dstKey, e.dstPos);
+      recordKey(e.srcKey);
+      recordKey(e.dstKey);
     };
 
     const entityByName = new Map<string, { id: string; name: string; pos: [number, number] }>();
@@ -551,6 +434,8 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           .map((n) => [n.id, n])
       );
       for (const ge of graphData.edges) {
+        // Hide noisy event-to-event cluster streaks unless user explicitly toggles Event Arcs ON
+        if (!layers.eventArcs && isNoisyClusterRelation(ge.relation)) continue;
         const src = geoNodes.get(ge.source);
         const dst = geoNodes.get(ge.target);
         if (!src || !dst) continue;
@@ -651,8 +536,191 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
       }
     }
 
-    return { unifiedEdges: edges, nodeLabelByKey: labelMap, nodePosByKey: posMap };
+    return {
+      unifiedEdges: edges,
+      nodeLabelByKey: labelMap,
+      nodePosByKey: posMap,
+      linkedEntityIds: entIds,
+      linkedEventIds: evIds,
+      linkedVesselIds: vslIds,
+    };
   }, [graphData, hotspots, conclusions, snapshot, vectors, layers.infraArcs, layers.eventArcs]);
+
+  const visibleEvents = useMemo(() => {
+    if (!snapshot) return [];
+    const wideZoom = viewState.zoom < 3.2;
+    const selectedEventId = selection?.kind === "event" ? selection.data.id : null;
+    return snapshot.events.filter((e) => {
+      if (e.lat === null || e.lon === null) return false;
+      // Always show selected or arc-connected events even in signal-only mode
+      if (e.id === selectedEventId || linkedEventIds.has(e.id)) return true;
+      if (e.source_id === "usgs_eq" || e.source_id === "ign_eq") return layers.quakes;
+      if (e.source_id === "gdelt_events") {
+        if (!layers.gdelt) return false;
+        if (wideZoom && (e.severity ?? 0) < 72) return false;
+        return true;
+      }
+      if (e.source_id === "nasa_firms") return layers.firms && !wideZoom;
+      if (e.source_id === "gdacs" || e.source_id === "nasa_eonet" || e.source_id === "safecast")
+        return layers.globalHazards && !wideZoom;
+      if (e.event_type === "cyber_outage" || e.event_type === "internet_outage")
+        return layers.cyber;
+      return false;
+    });
+  }, [snapshot, layers, viewState.zoom, selection, linkedEventIds]);
+
+  const coarseEvents = useMemo(
+    () =>
+      visibleEvents.filter(
+        (e) => e.geo_precision === "country" || e.geo_precision === "admin1"
+      ),
+    [visibleEvents]
+  );
+
+  const visibleEntities = useMemo(() => {
+    if (!snapshot) return [];
+    const wideZoom = viewState.zoom < 3.0;
+    const selectedEntityId = selection?.kind === "entity" ? selection.data.entity_id : null;
+    return snapshot.entities.filter((e) => {
+      // Always show selected or arc-connected sites/ports/chokepoints in signal-only mode
+      if (e.entity_id === selectedEntityId || linkedEntityIds.has(e.entity_id)) return true;
+      if (e.entity_type === "power_plant" || e.entity_type === "substation")
+        return layers.powerPoints;
+      if (
+        e.entity_type === "landing_point" ||
+        e.entity_type === "sdr_receiver" ||
+        e.entity_type === "camera"
+      )
+        return layers.globalInfra && !wideZoom;
+      if (!layers.infraCore) return false;
+      if (wideZoom && !MAJOR_NODE_NAMES.has(e.name)) return false;
+      return true;
+    });
+  }, [snapshot, layers.infraCore, layers.powerPoints, layers.globalInfra, viewState.zoom, selection, linkedEntityIds]);
+
+  // Smooth continuous dead-reckoning — signal-only by default (OFAC / emergency / linked / selected)
+  const { animatedTracks, trackDrMap, sanitizedTrailSegments } = useMemo(() => {
+    const map = new Map<string, DeadReckonResult>();
+    const trailSegs: { trackId: string; kind: "aircraft" | "vessel"; path: [number, number][] }[] = [];
+    if (!snapshot) {
+      return { animatedTracks: [] as TrackItem[], trackDrMap: map, sanitizedTrailSegments: trailSegs };
+    }
+    const selectedTrackId = selection?.kind === "track" ? selection.data.track_id : null;
+    const out: TrackItem[] = [];
+    for (const tr of snapshot.tracks) {
+      const isOfac = tr.kind === "vessel" && sanctionedMmsiSet.has(tr.track_id);
+      const isEmergency = tr.kind === "aircraft" && Boolean(tr.squawk && EMERGENCY_SQUAWKS.has(tr.squawk));
+      const isLinked = tr.kind === "vessel" && linkedVesselIds.has(tr.track_id);
+      const isSelected = tr.track_id === selectedTrackId;
+      const isInteresting = isOfac || isEmergency || isLinked || isSelected;
+      const layerEnabled = tr.kind === "aircraft" ? layers.opensky : layers.ais;
+      if (!layerEnabled && !isInteresting) continue;
+
+      const spdMs = tr.kind === "aircraft" ? tr.velocity : tr.velocity * KTS_TO_MS;
+      const maxSec = tr.kind === "aircraft" ? MAX_AIR_EXTRAP_SEC : MAX_SEA_EXTRAP_SEC;
+      const dr = deadReckon(tr.lat, tr.lon, tr.heading_deg, spdMs, tr.event_time, motionRefMs, maxSec);
+      map.set(`${tr.kind}:${tr.track_id}`, dr);
+      const nextTrack = dr.isExtrapolated ? { ...tr, lat: dr.lat, lon: dr.lon } : tr;
+      out.push(nextTrack);
+
+      // Only draw short sanitized tails when explicitly toggled ON, or for the selected/OFAC/emergency asset
+      if ((layers.trails || isSelected || isOfac || isEmergency) && tr.trail.length >= 2) {
+        const pts: [number, number][] = dr.isExtrapolated
+          ? [...tr.trail, [dr.lon, dr.lat]]
+          : tr.trail;
+        for (const seg of sanitizeTrail(pts)) {
+          trailSegs.push({ trackId: tr.track_id, kind: tr.kind, path: seg });
+        }
+      }
+    }
+    return { animatedTracks: out, trackDrMap: map, sanitizedTrailSegments: trailSegs };
+  }, [snapshot, layers.opensky, layers.ais, layers.trails, motionRefMs, sanctionedMmsiSet, linkedVesselIds, selection]);
+
+  // Merge worldwide on-zoom `/api/live/viewport` aircraft with global `extraLayers.adsb_aircraft`
+  const mergedAdsbSource = useMemo(() => {
+    const byHex = new Map<string, AdsbAircraft>();
+    if (extraLayers) {
+      for (const a of extraLayers.adsb_aircraft) {
+        byHex.set(a.icao24, a);
+      }
+    }
+    for (const a of viewportAircraft) {
+      byHex.set(a.icao24, a);
+    }
+    return Array.from(byHex.values());
+  }, [extraLayers, viewportAircraft]);
+
+  // Signal-only ADS-B by default: show emergency squawks, tanker/ISR loiters, or selected aircraft;
+  // routine civil ADS-B only when user toggles OpenSky / Civil Air ON.
+  const { animatedAdsb, adsbDrMap } = useMemo(() => {
+    const map = new Map<string, DeadReckonResult>();
+    if (mergedAdsbSource.length === 0) {
+      return { animatedAdsb: [] as AdsbAircraft[], adsbDrMap: map };
+    }
+    const selectedIcao = selection?.kind === "adsb" ? selection.data.icao24 : null;
+    const out: AdsbAircraft[] = [];
+    for (const a of mergedAdsbSource) {
+      const isEmergency = Boolean(a.squawk && EMERGENCY_SQUAWKS.has(a.squawk));
+      const isTanker = isTankerOrIsr(a.aircraft_type);
+      const isSelected = a.icao24 === selectedIcao;
+      const show =
+        isEmergency ||
+        isSelected ||
+        (layers.adsbMil && (isTanker || (a.is_military && viewState.zoom >= 4.0))) ||
+        layers.opensky;
+      if (!show) continue;
+      const spdMs = a.gs_kn !== null ? a.gs_kn * KTS_TO_MS : 0;
+      const dr = deadReckon(
+        a.lat,
+        a.lon,
+        a.track_deg,
+        spdMs,
+        a.event_time,
+        motionRefMs,
+        MAX_AIR_EXTRAP_SEC
+      );
+      map.set(a.icao24, dr);
+      out.push(dr.isExtrapolated ? { ...a, lat: dr.lat, lon: dr.lon } : a);
+    }
+    return { animatedAdsb: out, adsbDrMap: map };
+  }, [mergedAdsbSource, layers.adsbMil, layers.opensky, motionRefMs, selection, viewState.zoom]);
+
+  const filteredVectorFeatures = useMemo(() => {
+    if (!vectors) return [];
+    return vectors.features.filter((f: Feature) => {
+      const lt = String((f.properties as Record<string, unknown> | null)?.layer_type ?? "");
+      if (lt === "submarine_cable") return layers.cables;
+      if (lt === "pipeline") return layers.pipelines;
+      if (lt === "power_line") return layers.powerLines;
+      if (lt === "rail" || lt === "highway") return layers.transport;
+      if (lt === "anchorage" || lt === "military_zone") return layers.zones;
+      return false;
+    });
+  }, [vectors, layers]);
+
+  const aoiBoxFeature = useMemo(() => {
+    if (globalScope) return null;
+    const aoi = aois.find((a) => a.aoi_id === selectedAoi);
+    if (!aoi) return null;
+    const [minLon, minLat, maxLon, maxLat] = aoi.bbox;
+    return {
+      type: "Feature" as const,
+      properties: {},
+      geometry: {
+        type: "Polygon" as const,
+        coordinates: [
+          [[minLon, minLat], [maxLon, minLat], [maxLon, maxLat], [minLon, maxLat], [minLon, minLat]],
+        ],
+      },
+    };
+  }, [aois, selectedAoi, globalScope]);
+
+  const h3Counts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const e of visibleEvents) if (e.h3_r5) map.set(e.h3_r5, (map.get(e.h3_r5) ?? 0) + 1);
+    for (const tr of animatedTracks) if (tr.h3_r5) map.set(tr.h3_r5, (map.get(tr.h3_r5) ?? 0) + 1);
+    return Array.from(map.entries()).map(([hex, count]) => ({ hex, count }));
+  }, [visibleEvents, animatedTracks]);
 
   const selectedFocusKey = useMemo<string | null>(() => {
     if (focusedAlert) return `alert:${focusedAlert.id}`;
@@ -863,8 +931,8 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
       }
     }
 
-    // Subtle 15°–30° hairline graticule smoothly fading out on close zoom
-    const gratOpacity = Math.max(0, Math.min(1, (5.8 - viewState.zoom) / 2.2));
+    // Subtle 15°–30° hairline graticule, completely off at regional zoom (z >= 5)
+    const gratOpacity = Math.max(0, Math.min(1, (5.0 - viewState.zoom) / 1.8));
     if (gratOpacity > 0.02) {
       out.push(
         new PathLayer<{ path: [number, number][]; major?: boolean }>({
@@ -872,8 +940,8 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           data: GRATICULE_PATHS,
           opacity: gratOpacity,
           getPath: (d) => d.path,
-          getColor: (d) => (d.major ? [72, 84, 102, 110] : [47, 57, 71, 70]),
-          widthMinPixels: 0.55,
+          getColor: (d) => (d.major ? [72, 84, 102, 85] : [47, 57, 71, 52]),
+          widthMinPixels: 0.5,
           parameters: GROUND_OVERLAY_PARAMS,
         })
       );
@@ -1127,7 +1195,8 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
       );
     }
 
-    // 9. Hairline Geodesic Relationship Arcs (1 sharp crimson primary link when highlighted)
+    // 9. Visible Meaningful Geodesic Relationship Arcs
+    // At rest: restrained bone/cool-steel hairline arcs (~0.38–0.5 opacity); crimson on critical/selected
     if (unifiedEdges.length > 0) {
       out.push(
         new ArcLayer<UnifiedMapEdge>({
@@ -1140,32 +1209,37 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           getTargetPosition: (d) => d.dstPos,
           getSourceColor: (d) => {
             if (spotlight) {
-              if (!spotlight.hitEdgeIds.has(d.id)) return [...CLR_STEEL, 6];
-              if (d.id === spotlight.primaryEdgeId && d.tier === "critical") return [...CLR_CRIMSON, 245];
-              if (d.tier === "watch") return [...CLR_SAND, 215];
-              return [...CLR_BONE, 210];
+              if (!spotlight.hitEdgeIds.has(d.id)) return [...CLR_STEEL, 14];
+              if (d.id === spotlight.primaryEdgeId && d.tier === "critical") return [201, 59, 67, 250];
+              if (d.tier === "watch") return [219, 192, 138, 240];
+              return [...CLR_BONE, 235];
             }
-            const baseRgb = d.tier === "critical" ? CLR_CRIMSON : CLR_STEEL;
-            return [...baseRgb, d.tier === "critical" ? 64 : 28];
+            if (d.tier === "critical") return [201, 59, 67, 175];
+            if (d.tier === "watch") return [...CLR_SAND, 148];
+            return [...CLR_BONE, 118];
           },
           getTargetColor: (d) => {
             if (spotlight) {
-              if (!spotlight.hitEdgeIds.has(d.id)) return [...CLR_STEEL, 4];
-              if (d.id === spotlight.primaryEdgeId && d.tier === "critical") return [...CLR_CRIMSON, 225];
-              if (d.tier === "watch") return [...CLR_SAND, 185];
-              return [...CLR_STEEL, 185];
+              if (!spotlight.hitEdgeIds.has(d.id)) return [...CLR_STEEL, 10];
+              if (d.id === spotlight.primaryEdgeId && d.tier === "critical") return [201, 59, 67, 230];
+              if (d.tier === "watch") return [...CLR_SAND, 210];
+              return [...CLR_STEEL, 210];
             }
-            return [...CLR_STEEL, d.tier === "critical" ? 46 : 20];
+            if (d.tier === "critical") return [201, 59, 67, 135];
+            if (d.tier === "watch") return [...CLR_SAND, 115];
+            return [...CLR_STEEL, 92];
           },
           getWidth: (d) => {
             if (spotlight) {
-              if (!spotlight.hitEdgeIds.has(d.id)) return 0.35;
-              if (d.id === spotlight.primaryEdgeId) return 2.0;
-              return 1.2;
+              if (!spotlight.hitEdgeIds.has(d.id)) return 0.45;
+              if (d.id === spotlight.primaryEdgeId) return 2.5;
+              return 1.6;
             }
-            return d.tier === "critical" ? 0.95 : 0.7;
+            if (d.tier === "critical") return 1.65;
+            if (d.tier === "watch") return 1.35;
+            return 1.15;
           },
-          getHeight: (d) => (spotlight?.hitEdgeIds.has(d.id) ? 0.2 : 0.13),
+          getHeight: (d) => (spotlight?.hitEdgeIds.has(d.id) ? 0.28 : 0.22),
           updateTriggers: {
             getSourceColor: [activeFocusKey],
             getTargetColor: [activeFocusKey],
@@ -1324,9 +1398,9 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
             const keep = spotlight ? spotlight.hitNodeKeys.has(`entity:${d.entity_id}`) : true;
             return [255, 255, 255, keep ? 235 : 26];
           },
-          getSize: (d) => (MAJOR_NODE_NAMES.has(d.name) ? 16 : 12),
-          sizeMinPixels: 9,
-          sizeMaxPixels: 20,
+          getSize: (d) => (MAJOR_NODE_NAMES.has(d.name) || linkedEntityIds.has(d.entity_id) ? 18 : 14),
+          sizeMinPixels: 14,
+          sizeMaxPixels: 24,
           updateTriggers: { getColor: [activeFocusKey] },
           pickable: true,
           onClick: (info: PickingInfo<EntityItem>) => {
@@ -1350,30 +1424,34 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           },
         })
       );
-      if (viewState.zoom >= 8.0) {
-        const lbls = visibleEntities.filter(
-          (e) =>
-            (viewState.zoom >= 10.4 && e.entity_type !== "landing_point") ||
-            (MAJOR_NODE_NAMES.has(e.name) && e.name !== "Royal Air Force Gibraltar") ||
-            (viewState.zoom >= 10.0 && e.name === "Royal Air Force Gibraltar")
-        );
-        out.push(
-          new TextLayer<EntityItem>({
-            id: "osm-labels",
-            data: lbls,
-            opacity: dim(selection?.kind === "entity"),
-            characterSet: "auto",
-            getPosition: (d) => [d.lon, d.lat],
-            getText: (d) => shortNodeLabel(d.name),
-            getSize: 9,
-            getColor: [...CLR_BONE, 225],
-            getBackgroundColor: [12, 15, 20, 224],
-            background: true,
-            backgroundPadding: [3, 1.5],
-            getPixelOffset: [0, 14],
-            fontFamily: "Inter Variable, system-ui, sans-serif",
-          })
-        );
+      // Deduplicate labels against basemap: only render unique operational labels when basemap labels are ON
+      if (viewState.zoom >= 7.0) {
+        const hasBasemapLabels = showLabelsOverlay && basemap !== "offline";
+        const lbls = visibleEntities.filter((e) => {
+          if (hasBasemapLabels) {
+            return e.entity_type === "chokepoint" || UNIQUE_OPERATIONAL_LABELS.has(e.name);
+          }
+          return MAJOR_NODE_NAMES.has(e.name) || linkedEntityIds.has(e.entity_id);
+        });
+        if (lbls.length > 0) {
+          out.push(
+            new TextLayer<EntityItem>({
+              id: "osm-labels",
+              data: lbls,
+              opacity: dim(selection?.kind === "entity"),
+              characterSet: "auto",
+              getPosition: (d) => [d.lon, d.lat],
+              getText: (d) => shortNodeLabel(d.name),
+              getSize: 9.5,
+              getColor: [...CLR_BONE, 235],
+              getBackgroundColor: [12, 15, 20, 232],
+              background: true,
+              backgroundPadding: [5, 2],
+              getPixelOffset: [0, 18],
+              fontFamily: "Inter Variable, system-ui, sans-serif",
+            })
+          );
+        }
       }
     }
 
@@ -1491,11 +1569,11 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           },
           getAngle: (d) => -d.heading_deg,
           getSize: (d) => {
-            if (sanctionedMmsiSet.has(d.track_id)) return 24;
-            return d.kind === "vessel" ? 13 : 18;
+            if (sanctionedMmsiSet.has(d.track_id)) return 26;
+            return d.kind === "vessel" ? 18 : 22;
           },
-          sizeMinPixels: 9,
-          sizeMaxPixels: 28,
+          sizeMinPixels: 16,
+          sizeMaxPixels: 32,
           updateTriggers: { getColor: [activeFocusKey] },
           pickable: true,
           onClick: (info: PickingInfo<TrackItem>) => {
@@ -1544,9 +1622,9 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
             return d.is_military ? ICONS.aircraftMil : ICONS.aircraftCivil;
           },
           getAngle: (d) => -(d.track_deg ?? 0),
-          getSize: (d) => (isTankerOrIsr(d.aircraft_type) ? 18 : d.is_military ? 16 : 14),
-          sizeMinPixels: 9,
-          sizeMaxPixels: 22,
+          getSize: (d) => (isTankerOrIsr(d.aircraft_type) ? 22 : d.is_military ? 20 : 18),
+          sizeMinPixels: 15,
+          sizeMaxPixels: 28,
           pickable: true,
           onClick: (info: PickingInfo<AdsbAircraft>) => {
             if (info.object) {
@@ -1591,9 +1669,9 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
             const keep = spotlight ? spotlight.hitNodeKeys.has(`hotspot:${d.hotspot_id}`) : true;
             return [255, 255, 255, keep ? 230 : 26];
           },
-          getSize: (d) => (isCriticalLevel(d.level) ? 22 : 17),
-          sizeMinPixels: 12,
-          sizeMaxPixels: 26,
+          getSize: (d) => (isCriticalLevel(d.level) ? 28 : 22),
+          sizeMinPixels: 18,
+          sizeMaxPixels: 34,
           updateTriggers: { getColor: [activeFocusKey] },
           pickable: true,
           onClick: (info: PickingInfo<HotspotItem>) => {
@@ -1637,9 +1715,9 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
               const keep = spotlight ? spotlight.hitNodeKeys.has(`alert:${d.id}`) : true;
               return [255, 255, 255, keep ? 245 : 24];
             },
-            getSize: (d) => (d.severity === "critical" ? 24 : 18),
-            sizeMinPixels: 13,
-            sizeMaxPixels: 28,
+            getSize: (d) => (d.severity === "critical" ? 28 : 22),
+            sizeMinPixels: 18,
+            sizeMaxPixels: 34,
             updateTriggers: { getColor: [activeFocusKey] },
             pickable: true,
             onClick: (info: PickingInfo<FusionAlert>) => {
@@ -1763,6 +1841,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
     alerts,
     hotspots,
     sanctionedMmsiSet,
+    linkedEntityIds,
     unifiedEdges,
     spotlight,
     activeFocusKey,
