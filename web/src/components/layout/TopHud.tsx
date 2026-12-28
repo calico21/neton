@@ -1,6 +1,8 @@
-import { AlertTriangle, Loader2, Search, X } from "lucide-react";
-import { CAMERA_PRESETS } from "../../lib/presets";
+import { AlertTriangle, ChevronDown, Loader2, Search, X } from "lucide-react";
+import { CAMERA_PRESETS, type CameraPreset } from "../../lib/presets";
 import { useTerminalStore } from "../../store/useTerminalStore";
+
+const QUICK_PIN_IDS = ["global", "gibraltar_wmed", "baltic_ais", "cuba_theater"];
 
 export function TopHud() {
   const workspace = useTerminalStore((s) => s.workspace);
@@ -12,26 +14,30 @@ export function TopHud() {
   const setWorkspace = useTerminalStore((s) => s.setWorkspace);
   const setCommandPaletteOpen = useTerminalStore((s) => s.setCommandPaletteOpen);
 
+  const livePush = useTerminalStore((s) => s.livePush);
+  const setLivePush = useTerminalStore((s) => s.setLivePush);
+  const playing = useTerminalStore((s) => s.playing);
   const snapshot = useTerminalStore((s) => s.snapshot);
   const orbits = useTerminalStore((s) => s.orbits);
   const extraLayers = useTerminalStore((s) => s.extraLayers);
   const alerts = useTerminalStore((s) => s.alerts);
   const alertMeta = useTerminalStore((s) => s.alertMeta);
-  const health = useTerminalStore((s) => s.health);
   const isFetching = useTerminalStore((s) => s.isFetching);
   const apiError = useTerminalStore((s) => s.apiError);
   const selection = useTerminalStore((s) => s.selection);
   const focusedAlert = useTerminalStore((s) => s.focusedAlert);
   const clearFocus = useTerminalStore((s) => s.clearFocus);
   const lockTk = useTerminalStore((s) => s.lockTk);
-  const tK = useTerminalStore((s) => s.tK);
-  const tV = useTerminalStore((s) => s.tV);
 
-  const effectiveTk = lockTk ? tV : tK;
-  const maxIngested = health?.data_bounds.max_ingested_at;
-  const isLive =
-    !maxIngested ||
-    Math.abs(new Date(effectiveTk).getTime() - new Date(maxIngested).getTime()) < 180_000;
+  const streamPaused = livePush && (lockTk || playing);
+  const quickPins = CAMERA_PRESETS.filter((p) => QUICK_PIN_IDS.includes(p.id));
+
+  const applyPreset = (p: CameraPreset) => {
+    setSelectedAoi(p.aoi);
+    setActivePresetId(p.id);
+    setGlobalScope(p.global);
+    setViewState(p.view);
+  };
 
   const openskyCnt = snapshot?.tracks.filter((t) => t.kind === "aircraft").length ?? 0;
   const milCnt = extraLayers?.adsb_aircraft.filter((a) => a.is_military).length ?? 0;
@@ -41,10 +47,10 @@ export function TopHud() {
     kpVal === undefined
       ? "var(--text-muted)"
       : kpVal >= 5
-      ? "var(--sig-critical-soft)"
-      : kpVal >= 4
-      ? "var(--sig-amber-soft)"
-      : "var(--sig-olive)";
+        ? "var(--sig-critical-soft)"
+        : kpVal >= 4
+          ? "var(--sig-amber-soft)"
+          : "var(--text-secondary)";
   const criticalCount = alerts.filter(
     (a) => a.severity === "critical" && !a.suppressed_reason
   ).length;
@@ -54,7 +60,7 @@ export function TopHud() {
     <header className="top-hud">
       <div className="hud-brand-text">
         <div className="hud-brand-title">
-          <span className={isLive ? "dot-live" : "dot-replay"} />
+          <span className={streamPaused || lockTk ? "dot-replay" : livePush ? "dot-live" : "dot-idle"} />
           NETON
         </div>
         {workspace !== "globe" && (
@@ -66,7 +72,29 @@ export function TopHud() {
 
       {workspace === "globe" && (
         <div className="preset-strip" role="tablist" aria-label="Camera presets">
-          {CAMERA_PRESETS.map((p) => {
+          <div className="theater-select-wrap">
+            <select
+              className="theater-select"
+              aria-label="Select theater"
+              value={activePresetId ?? ""}
+              onChange={(e) => {
+                const found = CAMERA_PRESETS.find((p) => p.id === e.target.value);
+                if (found) applyPreset(found);
+              }}
+            >
+              {!activePresetId && <option value="">Theater</option>}
+              {CAMERA_PRESETS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={11} className="theater-select-icon" />
+          </div>
+
+          <span className="hud-sep" />
+
+          {quickPins.map((p) => {
             const active = activePresetId === p.id;
             return (
               <button
@@ -75,12 +103,7 @@ export function TopHud() {
                 role="tab"
                 aria-selected={active}
                 className={`preset-tab ${active ? "active" : ""}`}
-                onClick={() => {
-                  setSelectedAoi(p.aoi);
-                  setActivePresetId(p.id);
-                  setGlobalScope(p.global);
-                  setViewState(p.view);
-                }}
+                onClick={() => applyPreset(p)}
               >
                 {p.label}
               </button>
@@ -116,52 +139,63 @@ export function TopHud() {
       )}
 
       <div className="telemetry-strip">
-        {isFetching && <Loader2 size={12} className="spin" color="#9aa3ae" />}
-        <div className="tel-cell">
+        {isFetching && <Loader2 size={12} className="spin" color="#8fa0b3" />}
+        <div className="tel-cell hide-md">
           <span className="tel-lbl">Air</span>
-          <span className="tel-val" style={{ color: "var(--text-primary)" }}>
-            {openskyCnt}
-          </span>
+          <span className="tel-val">{openskyCnt}</span>
         </div>
-        <div className="tel-cell">
+        <div className="tel-cell hide-md">
           <span className="tel-lbl">Mil</span>
-          <span className="tel-val" style={{ color: milCnt > 0 ? "var(--sig-amber-soft)" : "var(--text-muted)" }}>
+          <span
+            className="tel-val"
+            style={{ color: milCnt > 0 ? "var(--sig-amber-soft)" : "var(--text-muted)" }}
+          >
             {milCnt}
           </span>
         </div>
-        <div className="tel-cell">
-          <span className="tel-lbl">Sea</span>
-          <span className="tel-val" style={{ color: "var(--sig-teal-soft)" }}>
-            {seaCnt}
-          </span>
-        </div>
         <div className="tel-cell hide-md">
-          <span className="tel-lbl">Sat</span>
-          <span className="tel-val" style={{ color: "var(--sig-silver)" }}>
-            {orbits.length}
-          </span>
+          <span className="tel-lbl">Sea</span>
+          <span className="tel-val">{seaCnt}</span>
         </div>
-        <div className="tel-cell" title="NOAA SWPC Planetary K-index (Kp >= 5 suppresses EW alerts)">
+        <div className="tel-cell hide-lg">
+          <span className="tel-lbl">Sat</span>
+          <span className="tel-val">{orbits.length}</span>
+        </div>
+        <div
+          className="tel-cell hide-md"
+          title="NOAA SWPC Planetary K-index (Kp >= 5 suppresses EW alerts)"
+        >
           <span className="tel-lbl">Kp</span>
           <span className="tel-val" style={{ color: kpColor }}>
             {kpVal !== undefined ? kpVal.toFixed(1) : "—"}
           </span>
         </div>
+
+        <button
+          type="button"
+          className={`btn btn-xs ${
+            streamPaused ? "btn-watch" : livePush ? "btn-active" : ""
+          }`}
+          title="Toggle real-time SSE /api/stream push (auto-pauses during historical replay)"
+          onClick={() => setLivePush((v) => !v)}
+        >
+          <span
+            className={
+              streamPaused ? "dot-replay" : livePush ? "dot-live" : "dot-idle"
+            }
+          />
+          {streamPaused ? "PAUSED" : livePush ? "LIVE" : "Stream"}
+        </button>
+
         <button
           type="button"
           className={`btn btn-xs ${criticalCount > 0 ? "btn-critical" : ""}`}
           onClick={() => setWorkspace("signals")}
           title={`Active v2 alerts: ${activeV2} (legacy v1 pre-n_obs: ${alertMeta.legacyV1})`}
         >
-          {criticalCount > 0 ? `${criticalCount} critical · ` : ""}
-          {activeV2} active
+          {criticalCount > 0 ? `${criticalCount} crit · ` : ""}
+          {activeV2}
         </button>
-        <div className="tel-cell hide-lg">
-          <span className="tel-lbl">Query</span>
-          <span className="tel-val" style={{ color: "var(--text-secondary)" }}>
-            {snapshot ? `${Math.round(snapshot.meta.query_ms)}ms` : "—"}
-          </span>
-        </div>
       </div>
     </header>
   );

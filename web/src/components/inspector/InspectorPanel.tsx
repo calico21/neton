@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import {
   Compass,
   Link2,
@@ -9,6 +9,13 @@ import {
   Wind,
   X,
 } from "lucide-react";
+import {
+  deadReckon,
+  formatAgeLabel,
+  KTS_TO_MS,
+  MAX_AIR_EXTRAP_SEC,
+  MAX_SEA_EXTRAP_SEC,
+} from "../../lib/motion";
 import {
   formatFlightLevel,
   formatUtcShort,
@@ -39,6 +46,18 @@ function getHeaderInfo(sel: Selection): {
         kindLabel: "FUSION ALERT",
         title: sel.data.title,
         severity: sel.data.severity,
+        lat: sel.data.lat,
+        lon: sel.data.lon,
+      };
+    case "hotspot":
+      return {
+        kindLabel: `HOTSPOT · ${sel.data.kind.toUpperCase()}`,
+        title: sel.data.name,
+        severity: sel.data.level.startsWith("L3") || sel.data.level.startsWith("L4")
+          ? "critical"
+          : sel.data.level.startsWith("L2")
+            ? "high"
+            : "low",
         lat: sel.data.lat,
         lon: sel.data.lon,
       };
@@ -138,23 +157,58 @@ export function InspectorPanel({
   const entityDetailLoading = useTerminalStore((s) => s.entityDetailLoading);
   const graphData = useTerminalStore((s) => s.graphData);
   const snapshot = useTerminalStore((s) => s.snapshot);
+  const liveClockMs = useTerminalStore((s) => s.liveClockMs);
+  const tV = useTerminalStore((s) => s.tV);
+  const lockTk = useTerminalStore((s) => s.lockTk);
+  const playing = useTerminalStore((s) => s.playing);
+  const livePush = useTerminalStore((s) => s.livePush);
   const setOpen = useTerminalStore((s) => s.setInspectorOpen);
   const setTab = useTerminalStore((s) => s.setInspectorTab);
   const setSelection = useTerminalStore((s) => s.setSelection);
   const setWorkspace = useTerminalStore((s) => s.setWorkspace);
   const flyTo = useTerminalStore((s) => s.flyTo);
 
-  // Auto-load enriched /api/entities/{id} when an entity or company graph node is selected
+  const motionRefMs = useMemo(() => {
+    if (!lockTk && !playing && livePush) return liveClockMs;
+    const ms = new Date(tV).getTime();
+    return Number.isNaN(ms) ? liveClockMs : ms;
+  }, [lockTk, playing, livePush, liveClockMs, tV]);
+
+  const activeTrackDr = useMemo(() => {
+    if (!selection) return undefined;
+    if (selection.kind === "track") {
+      const tr = selection.data;
+      const spdMs = tr.kind === "aircraft" ? tr.velocity : tr.velocity * KTS_TO_MS;
+      const maxSec = tr.kind === "aircraft" ? MAX_AIR_EXTRAP_SEC : MAX_SEA_EXTRAP_SEC;
+      return deadReckon(tr.lat, tr.lon, tr.heading_deg, spdMs, tr.event_time, motionRefMs, maxSec);
+    }
+    if (selection.kind === "adsb") {
+      const a = selection.data;
+      const spdMs = a.gs_kn !== null ? a.gs_kn * KTS_TO_MS : 0;
+      return deadReckon(a.lat, a.lon, a.track_deg, spdMs, a.event_time, motionRefMs, MAX_AIR_EXTRAP_SEC);
+    }
+    return undefined;
+  }, [selection, motionRefMs]);
+
+  // Auto-load enriched /api/entities/{id} ONCE per selected entity id (prevents infinite fetch loops on parent re-renders)
+  const lastLoadedEntityIdRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!selection) return;
-    if (selection.kind === "entity") {
-      onLoadEntityDetail(selection.data.entity_id);
+    let targetId: string | null = null;
+    if (selection?.kind === "entity") {
+      targetId = selection.data.entity_id;
     } else if (
-      selection.kind === "graph_node" &&
+      selection?.kind === "graph_node" &&
       typeof selection.data.meta.entity_id === "string"
     ) {
-      onLoadEntityDetail(selection.data.meta.entity_id);
+      targetId = selection.data.meta.entity_id;
     }
+    if (!targetId) {
+      lastLoadedEntityIdRef.current = null;
+      return;
+    }
+    if (lastLoadedEntityIdRef.current === targetId) return;
+    lastLoadedEntityIdRef.current = targetId;
+    onLoadEntityDetail(targetId);
   }, [selection, onLoadEntityDetail]);
 
   const artifactRefs = useMemo<ArtifactRef[]>(() => {
@@ -431,6 +485,19 @@ export function InspectorPanel({
                       <span className="kv-label">Track Points</span>
                       <span className="kv-val">{selection.data.trail.length}</span>
                     </div>
+                    <div className="kv-item">
+                      <span className="kv-label">Ping Age / DR</span>
+                      <span
+                        className="kv-val"
+                        style={{
+                          color: activeTrackDr?.isStale
+                            ? "var(--sig-amber-soft)"
+                            : "var(--text-primary)",
+                        }}
+                      >
+                        {formatAgeLabel(activeTrackDr)}
+                      </span>
+                    </div>
                   </>
                 )}
 
@@ -460,6 +527,19 @@ export function InspectorPanel({
                       <span className="kv-label">GS / Track</span>
                       <span className="kv-val">
                         {selection.data.gs_kn?.toFixed(0) ?? "?"} kt / {selection.data.track_deg?.toFixed(0) ?? "?"}°
+                      </span>
+                    </div>
+                    <div className="kv-item">
+                      <span className="kv-label">Ping Age / DR</span>
+                      <span
+                        className="kv-val"
+                        style={{
+                          color: activeTrackDr?.isStale
+                            ? "var(--sig-amber-soft)"
+                            : "var(--text-primary)",
+                        }}
+                      >
+                        {formatAgeLabel(activeTrackDr)}
                       </span>
                     </div>
                   </>
@@ -497,8 +577,41 @@ export function InspectorPanel({
                       <span className="kv-val">{selection.data.vel_kms} km/s</span>
                     </div>
                     <div className="kv-item">
+                      <span className="kv-label">Propagator</span>
+                      <span className="kv-val">
+                        {selection.data.tle_line1 && selection.data.tle_line2
+                          ? "SGP4 live (1s)"
+                          : "Server snapshot"}
+                      </span>
+                    </div>
+                    <div className="kv-item">
                       <span className="kv-label">TLE Epoch</span>
                       <span className="kv-val">{formatUtcShort(selection.data.epoch)}</span>
+                    </div>
+                  </>
+                )}
+
+                {selection.kind === "hotspot" && (
+                  <>
+                    <div className="kv-item">
+                      <span className="kv-label">Level</span>
+                      <span className="kv-val">{selection.data.level}</span>
+                    </div>
+                    <div className="kv-item">
+                      <span className="kv-label">Score</span>
+                      <span className="kv-val">{Math.round(selection.data.score)}</span>
+                    </div>
+                    <div className="kv-item">
+                      <span className="kv-label">Domains</span>
+                      <span className="kv-val">
+                        {selection.data.signal_domains.join(", ") || "—"}
+                      </span>
+                    </div>
+                    <div className="kv-item">
+                      <span className="kv-label">Signals</span>
+                      <span className="kv-val">
+                        {selection.data.event_count} ev · {selection.data.gpsjam_cells} ew · {selection.data.alert_count} al
+                      </span>
                     </div>
                   </>
                 )}
@@ -740,8 +853,8 @@ export function InspectorPanel({
                   {dossier.tracks.length === 0 ? (
                     <span style={{ fontSize: 11, color: "var(--text-muted)" }}>None within 25 km.</span>
                   ) : (
-                    dossier.tracks.slice(0, 10).map((t) => (
-                      <div key={`${t.dataset}-${t.track_id}`} className="link-item" style={{ cursor: "default" }}>
+                    dossier.tracks.slice(0, 10).map((t, i) => (
+                      <div key={`${t.dataset}-${t.track_id}-${i}`} className="link-item" style={{ cursor: "default" }}>
                         <span style={{ fontSize: 11, color: "var(--text-primary)" }}>{t.label}</span>
                         <span className="mono" style={{ fontSize: 10, color: "var(--text-muted)" }}>
                           {t.distance_km} km

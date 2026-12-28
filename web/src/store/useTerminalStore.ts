@@ -6,11 +6,13 @@ import type {
   AreaDossierResponse,
   ArtifactResponse,
   BasemapMode,
+  ConclusionItem,
   EntityDetailResponse,
   ExtraLayersResponse,
   FusionAlert,
   GraphResponse,
   HealthResponse,
+  HotspotItem,
   ImageryScene,
   IntelFeedResponse,
   MacroResponse,
@@ -100,6 +102,12 @@ interface TerminalState {
   artifactError: string | null;
   hoverTooltip: HoverTooltip | null;
 
+  // Live SSE streaming state
+  livePush: boolean;
+  streamTick: number;
+  liveClockMs: number;
+  trackAgeMap: Record<string, { ageSec: number | null; extrapSec: number; isExtrapolated: boolean; isStale: boolean; maxExtrapSec: number }>;
+
   // Live API data
   health: HealthResponse | null;
   aois: AoiInfo[];
@@ -114,6 +122,8 @@ interface TerminalState {
   intelFeed: IntelFeedResponse | null;
   alerts: FusionAlert[];
   alertMeta: { activeV2: number; legacyV1: number };
+  hotspots: HotspotItem[];
+  conclusions: ConclusionItem[];
   sources: SourceInfo[];
   extraLayers: ExtraLayersResponse | null;
   graphData: GraphResponse | null;
@@ -160,6 +170,21 @@ interface TerminalState {
     entityDetail?: EntityDetailResponse | null;
     entityDetailLoading?: boolean;
   }) => void;
+  setLivePush: (on: boolean | ((prev: boolean) => boolean)) => void;
+  bumpStreamTick: () => void;
+  setLiveClockMs: (ms: number) => void;
+  setTrackAgeMap: (
+    m: Record<
+      string,
+      {
+        ageSec: number | null;
+        extrapSec: number;
+        isExtrapolated: boolean;
+        isStale: boolean;
+        maxExtrapSec: number;
+      }
+    >
+  ) => void;
   patchData: (partial: Partial<TerminalState>) => void;
   flyTo: (lat: number, lon: number, zoom?: number, aoiId?: string, enableGlobal?: boolean) => void;
   resetCamera: () => void;
@@ -229,6 +254,11 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
   artifactError: null,
   hoverTooltip: null,
 
+  livePush: true,
+  streamTick: 0,
+  liveClockMs: Date.now(),
+  trackAgeMap: {},
+
   health: null,
   aois: [],
   snapshot: null,
@@ -242,6 +272,8 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
   intelFeed: null,
   alerts: [],
   alertMeta: { activeV2: 0, legacyV1: 0 },
+  hotspots: [],
+  conclusions: [],
   sources: [],
   extraLayers: null,
   graphData: null,
@@ -302,6 +334,13 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
   setArtifactState: (s) => set(s),
   setDossierState: (s) => set(s),
   setEntityDetailState: (s) => set(s),
+  setLivePush: (livePush) =>
+    set((s) => ({
+      livePush: typeof livePush === "function" ? livePush(s.livePush) : livePush,
+    })),
+  bumpStreamTick: () => set((s) => ({ streamTick: s.streamTick + 1 })),
+  setLiveClockMs: (liveClockMs) => set({ liveClockMs }),
+  setTrackAgeMap: (trackAgeMap) => set({ trackAgeMap }),
   patchData: (partial) => set(partial),
   flyTo: (lat, lon, zoom = 7.5, aoiId, enableGlobal) =>
     set((s) => ({

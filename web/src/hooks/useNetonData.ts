@@ -7,11 +7,13 @@ import type {
   AreaDossierResponse,
   ArtifactResponse,
   Bookmark,
+  ConclusionItem,
   EntityDetailResponse,
   ExtraLayersResponse,
   FusionAlert,
   GraphResponse,
   HealthResponse,
+  HotspotItem,
   ImageryLatestResponse,
   IntelFeedResponse,
   MacroResponse,
@@ -57,6 +59,7 @@ export function useNetonData() {
 
   const effectiveTk = lockTk ? tV : tK;
   const abortRef = useRef<AbortController | null>(null);
+  const silentNextRef = useRef(false);
 
   // Bootstrap once on mount (with automatic retry if API is briefly restarting)
   useEffect(() => {
@@ -113,13 +116,17 @@ export function useNetonData() {
     };
   }, [patchData]);
 
-  const fetchAll = useCallback(async () => {
+  const fetchAll = useCallback(async (opts?: { silent?: boolean }) => {
+    const isSilent = opts?.silent ?? silentNextRef.current;
+    silentNextRef.current = false;
     abortRef.current?.abort();
     const ctrl = new AbortController();
     abortRef.current = ctrl;
     const { signal } = ctrl;
 
-    patchData({ isFetching: true });
+    if (!isSilent) {
+      patchData({ isFetching: true });
+    }
 
     const base = new URLSearchParams({ t_v: tV, t_k: effectiveTk });
     const snapParams = new URLSearchParams({
@@ -135,7 +142,7 @@ export function useNetonData() {
     if (!globalScope) vecParams.set("aoi_id", selectedAoi);
 
     try {
-      const [sRes, vRes, oRes, wRes, sarRes, imgRes, fRes, alRes, exRes, gRes, mRes] =
+      const [sRes, vRes, oRes, wRes, sarRes, imgRes, fRes, alRes, exRes, gRes, mRes, hsRes, cRes] =
         await Promise.all([
           fetch(`/api/snapshot?${snapParams.toString()}`, { signal }),
           fetch(`/api/vectors?${vecParams.toString()}`, { signal }),
@@ -155,6 +162,8 @@ export function useNetonData() {
           fetch(`/api/layers/extra?${base.toString()}`, { signal }),
           fetch(`/api/graph?${base.toString()}`, { signal }),
           fetch(`/api/macro?${base.toString()}`, { signal }),
+          fetch(`/api/hotspots?t_k=${encodeURIComponent(effectiveTk)}&limit=40`, { signal }),
+          fetch(`/api/conclusions?t_k=${encodeURIComponent(effectiveTk)}&limit=40`, { signal }),
         ]);
 
       if (signal.aborted) return;
@@ -219,6 +228,14 @@ export function useNetonData() {
       }
       if (mRes.ok) {
         patch.macroData = (await mRes.json()) as MacroResponse;
+      }
+      if (hsRes.ok) {
+        const hsd = (await hsRes.json()) as { hotspots?: HotspotItem[] };
+        patch.hotspots = hsd.hotspots ?? [];
+      }
+      if (cRes.ok) {
+        const cd = (await cRes.json()) as { conclusions?: ConclusionItem[] };
+        patch.conclusions = cd.conclusions ?? [];
       }
 
       if (!signal.aborted) patchData(patch);
@@ -426,8 +443,9 @@ export function useNetonData() {
     ]
   );
 
-  const syncLive = useCallback(() => {
+  const syncLive = useCallback((silent = false) => {
     const now = toIsoInput(new Date().toISOString());
+    if (silent) silentNextRef.current = true;
     setPlaying(false);
     setLockTk(false);
     setTV(now);

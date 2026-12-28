@@ -32,7 +32,10 @@
   --accent-primary: #eceff3;
   --accent-steel: #9aa3b2;
 
-  /* Surgical Semantic Signal Colors */
+  /* Surgical 1-Accent Semantic Hierarchy:
+     crimson = critical (OFAC / L3 / L4)
+     amber   = watch / EW (GPSJam / L2)
+     steel/bone = everything else */
   --sig-critical: #d1434b;
   --sig-critical-soft: #ea787f;
   --sig-critical-bg: rgba(209, 67, 75, 0.14);
@@ -41,15 +44,15 @@
   --sig-amber-soft: #e6b868;
   --sig-amber-bg: rgba(207, 148, 56, 0.13);
 
-  --sig-teal: #56939e;
-  --sig-teal-soft: #85bcc5;
-  --sig-teal-bg: rgba(86, 147, 158, 0.13);
+  --sig-teal: #8fa0b3;
+  --sig-teal-soft: #b8c4d1;
+  --sig-teal-bg: rgba(143, 160, 179, 0.13);
 
-  --sig-ochre: #ba7c42;
-  --sig-silver: #b8c0cc;
-  --sig-olive: #72a483;
-  --sig-olive-bg: rgba(114, 164, 131, 0.13);
-  --sig-slate: #838c99;
+  --sig-ochre: #8fa0b3;
+  --sig-silver: #cbd3dd;
+  --sig-olive: #b8c4d1;
+  --sig-olive-bg: rgba(184, 196, 209, 0.12);
+  --sig-slate: #7e8a98;
 
   /* Layout Dimensions */
   --rail-w: 48px;

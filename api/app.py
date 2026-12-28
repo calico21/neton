@@ -1113,6 +1113,24 @@ def create_app(
         tk_dt = _parse_utc_iso(t_k, "t_k")
         with _connect() as conn:
             sats = propagate_satellites_at(conn, t_v=tv_dt, t_k=tk_dt)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    """
+                    SELECT DISTINCT ON (norad_id) norad_id, line1, line2
+                    FROM satellite_tles
+                    WHERE ingested_at <= %s
+                    ORDER BY norad_id, epoch DESC, ingested_at DESC
+                    """,
+                    (tk_dt,),
+                )
+                tle_map = {
+                    int(r["norad_id"]): (str(r["line1"]), str(r["line2"]))
+                    for r in cur.fetchall()
+                }
+            for s in sats:
+                pair = tle_map.get(int(s["norad_id"]))
+                if pair:
+                    s["tle_line1"], s["tle_line2"] = pair
         return {"t_v": tv_dt.isoformat(), "t_k": tk_dt.isoformat(), "satellites": sats}
 
     @app.get("/api/weather")
@@ -1901,11 +1919,16 @@ def create_app(
                     )
                     if len(feed) >= 80:
                         break
-        # Deduplicate latest aircraft by icao24
+        # Deduplicate latest aircraft by icao24 (keep newest event_time)
         latest_ac: dict[str, dict[str, Any]] = {}
+        latest_ac_ts: dict[str, str] = {}
         for r in adsb_rows:
             hx = str(r.get("icao24") or "")
             if hx and r.get("lat") is not None and r.get("lon") is not None:
+                ev_iso = _iso(r.get("event_time")) or ""
+                if hx in latest_ac_ts and ev_iso < latest_ac_ts[hx]:
+                    continue
+                latest_ac_ts[hx] = ev_iso
                 latest_ac[hx] = {
                     "icao24": hx,
                     "callsign": r.get("callsign"),
@@ -1921,6 +1944,8 @@ def create_app(
                     "nac_p": r.get("nac_p"),
                     "source_id": r.get("source_id"),
                     "artifact_id": r.get("artifact_id"),
+                    "event_time": _iso(r.get("event_time")),
+                    "ingested_at": _iso(r.get("ingested_at")),
                 }
         gps_items = [
             {

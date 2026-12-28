@@ -1,5 +1,5 @@
 import { Globe2, ShieldAlert } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { GlobeViewport } from "./components/globe/GlobeViewport";
 import { LayerDock } from "./components/globe/LayerDock";
 import { NetworkWorkspace } from "./components/graph/NetworkWorkspace";
@@ -21,10 +21,12 @@ export function App() {
   const hoverTooltip = useTerminalStore((s) => s.hoverTooltip);
   const lockTk = useTerminalStore((s) => s.lockTk);
   const playing = useTerminalStore((s) => s.playing);
+  const livePush = useTerminalStore((s) => s.livePush);
+  const streamTick = useTerminalStore((s) => s.streamTick);
+  const bumpStreamTick = useTerminalStore((s) => s.bumpStreamTick);
+
   const [cubaDrawerOpen, setCubaDrawerOpen] = useState(false);
   const [watchlistOpen, setWatchlistOpen] = useState(false);
-  const [livePush, setLivePush] = useState(false);
-  const [streamTick, setStreamTick] = useState(0);
 
   const {
     loadAreaDossier,
@@ -41,13 +43,27 @@ export function App() {
     if (!livePush || streamPaused) return;
     const es = new EventSource("/api/stream");
     es.addEventListener("delta", () => {
-      setStreamTick((n) => n + 1);
-      syncLive();
+      bumpStreamTick();
+      syncLive(true);
     });
     return () => {
       es.close();
     };
-  }, [livePush, streamPaused, syncLive]);
+  }, [livePush, streamPaused, bumpStreamTick, syncLive]);
+
+  const handleLoadEntityDetail = useCallback(
+    (id: string) => {
+      void loadEntityDetail(id);
+    },
+    [loadEntityDetail]
+  );
+
+  const handleInspectArtifact = useCallback(
+    (sha: string, opts?: { csvRow?: number; featureIndex?: number }) => {
+      void inspectArtifact(sha, opts);
+    },
+    [inspectArtifact]
+  );
 
   return (
     <div className="terminal-shell">
@@ -76,51 +92,12 @@ export function App() {
                     transition: "right 140ms ease",
                   }}
                 >
-                  <button
-                    type="button"
-                    className="btn btn-xs"
-                    style={{
-                      background: streamPaused
-                        ? "rgba(199,138,46,0.16)"
-                        : livePush
-                          ? "rgba(111,158,126,0.2)"
-                          : "var(--bg-panel)",
-                      border: `1px solid ${
-                        streamPaused
-                          ? "#c78a2e"
-                          : livePush
-                            ? "#6f9e7e"
-                            : "var(--border-subtle)"
-                      }`,
-                      color: streamPaused
-                        ? "#dfb05d"
-                        : livePush
-                          ? "#8fbf9f"
-                          : "var(--text-secondary)",
-                    }}
-                    title="Toggle real-time SSE /api/stream push (auto-pauses during historical replay)"
-                    onClick={() => setLivePush((v) => !v)}
-                  >
-                    <span
-                      style={{
-                        width: 6,
-                        height: 6,
-                        borderRadius: "50%",
-                        background: streamPaused
-                          ? "#c78a2e"
-                          : livePush
-                            ? "#6f9e7e"
-                            : "#6b7280",
-                      }}
-                    />
-                    {streamPaused ? "PAUSED" : livePush ? "LIVE" : "Stream"}
-                  </button>
                   {!watchlistOpen && (
                     <button
                       type="button"
                       className="btn btn-xs"
                       style={{
-                        background: "var(--bg-panel)",
+                        background: "rgba(14, 17, 21, 0.88)",
                         border: "1px solid var(--border-subtle)",
                         color: "var(--text-primary)",
                       }}
@@ -129,7 +106,7 @@ export function App() {
                         setWatchlistOpen(true);
                       }}
                     >
-                      <Globe2 size={12} color="#9aa3ae" />
+                      <Globe2 size={12} color="#8fa0b3" />
                       Watchlist
                     </button>
                   )}
@@ -140,7 +117,7 @@ export function App() {
                         type="button"
                         className="btn btn-xs"
                         style={{
-                          background: "var(--bg-panel)",
+                          background: "rgba(14, 17, 21, 0.88)",
                           border: "1px solid var(--border-subtle)",
                           color: "var(--text-primary)",
                         }}
@@ -149,7 +126,7 @@ export function App() {
                           setCubaDrawerOpen(true);
                         }}
                       >
-                        <ShieldAlert size={12} color="#c93b43" />
+                        <ShieldAlert size={12} color="#d1434b" />
                         Cuba Brief
                       </button>
                     )}
@@ -181,18 +158,18 @@ export function App() {
           {workspace === "sources" && <SourcesWorkspace />}
 
           <InspectorPanel
-            onInspectArtifact={(sha, opts) => void inspectArtifact(sha, opts)}
-            onLoadEntityDetail={(id) => void loadEntityDetail(id)}
+            onInspectArtifact={handleInspectArtifact}
+            onLoadEntityDetail={handleLoadEntityDetail}
           />
         </div>
 
-        <TimeBar onJumpBookmark={jumpToBookmark} onSyncLive={syncLive} />
+        <TimeBar onJumpBookmark={jumpToBookmark} onSyncLive={() => syncLive(false)} />
       </div>
 
       <CommandPalette
         onJumpBookmark={jumpToBookmark}
         onFocusAlert={focusAlertOnGlobe}
-        onLoadEntityDetail={(id) => void loadEntityDetail(id)}
+        onLoadEntityDetail={handleLoadEntityDetail}
       />
 
       {hoverTooltip && (

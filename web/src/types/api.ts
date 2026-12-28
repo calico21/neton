@@ -287,6 +287,8 @@ export interface OrbitSat {
   epoch: string;
   ingested_at: string;
   artifact_id: string;
+  tle_line1?: string;
+  tle_line2?: string;
 }
 
 export interface WeatherPoint {
@@ -468,6 +470,8 @@ export interface AdsbAircraft {
   nac_p: number | null;
   source_id: string;
   artifact_id: string;
+  event_time?: string | null;
+  ingested_at?: string | null;
 }
 
 export interface GpsJamCell {
@@ -794,6 +798,50 @@ export interface MacroResponse {
   cyber_outages: CyberOutageRow[];
 }
 
+export interface HotspotItem {
+  hotspot_id: string;
+  t_k: string | null;
+  t_v: string | null;
+  kind: string;
+  name: string;
+  country_iso2: string | null;
+  lat: number;
+  lon: number;
+  bbox: [number, number, number, number] | null;
+  level: string;
+  score: number;
+  signal_domains: string[];
+  event_count: number;
+  gpsjam_cells: number;
+  mil_aircraft_count: number;
+  alert_count: number;
+  warmup_baseline?: boolean;
+  evidence?: Record<string, unknown>;
+  artifact_ids: string[];
+}
+
+export interface ConclusionEntityRef {
+  name: string;
+  type?: string;
+}
+
+export interface ConclusionItem {
+  conclusion_id: string;
+  t_k: string | null;
+  t_v: string | null;
+  hotspot_id: string | null;
+  headline: string;
+  confidence_tier: string;
+  supporting_signals: Record<string, unknown>[];
+  contradicting_or_missing_signals: Record<string, unknown>[];
+  linked_entities: ConclusionEntityRef[];
+  exposed_infrastructure: ConclusionEntityRef[];
+  verified_claims: Record<string, unknown>[];
+  downstream_impact_hypothesis: string;
+  artifact_ids: string[];
+  engine_version: string;
+}
+
 export type Selection =
   | { kind: "entity"; data: EntityItem }
   | { kind: "event"; data: EventItem }
@@ -804,6 +852,7 @@ export type Selection =
   | { kind: "event_link"; data: EventLinkItem }
   | { kind: "entity_link"; data: EventEntityLinkItem }
   | { kind: "alert"; data: FusionAlert }
+  | { kind: "hotspot"; data: HotspotItem }
   | { kind: "graph_node"; data: GraphNode }
   | { kind: "sanction"; data: SanctionRecord }
   | { kind: "feed_item"; data: FeedItem };

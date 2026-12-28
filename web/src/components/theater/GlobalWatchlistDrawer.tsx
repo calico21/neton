@@ -137,6 +137,8 @@ export function GlobalWatchlistDrawer({
   const setGlobalScope = useTerminalStore((s) => s.setGlobalScope);
   const setActivePresetId = useTerminalStore((s) => s.setActivePresetId);
   const setViewState = useTerminalStore((s) => s.setViewState);
+  const setSelection = useTerminalStore((s) => s.setSelection);
+  const setFocusedAlert = useTerminalStore((s) => s.setFocusedAlert);
 
   const effectiveTk = lockTk ? tV : tK;
 
@@ -387,7 +389,22 @@ export function GlobalWatchlistDrawer({
               return (
                 <div
                   key={h.hotspot_id}
-                  onClick={() => flyTo(h.lat, h.lon, h.kind === "dynamic" ? 6.0 : 4.5)}
+                  onClick={() => {
+                    setFocusedAlert(null);
+                    setSelection(
+                      {
+                        kind: "hotspot",
+                        data: {
+                          ...h,
+                          t_k: hotspots?.t_k ?? null,
+                          t_v: hotspots?.t_k ?? null,
+                          bbox: null,
+                        },
+                      },
+                      false
+                    );
+                    flyTo(h.lat, h.lon, h.kind === "dynamic" ? 6.0 : 4.5);
+                  }}
                   style={{
                     padding: "8px 12px",
                     borderBottom: "1px solid var(--border-subtle)",
