@@ -24,6 +24,7 @@ import type {
   Selection,
   SnapshotResponse,
   SourceInfo,
+  VerdictItem,
   ViewState,
   WeatherPoint,
   WorkspaceMode,
@@ -132,6 +133,7 @@ interface TerminalState {
   alertMeta: { activeV2: number; legacyV1: number };
   hotspots: HotspotItem[];
   conclusions: ConclusionItem[];
+  verdicts: VerdictItem[];
   sources: SourceInfo[];
   extraLayers: ExtraLayersResponse | null;
   viewportAircraft: AdsbAircraft[];
@@ -292,6 +294,7 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
   alertMeta: { activeV2: 0, legacyV1: 0 },
   hotspots: [],
   conclusions: [],
+  verdicts: [],
   sources: [],
   extraLayers: null,
   viewportAircraft: [],

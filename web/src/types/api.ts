@@ -842,6 +842,38 @@ export interface ConclusionItem {
   engine_version: string;
 }
 
+export interface VerdictItem {
+  verdict_id: string;
+  t_k: string | null;
+  t_v: string | null;
+  hotspot_id: string | null;
+  name: string;
+  lat: number | null;
+  lon: number | null;
+  verdict: string;
+  category:
+    | "MIL_ACTIVITY"
+    | "MARITIME_SANCTION"
+    | "AIRSPACE_CLOSURE"
+    | "EW_INTERFERENCE"
+    | "INFRA_OUTAGE"
+    | "DIPLOMATIC_SIGNAL"
+    | "ROUTINE_NOISE"
+    | "LIKELY_SPIN_OR_FAKE";
+  signal_vs_noise: "CONFIRMED_PHYSICAL" | "MIXED" | "NARRATIVE_ONLY" | "LIKELY_NOISE";
+  predicted_next: string;
+  p_materialize: number;
+  p_noise_or_spin: number;
+  horizon_hours: number;
+  lead_indicators: string[];
+  disqualifiers: string[];
+  evidence_ids: string[];
+  engine_mode: string;
+  guardrail_flags: string[];
+  input_hash: string;
+  context_summary: Record<string, unknown>;
+}
+
 export type Selection =
   | { kind: "entity"; data: EntityItem }
   | { kind: "event"; data: EventItem }

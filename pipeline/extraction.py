@@ -376,7 +376,13 @@ def run_claim_extraction_batch(
             )
             verified: list[dict[str, Any]] = []
             extractor = "deterministic:cameo"
-            if ollama_available and got_gpu and len(src_text) >= 20:
+            # Route pipe-delimited GDELT rows strictly to deterministic:cameo;
+            # reserve Ollama for genuine prose sources (CISA KEV, SEC, GDACS, EONET)
+            # and the Situation Verdict Engine.
+            is_gdelt_pipe = (
+                item["source_id"] == "gdelt_events" and "|" in str(item.get("title") or "")
+            )
+            if ollama_available and got_gpu and len(src_text) >= 20 and not is_gdelt_pipe:
                 try:
                     raw_claims = _call_ollama_extract(src_text)
                     verified = filter_verified_claims(raw_claims, verify_corpus)

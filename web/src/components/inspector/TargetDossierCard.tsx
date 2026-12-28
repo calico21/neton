@@ -9,7 +9,7 @@ import {
 } from "../../lib/motion";
 import { formatFlightLevel, formatUtcShort } from "../../lib/presets";
 import { useTerminalStore } from "../../store/useTerminalStore";
-import type { FusionAlert, Selection } from "../../types/api";
+import type { FusionAlert, Selection, VerdictItem } from "../../types/api";
 
 interface TargetDossierCardProps {
   onFocusAlert: (al: FusionAlert) => void;
@@ -105,6 +105,7 @@ export function TargetDossierCard({
   const alerts = useTerminalStore((s) => s.alerts);
   const graphData = useTerminalStore((s) => s.graphData);
   const conclusions = useTerminalStore((s) => s.conclusions);
+  const verdicts = useTerminalStore((s) => s.verdicts);
   const dossierDismissed = useTerminalStore((s) => s.dossierDismissed);
   const inspectorOpen = useTerminalStore((s) => s.inspectorOpen);
   const watchlistOpen = useTerminalStore((s) => s.watchlistOpen);
@@ -371,9 +372,46 @@ export function TargetDossierCard({
     };
   }, [activeSel, graphData, conclusions, motionRefMs]);
 
+  const matchedVerdict = useMemo<VerdictItem | null>(() => {
+    if (!activeSel || verdicts.length === 0) return null;
+    if (activeSel.kind === "hotspot") {
+      const exact = verdicts.find(
+        (v) =>
+          v.hotspot_id === activeSel.data.hotspot_id ||
+          v.verdict_id === activeSel.data.hotspot_id
+      );
+      if (exact) return exact;
+    }
+    if (activeSel.kind === "alert") {
+      const exact = verdicts.find((v) => v.verdict_id === `alert:${activeSel.data.alert_key}`);
+      if (exact) return exact;
+    }
+    const lat = model?.lat ?? null;
+    const lon = model?.lon ?? null;
+    if (lat === null || lon === null) return null;
+    let best: VerdictItem | null = null;
+    let bestDist = 3.8; // ~400 km max proximity match
+    for (const v of verdicts) {
+      if (v.lat === null || v.lon === null) continue;
+      const d = Math.hypot(v.lat - lat, v.lon - lon);
+      if (d < bestDist) {
+        bestDist = d;
+        best = v;
+      }
+    }
+    return best;
+  }, [activeSel, verdicts, model]);
+
   if (inspectorOpen || watchlistOpen || layerDockOpen || !activeSel || !model) return null;
 
   const accent = toneColor(model.tone);
+  const verdictTagColor = matchedVerdict
+    ? matchedVerdict.signal_vs_noise === "CONFIRMED_PHYSICAL"
+      ? "#D13D45"
+      : matchedVerdict.signal_vs_noise === "MIXED"
+        ? "#C78A2E"
+        : "#7A8494"
+    : accent;
 
   return (
     <aside className="dossier-card" aria-label="Target dossier">
@@ -402,6 +440,37 @@ export function TargetDossierCard({
           <X size={13} strokeWidth={1.25} />
         </button>
       </div>
+
+      {matchedVerdict && (
+        <div className="dossier-verdict-block">
+          <div className="dossier-verdict-head">
+            <span className="dossier-verdict-line">{matchedVerdict.verdict}</span>
+            <span
+              className="dossier-verdict-tag mono"
+              style={{ color: verdictTagColor, borderColor: verdictTagColor }}
+            >
+              {matchedVerdict.signal_vs_noise}
+            </span>
+          </div>
+          <div className="dossier-verdict-bars">
+            <div className="dossier-verdict-bar-row mono">
+              <span>MAT {Math.round(matchedVerdict.p_materialize * 100)}%</span>
+              <span>NOISE {Math.round(matchedVerdict.p_noise_or_spin * 100)}%</span>
+            </div>
+            <div className="dossier-verdict-track">
+              <div
+                className="dossier-verdict-fill-mat"
+                style={{ width: `${Math.round(matchedVerdict.p_materialize * 100)}%` }}
+              />
+              <div
+                className="dossier-verdict-fill-noise"
+                style={{ width: `${Math.round(matchedVerdict.p_noise_or_spin * 100)}%` }}
+              />
+            </div>
+          </div>
+          <div className="dossier-verdict-next mono">{matchedVerdict.predicted_next}</div>
+        </div>
+      )}
 
       {model.confidencePct !== null && (
         <div className="dossier-conf-block">

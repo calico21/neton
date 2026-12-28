@@ -3626,6 +3626,90 @@ def create_app(
             "conclusions": items[:limit],
         }
 
+    @app.get("/api/verdicts")
+    def list_verdicts(
+        t_v: str | None = Query(default=None),
+        t_k: str | None = Query(default=None),
+        limit: int = Query(default=25, ge=1, le=60),
+    ) -> dict[str, Any]:
+        """Strictly bitemporal zero-prose Situation Verdicts."""
+        tk_dt = _parse_utc_iso(t_k, "t_k") if t_k else datetime.now(UTC)
+        tv_dt = _parse_utc_iso(t_v, "t_v") if t_v else tk_dt
+        with _connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT
+                        verdict_id, t_k, t_v, hotspot_id, name, lat, lon,
+                        verdict, category, signal_vs_noise, predicted_next,
+                        p_materialize, p_noise_or_spin, horizon_hours,
+                        lead_indicators, disqualifiers, evidence_ids,
+                        engine_mode, guardrail_flags, input_hash, context_summary
+                    FROM (
+                        SELECT DISTINCT ON (verdict_id)
+                            verdict_id, t_k, t_v, hotspot_id, name, lat, lon,
+                            verdict, category, signal_vs_noise, predicted_next,
+                            p_materialize, p_noise_or_spin, horizon_hours,
+                            lead_indicators, disqualifiers, evidence_ids,
+                            engine_mode, guardrail_flags, input_hash, context_summary
+                        FROM verdicts
+                        WHERE t_k <= %s AND t_v <= %s
+                        ORDER BY verdict_id, t_k DESC
+                    ) v
+                    ORDER BY p_materialize DESC, verdict_id ASC
+                    LIMIT %s
+                    """,
+                    (tk_dt, tv_dt, limit),
+                )
+                cols = [d.name for d in cur.description or ()]
+                rows = [dict(zip(cols, r, strict=False)) for r in cur.fetchall()]
+        items = [
+            {
+                "verdict_id": str(r["verdict_id"]),
+                "t_k": _iso(r["t_k"]),
+                "t_v": _iso(r["t_v"]),
+                "hotspot_id": r["hotspot_id"],
+                "name": str(r["name"]),
+                "lat": float(r["lat"]) if r["lat"] is not None else None,
+                "lon": float(r["lon"]) if r["lon"] is not None else None,
+                "verdict": str(r["verdict"]),
+                "category": str(r["category"]),
+                "signal_vs_noise": str(r["signal_vs_noise"]),
+                "predicted_next": str(r["predicted_next"]),
+                "p_materialize": float(r["p_materialize"]),
+                "p_noise_or_spin": float(r["p_noise_or_spin"]),
+                "horizon_hours": int(r["horizon_hours"]),
+                "lead_indicators": list(r["lead_indicators"] or []),
+                "disqualifiers": list(r["disqualifiers"] or []),
+                "evidence_ids": list(r["evidence_ids"] or []),
+                "engine_mode": str(r["engine_mode"]),
+                "guardrail_flags": list(r["guardrail_flags"] or []),
+                "input_hash": str(r["input_hash"]),
+                "context_summary": r["context_summary"] or {},
+            }
+            for r in rows
+        ]
+        return {
+            "t_v": tv_dt.isoformat(),
+            "t_k": tk_dt.isoformat(),
+            "count": len(items),
+            "verdicts": items,
+        }
+
+    @app.get("/api/backtest/latest")
+    def get_latest_backtest() -> dict[str, Any]:
+        """Return latest saved bitemporal Verdict Engine backtest report."""
+        bt_path = Path(__file__).resolve().parents[1] / "data" / "backtests" / "latest.json"
+        if not bt_path.exists():
+            raise HTTPException(status_code=404, detail="No backtest report generated yet.")
+        try:
+            payload = json.loads(bt_path.read_text(encoding="utf-8"))
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=f"Invalid backtest artifact: {exc}") from exc
+        if not isinstance(payload, dict):
+            raise HTTPException(status_code=500, detail="Backtest artifact must be a JSON object.")
+        return payload
+
     _viewport_cache: dict[tuple[int, int, int], tuple[float, list[dict[str, Any]], str]] = {}
 
     @app.get("/api/live/viewport")

@@ -1,0 +1,270 @@
+"""Tests for Verdict Engine guardrails, CAMEO translation, scoring, and zero lookahead."""
+
+from __future__ import annotations
+
+import hashlib
+import math
+import os
+import uuid
+from datetime import UTC, datetime, timedelta
+
+import psycopg
+import pytest
+
+from pipeline.backtest_verdicts import (
+    classify_error,
+    compute_brier,
+    compute_log_loss,
+)
+from pipeline.verdict import (
+    VerdictModel,
+    apply_verdict_guardrails,
+    build_verdict_context,
+    deterministic_verdict_fallback,
+    format_gdelt_narrative,
+)
+
+DEFAULT_DSN = os.environ.get(
+    "NETON_TEST_DSN",
+    "postgresql://neton:neton_local_dev@127.0.0.1:5434/neton_geo",
+)
+
+
+def test_format_gdelt_narrative_strips_pipes_and_translates_cameo() -> None:
+    label, is_official, ckey = format_gdelt_narrative(
+        {
+            "event_code": "043",
+            "event_root_code": "04",
+            "actor1_code": "GOV",
+            "actor1_name": "MINISTRY",
+            "actor2_name": "NAVY",
+            "action_geo_fullname": "Gibraltar, Gibraltar",
+        },
+        "MINISTRY | 043 | NAVY | Gibraltar",
+    )
+    assert "|" not in label
+    assert "host visit" in label
+    assert is_official is True
+    assert ckey == "04:gibraltar:host visit"
+
+
+def test_guardrail_invalid_evidence_id_downgrades_to_likely_noise() -> None:
+    raw = VerdictModel(
+        verdict="Active military strike imminent",
+        category="MIL_ACTIVITY",
+        signal_vs_noise="CONFIRMED_PHYSICAL",
+        predicted_next="Strikes expand across corridor next 48h",
+        p_materialize=0.92,
+        p_noise_or_spin=0.05,
+        horizon_hours=72,
+        lead_indicators=["MIL track", "fake tag"],
+        disqualifiers=[],
+        evidence_ids=["alert:real-1", "alert:hallucinated-99"],
+    )
+    ctx = {
+        "physical_signals": [{"id": "alert:real-1", "domain": "ADS-B/MIL"}],
+        "narrative_claims": [],
+        "contradictions_or_missing": [],
+    }
+    checked, flags = apply_verdict_guardrails(raw, ctx, {"alert:real-1"})
+    assert checked.evidence_ids == ["alert:real-1"]
+    assert checked.signal_vs_noise == "LIKELY_NOISE"
+    assert checked.p_materialize <= 0.25
+    assert checked.p_noise_or_spin >= 0.70
+    assert any("invalid_evidence_id_downgrade" in f for f in flags)
+
+
+def test_guardrail_narrative_only_caps_p_materialize_035() -> None:
+    raw = VerdictModel(
+        verdict="Major naval blockade expected",
+        category="DIPLOMATIC_SIGNAL",
+        signal_vs_noise="CONFIRMED_PHYSICAL",
+        predicted_next="Blockade begins within 48 hours",
+        p_materialize=0.88,
+        p_noise_or_spin=0.10,
+        horizon_hours=72,
+        lead_indicators=["headline spike"],
+        disqualifiers=[],
+        evidence_ids=["ev:gdelt-1"],
+    )
+    ctx = {
+        "physical_signals": [],
+        "narrative_claims": [{"id": "ev:gdelt-1", "source_count": 1, "official_or_gov": True}],
+        "contradictions_or_missing": ["NO_PHYSICAL_CORROBORATION", "SINGLE_SOURCE_NARRATIVE"],
+    }
+    checked, flags = apply_verdict_guardrails(raw, ctx, {"ev:gdelt-1"})
+    assert checked.p_materialize <= 0.35
+    assert checked.signal_vs_noise == "NARRATIVE_ONLY"
+    assert checked.p_noise_or_spin >= 0.65
+    assert "narrative_only_cap_035" in flags
+
+
+def test_scoring_metrics_and_error_classification() -> None:
+    brier = compute_brier([0.8, 0.2], [1, 0])
+    assert brier is not None and math.isclose(brier, 0.04, rel_tol=1e-6)
+    ll = compute_log_loss([0.8, 0.2], [1, 0])
+    assert ll is not None and math.isclose(ll, -math.log(0.8), rel_tol=1e-6)
+
+    assert (
+        classify_error(
+            p_materialize=0.20,
+            p_noise_or_spin=0.70,
+            category="ROUTINE_NOISE",
+            materialized=1,
+            noise_or_spin=0,
+            lead_hours=24.0,
+        )
+        == "MISSED_EARLY"
+    )
+    assert (
+        classify_error(
+            p_materialize=0.72,
+            p_noise_or_spin=0.20,
+            category="MIL_ACTIVITY",
+            materialized=0,
+            noise_or_spin=1,
+            lead_hours=12.0,
+        )
+        == "FALLEN_FOR_SPIN"
+    )
+    assert (
+        classify_error(
+            p_materialize=0.75,
+            p_noise_or_spin=0.15,
+            category="AIRSPACE_CLOSURE",
+            materialized=1,
+            noise_or_spin=0,
+            lead_hours=48.0,
+        )
+        == "NARROW_HIT_EARLY"
+    )
+    assert (
+        classify_error(
+            p_materialize=0.18,
+            p_noise_or_spin=0.80,
+            category="LIKELY_SPIN_OR_FAKE",
+            materialized=0,
+            noise_or_spin=1,
+            lead_hours=24.0,
+        )
+        == "CORRECT_SPIN_REJECT"
+    )
+
+
+def test_zero_lookahead_leakage_bitemporal_context() -> None:
+    """Inserting/modifying records with ingested_at > t_c MUST NOT change t_c verdict input."""
+    t_c = datetime(2026, 12, 28, 15, 0, tzinfo=UTC)
+    future_tk = t_c + timedelta(hours=2)
+    past_tv = t_c - timedelta(hours=1)
+    target = {
+        "verdict_id": "test:zero_lookahead",
+        "name": "Havana FIR (MUFH)",
+        "lat": 23.13,
+        "lon": -82.38,
+        "bbox": [-85.5, 19.5, -73.8, 24.5],
+        "radius_km": 400.0,
+        "keywords": ["mufh", "czib", "havana"],
+        "warmup_baseline": False,
+    }
+
+    try:
+        conn = psycopg.connect(DEFAULT_DSN)
+    except psycopg.OperationalError:
+        pytest.skip("Postgres unavailable")
+
+    with conn, conn.transaction():
+        ctx_before, ids_before, hash_before = build_verdict_context(
+            conn, target=target, t_v=t_c, t_k=t_c
+        )
+        fb_before, _ = deterministic_verdict_fallback(ctx_before, ids_before)
+
+        # Inject a FUTURE-ingested alert AND a retroactive event (event_time <= t_c,
+        # ingested_at > t_c) inside the exact target bbox — classic bitemporal leak trap.
+        unique_key = f"leak-test-{uuid.uuid4().hex[:10]}"
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO fusion_alerts (
+                    id, alert_key, alert_type, severity, score, title, summary,
+                    lat, lon, valid_range, evidence, ingested_at
+                ) VALUES (
+                    %s, %s, 'sanctioned_or_dark_vessel', 'critical', 99.0,
+                    'FUTURE LEAK VESSEL', 'Should never appear at t_c',
+                    23.13, -82.38, tstzrange(%s, %s, '[)'), '{}'::jsonb, %s
+                )
+                """,
+                (
+                    str(uuid.uuid4()),
+                    unique_key,
+                    past_tv,
+                    future_tk,
+                    future_tk,
+                ),
+            )
+            art_id = hashlib.sha256(unique_key.encode()).hexdigest()
+            cur.execute(
+                """
+                INSERT INTO artifacts (
+                    artifact_id, source_id, uri, content_type,
+                    raw_size_bytes, stored_size_bytes, stored_sha256,
+                    compression, storage_relpath,
+                    fetched_at, ingested_at, knowledge_mode
+                ) VALUES (
+                    %s, 'gdelt_events', %s, 'application/json',
+                    12, 12, %s, 'zstd', %s,
+                    %s, %s, 'live'
+                )
+                """,
+                (
+                    art_id,
+                    f"test://{unique_key}",
+                    art_id,
+                    f"test/{unique_key}.zst",
+                    future_tk,
+                    future_tk,
+                ),
+            )
+            cur.execute(
+                """
+                INSERT INTO events (
+                    id, logical_key, revision_no, record_kind, source_id,
+                    source_record_id, event_type, severity, confidence,
+                    event_time, source_event_time, time_precision,
+                    valid_range, ingested_at, knowledge_mode,
+                    lat, lon, geo_precision, summary, payload,
+                    artifact_id, provenance_locator
+                ) VALUES (
+                    %s, %s, 1, 'assert', 'gdelt_events',
+                    %s, 'news_incident', 95, 0.9,
+                    %s, %s, 'hour',
+                    tstzrange(%s, %s, '[)'), %s, 'live',
+                    23.13, -82.38, 'point', 'FUTURE LEAK | 195 | HAVANA',
+                    '{"event_code":"195","event_root_code":"19","num_sources":5}'::jsonb,
+                    %s, '{"kind":"json_path","path":"$.test"}'::jsonb
+                )
+                """,
+                (
+                    str(uuid.uuid4()),
+                    unique_key,
+                    unique_key,
+                    past_tv,
+                    past_tv.isoformat(),
+                    past_tv,
+                    future_tk,
+                    future_tk,
+                    art_id,
+                ),
+            )
+
+        ctx_after, ids_after, hash_after = build_verdict_context(
+            conn, target=target, t_v=t_c, t_k=t_c
+        )
+        fb_after, _ = deterministic_verdict_fallback(ctx_after, ids_after)
+
+        # Force rollback so test never pollutes the live DB
+        raise psycopg.Rollback()
+
+    assert hash_before == hash_after
+    assert ctx_before == ctx_after
+    assert ids_before == ids_after
+    assert fb_before.model_dump() == fb_after.model_dump()

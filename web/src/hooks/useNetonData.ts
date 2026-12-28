@@ -24,6 +24,7 @@ import type {
   SarScene,
   SnapshotResponse,
   SourceInfo,
+  VerdictItem,
   WeatherPoint,
 } from "../types/api";
 
@@ -148,7 +149,22 @@ export function useNetonData() {
     if (!globalScope) vecParams.set("aoi_id", selectedAoi);
 
     try {
-      const [sRes, vRes, oRes, wRes, sarRes, imgRes, fRes, alRes, exRes, gRes, mRes, hsRes, cRes] =
+      const [
+        sRes,
+        vRes,
+        oRes,
+        wRes,
+        sarRes,
+        imgRes,
+        fRes,
+        alRes,
+        exRes,
+        gRes,
+        mRes,
+        hsRes,
+        cRes,
+        vdRes,
+      ] =
         await Promise.all([
           fetch(`/api/snapshot?${snapParams.toString()}`, { signal }),
           fetch(`/api/vectors?${vecParams.toString()}`, { signal }),
@@ -170,6 +186,10 @@ export function useNetonData() {
           fetch(`/api/macro?${base.toString()}`, { signal }),
           fetch(`/api/hotspots?t_k=${encodeURIComponent(effectiveTk)}&limit=40`, { signal }),
           fetch(`/api/conclusions?t_k=${encodeURIComponent(effectiveTk)}&limit=40`, { signal }),
+          fetch(
+            `/api/verdicts?t_v=${encodeURIComponent(tV)}&t_k=${encodeURIComponent(effectiveTk)}&limit=40`,
+            { signal }
+          ),
         ]);
 
       if (signal.aborted) return;
@@ -242,6 +262,10 @@ export function useNetonData() {
       if (cRes.ok) {
         const cd = (await cRes.json()) as { conclusions?: ConclusionItem[] };
         patch.conclusions = cd.conclusions ?? [];
+      }
+      if (vdRes.ok) {
+        const vdd = (await vdRes.json()) as { verdicts?: VerdictItem[] };
+        patch.verdicts = vdd.verdicts ?? [];
       }
 
       if (!signal.aborted) patchData(patch);
