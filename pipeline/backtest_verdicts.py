@@ -441,6 +441,23 @@ def classify_error(
     return "CALIBRATED"
 
 
+def classify_outcome_status(
+    *,
+    anchor_utc: datetime,
+    t_c: datetime,
+    horizon_hours: int,
+    materialized: int,
+    is_pre_ingest: bool,
+) -> str:
+    """Return 'PENDING_HORIZON', 'PRE_INGESTION', or 'RESOLVED' without right-censor bias."""
+    horizon_elapsed = (anchor_utc - t_c).total_seconds() >= horizon_hours * 3600.0
+    if not horizon_elapsed and materialized == 0:
+        return "PENDING_HORIZON"
+    if is_pre_ingest:
+        return "PRE_INGESTION"
+    return "RESOLVED"
+
+
 def run_bitemporal_backtest(
     conn: psycopg.Connection[Any],
     *,
@@ -484,23 +501,26 @@ def run_bitemporal_backtest(
             )
             min_al_iso = bounds.get("min_alert_ingested")
             min_al_dt = datetime.fromisoformat(min_al_iso) if min_al_iso else None
-            has_future_window = (anchor - t_c).total_seconds() >= 3600.0
             is_pre_ingest = (
                 min_al_dt is not None
                 and t_c < min_al_dt
                 and len(ctx["physical_signals"]) == 0
                 and len(ctx["narrative_claims"]) == 0
             )
-            if not has_future_window and truth["materialized"] == 0:
-                outcome_status = "PENDING_HORIZON"
+            outcome_status = classify_outcome_status(
+                anchor_utc=anchor,
+                t_c=t_c,
+                horizon_hours=horizon_hours,
+                materialized=int(truth["materialized"]),
+                is_pre_ingest=is_pre_ingest,
+            )
+            if outcome_status == "PENDING_HORIZON":
                 err_type = "PENDING_HORIZON"
-            elif is_pre_ingest:
-                outcome_status = "PRE_INGESTION"
+            elif outcome_status == "PRE_INGESTION":
                 err_type = (
                     "COLD_START_MISS" if truth["materialized"] == 1 else "PRE_INGESTION_QUIET"
                 )
             else:
-                outcome_status = "RESOLVED"
                 err_type = classify_error(
                     p_materialize=v_model.p_materialize,
                     p_noise_or_spin=v_model.p_noise_or_spin,
@@ -540,7 +560,7 @@ def run_bitemporal_backtest(
             )
 
     resolved_records = [r for r in records if r["outcome_status"] == "RESOLVED"]
-    scored_pool = resolved_records if resolved_records else records
+    scored_pool = resolved_records
 
     def _compute_metrics(pool: list[dict[str, Any]]) -> dict[str, Any]:
         pm = [float(r["p_materialize"]) for r in pool]

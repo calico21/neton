@@ -13,6 +13,7 @@ import pytest
 
 from pipeline.backtest_verdicts import (
     classify_error,
+    classify_outcome_status,
     compute_brier,
     compute_log_loss,
 )
@@ -149,6 +150,53 @@ def test_scoring_metrics_and_error_classification() -> None:
         )
         == "CORRECT_SPIN_REJECT"
     )
+
+
+def test_right_censored_pending_horizon_and_clean_fallback_name() -> None:
+    anchor = datetime(2026, 12, 28, 18, 0, tzinfo=UTC)
+    assert (
+        classify_outcome_status(
+            anchor_utc=anchor,
+            t_c=anchor - timedelta(hours=2),
+            horizon_hours=72,
+            materialized=0,
+            is_pre_ingest=False,
+        )
+        == "PENDING_HORIZON"
+    )
+    assert (
+        classify_outcome_status(
+            anchor_utc=anchor,
+            t_c=anchor - timedelta(hours=2),
+            horizon_hours=72,
+            materialized=1,
+            is_pre_ingest=False,
+        )
+        == "RESOLVED"
+    )
+    assert (
+        classify_outcome_status(
+            anchor_utc=anchor,
+            t_c=anchor - timedelta(hours=72),
+            horizon_hours=72,
+            materialized=0,
+            is_pre_ingest=False,
+        )
+        == "RESOLVED"
+    )
+
+    v_ofac, _ = deterministic_verdict_fallback(
+        {
+            "name": "GAZPROMNEFT NORDWEST (MMSI 273355640)",
+            "physical_signals": [{"id": "alert:ofac-1", "domain": "AIS/OFAC"}],
+            "narrative_claims": [],
+            "contradictions_or_missing": [],
+            "counts": {"ais_ofac_alerts": 1},
+        },
+        {"alert:ofac-1"},
+    )
+    assert v_ofac.verdict == "Sanctioned vessel active near GAZPROMNEFT NORDWEST"
+    assert "(" not in v_ofac.verdict
 
 
 def test_zero_lookahead_leakage_bitemporal_context() -> None:

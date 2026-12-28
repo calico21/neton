@@ -173,7 +173,26 @@ def _trim_words(text: str, max_words: int, max_chars: int = 120) -> str:
     words = cleaned.split()
     if len(words) > max_words:
         cleaned = " ".join(words[:max_words])
-    return cleaned[:max_chars].strip(" :.;,-")
+    if len(cleaned) > max_chars:
+        cut = cleaned[:max_chars]
+        if " " in cut:
+            cut = cut.rsplit(" ", 1)[0]
+        cleaned = cut
+    # Never leave a dangling unclosed parenthesis after trimming
+    if cleaned.count("(") > cleaned.count(")"):
+        cleaned = cleaned.rsplit("(", 1)[0]
+    return cleaned.strip(" :.;,-")
+
+
+def _clean_verdict_name(raw_name: str, max_words: int = 3, max_chars: int = 28) -> str:
+    """Strip trailing metadata parentheticals like `(MMSI ...)` and trim cleanly."""
+    cleaned = re.sub(r"\s*\((?:MMSI|IMO|ID|FLAG|CALLSIGN)[^)]*\)\s*$", "", raw_name, flags=re.I)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip(" :.;,-")
+    # If fitting on word boundary would chop an unclosed parenthetical, drop trailing (...) first
+    trimmed = _trim_words(cleaned, max_words, max_chars)
+    if "(" in trimmed and ")" not in trimmed:
+        trimmed = trimmed.split("(", 1)[0].strip(" :.;,-")
+    return trimmed or "Target"
 
 
 def translate_cameo_label(event_code: str | None, event_root_code: str | None) -> str:
@@ -600,7 +619,7 @@ def deterministic_verdict_fallback(
     narr: list[dict[str, Any]] = context.get("narrative_claims") or []
     contras: list[str] = list(context.get("contradictions_or_missing") or [])
     counts = context.get("counts") or {}
-    name = _trim_words(str(context.get("name") or "Target"), 3, 28)
+    name = _clean_verdict_name(str(context.get("name") or "Target"), 3, 28)
 
     domains = {str(p.get("domain") or "") for p in phys}
     ev_ids = [str(p["id"]) for p in phys[:4]] + [str(n["id"]) for n in narr[:2]]
