@@ -166,3 +166,36 @@ def fetch_and_ingest_adsb_lol(
         conn=conn,
         is_mil_feed=True,
     )
+
+
+def fetch_and_ingest_adsb_lol_point(
+    *,
+    lat: float,
+    lon: float,
+    dist_nm: int = 250,
+    aoi: AoiConfig,
+    bronze: BronzeStore,
+    silver: SilverStore,
+    conn: psycopg.Connection[Any],
+) -> AdsbLolStats:
+    """Fetch regional civil + military ADS-B traffic within dist_nm (max 250 NM)."""
+    radius = max(1, min(250, int(dist_nm)))
+    uri = f"{BASE_URL}/v2/point/{lat:.4f}/{lon:.4f}/{radius}"
+    headers: dict[str, str] = {}
+    key = os.environ.get("ADSB_LOL_KEY", "").strip()
+    if key:
+        headers["Authorization"] = f"Bearer {key}"
+    with SafeHttpClient(rate_per_sec=0.5, timeout_s=20.0) as http:
+        fetched_at = datetime.now(UTC)
+        resp = http.request("GET", uri, headers=headers)
+    return ingest_adsb_lol_json(
+        raw_bytes=resp.content,
+        uri=uri,
+        fetched_at=fetched_at,
+        ingested_at=fetched_at,
+        aoi=aoi,
+        bronze=bronze,
+        silver=silver,
+        conn=conn,
+        is_mil_feed=False,
+    )

@@ -226,12 +226,18 @@ async def _capture_stream(
 ) -> tuple[str, list[str]]:
     min_lon, min_lat, max_lon, max_lat = aoi.bbox
     url = OPEN_WATERS_WS_V0 if token else OPEN_WATERS_WS_V1
-    sub: dict[str, Any] = {
-        "BoundingBoxes": [[[min_lat, min_lon], [max_lat, max_lon]]],
-        "FilterMessageTypes": ["PositionReport", "ShipStaticData"],
-    }
     if token:
-        sub["APIKey"] = token
+        sub: dict[str, Any] = {
+            "APIKey": token,
+            "BoundingBoxes": [[[min_lat, min_lon], [max_lat, max_lon]]],
+            "FilterMessageTypes": ["PositionReport", "ShipStaticData"],
+        }
+    else:
+        # Native Open Waters v1 protocol (anon limit: area <= 100 sq deg).
+        sub = {
+            "type": "subscribe",
+            "bbox": [[min_lat, min_lon, max_lat, max_lon]],
+        }
     lines: list[str] = []
     deadline = time.monotonic() + duration_sec
     async with websockets.connect(url, open_timeout=10) as ws:

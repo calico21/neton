@@ -4,9 +4,7 @@ import { useTerminalStore } from "../../store/useTerminalStore";
 
 export function TopHud() {
   const workspace = useTerminalStore((s) => s.workspace);
-  const selectedAoi = useTerminalStore((s) => s.selectedAoi);
   const activePresetId = useTerminalStore((s) => s.activePresetId);
-  const globalScope = useTerminalStore((s) => s.globalScope);
   const setSelectedAoi = useTerminalStore((s) => s.setSelectedAoi);
   const setActivePresetId = useTerminalStore((s) => s.setActivePresetId);
   const setGlobalScope = useTerminalStore((s) => s.setGlobalScope);
@@ -59,13 +57,11 @@ export function TopHud() {
           <span className={isLive ? "dot-live" : "dot-replay"} />
           NETON
         </div>
-        <div className="hud-brand-sub">
-          {workspace === "globe"
-            ? globalScope
-              ? "Global"
-              : selectedAoi
-            : workspace.charAt(0).toUpperCase() + workspace.slice(1)}
-        </div>
+        {workspace !== "globe" && (
+          <div className="hud-brand-sub">
+            {workspace.charAt(0).toUpperCase() + workspace.slice(1)}
+          </div>
+        )}
       </div>
 
       {workspace === "globe" && (
@@ -100,7 +96,7 @@ export function TopHud() {
       >
         <Search size={12} />
         <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
-          Search entities, OFAC…
+          Search…
         </span>
         <span className="kbd-hint">⌘K</span>
       </button>
@@ -160,7 +156,7 @@ export function TopHud() {
           {criticalCount > 0 ? `${criticalCount} critical · ` : ""}
           {activeV2} active
         </button>
-        <div className="tel-cell hide-md">
+        <div className="tel-cell hide-lg">
           <span className="tel-lbl">Query</span>
           <span className="tel-val" style={{ color: "var(--text-secondary)" }}>
             {snapshot ? `${Math.round(snapshot.meta.query_ms)}ms` : "—"}

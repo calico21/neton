@@ -198,3 +198,78 @@ aois:
         lat: 51.9244
         lon: 4.4777
         unlocode: NLRTM
+
+  - aoi_id: cuba_florida_strait
+    name: Cuba & Florida Strait Theater
+    status: active
+    priority: 8
+    description: >
+      Strategic maritime, aviation, subsea cable (ALBA-1, ARIMAO), and sanctions
+      watch covering South Florida tanker/fighter bases, Florida Strait, Havana,
+      Mariel, Matanzas, San Antonio de los Baños (MUSA), and Guantánamo Bay.
+    bbox: [-85.50, 19.50, -73.50, 28.50]
+    h3_cover_resolution: 4
+    max_sar_tile_mb: 256
+    sar_enabled: false
+    enabled_layers:
+      - usgs_eq
+      - gdelt_events
+      - osm_dense
+      - telegeography
+      - adsb_lol
+      - opensky_adsb
+      - open_waters_ais
+      - open_meteo
+      - nws_alerts
+      - rainviewer
+      - ioda_ripestat
+      - cdse_sar
+      - sentinel2
+      - celestrak_tle
+      - gpsjam
+    key_nodes:
+      - name: MacDill AFB
+        kind: airport
+        lat: 27.8436
+        lon: -82.5029
+        icao: KMCF
+      - name: Cecil Airport
+        kind: airport
+        lat: 30.2174
+        lon: -81.8801
+        icao: KVQQ
+      - name: NAS Key West
+        kind: airport
+        lat: 24.5782
+        lon: -81.6837
+        icao: KNQX
+      - name: San Antonio de los Baños Airfield
+        kind: airport
+        lat: 22.8656
+        lon: -82.5163
+        icao: MUSA
+      - name: Port of Havana
+        kind: port
+        lat: 23.1358
+        lon: -82.3477
+        unlocode: CUHAV
+      - name: Port of Matanzas
+        kind: port
+        lat: 23.0601
+        lon: -81.5510
+        unlocode: CUQMA
+      - name: Port of Mariel
+        kind: port
+        lat: 23.0224
+        lon: -82.7604
+        unlocode: CUMAR
+      - name: Guantánamo Bay Naval Base
+        kind: facility
+        lat: 19.9186
+        lon: -75.1593
+        icao: MUGM
+      - name: Florida Strait Chokepoint
+        kind: chokepoint
+        lat: 24.0000
+        lon: -81.0000
+        unlocode: null

@@ -16,7 +16,9 @@ from lake.silver import SilverStore
 
 SOURCE_ID = "ioda_ripestat"
 RIPESTAT_URL = "https://stat.ripe.net/data/country-routing-stats/data.json"
-MONITORED_COUNTRIES: tuple[str, ...] = ("ES", "MA", "PT", "GI", "UA", "TW", "IR", "EG")
+MONITORED_COUNTRIES: tuple[str, ...] = (
+    "ES", "MA", "PT", "GI", "UA", "TW", "IR", "EG", "CU", "VE", "MX",
+)
 
 
 def fetch_and_ingest_network_outages(

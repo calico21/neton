@@ -55,6 +55,16 @@ CHOKEPOINTS: tuple[dict[str, Any], ...] = (
      "aliases": ("english channel", "dover strait")},
     {"id": "south_china_sea", "name": "South China Sea", "lat": 14.50, "lon": 114.50,
      "aliases": ("south china sea", "east china sea")},
+    {"id": "florida_strait", "name": "Florida Strait", "lat": 24.00, "lon": -81.00,
+     "aliases": ("florida strait", "straits of florida", "key west", "nas key west", "macdill")},
+    {"id": "havana_corridor", "name": "Havana-Mariel-Matanzas Corridor",
+     "lat": 23.09, "lon": -82.35,
+     "aliases": (
+         "port of havana", "havana", "la habana", "mariel",
+         "matanzas", "san antonio de los baños", "alba-1", "arimao",
+     )},
+    {"id": "guantanamo", "name": "Guantánamo Bay", "lat": 19.92, "lon": -75.16,
+     "aliases": ("guantanamo", "guantánamo", "guantanamo bay")},
 )
 
 COUNTRIES: tuple[dict[str, Any], ...] = (
@@ -81,6 +91,9 @@ COUNTRIES: tuple[dict[str, Any], ...] = (
     {"code": "NL", "name": "Netherlands", "aliases": ("netherlands", "dutch")},
     {"code": "DE", "name": "Germany", "aliases": ("germany", "german")},
     {"code": "FR", "name": "France", "aliases": ("france", "french")},
+    {"code": "CU", "name": "Cuba", "aliases": ("cuba", "cuban", "gaesa", "cubametales")},
+    {"code": "VE", "name": "Venezuela", "aliases": ("venezuela", "venezuelan", "pdvsa")},
+    {"code": "MX", "name": "Mexico", "aliases": ("mexico", "mexican")},
 )
 
 COUNTRY_TOKENS: frozenset[str] = frozenset(

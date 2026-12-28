@@ -115,6 +115,16 @@ function shortSatLabel(name: string): string {
   return name.slice(0, 8);
 }
 
+const GROUND_OVERLAY_PARAMS = {
+  depthWriteEnabled: false,
+  depthCompare: "always" as const,
+};
+
+function isFeaturedCubaCable(geomId: string, name: string): boolean {
+  const s = `${geomId} ${name}`.toLowerCase();
+  return s.includes("alba-1") || s.includes("arimao");
+}
+
 interface FocusArc {
   id: string;
   src: [number, number];
@@ -327,18 +337,15 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
     const useVectorWide = basemap === "offline" || (basemap === "dark" && viewState.zoom < 4.5);
 
     // 1. Matte Ocean Base Sphere + Polar Caps + Crisp Vector Coastlines (Wide Zoom) or Esri Tiles (Tight Zoom)
-    out.push(
-      new GeoJsonLayer({
-        id: "matte-ocean-sphere",
-        data: OCEAN_SPHERE,
-        filled: true,
-        stroked: false,
-        getFillColor: [10, 12, 16, 255],
-      })
-    );
-
     if (useVectorWide) {
       out.push(
+        new GeoJsonLayer({
+          id: "matte-ocean-sphere",
+          data: OCEAN_SPHERE,
+          filled: true,
+          stroked: false,
+          getFillColor: [10, 12, 16, 255],
+        }),
         new GeoJsonLayer({
           id: "vector-land-50m",
           data: COUNTRIES_GEOJSON,
@@ -347,6 +354,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           getFillColor: [20, 24, 30, 255],
           getLineColor: [44, 51, 61, 220],
           lineWidthMinPixels: 0.7,
+          parameters: GROUND_OVERLAY_PARAMS,
         })
       );
     } else {
@@ -365,18 +373,24 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
               data: undefined,
               image: props.data,
               bounds: [west, south, east, north],
+              parameters: GROUND_OVERLAY_PARAMS,
             });
           },
-        }),
-        // Seamless polar cap fill covering EPSG:3857 ±85.0511° termination
-        new GeoJsonLayer({
-          id: "polar-caps",
-          data: { type: "FeatureCollection", features: [NORTH_POLAR_CAP, SOUTH_POLAR_CAP] },
-          filled: true,
-          stroked: false,
-          getFillColor: basemap === "satellite" ? [15, 22, 30, 255] : [14, 17, 22, 255],
         })
       );
+      if (viewState.zoom < 6.0) {
+        // Seamless polar cap fill covering EPSG:3857 ±85.0511° termination
+        out.push(
+          new GeoJsonLayer({
+            id: "polar-caps",
+            data: { type: "FeatureCollection", features: [NORTH_POLAR_CAP, SOUTH_POLAR_CAP] },
+            filled: true,
+            stroked: false,
+            getFillColor: basemap === "satellite" ? [15, 22, 30, 255] : [14, 17, 22, 255],
+            parameters: GROUND_OVERLAY_PARAMS,
+          })
+        );
+      }
       if (showLabelsOverlay) {
         out.push(
           new TileLayer({
@@ -392,6 +406,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
                 data: undefined,
                 image: props.data,
                 bounds: [west, south, east, north],
+                parameters: GROUND_OVERLAY_PARAMS,
               });
             },
           })
@@ -399,37 +414,47 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
       }
     }
 
-    // Subtle cartographic graticule circles (keeps poles intentional & legible)
-    out.push(
-      new PathLayer<{ path: [number, number][] }>({
-        id: "graticule-parallels",
-        data: GRATICULE_PATHS,
-        getPath: (d) => d.path,
-        getColor: [29, 34, 41, 185],
-        widthMinPixels: 0.7,
-      })
-    );
+    // Subtle cartographic graticule circles (keeps poles intentional & legible without clipping at high zoom)
+    if (viewState.zoom < 7.0) {
+      out.push(
+        new PathLayer<{ path: [number, number][] }>({
+          id: "graticule-parallels",
+          data: GRATICULE_PATHS,
+          getPath: (d) => d.path,
+          getColor: [29, 34, 41, 185],
+          widthMinPixels: 0.7,
+          parameters: GROUND_OVERLAY_PARAMS,
+        })
+      );
+    }
 
-    // 2. Sentinel-2 L2A AOI Overlay
+    // 2. Sentinel-2 L2A AOI Overlay (softly attenuate low-res quicklook past Z 11.5)
     if (s2Enabled && s2Scene) {
+      const effS2Opacity =
+        viewState.zoom > 11.5
+          ? s2Opacity * Math.max(0.1, 1 - (viewState.zoom - 11.5) * 0.45)
+          : s2Opacity;
       out.push(
         new BitmapLayer({
           id: `s2-${s2Scene.scene_id}`,
           image: `/api/imagery/${s2Scene.artifact_id}/image?t_k=${encodeURIComponent(effectiveTk)}`,
           bounds: s2Scene.bbox,
-          opacity: s2Opacity,
+          opacity: effS2Opacity,
+          parameters: GROUND_OVERLAY_PARAMS,
         })
       );
     }
 
     // 3. Quiet Desaturated Reference Infrastructure Vectors
     if (filteredVectorFeatures.length > 0) {
+      const inCubaTheater = selectedAoi === "cuba_florida_strait";
       out.push(
         new GeoJsonLayer({
           id: "infra-vectors",
           data: { type: "FeatureCollection", features: filteredVectorFeatures },
           filled: true,
           stroked: true,
+          parameters: GROUND_OVERLAY_PARAMS,
           getFillColor: (f) => {
             const lt = String((f.properties as Record<string, unknown> | null)?.layer_type ?? "");
             if (lt === "military_zone") return [201, 59, 67, Math.round(22 * dim(false))];
@@ -440,9 +465,15 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
             const p = f.properties as Record<string, unknown> | null;
             const lt = String(p?.layer_type ?? "");
             const gid = String(p?.geom_id ?? "");
+            const nm = String(p?.name ?? "");
             const hov = hoveredGeomId !== null && gid === hoveredGeomId;
-            if (lt === "submarine_cable")
-              return hov ? [122, 176, 185, 220] : [79, 138, 148, Math.round(68 * dim(false))];
+            if (lt === "submarine_cable") {
+              if (hov) return [122, 176, 185, 235];
+              if (inCubaTheater && isFeaturedCubaCable(gid, nm)) {
+                return [102, 178, 190, Math.round(215 * dim(false))];
+              }
+              return [79, 138, 148, Math.round(68 * dim(false))];
+            }
             if (lt === "pipeline")
               return hov ? [223, 176, 93, 220] : [179, 116, 58, Math.round(115 * dim(false))];
             if (lt === "power_line") return [179, 116, 58, Math.round(90 * dim(false))];
@@ -454,11 +485,17 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           getLineWidth: (f) => {
             const p = f.properties as Record<string, unknown> | null;
             const gid = String(p?.geom_id ?? "");
-            if (hoveredGeomId !== null && gid === hoveredGeomId) return 2.2;
+            const nm = String(p?.name ?? "");
+            if (hoveredGeomId !== null && gid === hoveredGeomId) return 2.4;
+            if (inCubaTheater && isFeaturedCubaCable(gid, nm)) return 2.2;
             return String(p?.layer_type ?? "") === "submarine_cable" ? 0.85 : 1.1;
           },
+          lineWidthUnits: "pixels",
           lineWidthMinPixels: 0.75,
-          updateTriggers: { getLineColor: [hoveredGeomId, isFocused], getLineWidth: [hoveredGeomId] },
+          updateTriggers: {
+            getLineColor: [hoveredGeomId, isFocused, inCubaTheater],
+            getLineWidth: [hoveredGeomId, inCubaTheater],
+          },
           pickable: true,
           onHover: (info: PickingInfo<Feature>) => {
             const p = info.object?.properties as Record<string, unknown> | undefined;
@@ -475,6 +512,26 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           },
         })
       );
+      if (inCubaTheater && layers.cables && viewState.zoom >= 4.0 && viewState.zoom <= 8.5) {
+        out.push(
+          new TextLayer<{ label: string; pos: [number, number] }>({
+            id: "cuba-cable-labels",
+            data: [
+              { label: "ALBA-1", pos: [-73.8, 17.6] },
+              { label: "ARIMAO", pos: [-79.9, 20.6] },
+            ],
+            characterSet: "auto",
+            getPosition: (d) => d.pos,
+            getText: (d) => d.label,
+            getSize: 9.5,
+            getColor: [130, 202, 214, 235],
+            getBackgroundColor: [15, 18, 22, 210],
+            background: true,
+            backgroundPadding: [3, 1],
+            fontFamily: "JetBrains Mono Variable, ui-monospace, monospace",
+          })
+        );
+      }
     }
 
     // 4. AOI Boundary (subtle neutral hairline)
@@ -487,6 +544,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           stroked: true,
           getLineColor: [154, 163, 174, 150],
           lineWidthMinPixels: 1,
+          parameters: GROUND_OVERLAY_PARAMS,
         })
       );
     }
@@ -502,6 +560,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           getLineColor: [79, 138, 148, 135],
           lineWidthMinPixels: 0.8,
           extruded: false,
+          parameters: GROUND_OVERLAY_PARAMS,
         })
       );
     }
@@ -521,6 +580,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           extruded: false,
           filled: true,
           stroked: true,
+          parameters: GROUND_OVERLAY_PARAMS,
           getFillColor: (d) => [
             Math.round(180 + d.score * 25),
             Math.max(60, Math.round(145 - d.score * 85)),
@@ -558,6 +618,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           stroked: true,
           getLineColor: [199, 138, 46, 130],
           lineWidthMinPixels: 1,
+          parameters: GROUND_OVERLAY_PARAMS,
         })
       );
     }
@@ -658,6 +719,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           opacity: dim(selection?.kind === "orbit"),
           getPosition: (d) => [d.lon, d.lat],
           getText: (d) => `${shortSatLabel(d.name)} ${Math.round(d.alt_km)}km`,
+          characterSet: "auto",
           getSize: 9,
           getColor: [200, 206, 214, 215],
           getBackgroundColor: [15, 18, 22, 210],
@@ -851,6 +913,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
             id: "osm-labels",
             data: lbls,
             opacity: dim(selection?.kind === "entity"),
+            characterSet: "auto",
             getPosition: (d) => [d.lon, d.lat],
             getText: (d) =>
               d.name
@@ -1164,6 +1227,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
     hoveredGeomId,
     selection,
     focusedAlert,
+    selectedAoi,
     viewState.zoom,
     setSelection,
     setFocusedAlert,

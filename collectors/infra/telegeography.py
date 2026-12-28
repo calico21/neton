@@ -33,8 +33,8 @@ def ingest_telegeography_global(
     fetched_at: datetime,
     bronze: BronzeStore,
     conn: psycopg.Connection[Any],
-    max_cables: int = 250,
-    max_landings: int = 300,
+    max_cables: int = 800,
+    max_landings: int = 1800,
 ) -> int:
     ref, _ = write_bronze_first(
         bronze,

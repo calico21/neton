@@ -115,3 +115,22 @@
 - **`fred_alfred`** (AUTH_GATED): Env-gated FRED_API_KEY (~120 req/min). Preserves exact realtime_start/end ALFRED vintages.
 - **`cftc_cot`** (LIVE_OK): Weekly legacy/disaggregated positioning via public CFTC Socrata API (lag ~3 days Fri release).
 - **`market_eod`** (LIVE_OK): Strictly labeled EOD_DELAYED (zero intraday claims). Stooq CSV gated behind HTML challenge; uses Yahoo public chart EOD + ECB FX CSV.
+
+## NOTAM & Airspace Feed Probe — Cuba / Florida Strait (`2026-12-28`)
+
+Probed zero-key public NOTAM / airspace endpoints for FIR **`MUFH`** (Havana) and **`KZMA`** (Miami) / **`W-174C`**:
+
+| Endpoint | Query / Target | HTTP Status | Result | Notes |
+| --- | --- | --- | --- | --- |
+| `https://notamsearch.faa.gov/notamSearch/search` | `MUFH` / `KZMA` | DNS `NXDOMAIN` (`Errno -2`) | `UNREACHABLE` | Legacy hostname no longer resolves. |
+| `https://www.notams.faa.gov/dinsQueryWeb/...` | `MUFH` / `KZMA` | DNS `NXDOMAIN` (`Errno -2`) | `UNREACHABLE` | Legacy DINS hostname no longer resolves. |
+| `https://external-api.faa.gov/notamapi/v1/notams` | `?icaoLocation=MUFH` | **`401 Unauthorized`** | `AUTH_GATED` | Requires FAA NOTAM API client credentials. |
+| `https://notams.aim.faa.gov/notamSearch/search` | POST `MUFH` & `KZMA` | **`403 Forbidden`** | `BOT_BLOCKED` | Akamai Edge `Access Denied` (HTML SPA `nsapp.html` returns `200`, API blocked). |
+| `https://www.autorouter.aero/api/notam` | `?itemas=["MUFH"]` & `["KZMA"]` | **`401 Unauthorized`** | `AUTH_GATED` | Valid JSON-array query requires account bearer auth (`400` without JSON brackets). |
+| `https://api.autorouter.aero/v1.0/notam` | `?itemas=["MUFH"]` & `["KZMA"]` | **`401 Unauthorized`** | `AUTH_GATED` | Same auth requirement as web API. |
+| `https://tfr.faa.gov/tfrapi/exportTfrList` | Active US TFR list | **`200 OK`** | `LIVE_OK` (US/ZMA only) | Live JSON (`59` TFRs, incl. `5` FL/`ZMA`/`ZJX` e.g. `6/5945` Key West, `6/5169` Mayport). Does **not** cover Cuban `MUFH` FIR. |
+| `https://aviationweather.gov/api/data/metar` | `MUHA,KMIA,KNQX,MUGM` | **`200 OK`** | `LIVE_OK` | Live zero-key METAR observations incl. Havana (`MUHA`) & Guantánamo (`MUGM`). |
+| `https://aviationweather.gov/api/data/airsigmet` | Active SIGMET/AIRMET | **`200 OK`** | `LIVE_OK` | Zero-key JSON advisories (no `MUFH` military NOTAMs). |
+| `https://api.core.openaip.net/api/airports` | `?country=CU` | **`403 Forbidden`** | `AUTH_GATED` | Requires OpenAIP user API key. |
+
+**Decision:** No unauthenticated zero-key feed provides Cuban **`MUFH`** military/FIR NOTAMs without bot-blocking or credentials. Per strict honesty rules, no NOTAM scraper/bypass was added; `tfr.faa.gov/tfrapi/exportTfrList` is verified `LIVE_OK` for US **`KZMA`/`ZJX`** TFRs only.

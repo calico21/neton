@@ -72,6 +72,22 @@ export const BLACK_SEA_VIEW: ViewState = {
   maxZoom: 14,
 };
 
+export const CUBA_FL_VIEW: ViewState = {
+  longitude: -79.4,
+  latitude: 22.8,
+  zoom: 4.8,
+  minZoom: 0.8,
+  maxZoom: 14,
+};
+
+export const HAVANA_PORT_VIEW: ViewState = {
+  longitude: -82.32,
+  latitude: 23.04,
+  zoom: 9.8,
+  minZoom: 0.8,
+  maxZoom: 14,
+};
+
 export interface CameraPreset {
   id: string;
   label: string;
@@ -84,8 +100,9 @@ export const CAMERA_PRESETS: CameraPreset[] = [
   { id: "global", label: "Global", aoi: "gibraltar_wmed", global: true, view: GLOBAL_VIEW },
   { id: "gibraltar_wmed", label: "Gibraltar", aoi: "gibraltar_wmed", global: false, view: GIBRALTAR_VIEW },
   { id: "baltic_ais", label: "Baltic", aoi: "baltic_ais", global: false, view: BALTIC_VIEW },
-  { id: "iberia", label: "Iberia", aoi: "gibraltar_wmed", global: true, view: IBERIA_VIEW },
-  { id: "eu_core", label: "EU Core", aoi: "eu_core", global: true, view: EU_MILAIR_VIEW },
+  { id: "cuba_fl", label: "Cuba / FL", aoi: "cuba_florida_strait", global: true, view: CUBA_FL_VIEW },
+  { id: "havana_port", label: "Havana", aoi: "cuba_florida_strait", global: false, view: HAVANA_PORT_VIEW },
+  { id: "eu_core", label: "EU", aoi: "eu_core", global: true, view: EU_MILAIR_VIEW },
   { id: "hormuz_gulf", label: "Hormuz", aoi: "hormuz_gulf", global: true, view: HORMUZ_VIEW },
   { id: "suez_red_sea", label: "Suez", aoi: "suez_red_sea", global: true, view: SUEZ_VIEW },
   { id: "taiwan_strait", label: "Taiwan", aoi: "taiwan_strait", global: true, view: TAIWAN_VIEW },
@@ -103,6 +120,15 @@ export const MAJOR_NODE_NAMES = new Set([
   "Royal Air Force Gibraltar",
   "Port of Helsinki",
   "Port of Turku",
+  "MacDill AFB",
+  "Cecil Airport",
+  "NAS Key West",
+  "San Antonio de los Baños Airfield",
+  "Port of Havana",
+  "Port of Matanzas",
+  "Port of Mariel",
+  "Guantánamo Bay Naval Base",
+  "Florida Strait Chokepoint",
 ]);
 
 export function toIsoInput(iso: string): string {

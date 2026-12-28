@@ -99,7 +99,7 @@ export function LayerDock({ onInspectArtifact }: LayerDockProps) {
       title: "Live Moving & EW",
       rows: [
         { key: "alertBeacons", label: "Fusion Alert Beacons", color: "#c93b43", count: alertGeoCnt },
-        { key: "ais", label: "Digitraffic Live AIS", color: "#4f8a94", count: aisCnt, icon: ICONS.vessel.url, lastDataKey: "digitraffic_ais" },
+        { key: "ais", label: "Live AIS", color: "#4f8a94", count: aisCnt, icon: ICONS.vessel.url, lastDataKey: "digitraffic_ais" },
         { key: "opensky", label: "OpenSky ADS-B", color: "#9aa3ae", count: openskyCnt, icon: ICONS.aircraftCivil.url, lastDataKey: "opensky_states" },
         { key: "adsbMil", label: "adsb.lol Military", color: "#c78a2e", count: milCnt, icon: ICONS.aircraftMil.url, lastDataKey: "adsb_states" },
         { key: "gpsjam", label: "GPSJam (H3 r4)", color: "#c78a2e", count: extraLayers?.gpsjam_cells.length ?? 0, lastDataKey: "gpsjam_h3" },
