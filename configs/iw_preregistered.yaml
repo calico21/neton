@@ -1,0 +1,95 @@
+# Strict pre-registered I&W parameters (FROZEN BEFORE multi-event scoring).
+# Zero post-hoc threshold tuning permitted!
+version: "2.0.0-preregistered"
+
+prior_logit_per_theater_hour: -6.9078  # p0 = 0.001 (~1 surprise onset per 1000 theater-hours)
+
+# Minimum trailing real history before emitting anomaly scores (otherwise WARMUP_BASELINE)
+min_warmup_days: 7
+
+features:
+  narrative_surge_v2:
+    mod_z_threshold: 3.5
+    eb_alpha_prior: 2.0
+    eb_beta_prior: 1.0
+    min_n_eff_precursor: 3       # independent anti-echo wire clusters
+    min_n_eff_confirm: 3         # kinetic strike confirmation cluster count
+    min_kinetic_events_confirm: 12
+    cusum_k: 0.5
+    cusum_h: 5.0
+    dwell_hours: 6.0
+
+  crowd_signal_v2:
+    min_logit_jump_6h: 0.55      # ~+5pp at p=0.10, +13pp at p=0.40
+    min_persistence_buckets: 2   # kills 1-tick illiquid wicks
+    confirm_prob_jump_15m: 0.30  # vertical shock >= +30pp in <= 15m (confirmation)
+    confirm_abs_prob: 0.85       # or crossing >= 0.85 from <= 0.55 within 1h
+    dwell_hours: 6.0
+
+  faa_novelty_v2:
+    baseline_days: 14
+    max_cosine_similarity: 0.82  # boilerplate templates like FCA022 score > 0.90 -> suppressed
+    min_novelty_score: 0.25
+    # Auto-zeroed if control FP rate > 0.20/day
+    max_control_fp_per_day: 0.20
+
+  gnss_jamming:
+    min_score: 0.15
+    min_aircraft_obs: 10
+    kp_suppress_threshold: 5.0   # geomagnetic storm suppression gate
+
+  cyber_outage_drop:
+    min_drop_pct: 20.0           # relative drop handles low-ASN countries (e.g. CU=3 -> 2 = -33%)
+    min_duration_hours: 2.0
+    min_abs_asn_drop: 1          # at least 1 ASN drop
+
+  eod_market_stress:
+    min_abs_return_pct: 3.5      # strictly close_utc <= T_k (zero weekend leakage!)
+    llr_cap: 0.80                # slow auxiliary context only
+
+# Regularized, pre-registered Log-Likelihood Ratios (shrunk conservatively toward 0).
+# Within-family correlation discounting: ALL signals inside one family are capped at family_cap.
+families:
+  F_narrative:
+    epistemic: true
+    llr_cap: 2.6
+  F_crowd:
+    epistemic: true
+    llr_cap: 2.8
+  F_airspace_phys:
+    epistemic: false
+    llr_cap: 3.0
+  F_maritime_phys:
+    epistemic: false
+    llr_cap: 2.6
+  F_rf_space_phys:
+    epistemic: false
+    llr_cap: 2.4
+  F_cyber_infra:
+    epistemic: false
+    llr_cap: 2.8
+  F_macro_ctx:
+    epistemic: true
+    llr_cap: 0.8
+
+# Ordered L0 -> L4 state machine with Schmitt-trigger hysteresis (tau_up > tau_down)
+state_machine:
+  l1_watch_min_families: 1
+  l2_elevated_min_families: 2
+  l2_window_hours: 48
+  l2_dwell_hours: 6
+  l3_high_min_families: 3
+  l3_window_hours: 36
+  l3_dwell_hours: 12
+  l3_require_physical_family: true
+  l4_confirm_min_llr: 3.5
+  # Hysteresis thresholds (log-odds delta above prior)
+  tau_up_l1: 1.4
+  tau_down_l1: 0.8
+  tau_up_l2: 3.0
+  tau_down_l2: 2.0
+  tau_up_l3: 5.0
+  tau_down_l3: 3.6
+  # Campaign lock: subsequent waves inside 30d (unless 72h quiet decay) = CAMPAIGN_CONTINUATION
+  campaign_lock_days: 30
+  campaign_quiet_decay_hours: 72

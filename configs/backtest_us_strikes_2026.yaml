@@ -1,0 +1,92 @@
+# Multi-Event 2026 US Strikes & Control Manifest (UTC conversions verified for EST=-5 / EDT=-4).
+# Strictly separates independent surprise onsets, CT waves, campaign continuations,
+# hard-negative resolved-NO scares, quiet calendar controls, and operational noise controls.
+version: 1
+
+events:
+  # --- Class A: Independent Surprise Onsets (n=3) ---
+  - id: cuba_havana_2026_12_28
+    class: surprise_onset
+    theater: CU
+    title: Havana Port Drone / Shipyard Precision Strike
+    t0_utc: "2026-12-28T07:00:00Z"
+    local_time_note: "02:00 EST (UTC-5)"
+    gdelt_countries: ["CUB", "CU"]
+    gdelt_keywords: ["cuba", "havana", "habana", "mariel", "matanzas", "guantanamo"]
+    polymarket_slug: "us-strike-on-cuba-by"
+
+  - id: iran_epic_fury_2026_02_28
+    class: surprise_onset
+    theater: IR
+    title: Operation Epic Fury Onset (Joint US-Israel)
+    t0_utc: "2026-02-28T06:15:00Z"
+    local_time_note: "01:15 EST (UTC-5) / 09:45 IRST (UTC+3:30)"
+    gdelt_countries: ["IRN", "IR"]
+    gdelt_keywords: ["iran", "tehran", "epic fury", "hormuz", "natanz", "isfahan", "fordow"]
+    polymarket_slug: "us-strikes-iran-by"
+
+  - id: venezuela_absolute_resolve_2026_01_03
+    class: surprise_onset
+    theater: VE
+    title: Operation Absolute Resolve Onset (Caracas Air Defenses)
+    t0_utc: "2026-01-03T06:00:00Z"
+    local_time_note: "02:00 VET (UTC-4) / 01:00 EST (UTC-5)"
+    gdelt_countries: ["VEN", "VE"]
+    gdelt_keywords: ["venezuela", "caracas", "maduro", "absolute resolve", "fuerte tiuna"]
+    polymarket_slug: "us-strike-on-venezuela-by"
+
+  # --- Class B: Large-Scale CT Operation Wave (n=1) ---
+  - id: syria_hawkeye_2026_01_10
+    class: ct_operation_wave
+    theater: SY
+    title: Operation Hawkeye Strike Wave (Anti-ISIS)
+    t0_utc: "2026-01-10T17:30:00Z"
+    local_time_note: "12:30 EST (UTC-5) / 20:30 EET (UTC+3)"
+    gdelt_countries: ["SYR", "SY"]
+    gdelt_keywords: ["syria", "isis", "hawkeye", "palmyra", "deir ez-zor", "centcom"]
+    polymarket_slug: null
+
+  # --- Class C: Campaign Continuations (NEVER double-counted as fresh onsets, n=3) ---
+  - id: iran_tunb_mayor_2026_07_15
+    class: campaign_continuation
+    theater: IR
+    title: Iran Morning Wave (Tunb Mayor, ending 07:30 EDT)
+    t0_utc: "2026-07-15T10:00:00Z"
+    t_end_utc: "2026-07-15T11:30:00Z"
+    local_time_note: "06:00-07:30 EDT (UTC-4)"
+    gdelt_countries: ["IRN", "IR"]
+    gdelt_keywords: ["iran", "tunb", "hormuz", "strait of hormuz", "bandar abbas"]
+    polymarket_slug: null
+
+  - id: iran_night6_2026_07_17
+    class: campaign_continuation
+    theater: IR
+    title: Iran Night 6 Completion
+    t0_utc: "2026-07-17T01:40:00Z"
+    t_end_utc: "2026-07-17T01:40:00Z"
+    local_time_note: "21:40 EDT Jul 16 (UTC-4)"
+    gdelt_countries: ["IRN", "IR"]
+    gdelt_keywords: ["iran", "tehran", "hormuz", "wave", "night"]
+    polymarket_slug: null
+
+  - id: iran_isw_2026_07_25_26
+    class: campaign_continuation_24h_window
+    theater: IR
+    title: Iran ISW 24h Assessment Window (No Minute-Level Latency)
+    window_start_utc: "2026-07-25T18:00:00Z"
+    window_end_utc: "2026-07-26T18:00:00Z"
+    local_time_note: "14:00 EDT Jul 25 - 14:00 EDT Jul 26 (UTC-4)"
+    gdelt_countries: ["IRN", "IR"]
+    gdelt_keywords: ["iran", "hormuz", "tehran", "kharg", "bushehr"]
+    polymarket_slug: null
+
+# Note: Real resolved-NO Polymarket hard_negative_scare windows and stratified
+# quiet_control / noise_control windows are populated dynamically from archived
+# API responses into data/backtest_controls_2026.json (zero invented dates!).
+quiet_control_rules:
+  window_hours: 72
+  exclude_before_event_hours: 72
+  exclude_after_event_hours: 96
+  exclude_iran_campaign_range: ["2026-07-01T00:00:00Z", "2026-08-05T00:00:00Z"]
+  target_count: 24
+  theaters: ["CU", "VE", "IR", "SY"]
