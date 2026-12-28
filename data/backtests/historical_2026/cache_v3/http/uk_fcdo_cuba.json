@@ -1,0 +1,943 @@
+{
+  "fetched_at": "2026-12-28T22:39:45.549261+00:00",
+  "changes": [
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2026-12-28T22:15:09Z",
+      "note": "FCDO advises against all travel to Cuba",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2026-12-28T10:32:50Z",
+      "note": "Information about US military action in Cuba ('Warnings and insurance')",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2026-09-25T11:36:31Z",
+      "note": "This travel advice has been reviewed for accuracy with changes made throughout, including protests in Cuba, power outages and fuel and water shortages, travel disruption, international card transactions, travel insurance, visa requirements, travelling to the USA from Cuba, taking money into Cuba, crime, money, taxis, emergency medical numbers and healthcare in Cuba (\u2018Warnings and insurance\u2019, \u2018Entry requirements\u2019, \u2018Safety and security\u2019 and \u2018Health\u2019 pages).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2026-07-16T12:04:39Z",
+      "note": "New information on levels of crime and updated information about power outages ('Warnings and insurance' and 'Safety and security' pages).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2026-06-05T14:06:34Z",
+      "note": "New information about the ban on international card transactions ('Warnings and insurance' and 'Safety and security' pages).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2026-05-15T15:41:04Z",
+      "note": "Updated information about fuel shortages ('Warnings and insurance' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2026-04-02T11:10:12Z",
+      "note": "Updated information about ongoing travel disruption ('Warnings and insurance' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2026-03-16T19:11:40Z",
+      "note": "Updated information on protests (See 'Warnings and Insurance' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2026-03-13T21:23:47Z",
+      "note": "New information on protests (See \u201cWarnings and Insurance\u201d page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2026-03-05T10:07:36Z",
+      "note": "Updated information about airport operations and flight suspensions ('Warnings and insurance' page).\r\n\r\n\r\n",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2026-02-25T16:23:28Z",
+      "note": "Updated information about the ongoing situation in Cuba ('Warnings and insurance' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2026-02-19T19:12:53Z",
+      "note": "Information about flight cancellations and checking you have the correct travel documents for your final and transit destinations (\u2018Warnings and insurance\u2019 page). ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2026-02-13T20:24:44Z",
+      "note": "Addition of information on lack of aviation fuel (\u2018Warnings and insurance\u2019 page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2026-02-11T20:03:07Z",
+      "note": "FCDO now advises against all but essential travel to Cuba",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2026-02-10T20:04:16Z",
+      "note": "Update to information on aviation fuel shortages and availability of care at hospitals ('Warnings and insurance page')",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2026-02-08T13:21:55Z",
+      "note": "Update to information on fuel shortages ('Warnings and insurance page').",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2026-01-30T18:09:05Z",
+      "note": "Update to information on power outages and fuel shortages ('Warnings and insurance page'). ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2025-12-10T13:15:36Z",
+      "note": "New information about dual nationals returning to the UK (\u2018Entry requirements\u2019 page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2025-11-14T21:42:56Z",
+      "note": "New information on mosquito-borne diseases and the impact of Hurricane Melissa (See the \u201cVaccine recommendations and Health Risks\u201d in the \u201cHealth\u201d page and \u201cWarnings and Insurance\u201d page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2025-11-06T11:49:08Z",
+      "note": "Updated information about Hurricane Melissa ('Warnings and insurance' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2025-10-30T11:18:53Z",
+      "note": "Updated information about Hurricane Melissa (\u2018Warnings and insurance\u2019 page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2025-10-29T22:15:33Z",
+      "note": "New information on the risks from Hurricane Melissa (\u2018Warnings and insurance\u2019 page). ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2025-10-29T01:12:36Z",
+      "note": "New information on the risks from Hurricane Melissa (\u2018Warnings and insurance\u2019 page). ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2025-10-25T05:23:25Z",
+      "note": "New information that there are currently a number of reported instances of Dengue, Oropouche and Chikungunya in Cuba ('Warnings and insurance' and 'Health' pages).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2025-10-24T20:29:19Z",
+      "note": "Updated information about Tropical Storm Melissa (Warnings and insurance and Safety and security: Extreme weather)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2025-10-14T11:44:05Z",
+      "note": "Updated information about power outages in Cuba and new information about chikungunya being a health risk in Cuba (See \u2018Warnings and Insurance\u2019 and 'Health' pages).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2025-09-11T09:12:18Z",
+      "note": "Updated information about power outages in Cuba ('Warnings and insurance' page). ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2025-06-30T15:26:36Z",
+      "note": "Updated information about power outages in Cuba and visa requirements ('Warnings and insurance' and 'Entry requirements' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2025-03-18T12:42:53Z",
+      "note": "Updated information about nationwide power outage in Cuba ('Warnings and insurance' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2025-03-15T04:20:46Z",
+      "note": "Information about nationwide power outage in Cuba ('Warnings and insurance')",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2024-11-11T19:42:13Z",
+      "note": "Updated information about earthquakes (\u2018Warnings and insurance\u2019 page). ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2024-11-07T21:24:42Z",
+      "note": "Updated information about Tropical Storm Rafael  ('Warnings and insurance' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2024-11-06T01:54:40Z",
+      "note": "Tropical  Storm  Rafael  -  Updated information on airport closures (Warnings and Insurance).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2024-11-05T16:26:34Z",
+      "note": "New information about Tropical Storm Rafael (\u2018Warnings and Insurance\u2019 page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2024-10-28T16:58:21Z",
+      "note": "New information about the power outage in Cuba ('Warnings and Insurance' page) ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2024-10-22T17:37:20Z",
+      "note": "Information added on the power outage in Cuba (See 'Warnings and Insurance' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2024-10-20T17:01:25Z",
+      "note": "Information added on Hurricane Oscar (See 'Warnings and Insurance' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2024-10-18T23:44:09Z",
+      "note": "Update on power outage in Cuba (See 'Warnings and Insurance' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2024-08-21T15:34:54Z",
+      "note": "Information on the Oropouche virus disease (See 'Health' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2024-01-19T14:53:30Z",
+      "note": "This travel advice has been rewritten to make it easier to read and understand. ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2023-11-20T12:15:38Z",
+      "note": "Removal of information about possible tropical storm conditions from 17 November.",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2023-11-17T12:00:30Z",
+      "note": "Tropical storm conditions are possible from Friday 17 November which could affect southeastern Cuba bringing heavy rainfall ('Summary' and 'Natural disasters' pages).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2023-09-25T15:54:47Z",
+      "note": "New links provided on customs regulations (\u2018Entry Requirements\u2019 page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2023-09-01T10:09:32Z",
+      "note": "New information about car hire, and updated information on dengue and Zika virus ('Safety and security' and 'Health' pages).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2023-08-29T09:52:44Z",
+      "note": "Information on Tropical Storm Idalia ('Summary' page) and the removal of information on the compulsory use of face masks on public transport ('Coronavirus' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2023-06-22T09:47:15Z",
+      "note": "Information about the global terrorism risks to British nationals abroad on all FCDO travel advice pages.",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2023-01-17T12:29:41Z",
+      "note": "Updated Cuban customs website and email ('Entry requirements' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2022-12-15T11:18:11Z",
+      "note": "Updated information on passport validity and changing money (\u2018Entry requirements' and 'Money\u2019 pages).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2022-09-28T21:34:19Z",
+      "note": "Updated information on Hurricane Ian which passed over Cuba on 27 September (See 'Summary' and 'Natural disasters' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2022-09-25T15:47:23Z",
+      "note": "Updated information on Tropical Storm Ian (which is expected to be declared a Hurricane in the next 24 hours) expected to reach Cuba on evening of 26 September (See 'Summary' and 'Natural disasters' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2022-07-22T16:43:45Z",
+      "note": "On 19 July 2022, the Government made face masks \u201cmandatory\u201d again on public transport and in healthcare settings and medical facilities, as well as for people with respiratory symptoms. Using face masks in all other settings is \u201crecommended\u201d. ('Coronavirus' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2022-07-07T10:54:39Z",
+      "note": "Updated information on Coronavirus related measures - guidance and requirement on wearing facemasks moves from mandatory to recommended ('Coronavirus' page)\r\n\r\n",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2022-04-05T15:15:44Z",
+      "note": "Update to information on COVID-19 entry requirements ('Entry Requirements' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2021-12-30T22:30:31Z",
+      "note": "Clarification of entry requirements before 5 January 2022 ('Entry requirements' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2021-12-30T20:40:34Z",
+      "note": "Updates on Cuba's arrival procedures ('Entry requirements' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2021-11-30T09:53:26Z",
+      "note": "Updates on Cuba's restrictions and arrival procedures ('Coronavirus' and 'Entry requirements' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2021-11-10T15:45:55Z",
+      "note": "Update on Cuba's restrictions and arrival procedures ('Coronavirus' and 'Entry requirements' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2021-10-28T21:11:19Z",
+      "note": "Addition of information on the lifting of restrictions and an update to arrival procedures from 15 November ('Coronavirus' and 'Entry requirements' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2021-10-20T16:02:12Z",
+      "note": "Addition of information on the lifting of the quarantine requirement from 7 November ('Coronavirus' and 'Entry requirements' pages)\r\n\r\n",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2021-10-15T12:42:02Z",
+      "note": "Update following the announcement that Cuba will open up to tourism from mid-November ('Coronavirus' page). \r\nReview of the other sections with editorial amendments throughout.",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2021-10-11T08:53:21Z",
+      "note": "The FCDO no longer advises against all but essential travel to Cuba, based on the current assessment of COVID-19 risks \r\n",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2021-10-07T17:08:26Z",
+      "note": "From 4am on Monday 11 October, Cuba will no longer be on the red list for entering England. Check what you must do to travel abroad and return to England, Scotland, Wales or Northern Ireland ('Summary' and 'Coronavirus' pages).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2021-10-01T14:58:12Z",
+      "note": "Updated information on the change of accessing beaches and sports facilities in Havana ('Coronavirus' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2021-09-24T19:40:53Z",
+      "note": "Updated information on the change to curfew and business operating hours in Havana (See 'Coronavirus' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2021-09-07T14:49:30Z",
+      "note": "Information on how to get a COVID-19 vaccine if you live in Cuba ('Coronavirus' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2021-07-16T08:23:34Z",
+      "note": "The FCDO advises against all but essential travel to Cuba, based on the current assessment of COVID-19 risks. ('Summary' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2021-07-14T17:54:12Z",
+      "note": "From 4am on Monday 19 July Cuba will move to the red list for entering England. Check what you must do to enter England, Scotland, Wales or Northern Ireland. (\u2018Summary\u2019 page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2021-07-12T02:11:02Z",
+      "note": "Updated advice following protests in Cuba ('Safety and Security - Political Situation' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2021-07-05T22:31:27Z",
+      "note": "Due to the proximity of Tropical Storm Elsa to eastern Cuba and the province of Havana; in most cases, movement in Havana is prohibited from 14.00 on 5th July 2021 ('Natural disasters' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2021-07-04T15:18:56Z",
+      "note": "Updated information downgrading Hurricane Elsa to a tropical storm (\"Natural Disasters\" page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2021-07-03T17:20:42Z",
+      "note": "Updated information on Hurricane Elsa (\"Natural Disasters\" page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2021-07-03T00:28:54Z",
+      "note": "New information on Hurricane Elsa that is moving west across the Caribbean (See 'Natural disasters')",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2021-06-21T12:14:15Z",
+      "note": "Updated information about visas ('Coronavirus' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2021-06-12T07:31:59Z",
+      "note": "Information about currencies to use in Cuba.",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2021-02-17T09:55:20Z",
+      "note": "Information about COVID-19 vaccines if you live in Cuba (\u2018Coronavirus\u2019 page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2021-02-05T15:40:19Z",
+      "note": "New information on a curfew in Havana from Friday 5 February 2021 between 9pm to 5am ('Coronavirus' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2021-02-02T15:49:44Z",
+      "note": "Updated information on screening and quarantine requirements in Cuba ('Summary' and 'Entry requirements' page). Additional information on international flights ('Coronavirus' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2021-01-16T00:23:43Z",
+      "note": "If you are arriving in the UK from Cuba on or after 4am on 18 January you will need to self-isolate on your arrival, unless you have a valid exemption (\u2018Summary\u2019 page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2021-01-15T11:22:25Z",
+      "note": "Updated information on COVID-19 restrictions in Cuba; public places and services, transport and additional information on testing requirements for returning to the UK ('Coronavirus' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2021-01-13T18:53:31Z",
+      "note": "Addition of information and advice on pre-departure COVID-19 testing facilities in Cuba. Update to information on local restrictions, testing and self-isolation requirements ('Summary', \u2018Coronavirus\u2019 and 'Entry requirements' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-12-30T10:28:23Z",
+      "note": "Updated information on PCR test requirements for everyone travelling to Cuba from 10 January 2021 ('Summary' and 'Entry Requirements' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-12-23T10:18:44Z",
+      "note": "Update to PCR test requirements for everyone travelling to Cuba from 1 January 2021 ('Summary', 'Coronavirus' and 'Entry Requirements' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-12-22T12:20:26Z",
+      "note": "Updated information on coronavirus measures including PCR testing and self-isolation requirements, COVID insurance cover and travel in Cuba ('Summary', 'Coronavirus' and 'Entry requirements' pages) and addition of information on the replacement of the Cuban Convertible Peso (CUC) from 1 January 2021 ('Money' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-12-04T12:51:47Z",
+      "note": "Updated information on coronavirus measures including travel requirements ('Summary', 'Coronavirus', 'Safety and security' and 'Entry requirements' pages)  Updated information and advice on getting prescribed medicines in Cuba ('Coronavirus' and 'Health' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-11-16T19:39:27Z",
+      "note": "Updated information on the re-opening of Havana airport and additional information on new local measures ('Summary', 'Coronavirus', 'Safety and security' and 'Entry requirements' pages) ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-11-11T16:59:57Z",
+      "note": "Updated information on Havana airport opening on 15 November, potential charge for PCR tests and fines for not complying to COVID-19 rules ('Summary', 'Coronavirus' and 'Entry requirements' page)\r\n",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-10-23T08:36:49Z",
+      "note": "Updated information on road and international travel. Havana airport is open for repatriation or humanitarian flights only, to enter Cayo Coco, Cayo Cruz or Cayo Guillermo, tourists must arrive on an international charter flights and all other airports are open again for international charter and commercial flights. Additional information on accommodation in Cuba. ('Coronavirus', 'Safety and security' and 'Entry requirements' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-10-09T14:45:15Z",
+      "note": "Removal of information on Hurricane Delta ('Summary' and 'Natural disasters' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-10-07T12:43:22Z",
+      "note": "New information and advice on Hurricane Delta (\u2018Summary\u2019 and \u2018Natural disasters\u2019 pages). Addition of information on the extension of stricter COVID-19 measures in Havana and suspension of inter-provincial transport until 30 September ('Coronavirus' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-10-06T20:40:54Z",
+      "note": "New information and advice on Hurricane Delta ( \u2018Summary\u2019 and \u2018Natural disasters\u2019 pages)\r\n",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-09-16T14:17:03Z",
+      "note": "Addition of information on the extension of stricter COVID-19 measures in Havana and suspension of inter-provincial transport until 30 September\r\n('Coronavirus' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-08-28T19:16:03Z",
+      "note": "Updated information about further local measures being applied from 1 September ('Coronavirus' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-08-27T16:24:24Z",
+      "note": "From 29 August, Cuba will be added to the list of countries where self-isolation on return to the UK is not required.  Check specific guidance for England, Northern Ireland, Scotland and Wales. ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-08-25T15:39:14Z",
+      "note": "Update to information on Tropical Storm Laura ('Summary' and 'Natural disasters' pages)\r\n",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-08-24T15:51:06Z",
+      "note": "Tropical storm Laura is forecast to affect much of Cuba on 24 August. \r\n('Summary' and 'Natural disasters' pages).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-08-24T15:51:06Z",
+      "note": "Tropical storm Laura is forecast to affect much of Cuba on 24 August. \r\n('Summary' and 'Natural disasters' pages).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-08-22T21:57:53Z",
+      "note": "Tropical storms Marco and Laura are forecast to affect the western and eastern provinces of Cuba over the weekend of 22-23 August.  Storm Laura is forecast to reach central provinces and Havana on 23 August ('Summary' and 'Natural disasters' pages).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-08-21T20:06:55Z",
+      "note": "This travel advice has been reviewed in full, with updates to the Entry requirements section to clarify existing rules on entry to the country by international charter flights for tourists, and by repatriation flights for Cuban nationals or residents",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-08-14T17:16:48Z",
+      "note": "Commercial flights are now suspended until 1 September 2020. Clarification that only foreign nationals with valid permanent residency permits can enter Cuba aboard repatriation flights. (\u2018Summary\u2019, 'Coronavirus' and \u2018Entry Requirements\u2019 pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-08-11T15:42:32Z",
+      "note": "Updated information about the re-introduction of measures to limit the spread of COVID19 including details of travel and transport services for Provinces and addition of information on accommodation and flight options to leave Cuba ('Coronavirus' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-08-07T14:30:40Z",
+      "note": "Updated information about measures put in place to limit the spread of COVID19 including travelling in Cuba and updated information about expired visas ('Coronavirus' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-08-01T18:31:27Z",
+      "note": "Removal of information on Hurricane Isaias (\u2018Summary\u2019 page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-07-31T15:58:12Z",
+      "note": "Addition of information on a weather warning issued by the Cuban authorities in response to Hurricane Isaias (\u2018Summary\u2019 page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-07-30T16:36:17Z",
+      "note": "Addition of information on the suspension of commercial flights until 15 August  (\u2018Coronavirus\u2019 and 'Entry requirements' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-07-24T09:07:22Z",
+      "note": "From 24 July, Cuba is exempt from the FCO advice against all non-essential international travel.  This is based on the current assessment of COVID-19 risks   ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-07-23T10:15:40Z",
+      "note": "Updated information on the Cuban government\u2019s phased coronavirus recovery plan (\u2018Coronavirus\u2019 page) and passport validity requirements ('Entry requirements' page) ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-07-09T08:51:50Z",
+      "note": "Editorial review to remove \u2018Return to the UK\u2019 section and improve \u2018Coronavirus\u2019 section",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-06-24T18:44:59Z",
+      "note": "Latest update: Updated information on the gradual lifting of restrictions and flights both to and from Cuba (Summary, Return to the UK, Staying during Coronavirus, and Entry Requirements pages). \r\n",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-06-18T19:34:33Z",
+      "note": "Additional information on Cuban government announcement of plans for gradual lifting of restrictions; and extension of international flights suspension until 31 July 2020 (\u2018Summary\u2019, 'Return to the UK', 'Staying during coronavirus' and \u2018Entry Requirements\u2019 pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-06-13T16:40:40Z",
+      "note": "Additional information on Cuban Government announcement of plans for gradual lifting of restrictions; and extension of international flights suspension until 31 July 2020 (\u2018Summary\u2019, 'Return to the UK', 'Staying during coronavirus' and \u2018Entry Requirements\u2019 pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-06-08T12:43:45Z",
+      "note": "New information on rules for entering the UK from 8 June.  ('Return to the UK' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-05-20T14:17:05Z",
+      "note": "Addition of information and advice on financial support (\u2018Staying during coronavirus\u2019 page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-04-21T16:48:25Z",
+      "note": "Updated information and advice on returning to the UK and measures to counter the spread of coronavirus. ('Coronavirus' and 'Return to the UK' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-04-10T19:06:45Z",
+      "note": "Update to information on measures to counter the spread of coronavirus. ('Coronavirus' and 'Return to the UK' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-04-04T05:04:52Z",
+      "note": "Update following latest announcement by Cuban government of further measures to counter the spread of coronavirus in Cuba. ('Summary, Coronavirus' and Return to the UK' pages) ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-04-01T19:15:52Z",
+      "note": "Updated information on coronavirus ('Summary', 'Coronavirus', 'Return to the UK', and 'Entry Requirements' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-03-30T18:48:37Z",
+      "note": "Additional information on Returning to the UK",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-03-27T15:37:38Z",
+      "note": "Update of information on local measures and travel restrictions introduced to combat the spread of coronavirus (COVID-19) ('Coronavirus' and 'Return to the UK' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-03-24T01:25:50Z",
+      "note": "Latest Cuban Government announcements on measures to counter the spread of Coronavirus (COVID-19) (Summary, Entry Requirements, Safety and Security, Health)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-03-22T16:55:19Z",
+      "note": "The Instituto de Aeronautica Civil de Cuba (Civil Aviation Institute) has announced that from noon on Sunday 22 March, all foreigners arriving in Cuba will have to stay in self isolation for 14 days in the accommodation they have arranged and will have medical checks. Given the previous announcement of Friday 20 March it is possible that people will be moved to state facilities to be monitored. ('Summary')",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-03-21T01:27:34Z",
+      "note": "Government of Cuba announces new measures to combat the spread of Coronavirus in Cuba. The measures affect foreign nationals. (Summary)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2020-03-12T17:34:09Z",
+      "note": "Addition of information and advice on coronavirus (COVID-19) (\u2018Health\u2019 and \u2018Summary\u2019 pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2019-12-30T11:03:18Z",
+      "note": "This advice has been reviewed in full with factual updates to Money, Local laws and customs and the Summary",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2019-10-17T11:28:56Z",
+      "note": "Summary - removal of information on Thomas Cook ceasing to trade",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2019-09-26T08:26:52Z",
+      "note": "Summary - addition of information on fuel shortages",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2019-09-23T01:47:54Z",
+      "note": "Summary - advice following the announcement that Thomas Cook has ceased trading",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2019-09-11T14:59:44Z",
+      "note": "Health section and Summary - addition of information on dengue fever; you should take steps to avoid being bitten by mosquitoes",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2019-09-02T20:48:28Z",
+      "note": "Summary - removal of information on Hurricane Dorian ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2019-08-30T21:14:49Z",
+      "note": "Summary - Hurricane Dorian is forecast to hit the Bahamas and Florida in the coming days; depending on the path of the hurricane, the weather system may affect Cuba, which was already forecast to have seasonal rains; you should follow local weather reports and news for any government announcements and instructions on precautions and preparedness",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2019-08-21T15:21:17Z",
+      "note": "This advice has been reviewed in full and reissued without amendment",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2019-03-22T11:37:46Z",
+      "note": "Latest update: Safety and security section (Road travel) \u2013 addition of information about International Driving Permit changes from 28 March 2019",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2019-01-15T13:24:00Z",
+      "note": "Latest update: Summary - removal of information about bus crash incident on 11 January",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2019-01-11T15:52:54Z",
+      "note": "Latest update: Summary - the British Embassy Havana is in contact with local authorities and urgently seeking further information following reports that a bus carrying foreign visitors has crashed between the cities of Baracoa and Guantanamo in eastern Cuba; if you\u2019ve been affected by this incident and need consular assistance, call the British Embassy on +537 214 2200; if you\u2019re in the UK and worried about a British national in Cuba, call the FCO in London on 020 7008 1500",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "cuba",
+      "public_timestamp": "2018-11-06T15:38:37Z",
+      "note": "Latest update: Summary - removal of information about Hurricane Michael, which passed over the west of Cuba in early October 2018; Health section - revised guidance on sources of health information before travel",
+      "is_severe": false
+    }
+  ]
+}

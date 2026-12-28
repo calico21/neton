@@ -23,8 +23,8 @@ DOMAIN_REGISTRY: tuple[DomainSpec, ...] = (
         can_trigger_high_alert=True,
         enabled=True,
         description=(
-            "Military tanker/ISR surges, civil corridor avoidance, "
-            "and compound EASA CZIB / FAA KICZ airspace advisories."
+            "Military tanker/ISR & heavy airlift surges, VIP mediation (STAND_DOWN), "
+            "civil corridor avoidance, geometric NOTAM/CZIB/KICZ & Dead Man's Switch."
         ),
         planned_sources=("adsb_fi", "avio_adsb", "faa_tfr"),
     ),
@@ -37,10 +37,10 @@ DOMAIN_REGISTRY: tuple[DomainSpec, ...] = (
         can_trigger_high_alert=True,
         enabled=True,
         description=(
-            "AIS dark gaps, abnormal vessel slowdowns, Baltic regional AIS, "
-            "and OFAC SDN vessel convergence."
+            "AIS dark gaps, slowdowns, destination anomalies, STS clustering, "
+            "OFAC SDN vessels & US MARAD MSCI advisories (UKMTO 403 isolated)."
         ),
-        planned_sources=("ukmto", "imf_portwatch"),
+        planned_sources=("imf_portwatch", "ukmto"),
     ),
     DomainSpec(
         domain=DomainId.EW_NET,
@@ -51,10 +51,24 @@ DOMAIN_REGISTRY: tuple[DomainSpec, ...] = (
         can_trigger_high_alert=True,
         enabled=True,
         description=(
-            "Kp-gated GNSS interference (GPSJam H3, Kp < 5.0 & n_obs >= 10) "
-            "and IODA / BGP regional connectivity outages."
+            "Kp-gated GNSS interference (GPSJam H3, Kp < 5.0 & n_obs >= 10), "
+            "IODA/BGP outages, RIPEstat BGP microstructure & RIPE Atlas probes."
         ),
-        planned_sources=("cloudflare_radar", "ripe_atlas"),
+        planned_sources=("cloudflare_radar", "crt_sh"),
+    ),
+    DomainSpec(
+        domain=DomainId.GEOPHYSICAL,
+        display_name="Geophysical & Seismic",
+        badge="GEO",
+        category="voting",
+        max_votes=1,
+        can_trigger_high_alert=True,
+        enabled=True,
+        description=(
+            "USGS & EMSC FDSN shallow seismic and blast anomaly screening "
+            "(distinguishes natural tectonic quakes from surface/explosion events)."
+        ),
+        planned_sources=("emsc_fdsn", "raspberry_shake"),
     ),
     DomainSpec(
         domain=DomainId.SAR_OPTICAL,
@@ -71,6 +85,20 @@ DOMAIN_REGISTRY: tuple[DomainSpec, ...] = (
         planned_sources=("cdse_sentinel2", "sentinel1_cfar"),
     ),
     DomainSpec(
+        domain=DomainId.ORBITAL,
+        display_name="Orbital & Space Assets",
+        badge="ORB",
+        category="voting",
+        max_votes=1,
+        can_trigger_high_alert=False,
+        enabled=True,
+        description=(
+            "Live CelesTrak GP element-jump maneuver screening & overpass tracking "
+            "(corroborator only; historical Space-Track replay AUTH_MISSING)."
+        ),
+        planned_sources=("space_track",),
+    ),
+    DomainSpec(
         domain=DomainId.MARKETS_BEHAVIOR,
         display_name="Prediction Markets",
         badge="MKT",
@@ -79,12 +107,12 @@ DOMAIN_REGISTRY: tuple[DomainSpec, ...] = (
         can_trigger_high_alert=False,
         enabled=True,
         description=(
-            "Read-only Polymarket odds trend corroborating confirmation or "
-            "exposing narrative decoupling (cannot trigger physical high alert alone)."
+            "Read-only Polymarket v2 odds trend, wallet concentration (HHI) & "
+            "sibling divergence (cannot trigger physical high alert alone)."
         ),
         planned_sources=("cftc_cot", "fred_alfred"),
     ),
-    # --- Reserved Empty Expansion Slots (Zero Fake Data) ---
+    # --- Optional / Auth-Gated / Planned Expansion Domains ---
     DomainSpec(
         domain=DomainId.ENERGY_THERMAL,
         display_name="Energy & Thermal",
@@ -93,7 +121,7 @@ DOMAIN_REGISTRY: tuple[DomainSpec, ...] = (
         max_votes=0,
         can_trigger_high_alert=False,
         enabled=False,
-        description="Reserved slot for thermal anomalies and grid/gas flow shocks.",
+        description="Env-gated NASA FIRMS VIIRS thermal anomalies & energy/gas flows.",
         planned_sources=("nasa_firms", "entsog", "gie_agsi_alsi", "elexon_bmrs"),
     ),
     DomainSpec(
@@ -104,8 +132,8 @@ DOMAIN_REGISTRY: tuple[DomainSpec, ...] = (
         max_votes=0,
         can_trigger_high_alert=False,
         enabled=False,
-        description="Reserved slot for border chokepoints, webcams, and rail/road disruptions.",
-        planned_sources=("public_cams", "deepstate", "open_meteo"),
+        description="Privacy-safe tabular public-webcam queue counters (OPTIONAL_DISABLED).",
+        planned_sources=("land_queue_cams", "deepstate"),
     ),
     DomainSpec(
         domain=DomainId.INSTITUTIONAL,
@@ -115,8 +143,8 @@ DOMAIN_REGISTRY: tuple[DomainSpec, ...] = (
         max_votes=0,
         can_trigger_high_alert=False,
         enabled=False,
-        description="Reserved slot for embassy travel advisories, sanctions updates, and filings.",
-        planned_sources=("embassy_advisories", "opensanctions", "sec_edgar"),
+        description="Coordinated US State / UK FCDO travel advisories & official status pages.",
+        planned_sources=("institutional_travel", "spain_exteriores", "opensanctions"),
     ),
     # --- Non-Voting / Infrastructural Roles (0 Physical Votes) ---
     DomainSpec(
@@ -128,8 +156,8 @@ DOMAIN_REGISTRY: tuple[DomainSpec, ...] = (
         can_trigger_high_alert=False,
         enabled=True,
         description=(
-            "GDELT / CAMEO rhetoric and stand-down counter-indicator extractor. "
-            "Provides cueing and rhetoric_score only; 0 physical votes."
+            "GDELT anti-echo entropy/divergence & Wikimedia multilingual edit velocity. "
+            "Cueing and rhetoric_score only; 0 physical votes."
         ),
         planned_sources=("reliefweb",),
     ),
@@ -142,8 +170,8 @@ DOMAIN_REGISTRY: tuple[DomainSpec, ...] = (
         can_trigger_high_alert=False,
         enabled=True,
         description=(
-            "Solar/geomagnetic filter gates (NOAA SWPC Kp index) used to suppress "
-            "false EW_NET anomalies. 0 votes; never shown as an alert domain."
+            "Solar Kp gate, METAR/SIGMET/marine weather viability & lunar illumination "
+            "scrubbing false EW_NET & AIR anomalies. 0 votes; never an alert domain."
         ),
         planned_sources=(),
     ),
@@ -163,7 +191,7 @@ CONNECTOR_REGISTRY: tuple[ConnectorSpec, ...] = (
         circuit_breaker_threshold=3,
         ui_badge="AIR",
         data_source="adsb.lol + OpenSky",
-        label="ADS-B Tanker/ISR & Civil Density",
+        label="ADS-B Roles, VIP STAND_DOWN & Civil Density",
         silver_dataset="adsb_states",
         module_name="air",
     ),
@@ -212,7 +240,7 @@ CONNECTOR_REGISTRY: tuple[ConnectorSpec, ...] = (
         circuit_breaker_threshold=3,
         ui_badge="AIS",
         data_source="Open Waters AIS",
-        label="Open Waters AIS Dark Gaps & Slowdowns",
+        label="Open Waters AIS Semantics & Dark Gaps",
         silver_dataset="ais_positions",
         module_name="maritime",
     ),
@@ -245,6 +273,22 @@ CONNECTOR_REGISTRY: tuple[ConnectorSpec, ...] = (
         ui_badge="OFAC",
         data_source="OFAC SDN / OpenSanctions (Postgres fusion_alerts)",
         label="OFAC SDN Vessel Convergence",
+        silver_dataset=None,
+        module_name="maritime",
+    ),
+    ConnectorSpec(
+        connector_id="marad_msci",
+        domain=DomainId.MARITIME,
+        role=SignalRole.CORROBORATOR,
+        cadence=Cadence.MEDIUM_6_24H,
+        is_optional=True,
+        enabled=True,
+        min_baseline_days=0.0,
+        scheduler_job=None,
+        circuit_breaker_threshold=3,
+        ui_badge="MARAD",
+        data_source="US MARAD MSCI Advisories",
+        label="US MARAD Maritime Security Advisories",
         silver_dataset=None,
         module_name="maritime",
     ),
@@ -281,6 +325,71 @@ CONNECTOR_REGISTRY: tuple[ConnectorSpec, ...] = (
         silver_dataset="cyber_outages",
         module_name="ew_net",
     ),
+    ConnectorSpec(
+        connector_id="ripestat_bgp",
+        domain=DomainId.EW_NET,
+        role=SignalRole.CORROBORATOR,
+        cadence=Cadence.FAST_2_12H,
+        is_optional=False,
+        enabled=True,
+        min_baseline_days=14.0,
+        scheduler_job="ioda_ripestat",
+        circuit_breaker_threshold=3,
+        ui_badge="BGP",
+        data_source="RIPEstat Country Routing Stats (2026 historical)",
+        label="RIPEstat BGP Microstructure",
+        silver_dataset=None,
+        module_name="ew_net",
+    ),
+    ConnectorSpec(
+        connector_id="ripe_atlas",
+        domain=DomainId.EW_NET,
+        role=SignalRole.CORROBORATOR,
+        cadence=Cadence.FAST_2_12H,
+        is_optional=True,
+        enabled=True,
+        min_baseline_days=7.0,
+        scheduler_job=None,
+        circuit_breaker_threshold=3,
+        ui_badge="ATLAS",
+        data_source="RIPE Atlas Public Probes",
+        label="RIPE Atlas Probe Reachability",
+        silver_dataset=None,
+        module_name="ew_net",
+    ),
+    ConnectorSpec(
+        connector_id="kiwisdr_band_activity",
+        domain=DomainId.EW_NET,
+        role=SignalRole.CORROBORATOR,
+        cadence=Cadence.SLOW_DAYS,
+        is_optional=True,
+        enabled=False,
+        min_baseline_days=7.0,
+        scheduler_job=None,
+        circuit_breaker_threshold=3,
+        ui_badge="RF",
+        data_source="KiwiSDR / WebSDR (reserved OPTIONAL_DISABLED)",
+        label="KiwiSDR Band Activity",
+        silver_dataset=None,
+        module_name="ew_net",
+    ),
+    # --- GEOPHYSICAL ---
+    ConnectorSpec(
+        connector_id="usgs_fdsn",
+        domain=DomainId.GEOPHYSICAL,
+        role=SignalRole.PRIMARY_VOTE,
+        cadence=Cadence.FAST_2_12H,
+        is_optional=False,
+        enabled=True,
+        min_baseline_days=14.0,
+        scheduler_job="usgs_eq",
+        circuit_breaker_threshold=3,
+        ui_badge="GEO",
+        data_source="USGS / EMSC FDSN Event Web Service (2026 historical)",
+        label="USGS Shallow Seismic / Blast Screening",
+        silver_dataset=None,
+        module_name="geophysical",
+    ),
     # --- SAR_OPTICAL (optional) ---
     ConnectorSpec(
         connector_id="cdse_sentinel1",
@@ -299,6 +408,23 @@ CONNECTOR_REGISTRY: tuple[ConnectorSpec, ...] = (
         env_vars=("CDSE_CLIENT_ID", "CDSE_CLIENT_SECRET"),
         module_name="sar",
     ),
+    # --- ORBITAL (optional corroborator) ---
+    ConnectorSpec(
+        connector_id="celestrak_gp",
+        domain=DomainId.ORBITAL,
+        role=SignalRole.CORROBORATOR,
+        cadence=Cadence.SLOW_DAYS,
+        is_optional=True,
+        enabled=True,
+        min_baseline_days=0.0,
+        scheduler_job="celestrak_tle",
+        circuit_breaker_threshold=3,
+        ui_badge="ORB",
+        data_source="CelesTrak GP JSON (Space-Track hist AUTH_MISSING)",
+        label="CelesTrak Orbital Element Shifts",
+        silver_dataset=None,
+        module_name="orbital",
+    ),
     # --- MARKETS_BEHAVIOR ---
     ConnectorSpec(
         connector_id="macro_vintages",
@@ -311,8 +437,8 @@ CONNECTOR_REGISTRY: tuple[ConnectorSpec, ...] = (
         scheduler_job="polymarket",
         circuit_breaker_threshold=3,
         ui_badge="MKT",
-        data_source="Polymarket Data API v2 (read-only)",
-        label="Polymarket Odds Trend",
+        data_source="Polymarket Data API v2 (prices + /v2/trades HHI)",
+        label="Polymarket Odds & Microstructure",
         silver_dataset="macro_vintages",
         module_name="markets",
     ),
@@ -328,8 +454,24 @@ CONNECTOR_REGISTRY: tuple[ConnectorSpec, ...] = (
         scheduler_job="gdelt_events",
         circuit_breaker_threshold=3,
         ui_badge="CTX",
-        data_source="GDELT 2.0 / CAMEO (Postgres events)",
-        label="GDELT Rhetoric & Stand-Down Context",
+        data_source="GDELT 2.0 / CAMEO (anti-echo entropy & divergence)",
+        label="GDELT Rhetoric & Anti-Echo Context",
+        silver_dataset=None,
+        module_name="context",
+    ),
+    ConnectorSpec(
+        connector_id="wikimedia_revisions",
+        domain=DomainId.CONTEXT,
+        role=SignalRole.CONTEXT_ONLY,
+        cadence=Cadence.CONTINUOUS_CONTEXT,
+        is_optional=False,
+        enabled=True,
+        min_baseline_days=14.0,
+        scheduler_job=None,
+        circuit_breaker_threshold=3,
+        ui_badge="WIKI",
+        data_source="Wikimedia Multilingual Action API (2026 historical)",
+        label="Wikipedia Cross-Language Edit Velocity",
         silver_dataset=None,
         module_name="context",
     ),
@@ -350,6 +492,72 @@ CONNECTOR_REGISTRY: tuple[ConnectorSpec, ...] = (
         silver_dataset="space_weather",
         module_name="gates",
     ),
+    ConnectorSpec(
+        connector_id="metar_sigmet_wx",
+        domain=DomainId.ENVIRONMENTAL_GATE,
+        role=SignalRole.FILTER_GATE,
+        cadence=Cadence.FILTER_GATE,
+        is_optional=False,
+        enabled=True,
+        min_baseline_days=0.0,
+        scheduler_job="open_meteo",
+        circuit_breaker_threshold=3,
+        ui_badge="WX",
+        data_source="NOAA AWC / IEM ASOS / Open-Meteo Marine + Lunar",
+        label="Tactical Weather & Lunar Illumination Gate",
+        silver_dataset=None,
+        module_name="gates",
+    ),
+    # --- Optional / Auth-Gated Domain Hooks (disabled in voting) ---
+    ConnectorSpec(
+        connector_id="nasa_firms",
+        domain=DomainId.ENERGY_THERMAL,
+        role=SignalRole.PRIMARY_VOTE,
+        cadence=Cadence.FAST_2_12H,
+        is_optional=True,
+        enabled=False,
+        min_baseline_days=7.0,
+        scheduler_job="nasa_firms",
+        circuit_breaker_threshold=3,
+        ui_badge="FIRMS",
+        data_source="NASA FIRMS VIIRS (FIRMS_MAP_KEY required)",
+        label="NASA FIRMS Thermal Hotspots",
+        silver_dataset=None,
+        env_vars=("FIRMS_MAP_KEY",),
+        module_name="energy_thermal",
+    ),
+    ConnectorSpec(
+        connector_id="institutional_travel",
+        domain=DomainId.INSTITUTIONAL,
+        role=SignalRole.CORROBORATOR,
+        cadence=Cadence.MEDIUM_6_24H,
+        is_optional=True,
+        enabled=False,
+        min_baseline_days=0.0,
+        scheduler_job=None,
+        circuit_breaker_threshold=3,
+        ui_badge="GOV",
+        data_source="US State RSS / UK FCDO JSON / Spain Exteriores",
+        label="Coordinated Travel & Embassy Advisories",
+        silver_dataset=None,
+        module_name="institutional",
+    ),
+    ConnectorSpec(
+        connector_id="land_queue_cams",
+        domain=DomainId.LAND_LOGISTICS,
+        role=SignalRole.CORROBORATOR,
+        cadence=Cadence.MEDIUM_6_24H,
+        is_optional=True,
+        enabled=False,
+        min_baseline_days=7.0,
+        scheduler_job=None,
+        circuit_breaker_threshold=3,
+        ui_badge="CAM",
+        data_source="Open DOT/Port Webcams (tabular ONNX, OPTIONAL_DISABLED)",
+        label="Public Webcam Queue Counter",
+        silver_dataset=None,
+        module_name="land_logistics",
+    ),
 )
 
 DOMAIN_BY_ID: dict[DomainId, DomainSpec] = {d.domain: d for d in DOMAIN_REGISTRY}
@@ -359,22 +567,20 @@ for _spec in CONNECTOR_REGISTRY:
     if _spec.scheduler_job:
         SCHEDULER_JOB_TO_CONNECTORS.setdefault(_spec.scheduler_job, []).append(_spec.connector_id)
 
-# Mapping from legacy sensor/family labels to canonical DomainId
 _LEGACY_LABEL_TO_DOMAIN: dict[str, DomainId] = {
-    # Canonical domain IDs themselves
     "AIR": DomainId.AIR,
     "MARITIME": DomainId.MARITIME,
     "EW_NET": DomainId.EW_NET,
+    "GEOPHYSICAL": DomainId.GEOPHYSICAL,
     "SAR_OPTICAL": DomainId.SAR_OPTICAL,
+    "ORBITAL": DomainId.ORBITAL,
     "MARKETS_BEHAVIOR": DomainId.MARKETS_BEHAVIOR,
-    # Legacy physical family strings
     "AIR_TANKER_ISR": DomainId.AIR,
     "CIVIL_AIR_AVOIDANCE": DomainId.AIR,
     "AIRSPACE_ADVISORY": DomainId.AIR,
     "MARITIME_EVASIVE": DomainId.MARITIME,
     "EW_GNSS_CLEAN": DomainId.EW_NET,
     "INFRA_OUTAGE": DomainId.EW_NET,
-    # Legacy alert / event source labels
     "ADS-B/MIL": DomainId.AIR,
     "CZIB/NOTAM": DomainId.AIR,
     "FAA/KICZ": DomainId.AIR,
@@ -385,11 +591,12 @@ _LEGACY_LABEL_TO_DOMAIN: dict[str, DomainId] = {
     "BGP": DomainId.EW_NET,
     "Sentinel-2": DomainId.SAR_OPTICAL,
     "FIRMS": DomainId.SAR_OPTICAL,
+    "USGS": DomainId.GEOPHYSICAL,
+    "SEISMIC": DomainId.GEOPHYSICAL,
     "PREDICTION_MARKET": DomainId.MARKETS_BEHAVIOR,
     "SOLAR_GATE": DomainId.ENVIRONMENTAL_GATE,
 }
 
-# Backwards-compatible mapping from legacy labels to canonical physical domain IDs
 DOMAIN_TO_PHYSICAL_FAMILY: dict[str, str] = {
     k: v.value for k, v in _LEGACY_LABEL_TO_DOMAIN.items() if DOMAIN_BY_ID[v].can_trigger_high_alert
 }
@@ -409,44 +616,43 @@ def map_label_to_domain(label: str) -> DomainId | None:
         return DomainId.AIR
     if any(t in low for t in ("czib", "notam", "kicz")):
         return DomainId.AIR
-    if any(t in low for t in ("ais", "ofac", "sanction", "dark_vessel", "maritime")):
+    if any(t in low for t in ("ais", "ofac", "sanction", "dark_vessel", "maritime", "marad")):
         return DomainId.MARITIME
-    if any(t in low for t in ("gps", "gnss", "ew_", "ioda", "bgp", "outage", "cyber")):
+    if any(t in low for t in ("gps", "gnss", "ew_", "ioda", "bgp", "outage", "cyber", "atlas")):
         return DomainId.EW_NET
+    if any(t in low for t in ("seismic", "usgs", "emsc", "blast", "geophys")):
+        return DomainId.GEOPHYSICAL
     if any(t in low for t in ("sentinel", "sar", "firms")):
         return DomainId.SAR_OPTICAL
+    if any(t in low for t in ("orbit", "celestrak", "tle", "spacetrack")):
+        return DomainId.ORBITAL
     if "polymarket" in low or "market" in low:
         return DomainId.MARKETS_BEHAVIOR
-    if "gdelt" in low or "cameo" in low or "context" in low:
+    if "gdelt" in low or "cameo" in low or "context" in low or "wiki" in low:
         return DomainId.CONTEXT
-    if "swpc" in low or "kp" in low or "space_weather" in low:
+    if any(t in low for t in ("swpc", "kp", "space_weather", "metar", "sigmet", "lunar")):
         return DomainId.ENVIRONMENTAL_GATE
     return None
 
 
 def get_domain_spec(domain: DomainId | str) -> DomainSpec:
-    """Return `DomainSpec` for a `DomainId` or its string value."""
     did = domain if isinstance(domain, DomainId) else DomainId(str(domain))
     return DOMAIN_BY_ID[did]
 
 
 def get_connector_spec(connector_id: str) -> ConnectorSpec:
-    """Return `ConnectorSpec` by connector ID."""
     return CONNECTOR_BY_ID[connector_id]
 
 
 def list_connectors_for_domain(domain: DomainId) -> list[ConnectorSpec]:
-    """Return all registered connectors assigned to a given domain."""
     return [c for c in CONNECTOR_REGISTRY if c.domain == domain]
 
 
 def list_planned_domains() -> list[DomainSpec]:
-    """Return reserved unconfigured domains (`enabled=False`)."""
     return [d for d in DOMAIN_REGISTRY if d.category == "planned" and not d.enabled]
 
 
 def list_active_voting_domains(*, physical_only: bool = False) -> list[DomainSpec]:
-    """Return enabled voting domains (optionally restricted to `can_trigger_high_alert`)."""
     return [
         d
         for d in DOMAIN_REGISTRY
@@ -457,7 +663,6 @@ def list_active_voting_domains(*, physical_only: bool = False) -> list[DomainSpe
 
 
 def serialize_domain_metadata() -> list[dict[str, Any]]:
-    """Serialize registry domain policy metadata for API and UI consumption."""
     return [
         {
             "domain": d.domain.value,
@@ -476,14 +681,6 @@ def serialize_domain_metadata() -> list[dict[str, Any]]:
 
 
 def validate_scheduler_jobs(job_ids: set[str]) -> dict[str, list[str]]:
-    """Validate scheduled job IDs against `CONNECTOR_REGISTRY`.
-
-    Returns:
-        Dict with keys:
-        - `unscheduled_connectors`: enabled connectors declaring a `scheduler_job` missing in jobs
-        - `registered_jobs_present`: registry-linked scheduler jobs found in `job_ids`
-        - `missing_jobs`: distinct `scheduler_job` names declared in registry but absent in jobs
-    """
     missing_jobs: list[str] = []
     unscheduled_connectors: list[str] = []
     present: list[str] = []

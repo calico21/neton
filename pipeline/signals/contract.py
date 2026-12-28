@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from enum import StrEnum
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -12,13 +12,14 @@ from pydantic import BaseModel, ConfigDict, Field
 class DomainId(StrEnum):
     """Canonical intelligence domains and non-voting infrastructural roles."""
 
-    # Physical / behavioral voting domains (8 total, extensible)
+    # Physical / behavioral voting domains (extensible)
     AIR = "AIR"
     MARITIME = "MARITIME"
     EW_NET = "EW_NET"
     SAR_OPTICAL = "SAR_OPTICAL"
     MARKETS_BEHAVIOR = "MARKETS_BEHAVIOR"
-    # Reserved empty expansion slots (enabled=False, NOT_CONFIGURED, zero fake data)
+    GEOPHYSICAL = "GEOPHYSICAL"
+    ORBITAL = "ORBITAL"
     ENERGY_THERMAL = "ENERGY_THERMAL"
     LAND_LOGISTICS = "LAND_LOGISTICS"
     INSTITUTIONAL = "INSTITUTIONAL"
@@ -171,3 +172,7 @@ class AggregationResult(BaseModel):
     slow_domain_ids: list[str] = Field(default_factory=list)
     stand_down_flags: list[str] = Field(default_factory=list)
     compound_airspace_closure: bool = False
+    weather_explained_air: bool = False
+    go_nogo_env: dict[str, Any] = Field(default_factory=dict)
+    anti_echo_metrics: dict[str, Any] = Field(default_factory=dict)
+    sequence_motifs: list[dict[str, Any]] = Field(default_factory=list)

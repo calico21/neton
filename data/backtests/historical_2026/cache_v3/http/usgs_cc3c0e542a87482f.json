@@ -1,0 +1,95 @@
+{
+  "fetched_at": "2026-12-28T22:40:46.767942+00:00",
+  "events": [
+    {
+      "id": "usgs:us6000sr5m",
+      "event_time": "2026-04-18T18:24:54.073000+00:00",
+      "mag": 4.7,
+      "depth_km": 10.0,
+      "lat": 31.4585,
+      "lon": 49.9419,
+      "place": "37 km ENE of R\u0101mhormoz, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us6000sr38",
+      "event_time": "2026-04-18T08:49:26.079000+00:00",
+      "mag": 4.4,
+      "depth_km": 10.0,
+      "lat": 24.5105,
+      "lon": 63.0595,
+      "place": "93 km SSW of Pasni, Pakistan",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us6000sq5k",
+      "event_time": "2026-04-15T02:52:09.210000+00:00",
+      "mag": 4.3,
+      "depth_km": 10.0,
+      "lat": 38.4552,
+      "lon": 49.6208,
+      "place": "65 km E of Astara, Azerbaijan",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us6000sq5l",
+      "event_time": "2026-04-15T00:47:39.021000+00:00",
+      "mag": 4.1,
+      "depth_km": 10.0,
+      "lat": 32.302,
+      "lon": 49.7659,
+      "place": "59 km NE of Masjed Soleym\u0101n, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us6000spiw",
+      "event_time": "2026-04-12T18:46:00.939000+00:00",
+      "mag": 4.7,
+      "depth_km": 10.0,
+      "lat": 38.6757,
+      "lon": 49.5609,
+      "place": "62 km E of Lankaran, Azerbaijan",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us6000spa1",
+      "event_time": "2026-04-11T08:41:35.247000+00:00",
+      "mag": 4.5,
+      "depth_km": 10.0,
+      "lat": 30.0454,
+      "lon": 50.7482,
+      "place": "35 km S of Dogonbadan, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us6000snui",
+      "event_time": "2026-04-10T00:56:13.762000+00:00",
+      "mag": 4.6,
+      "depth_km": 10.0,
+      "lat": 31.4758,
+      "lon": 49.9438,
+      "place": "38 km NE of R\u0101mhormoz, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us6000snqw",
+      "event_time": "2026-04-09T19:06:27.038000+00:00",
+      "mag": 4.4,
+      "depth_km": 10.0,
+      "lat": 29.4347,
+      "lon": 51.5941,
+      "place": "21 km SSW of K\u0101zer\u016bn, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000sbau",
+      "event_time": "2026-04-08T09:05:38.970000+00:00",
+      "mag": 5.6,
+      "depth_km": 21.0,
+      "lat": 38.8483,
+      "lon": 49.6061,
+      "place": "63 km SSE of Sovetabad, Azerbaijan",
+      "event_type": "earthquake"
+    }
+  ]
+}

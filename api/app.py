@@ -3704,6 +3704,13 @@ def create_app(
                 "physical_commitment_score": float(r.get("physical_commitment_score") or 0.0),
                 "active_physical_families": list(r.get("active_physical_families") or []),
                 "domain_assessments": derive_domain_assessments_from_verdict(r),
+                "sequence_motifs": list(
+                    (r.get("context_summary") or {}).get("sequence_motifs") or []
+                ),
+                "go_nogo_env": dict((r.get("context_summary") or {}).get("go_nogo_env") or {}),
+                "anti_echo_metrics": dict(
+                    (r.get("context_summary") or {}).get("anti_echo_metrics") or {}
+                ),
                 "counter_indicators": list(r.get("counter_indicators") or []),
                 "prediction_market_signal": str(r.get("prediction_market_signal") or "UNAVAILABLE"),
                 "escalation_level": str(r.get("escalation_level") or "L1_WATCH"),

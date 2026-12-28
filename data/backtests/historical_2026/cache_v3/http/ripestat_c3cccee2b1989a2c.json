@@ -1,0 +1,95 @@
+{
+  "fetched_at": "2026-12-28T22:39:48.748385+00:00",
+  "stats": [
+    {
+      "stats_date": "2026-12-14T00:00:00",
+      "v4_prefixes_ris": 70,
+      "v6_prefixes_ris": 7,
+      "asns_ris": 3
+    },
+    {
+      "stats_date": "2026-12-15T00:00:00",
+      "v4_prefixes_ris": 70,
+      "v6_prefixes_ris": 7,
+      "asns_ris": 3
+    },
+    {
+      "stats_date": "2026-12-16T00:00:00",
+      "v4_prefixes_ris": 70,
+      "v6_prefixes_ris": 7,
+      "asns_ris": 3
+    },
+    {
+      "stats_date": "2026-12-17T00:00:00",
+      "v4_prefixes_ris": 70,
+      "v6_prefixes_ris": 7,
+      "asns_ris": 3
+    },
+    {
+      "stats_date": "2026-12-18T00:00:00",
+      "v4_prefixes_ris": 70,
+      "v6_prefixes_ris": 7,
+      "asns_ris": 3
+    },
+    {
+      "stats_date": "2026-12-19T00:00:00",
+      "v4_prefixes_ris": 70,
+      "v6_prefixes_ris": 7,
+      "asns_ris": 3
+    },
+    {
+      "stats_date": "2026-12-20T00:00:00",
+      "v4_prefixes_ris": 70,
+      "v6_prefixes_ris": 7,
+      "asns_ris": 3
+    },
+    {
+      "stats_date": "2026-12-21T00:00:00",
+      "v4_prefixes_ris": 70,
+      "v6_prefixes_ris": 7,
+      "asns_ris": 3
+    },
+    {
+      "stats_date": "2026-12-22T00:00:00",
+      "v4_prefixes_ris": 70,
+      "v6_prefixes_ris": 7,
+      "asns_ris": 3
+    },
+    {
+      "stats_date": "2026-12-23T00:00:00",
+      "v4_prefixes_ris": 70,
+      "v6_prefixes_ris": 7,
+      "asns_ris": 3
+    },
+    {
+      "stats_date": "2026-12-24T00:00:00",
+      "v4_prefixes_ris": 70,
+      "v6_prefixes_ris": 7,
+      "asns_ris": 3
+    },
+    {
+      "stats_date": "2026-12-25T00:00:00",
+      "v4_prefixes_ris": 70,
+      "v6_prefixes_ris": 7,
+      "asns_ris": 3
+    },
+    {
+      "stats_date": "2026-12-26T00:00:00",
+      "v4_prefixes_ris": 70,
+      "v6_prefixes_ris": 7,
+      "asns_ris": 3
+    },
+    {
+      "stats_date": "2026-12-27T00:00:00",
+      "v4_prefixes_ris": 70,
+      "v6_prefixes_ris": 7,
+      "asns_ris": 3
+    },
+    {
+      "stats_date": "2026-12-28T00:00:00",
+      "v4_prefixes_ris": 70,
+      "v6_prefixes_ris": 7,
+      "asns_ris": 3
+    }
+  ]
+}

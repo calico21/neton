@@ -1,4 +1,4 @@
-"""AIR domain connectors: ADS-B tanker/ISR + civil density drop + EASA CZIB + FAA KICZ."""
+"""AIR domain connectors: ADS-B roles, VIP STAND_DOWN, geometric NOTAM/CZIB/KICZ & silence."""
 
 from __future__ import annotations
 
@@ -28,6 +28,7 @@ from pipeline.signals.connectors._common import (
     cb_is_open,
     cb_record_fail,
     cb_record_ok,
+    evaluate_dead_mans_switch,
     parquet_glob,
 )
 from pipeline.signals.contract import (
@@ -43,9 +44,73 @@ from pipeline.signals.contract import (
 FAA_KICZ_URL = "https://www.faa.gov/air_traffic/publications/us_restrictions"
 
 _TANKER_ISR_TYPE_RE = re.compile(
-    r"\b(K35[RE]|KC135|KC46|K46|A332|A330|MRTT|E3[A-Z]*|RC135|R135|RQ4|P8|E8|C17|KC10|B703)\b",
+    r"\b(K35[RE]|KC135|KC46|K46|A332|A330|MRTT|E3[A-Z]*|RC135|R135|RQ4|P8|E8|KC10|B703)\b",
     re.IGNORECASE,
 )
+_HEAVY_AIRLIFT_TYPE_RE = re.compile(
+    r"\b(C17|C5M|C5|A400|A40M|IL76|A124|AN124|C130|C30J)\b",
+    re.IGNORECASE,
+)
+_VIP_GOV_TYPE_RE = re.compile(
+    r"\b(GLF[456]|G550|G650|C32A|C40|B752|VC25|A319|E4B)\b",
+    re.IGNORECASE,
+)
+_VIP_CALLSIGN_RE = re.compile(
+    r"^(SAM|AF1|AF2|EXEC|CTM|IAM|RFR|KAF|QTR\d{1,2}|GAF)\d*",
+    re.IGNORECASE,
+)
+_ALT_BAND_RE = re.compile(r"\b(SFC|GND|FL\d{3})\s*(?:-|TO)\s*(UNL|FL\d{3}|\d{4,5}FT)\b", re.I)
+_UTC_WINDOW_RE = re.compile(r"\b(20\d{2}-\d{2}-\d{2}[T\s]\d{2}:\d{2}Z?)\b")
+_LATLON_POLY_RE = re.compile(r"\b([NS]\d{4,6}[EW]\d{5,7})\b")
+
+
+def classify_aircraft_role(
+    aircraft_type: str | None,
+    callsign: str | None = None,
+    *,
+    is_military: bool = False,
+) -> str:
+    """Separate aircraft observations into operational roles."""
+    ac = str(aircraft_type or "").strip()
+    cs = str(callsign or "").strip()
+    if cs and _VIP_CALLSIGN_RE.search(cs):
+        return "VIP_GOV_MEDIATION"
+    if ac and _TANKER_ISR_TYPE_RE.search(ac):
+        return "TANKER_ISR"
+    if ac and _HEAVY_AIRLIFT_TYPE_RE.search(ac):
+        return "HEAVY_AIRLIFT_SURGE"
+    if is_military and ac and _VIP_GOV_TYPE_RE.search(ac):
+        return "VIP_GOV_MEDIATION"
+    if is_military:
+        return "MIL_OTHER"
+    return "CIVIL"
+
+
+def parse_airspace_notice_geometry(text: str) -> dict[str, Any]:
+    """Extract altitude band, UTC effective window, polygon tokens, and tightness from notices."""
+    alt_m = _ALT_BAND_RE.search(text or "")
+    alt_band = f"{alt_m.group(1).upper()}-{alt_m.group(2).upper()}" if alt_m else None
+    utc_hits = sorted(set(_UTC_WINDOW_RE.findall(text or "")))
+    poly_pts = _LATLON_POLY_RE.findall(text or "")
+
+    tightness = "UNKNOWN"
+    if len(utc_hits) >= 2:
+        try:
+            t1 = as_utc(datetime.fromisoformat(utc_hits[0].replace("Z", "+00:00")))
+            t2 = as_utc(datetime.fromisoformat(utc_hits[1].replace("Z", "+00:00")))
+            span_h = abs((t2 - t1).total_seconds()) / 3600.0
+            tightness = "TIGHT_WINDOW" if span_h <= 168.0 else "BROAD_MULTI_MONTH"
+        except Exception:
+            tightness = "UNKNOWN"
+    elif re.search(r"\b(until\s+further\s+notice|permanent|multi-month|90\s*days?)\b", text, re.I):
+        tightness = "BROAD_MULTI_MONTH"
+
+    return {
+        "altitude_band": alt_band,
+        "utc_window_tokens": utc_hits[:4],
+        "polygon_point_count": len(poly_pts),
+        "operational_tightness": tightness,
+    }
 
 
 def compute_air_tanker_isr_and_avoidance(
@@ -55,8 +120,9 @@ def compute_air_tanker_isr_and_avoidance(
     t_v: datetime,
     t_k: datetime,
     silver_dir: Path = DEFAULT_SILVER_DIR,
+    weather_explained: bool = False,
 ) -> dict[str, Any]:
-    """Compute live tanker/ISR surge z-scores & civil corridor density drop <= (t_v, t_k)."""
+    """Compute live tanker/ISR, airlift, VIP stand-down & civil density drop <= (t_v, t_k)."""
     if len(bbox) != 4:
         return {
             "status": "NO_BBOX",
@@ -66,6 +132,8 @@ def compute_air_tanker_isr_and_avoidance(
             "isr_awacs_alerts": 0,
             "mil_recent_6h": 0,
             "tanker_isr_recent_6h": 0,
+            "heavy_airlift_recent_6h": 0,
+            "vip_mediation_recent_6h": 0,
             "mil_base_mean": 0.0,
             "mil_base_std": 1.0,
             "mil_z_score": 0.0,
@@ -74,7 +142,11 @@ def compute_air_tanker_isr_and_avoidance(
             "civil_baseline_std_3h": 1.0,
             "civil_drop_pct": 0.0,
             "tanker_isr_active": False,
+            "heavy_airlift_active": False,
+            "vip_mediation_active": False,
             "civil_avoidance_flagged": False,
+            "weather_explained": weather_explained,
+            "dead_mans_switch": {"triggered": False},
             "evidence_ids": [],
         }
 
@@ -116,6 +188,8 @@ def compute_air_tanker_isr_and_avoidance(
 
     mil_recent = 0
     tanker_isr_recent = 0
+    airlift_recent = 0
+    vip_recent = 0
     civil_recent = 0
     civil_base_mean = 0.0
     civil_base_std = 1.0
@@ -132,7 +206,7 @@ def compute_air_tanker_isr_and_avoidance(
             try:
                 rows = dcon.execute(
                     f"""
-                    SELECT icao24, aircraft_type, is_military, event_time
+                    SELECT icao24, aircraft_type, is_military, event_time, callsign
                     FROM read_parquet('{glob_p}', union_by_name=true)
                     WHERE event_time <= ? AND ingested_at <= ?
                       AND event_time >= ?
@@ -150,29 +224,42 @@ def compute_air_tanker_isr_and_avoidance(
                     baseline_days = round(max(0.0, (tv - min(times)).total_seconds() / 86400.0), 2)
                 recent_mil_ids: set[str] = set()
                 recent_tanker_ids: set[str] = set()
+                recent_airlift_ids: set[str] = set()
+                recent_vip_ids: set[str] = set()
                 recent_civ_ids: set[str] = set()
                 civ_buckets: dict[int, set[str]] = {}
                 mil_buckets: dict[int, set[str]] = {}
-                for icao, ac_type, is_mil, et in rows:
+                for icao, ac_type, is_mil, et, callsign in rows:
                     if et is None:
                         continue
                     dt_utc = as_utc(et)
-                    is_tkr = bool(ac_type and _TANKER_ISR_TYPE_RE.search(str(ac_type)))
-                    if dt_utc >= recent_6h and (bool(is_mil) or is_tkr):
-                        recent_mil_ids.add(str(icao))
-                        if is_tkr:
+                    role = classify_aircraft_role(
+                        str(ac_type) if ac_type else None,
+                        str(callsign) if callsign else None,
+                        is_military=bool(is_mil),
+                    )
+                    if dt_utc >= recent_6h:
+                        if role in ("TANKER_ISR", "HEAVY_AIRLIFT_SURGE", "MIL_OTHER"):
+                            recent_mil_ids.add(str(icao))
+                        if role == "TANKER_ISR":
                             recent_tanker_ids.add(str(icao))
-                    if dt_utc >= recent_3h and not bool(is_mil):
+                        elif role == "HEAVY_AIRLIFT_SURGE":
+                            recent_airlift_ids.add(str(icao))
+                        elif role == "VIP_GOV_MEDIATION":
+                            recent_vip_ids.add(str(icao))
+                    if dt_utc >= recent_3h and role == "CIVIL":
                         recent_civ_ids.add(str(icao))
                     elif dt_utc < recent_3h:
                         bidx = int((recent_3h - dt_utc).total_seconds() // (3 * 3600))
-                        if bool(is_mil) or is_tkr:
+                        if role in ("TANKER_ISR", "HEAVY_AIRLIFT_SURGE", "MIL_OTHER"):
                             mil_buckets.setdefault(bidx, set()).add(str(icao))
-                        else:
+                        elif role == "CIVIL":
                             civ_buckets.setdefault(bidx, set()).add(str(icao))
 
                 mil_recent = len(recent_mil_ids)
                 tanker_isr_recent = len(recent_tanker_ids)
+                airlift_recent = len(recent_airlift_ids)
+                vip_recent = len(recent_vip_ids)
                 civil_recent = len(recent_civ_ids)
 
                 if civ_buckets:
@@ -196,16 +283,32 @@ def compute_air_tanker_isr_and_avoidance(
 
     warmup = baseline_days < 3.0
     min_drop_pct = 65.0 if warmup else 55.0
-    civil_avoidance = civil_base_mean >= 5.0 and civil_drop_pct >= min_drop_pct
+    raw_civil_avoidance = civil_base_mean >= 5.0 and civil_drop_pct >= min_drop_pct
+    civil_avoidance = raw_civil_avoidance and not weather_explained
     tanker_isr_active = (
         (tanker_alerts + isr_alerts) > 0
         or tanker_isr_recent >= 2
         or (mil_z >= 2.0 and mil_recent >= 3)
     )
+    heavy_airlift_active = airlift_recent >= 2
+    vip_mediation_active = vip_recent >= 1
+
+    dms = evaluate_dead_mans_switch(
+        observed_count=float(civil_recent),
+        baseline_mean=float(civil_base_mean),
+        collector_status="WARMUP" if warmup else "LIVE",
+        weather_explained=weather_explained,
+        min_baseline=8.0,
+    )
+
     if civil_avoidance:
         ev_ids.append(f"adsb:civil_drop:{int(civil_drop_pct)}pct")
     if tanker_isr_recent >= 2 and not any(e.startswith("alert:") for e in ev_ids):
         ev_ids.append(f"adsb:tanker_isr:{tanker_isr_recent}")
+    if heavy_airlift_active:
+        ev_ids.append(f"adsb:airlift:{airlift_recent}")
+    if vip_mediation_active:
+        ev_ids.append(f"adsb:vip_mediation:{vip_recent}")
 
     return {
         "status": "WARMUP" if warmup else "LIVE",
@@ -216,6 +319,8 @@ def compute_air_tanker_isr_and_avoidance(
         "isr_awacs_alerts": isr_alerts,
         "mil_recent_6h": mil_recent,
         "tanker_isr_recent_6h": tanker_isr_recent,
+        "heavy_airlift_recent_6h": airlift_recent,
+        "vip_mediation_recent_6h": vip_recent,
         "mil_base_mean": mil_base_mean,
         "mil_base_std": mil_base_std,
         "mil_z_score": mil_z,
@@ -224,7 +329,11 @@ def compute_air_tanker_isr_and_avoidance(
         "civil_baseline_std_3h": civil_base_std,
         "civil_drop_pct": civil_drop_pct,
         "tanker_isr_active": tanker_isr_active,
+        "heavy_airlift_active": heavy_airlift_active,
+        "vip_mediation_active": vip_mediation_active,
         "civil_avoidance_flagged": civil_avoidance,
+        "weather_explained": weather_explained,
+        "dead_mans_switch": dms,
         "evidence_ids": ev_ids[:4],
     }
 
@@ -245,6 +354,7 @@ def fetch_faa_kicz_advisories(
             "fetched_at": datetime.now(UTC).isoformat(),
             "kicz_refs": [],
             "fir_mentions": [],
+            "geometry": {},
         }
 
     try:
@@ -258,12 +368,14 @@ def fetch_faa_kicz_advisories(
         text = resp.text
         hits = sorted(set(re.findall(r"\bKICZ\s+[A-Z0-9/-]{3,16}\b", text)))
         fir_hits = sorted(set(re.findall(r"\b(?:MUFH|OIIX|OSTT|SVZM|ORBB|LLLL)\b", text)))
+        geom = parse_airspace_notice_geometry(text)
         payload: dict[str, Any] = {
             "status": "OK",
             "fetched_at": datetime.now(UTC).isoformat(),
             "source_url": FAA_KICZ_URL,
             "kicz_refs": hits[:25],
             "fir_mentions": fir_hits[:25],
+            "geometry": geom,
         }
         cb_record_ok("faa_kicz")
         cache_write(cpath, payload)
@@ -275,6 +387,7 @@ def fetch_faa_kicz_advisories(
             "fetched_at": datetime.now(UTC).isoformat(),
             "kicz_refs": [],
             "fir_mentions": [],
+            "geometry": {},
         }
 
 
@@ -316,7 +429,6 @@ def compute_airspace_closure_compound(
         kicz = fetch_faa_kicz_advisories(cache_dir=cache_dir)
     else:
         cached_kicz = cache_read(cache_dir / "faa_kicz.json", max_age_s=0.0) or {}
-        # Strict bitemporal guard: never leak today's live FAA KICZ snapshot into past t_k
         fetched_str = cached_kicz.get("fetched_at")
         if fetched_str and as_utc(datetime.fromisoformat(str(fetched_str))) <= tk:
             kicz = cached_kicz
@@ -330,6 +442,7 @@ def compute_airspace_closure_compound(
         "czib_ids": czib_hits,
         "kicz_firs": kicz_firs,
         "kicz_fetched_at": kicz.get("fetched_at"),
+        "kicz_geometry": kicz.get("geometry") or {},
         "civil_avoidance_flagged": civil_avoidance_flagged,
         "compound_closure_confirmed": compound,
     }
@@ -345,12 +458,18 @@ def evaluate_air_readings(
     silver_dir: Path = DEFAULT_SILVER_DIR,
     cache_dir: Path = SIGNAL_CACHE_DIR,
     allow_network: bool = False,
+    weather_explained: bool = False,
 ) -> tuple[list[SignalReading], dict[str, Any], dict[str, Any]]:
     """Emit unified `SignalReading` observations for the `AIR` domain."""
     tv = as_utc(t_v)
     tk = as_utc(t_k)
     air_sig = compute_air_tanker_isr_and_avoidance(
-        conn, bbox=bbox, t_v=tv, t_k=tk, silver_dir=silver_dir
+        conn,
+        bbox=bbox,
+        t_v=tv,
+        t_k=tk,
+        silver_dir=silver_dir,
+        weather_explained=weather_explained,
     )
     closure_sig = compute_airspace_closure_compound(
         conn,
@@ -404,9 +523,50 @@ def evaluate_air_readings(
             )
         )
 
+    if air_sig.get("heavy_airlift_active"):
+        cnt = int(air_sig.get("heavy_airlift_recent_6h") or 0)
+        readings.append(
+            SignalReading(
+                connector_id="adsb_states",
+                domain=DomainId.AIR,
+                sub_signal="heavy_airlift_surge",
+                cadence=Cadence.FAST_2_12H,
+                role=SignalRole.CORROBORATOR,
+                value=float(cnt),
+                baseline_days=b_days,
+                baseline_mode=b_mode,
+                anomaly_score=clamp_score(min(0.85, 0.45 + 0.08 * cnt)),
+                direction=Direction.ESCALATING,
+                status=status,
+                event_time=tv,
+                ingested_at=tk,
+                evidence_ids=[f"adsb:airlift:{cnt}"],
+            )
+        )
+
+    if air_sig.get("vip_mediation_active"):
+        cnt = int(air_sig.get("vip_mediation_recent_6h") or 0)
+        readings.append(
+            SignalReading(
+                connector_id="adsb_states",
+                domain=DomainId.AIR,
+                sub_signal="vip_gov_mediation",
+                cadence=Cadence.FAST_2_12H,
+                role=SignalRole.CORROBORATOR,
+                value=float(cnt),
+                baseline_days=b_days,
+                baseline_mode=b_mode,
+                anomaly_score=clamp_score(min(0.75, 0.40 + 0.10 * cnt)),
+                direction=Direction.STAND_DOWN,
+                status=status,
+                event_time=tv,
+                ingested_at=tk,
+                evidence_ids=[f"adsb:vip_mediation:{cnt}"],
+            )
+        )
+
     if air_sig.get("civil_avoidance_flagged"):
         drop_pct = float(air_sig.get("civil_drop_pct") or 0.0)
-        civ_score = clamp_score(drop_pct / 100.0)
         readings.append(
             SignalReading(
                 connector_id="adsb_states",
@@ -419,12 +579,33 @@ def evaluate_air_readings(
                 baseline_std=float(air_sig.get("civil_baseline_std_3h") or 1.0),
                 baseline_days=b_days,
                 baseline_mode=b_mode,
-                anomaly_score=civ_score,
+                anomaly_score=clamp_score(drop_pct / 100.0),
                 direction=Direction.ESCALATING,
                 status=status,
                 event_time=tv,
                 ingested_at=tk,
                 evidence_ids=[f"adsb:civil_drop:{int(drop_pct)}pct"],
+            )
+        )
+
+    dms = air_sig.get("dead_mans_switch") or {}
+    if dms.get("triggered"):
+        readings.append(
+            SignalReading(
+                connector_id="adsb_states",
+                domain=DomainId.AIR,
+                sub_signal="DEAD_MANS_SWITCH",
+                cadence=Cadence.FAST_2_12H,
+                role=SignalRole.CORROBORATOR,
+                value=float(dms.get("drop_ratio") or 0.0),
+                baseline_days=b_days,
+                baseline_mode=b_mode,
+                anomaly_score=clamp_score(float(dms.get("drop_ratio") or 0.7)),
+                direction=Direction.ESCALATING,
+                status=status,
+                event_time=tv,
+                ingested_at=tk,
+                evidence_ids=["adsb:dead_mans_switch"],
             )
         )
 

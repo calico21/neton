@@ -1,8 +1,9 @@
-"""MARKETS_BEHAVIOR connector: read-only Polymarket Data API v2 & Silver macro_vintages."""
+"""MARKETS_BEHAVIOR connector: Polymarket v2 prices, trade microstructure & divergence."""
 
 from __future__ import annotations
 
 import json
+from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal
@@ -36,8 +37,127 @@ from pipeline.signals.contract import (
 
 POLYMARKET_SEARCH_URL = "https://gamma-api.polymarket.com/public-search"
 POLYMARKET_PRICES_URL = "https://data-api.polymarket.com/v2/prices-history"
+POLYMARKET_TRADES_URL = "https://data-api.polymarket.com/v2/trades"
 
 MarketSignal = Literal["CONFIRMING", "DECOUPLING_SPIN", "NEUTRAL", "UNAVAILABLE"]
+
+
+def compute_trade_microstructure(trades: list[dict[str, Any]]) -> dict[str, Any]:
+    """Compute taker wallet concentration (HHI, top-3 share) & off-hours accumulation ratio."""
+    if not trades:
+        return {
+            "status": "NO_TRADES",
+            "trade_count": 0,
+            "wallet_hhi": 0.0,
+            "top3_share": 0.0,
+            "off_hours_share": 0.0,
+            "silent_accumulation": False,
+        }
+
+    vol_by_wallet: dict[str, float] = defaultdict(float)
+    total_vol = 0.0
+    off_hours_vol = 0.0
+    for tr in trades:
+        w = str(tr.get("proxy_wallet") or "").strip().lower() or "anon"
+        size = float(tr.get("size") or 0.0)
+        price = float(tr.get("price") or 0.5)
+        usd = max(0.0, size * price)
+        vol_by_wallet[w] += usd
+        total_vol += usd
+        ts_raw = tr.get("timestamp")
+        if ts_raw is not None:
+            try:
+                dt_u = (
+                    datetime.fromtimestamp(int(ts_raw), tz=UTC)
+                    if isinstance(ts_raw, (int, float))
+                    else as_utc(datetime.fromisoformat(str(ts_raw).replace("Z", "+00:00")))
+                )
+                if 0 <= dt_u.hour <= 6:
+                    off_hours_vol += usd
+            except (TypeError, ValueError):
+                pass
+
+    if total_vol <= 0.0:
+        return {
+            "status": "ZERO_VOLUME",
+            "trade_count": len(trades),
+            "wallet_hhi": 0.0,
+            "top3_share": 0.0,
+            "off_hours_share": 0.0,
+            "silent_accumulation": False,
+        }
+
+    shares = sorted((v / total_vol for v in vol_by_wallet.values()), reverse=True)
+    hhi = round(sum(s * s for s in shares), 4)
+    top3 = round(sum(shares[:3]), 4)
+    off_share = round(off_hours_vol / total_vol, 4)
+    silent_acc = len(trades) >= 10 and (hhi >= 0.25 or top3 >= 0.65) and off_share >= 0.35
+
+    return {
+        "status": "OK",
+        "trade_count": len(trades),
+        "unique_wallets": len(vol_by_wallet),
+        "total_usd_proxy": round(total_vol, 2),
+        "wallet_hhi": hhi,
+        "top3_share": top3,
+        "off_hours_share": off_share,
+        "silent_accumulation": silent_acc,
+    }
+
+
+def fetch_polymarket_trades(
+    *,
+    condition_id: str | None = None,
+    limit: int = 100,
+    cache_dir: Path = SIGNAL_CACHE_DIR,
+    allow_network: bool = True,
+    timeout_s: float = 8.0,
+) -> dict[str, Any]:
+    """Fetch read-only Polymarket `/v2/trades` snapshot for microstructure analysis."""
+    key = condition_id or "global_latest"
+    cpath = cache_dir / f"pm_trades_{slug_hash(key)}.json"
+    cached = cache_read(cpath, max_age_s=1800.0)
+    if cached:
+        return cached
+    if not allow_network or cb_is_open("polymarket_trades"):
+        return {"status": "SKIPPED_CACHE_ONLY", "trades": []}
+
+    params: dict[str, Any] = {"limit": min(250, limit)}
+    if condition_id:
+        params["market"] = condition_id
+    try:
+        resp = httpx.get(
+            POLYMARKET_TRADES_URL,
+            params=params,
+            timeout=timeout_s,
+            headers={"User-Agent": USER_AGENT},
+        )
+        resp.raise_for_status()
+        rows = (resp.json() or {}).get("data") or []
+        compact = [
+            {
+                "proxy_wallet": str(r.get("proxy_wallet") or ""),
+                "side": str(r.get("side") or ""),
+                "size": float(r.get("size") or 0.0),
+                "price": float(r.get("price") or 0.0),
+                "timestamp": r.get("timestamp"),
+                "slug": str(r.get("slug") or ""),
+            }
+            for r in rows
+            if isinstance(r, dict)
+        ]
+        payload = {
+            "status": "OK",
+            "fetched_at": datetime.now(UTC).isoformat(),
+            "trades": compact,
+            "microstructure": compute_trade_microstructure(compact),
+        }
+        cb_record_ok("polymarket_trades")
+        cache_write(cpath, payload)
+        return payload
+    except Exception as exc:
+        cb_record_fail("polymarket_trades")
+        return {"status": f"ERROR:{type(exc).__name__}", "trades": []}
 
 
 def fetch_prediction_market_signal(
@@ -87,6 +207,13 @@ def fetch_prediction_market_signal(
                     if len(best_vals) >= 2:
                         p_first, p_last = best_vals[0], best_vals[-1]
                         delta = round(p_last - p_first, 4)
+                        # Cross-market sibling divergence: check if series disagree on sign
+                        deltas = [v[-1] - v[0] for v in by_series.values() if len(v) >= 2]
+                        has_div = bool(
+                            len(deltas) >= 2
+                            and any(d >= 0.05 for d in deltas)
+                            and any(d <= -0.05 for d in deltas)
+                        )
                         sig: MarketSignal = "NEUTRAL"
                         if delta >= 0.06 or (p_last >= 0.55 and delta >= 0.02):
                             sig = "CONFIRMING"
@@ -100,6 +227,7 @@ def fetch_prediction_market_signal(
                             "p_latest": round(p_last, 4),
                             "delta_72h": delta,
                             "points_72h": len(best_vals),
+                            "sibling_divergence": has_div,
                         }
             except Exception:
                 pass
@@ -196,7 +324,7 @@ def fetch_prediction_market_signal(
     pts_72h = [pt for pt in pts_le_tc if datetime.fromisoformat(pt["ts"]) >= win_start]
     if len(pts_72h) < 2:
         return {
-            "status": "INSUFFICIENT_HISTORY" if pts_le_tc else "NO_HISTORY_AT_TC",
+            "status": "MISSING_HISTORICAL" if not pts_le_tc else "INSUFFICIENT_HISTORY",
             "signal": "UNAVAILABLE",
             "source": "polymarket",
             "market_slug": market_slug,

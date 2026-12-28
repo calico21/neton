@@ -1,0 +1,15 @@
+{
+  "fetched_at": "2026-12-28T22:40:41.664007+00:00",
+  "events": [
+    {
+      "id": "usgs:us7000s7as",
+      "event_time": "2026-03-24T00:51:03.188000+00:00",
+      "mag": 4.2,
+      "depth_km": 10.0,
+      "lat": 30.879,
+      "lon": 50.1071,
+      "place": "32 km NE of Aghajari, Iran",
+      "event_type": "earthquake"
+    }
+  ]
+}

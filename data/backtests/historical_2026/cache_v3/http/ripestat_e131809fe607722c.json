@@ -1,0 +1,1757 @@
+{
+  "fetched_at": "2026-12-28T22:41:26.197470+00:00",
+  "stats": [
+    {
+      "stats_date": "2026-10-21T00:00:00",
+      "v4_prefixes_ris": 8412,
+      "v6_prefixes_ris": 364,
+      "asns_ris": 551
+    },
+    {
+      "stats_date": "2026-10-21T00:00:00",
+      "v4_prefixes_ris": 8410,
+      "v6_prefixes_ris": 364,
+      "asns_ris": 551
+    },
+    {
+      "stats_date": "2026-10-21T00:00:00",
+      "v4_prefixes_ris": 8410.5,
+      "v6_prefixes_ris": 364,
+      "asns_ris": 551.5
+    },
+    {
+      "stats_date": "2026-10-21T00:00:00",
+      "v4_prefixes_ris": 8412.5,
+      "v6_prefixes_ris": 364,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-21T00:00:00",
+      "v4_prefixes_ris": 8415,
+      "v6_prefixes_ris": 364,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-21T00:00:00",
+      "v4_prefixes_ris": 8416.5,
+      "v6_prefixes_ris": 364,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-21T00:00:00",
+      "v4_prefixes_ris": 8415.5,
+      "v6_prefixes_ris": 364,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-21T00:00:00",
+      "v4_prefixes_ris": 8416,
+      "v6_prefixes_ris": 364,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-21T00:00:00",
+      "v4_prefixes_ris": 8410,
+      "v6_prefixes_ris": 362,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-21T00:00:00",
+      "v4_prefixes_ris": 8410,
+      "v6_prefixes_ris": 364,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-21T00:00:00",
+      "v4_prefixes_ris": 8404,
+      "v6_prefixes_ris": 364,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-21T00:00:00",
+      "v4_prefixes_ris": 8409,
+      "v6_prefixes_ris": 366,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-21T00:00:00",
+      "v4_prefixes_ris": 8408,
+      "v6_prefixes_ris": 366,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-21T00:00:00",
+      "v4_prefixes_ris": 8409,
+      "v6_prefixes_ris": 366,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-21T00:00:00",
+      "v4_prefixes_ris": 8413.5,
+      "v6_prefixes_ris": 366,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-21T00:00:00",
+      "v4_prefixes_ris": 8412,
+      "v6_prefixes_ris": 366,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-21T00:00:00",
+      "v4_prefixes_ris": 8409,
+      "v6_prefixes_ris": 366,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-21T00:00:00",
+      "v4_prefixes_ris": 8408,
+      "v6_prefixes_ris": 366,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-21T00:00:00",
+      "v4_prefixes_ris": 8404,
+      "v6_prefixes_ris": 365,
+      "asns_ris": 551
+    },
+    {
+      "stats_date": "2026-10-21T00:00:00",
+      "v4_prefixes_ris": 8413,
+      "v6_prefixes_ris": 366,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-21T00:00:00",
+      "v4_prefixes_ris": 8409.5,
+      "v6_prefixes_ris": 366,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-21T00:00:00",
+      "v4_prefixes_ris": 8406,
+      "v6_prefixes_ris": 366,
+      "asns_ris": 551
+    },
+    {
+      "stats_date": "2026-10-22T00:00:00",
+      "v4_prefixes_ris": 8430.5,
+      "v6_prefixes_ris": 366,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-22T00:00:00",
+      "v4_prefixes_ris": 8431,
+      "v6_prefixes_ris": 366,
+      "asns_ris": 552.5
+    },
+    {
+      "stats_date": "2026-10-22T00:00:00",
+      "v4_prefixes_ris": 8431,
+      "v6_prefixes_ris": 366,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-22T00:00:00",
+      "v4_prefixes_ris": 8430,
+      "v6_prefixes_ris": 366,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-22T00:00:00",
+      "v4_prefixes_ris": 8430,
+      "v6_prefixes_ris": 373.5,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-22T00:00:00",
+      "v4_prefixes_ris": 8429,
+      "v6_prefixes_ris": 375,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-22T00:00:00",
+      "v4_prefixes_ris": 8429,
+      "v6_prefixes_ris": 374.5,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-22T00:00:00",
+      "v4_prefixes_ris": 8429,
+      "v6_prefixes_ris": 374,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-22T00:00:00",
+      "v4_prefixes_ris": 8429,
+      "v6_prefixes_ris": 375,
+      "asns_ris": 552.5
+    },
+    {
+      "stats_date": "2026-10-22T00:00:00",
+      "v4_prefixes_ris": 8428,
+      "v6_prefixes_ris": 375,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-22T00:00:00",
+      "v4_prefixes_ris": 8430,
+      "v6_prefixes_ris": 375,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-22T00:00:00",
+      "v4_prefixes_ris": 8432,
+      "v6_prefixes_ris": 375,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-22T00:00:00",
+      "v4_prefixes_ris": 8427,
+      "v6_prefixes_ris": 375,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-22T00:00:00",
+      "v4_prefixes_ris": 8428,
+      "v6_prefixes_ris": 375,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-22T00:00:00",
+      "v4_prefixes_ris": 8429,
+      "v6_prefixes_ris": 375,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-22T00:00:00",
+      "v4_prefixes_ris": 8427.5,
+      "v6_prefixes_ris": 375,
+      "asns_ris": 552.5
+    },
+    {
+      "stats_date": "2026-10-22T00:00:00",
+      "v4_prefixes_ris": 8426,
+      "v6_prefixes_ris": 375,
+      "asns_ris": 551
+    },
+    {
+      "stats_date": "2026-10-22T00:00:00",
+      "v4_prefixes_ris": 8416,
+      "v6_prefixes_ris": 374,
+      "asns_ris": 551
+    },
+    {
+      "stats_date": "2026-10-23T00:00:00",
+      "v4_prefixes_ris": 8419,
+      "v6_prefixes_ris": 374,
+      "asns_ris": 551
+    },
+    {
+      "stats_date": "2026-10-23T00:00:00",
+      "v4_prefixes_ris": 8419.5,
+      "v6_prefixes_ris": 374,
+      "asns_ris": 551.5
+    },
+    {
+      "stats_date": "2026-10-23T00:00:00",
+      "v4_prefixes_ris": 8420,
+      "v6_prefixes_ris": 373,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-23T00:00:00",
+      "v4_prefixes_ris": 8422,
+      "v6_prefixes_ris": 373,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-23T00:00:00",
+      "v4_prefixes_ris": 8425,
+      "v6_prefixes_ris": 373,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-23T00:00:00",
+      "v4_prefixes_ris": 8425,
+      "v6_prefixes_ris": 374,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-23T00:00:00",
+      "v4_prefixes_ris": 8426,
+      "v6_prefixes_ris": 374,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-23T00:00:00",
+      "v4_prefixes_ris": 8427,
+      "v6_prefixes_ris": 374,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-23T00:00:00",
+      "v4_prefixes_ris": 8426,
+      "v6_prefixes_ris": 374,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-23T00:00:00",
+      "v4_prefixes_ris": 8426,
+      "v6_prefixes_ris": 373,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-23T00:00:00",
+      "v4_prefixes_ris": 8413,
+      "v6_prefixes_ris": 373,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-23T00:00:00",
+      "v4_prefixes_ris": 8427,
+      "v6_prefixes_ris": 373,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-23T00:00:00",
+      "v4_prefixes_ris": 8424,
+      "v6_prefixes_ris": 373,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-23T00:00:00",
+      "v4_prefixes_ris": 8425,
+      "v6_prefixes_ris": 373,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-23T00:00:00",
+      "v4_prefixes_ris": 8426,
+      "v6_prefixes_ris": 371.5,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-23T00:00:00",
+      "v4_prefixes_ris": 8419.5,
+      "v6_prefixes_ris": 373,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-23T00:00:00",
+      "v4_prefixes_ris": 8419,
+      "v6_prefixes_ris": 373,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-23T00:00:00",
+      "v4_prefixes_ris": 8418,
+      "v6_prefixes_ris": 373,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-23T00:00:00",
+      "v4_prefixes_ris": 8418,
+      "v6_prefixes_ris": 373,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-23T00:00:00",
+      "v4_prefixes_ris": 8425,
+      "v6_prefixes_ris": 374,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-24T00:00:00",
+      "v4_prefixes_ris": 8425,
+      "v6_prefixes_ris": 374,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-24T00:00:00",
+      "v4_prefixes_ris": 8423,
+      "v6_prefixes_ris": 374,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-24T00:00:00",
+      "v4_prefixes_ris": 8424.5,
+      "v6_prefixes_ris": 374,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-24T00:00:00",
+      "v4_prefixes_ris": 8426.5,
+      "v6_prefixes_ris": 374,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-24T00:00:00",
+      "v4_prefixes_ris": 8427,
+      "v6_prefixes_ris": 374,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-10-24T00:00:00",
+      "v4_prefixes_ris": 8429,
+      "v6_prefixes_ris": 372.5,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-10-24T00:00:00",
+      "v4_prefixes_ris": 8425,
+      "v6_prefixes_ris": 374,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-10-24T00:00:00",
+      "v4_prefixes_ris": 8428,
+      "v6_prefixes_ris": 374,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-10-24T00:00:00",
+      "v4_prefixes_ris": 8428,
+      "v6_prefixes_ris": 374,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-10-24T00:00:00",
+      "v4_prefixes_ris": 8430,
+      "v6_prefixes_ris": 374,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-10-24T00:00:00",
+      "v4_prefixes_ris": 8430,
+      "v6_prefixes_ris": 376,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-10-24T00:00:00",
+      "v4_prefixes_ris": 8431,
+      "v6_prefixes_ris": 376,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-10-24T00:00:00",
+      "v4_prefixes_ris": 8420,
+      "v6_prefixes_ris": 376,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-10-24T00:00:00",
+      "v4_prefixes_ris": 8420,
+      "v6_prefixes_ris": 374.5,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-10-24T00:00:00",
+      "v4_prefixes_ris": 8421,
+      "v6_prefixes_ris": 376,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-10-24T00:00:00",
+      "v4_prefixes_ris": 8419,
+      "v6_prefixes_ris": 376,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-10-24T00:00:00",
+      "v4_prefixes_ris": 8418,
+      "v6_prefixes_ris": 377,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-10-24T00:00:00",
+      "v4_prefixes_ris": 8417.5,
+      "v6_prefixes_ris": 377,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-10-24T00:00:00",
+      "v4_prefixes_ris": 8416.5,
+      "v6_prefixes_ris": 377,
+      "asns_ris": 554.5
+    },
+    {
+      "stats_date": "2026-10-24T00:00:00",
+      "v4_prefixes_ris": 8416,
+      "v6_prefixes_ris": 377,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-24T00:00:00",
+      "v4_prefixes_ris": 8412.5,
+      "v6_prefixes_ris": 376,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-25T00:00:00",
+      "v4_prefixes_ris": 8416,
+      "v6_prefixes_ris": 374.5,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-25T00:00:00",
+      "v4_prefixes_ris": 8418,
+      "v6_prefixes_ris": 375,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-25T00:00:00",
+      "v4_prefixes_ris": 8416,
+      "v6_prefixes_ris": 376,
+      "asns_ris": 554.5
+    },
+    {
+      "stats_date": "2026-10-25T00:00:00",
+      "v4_prefixes_ris": 8417.5,
+      "v6_prefixes_ris": 377,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-10-25T00:00:00",
+      "v4_prefixes_ris": 8416,
+      "v6_prefixes_ris": 377,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-10-25T00:00:00",
+      "v4_prefixes_ris": 8418,
+      "v6_prefixes_ris": 376,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-10-25T00:00:00",
+      "v4_prefixes_ris": 8419,
+      "v6_prefixes_ris": 376,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-10-25T00:00:00",
+      "v4_prefixes_ris": 8429.5,
+      "v6_prefixes_ris": 376,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-25T00:00:00",
+      "v4_prefixes_ris": 8435,
+      "v6_prefixes_ris": 376,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-10-25T00:00:00",
+      "v4_prefixes_ris": 8420,
+      "v6_prefixes_ris": 377,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-25T00:00:00",
+      "v4_prefixes_ris": 8418,
+      "v6_prefixes_ris": 377,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-25T00:00:00",
+      "v4_prefixes_ris": 8418,
+      "v6_prefixes_ris": 377,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-25T00:00:00",
+      "v4_prefixes_ris": 8417.5,
+      "v6_prefixes_ris": 377,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-25T00:00:00",
+      "v4_prefixes_ris": 8417,
+      "v6_prefixes_ris": 377,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-25T00:00:00",
+      "v4_prefixes_ris": 8417,
+      "v6_prefixes_ris": 378,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-25T00:00:00",
+      "v4_prefixes_ris": 8431,
+      "v6_prefixes_ris": 378,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-25T00:00:00",
+      "v4_prefixes_ris": 8432,
+      "v6_prefixes_ris": 378,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-25T00:00:00",
+      "v4_prefixes_ris": 8431,
+      "v6_prefixes_ris": 378,
+      "asns_ris": 552.5
+    },
+    {
+      "stats_date": "2026-10-25T00:00:00",
+      "v4_prefixes_ris": 8430,
+      "v6_prefixes_ris": 378,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-25T00:00:00",
+      "v4_prefixes_ris": 8432,
+      "v6_prefixes_ris": 378,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-26T00:00:00",
+      "v4_prefixes_ris": 8434,
+      "v6_prefixes_ris": 378,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-26T00:00:00",
+      "v4_prefixes_ris": 8437,
+      "v6_prefixes_ris": 377.5,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-26T00:00:00",
+      "v4_prefixes_ris": 8435.5,
+      "v6_prefixes_ris": 377,
+      "asns_ris": 552.5
+    },
+    {
+      "stats_date": "2026-10-26T00:00:00",
+      "v4_prefixes_ris": 8436,
+      "v6_prefixes_ris": 377,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-26T00:00:00",
+      "v4_prefixes_ris": 8433.5,
+      "v6_prefixes_ris": 377,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-26T00:00:00",
+      "v4_prefixes_ris": 8433,
+      "v6_prefixes_ris": 377,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-26T00:00:00",
+      "v4_prefixes_ris": 8434,
+      "v6_prefixes_ris": 377,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-26T00:00:00",
+      "v4_prefixes_ris": 8425,
+      "v6_prefixes_ris": 377,
+      "asns_ris": 553.5
+    },
+    {
+      "stats_date": "2026-10-26T00:00:00",
+      "v4_prefixes_ris": 8437,
+      "v6_prefixes_ris": 377,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-26T00:00:00",
+      "v4_prefixes_ris": 8435,
+      "v6_prefixes_ris": 377,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-26T00:00:00",
+      "v4_prefixes_ris": 8434,
+      "v6_prefixes_ris": 377,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-26T00:00:00",
+      "v4_prefixes_ris": 8436,
+      "v6_prefixes_ris": 377,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-26T00:00:00",
+      "v4_prefixes_ris": 8437,
+      "v6_prefixes_ris": 377,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-26T00:00:00",
+      "v4_prefixes_ris": 8441,
+      "v6_prefixes_ris": 378,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-26T00:00:00",
+      "v4_prefixes_ris": 8440,
+      "v6_prefixes_ris": 378,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-26T00:00:00",
+      "v4_prefixes_ris": 8439.5,
+      "v6_prefixes_ris": 378,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-26T00:00:00",
+      "v4_prefixes_ris": 8438.5,
+      "v6_prefixes_ris": 378,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-26T00:00:00",
+      "v4_prefixes_ris": 8439,
+      "v6_prefixes_ris": 378,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-26T00:00:00",
+      "v4_prefixes_ris": 8438.5,
+      "v6_prefixes_ris": 378,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-26T00:00:00",
+      "v4_prefixes_ris": 8440,
+      "v6_prefixes_ris": 378,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-26T00:00:00",
+      "v4_prefixes_ris": 8439,
+      "v6_prefixes_ris": 378,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-27T00:00:00",
+      "v4_prefixes_ris": 8440,
+      "v6_prefixes_ris": 378,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-27T00:00:00",
+      "v4_prefixes_ris": 8435,
+      "v6_prefixes_ris": 378,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-27T00:00:00",
+      "v4_prefixes_ris": 8434.5,
+      "v6_prefixes_ris": 378,
+      "asns_ris": 553.5
+    },
+    {
+      "stats_date": "2026-10-27T00:00:00",
+      "v4_prefixes_ris": 8439,
+      "v6_prefixes_ris": 378,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-27T00:00:00",
+      "v4_prefixes_ris": 8440,
+      "v6_prefixes_ris": 378,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-27T00:00:00",
+      "v4_prefixes_ris": 8440,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-27T00:00:00",
+      "v4_prefixes_ris": 8441,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-27T00:00:00",
+      "v4_prefixes_ris": 8443.5,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-27T00:00:00",
+      "v4_prefixes_ris": 8444.5,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-27T00:00:00",
+      "v4_prefixes_ris": 8447,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-27T00:00:00",
+      "v4_prefixes_ris": 8446,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-27T00:00:00",
+      "v4_prefixes_ris": 8443,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-27T00:00:00",
+      "v4_prefixes_ris": 8449,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 553.5
+    },
+    {
+      "stats_date": "2026-10-27T00:00:00",
+      "v4_prefixes_ris": 8435.5,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-27T00:00:00",
+      "v4_prefixes_ris": 8428,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 552.5
+    },
+    {
+      "stats_date": "2026-10-27T00:00:00",
+      "v4_prefixes_ris": 8427,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-27T00:00:00",
+      "v4_prefixes_ris": 8428,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-27T00:00:00",
+      "v4_prefixes_ris": 8429.5,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-27T00:00:00",
+      "v4_prefixes_ris": 8428,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-27T00:00:00",
+      "v4_prefixes_ris": 8429,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-27T00:00:00",
+      "v4_prefixes_ris": 8430.5,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-27T00:00:00",
+      "v4_prefixes_ris": 8430.5,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-27T00:00:00",
+      "v4_prefixes_ris": 8432,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-27T00:00:00",
+      "v4_prefixes_ris": 8430.5,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-28T00:00:00",
+      "v4_prefixes_ris": 8430,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-28T00:00:00",
+      "v4_prefixes_ris": 8430.5,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 552.5
+    },
+    {
+      "stats_date": "2026-10-28T00:00:00",
+      "v4_prefixes_ris": 8431.5,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-28T00:00:00",
+      "v4_prefixes_ris": 8435,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-10-28T00:00:00",
+      "v4_prefixes_ris": 8433.5,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-28T00:00:00",
+      "v4_prefixes_ris": 8433,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-28T00:00:00",
+      "v4_prefixes_ris": 8430.5,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-28T00:00:00",
+      "v4_prefixes_ris": 8432,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-28T00:00:00",
+      "v4_prefixes_ris": 8433,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-28T00:00:00",
+      "v4_prefixes_ris": 8433.5,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-28T00:00:00",
+      "v4_prefixes_ris": 8432,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-28T00:00:00",
+      "v4_prefixes_ris": 8441,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-28T00:00:00",
+      "v4_prefixes_ris": 8439,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-28T00:00:00",
+      "v4_prefixes_ris": 8442,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-28T00:00:00",
+      "v4_prefixes_ris": 8442,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-28T00:00:00",
+      "v4_prefixes_ris": 8441,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-28T00:00:00",
+      "v4_prefixes_ris": 8439.5,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-28T00:00:00",
+      "v4_prefixes_ris": 8436.5,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-28T00:00:00",
+      "v4_prefixes_ris": 8442,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-28T00:00:00",
+      "v4_prefixes_ris": 8441,
+      "v6_prefixes_ris": 382,
+      "asns_ris": 550
+    },
+    {
+      "stats_date": "2026-10-28T00:00:00",
+      "v4_prefixes_ris": 8443,
+      "v6_prefixes_ris": 382,
+      "asns_ris": 550
+    },
+    {
+      "stats_date": "2026-10-29T00:00:00",
+      "v4_prefixes_ris": 8445,
+      "v6_prefixes_ris": 382,
+      "asns_ris": 550
+    },
+    {
+      "stats_date": "2026-10-29T00:00:00",
+      "v4_prefixes_ris": 8443.5,
+      "v6_prefixes_ris": 382,
+      "asns_ris": 550
+    },
+    {
+      "stats_date": "2026-10-29T00:00:00",
+      "v4_prefixes_ris": 8444,
+      "v6_prefixes_ris": 382,
+      "asns_ris": 551.5
+    },
+    {
+      "stats_date": "2026-10-29T00:00:00",
+      "v4_prefixes_ris": 8444,
+      "v6_prefixes_ris": 382,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-29T00:00:00",
+      "v4_prefixes_ris": 8446,
+      "v6_prefixes_ris": 382,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-29T00:00:00",
+      "v4_prefixes_ris": 8446,
+      "v6_prefixes_ris": 382,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-29T00:00:00",
+      "v4_prefixes_ris": 8438,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-29T00:00:00",
+      "v4_prefixes_ris": 8441,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-29T00:00:00",
+      "v4_prefixes_ris": 8439,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-29T00:00:00",
+      "v4_prefixes_ris": 8446,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-10-29T00:00:00",
+      "v4_prefixes_ris": 8449,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-10-29T00:00:00",
+      "v4_prefixes_ris": 8447,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-10-29T00:00:00",
+      "v4_prefixes_ris": 8446.5,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-10-29T00:00:00",
+      "v4_prefixes_ris": 8448.5,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-10-29T00:00:00",
+      "v4_prefixes_ris": 8446,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-29T00:00:00",
+      "v4_prefixes_ris": 8445,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-29T00:00:00",
+      "v4_prefixes_ris": 8446,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-29T00:00:00",
+      "v4_prefixes_ris": 8445,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 552.5
+    },
+    {
+      "stats_date": "2026-10-29T00:00:00",
+      "v4_prefixes_ris": 8443.5,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-30T00:00:00",
+      "v4_prefixes_ris": 8449,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-30T00:00:00",
+      "v4_prefixes_ris": 8448,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-30T00:00:00",
+      "v4_prefixes_ris": 8447,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 553.5
+    },
+    {
+      "stats_date": "2026-10-30T00:00:00",
+      "v4_prefixes_ris": 8447.5,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-30T00:00:00",
+      "v4_prefixes_ris": 8448,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-30T00:00:00",
+      "v4_prefixes_ris": 8449,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-30T00:00:00",
+      "v4_prefixes_ris": 8446,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-30T00:00:00",
+      "v4_prefixes_ris": 8447,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-30T00:00:00",
+      "v4_prefixes_ris": 8446.5,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-30T00:00:00",
+      "v4_prefixes_ris": 8446,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-30T00:00:00",
+      "v4_prefixes_ris": 8445.5,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-30T00:00:00",
+      "v4_prefixes_ris": 8446,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-30T00:00:00",
+      "v4_prefixes_ris": 8445,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-30T00:00:00",
+      "v4_prefixes_ris": 8446,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-31T00:00:00",
+      "v4_prefixes_ris": 8449,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-31T00:00:00",
+      "v4_prefixes_ris": 8446,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-31T00:00:00",
+      "v4_prefixes_ris": 8446.5,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 552.5
+    },
+    {
+      "stats_date": "2026-10-31T00:00:00",
+      "v4_prefixes_ris": 8450,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-31T00:00:00",
+      "v4_prefixes_ris": 8450.5,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-31T00:00:00",
+      "v4_prefixes_ris": 8451.5,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-10-31T00:00:00",
+      "v4_prefixes_ris": 8449,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-31T00:00:00",
+      "v4_prefixes_ris": 8451,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-31T00:00:00",
+      "v4_prefixes_ris": 8454,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-31T00:00:00",
+      "v4_prefixes_ris": 8452,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-31T00:00:00",
+      "v4_prefixes_ris": 8450.5,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-31T00:00:00",
+      "v4_prefixes_ris": 8452,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 556
+    },
+    {
+      "stats_date": "2026-10-31T00:00:00",
+      "v4_prefixes_ris": 8449,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-10-31T00:00:00",
+      "v4_prefixes_ris": 8448,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-10-31T00:00:00",
+      "v4_prefixes_ris": 8447,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-10-31T00:00:00",
+      "v4_prefixes_ris": 8446.5,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 554.5
+    },
+    {
+      "stats_date": "2026-10-31T00:00:00",
+      "v4_prefixes_ris": 8444,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-31T00:00:00",
+      "v4_prefixes_ris": 8445,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-31T00:00:00",
+      "v4_prefixes_ris": 8445,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-10-31T00:00:00",
+      "v4_prefixes_ris": 8442,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-10-31T00:00:00",
+      "v4_prefixes_ris": 8441,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 552.5
+    },
+    {
+      "stats_date": "2026-10-31T00:00:00",
+      "v4_prefixes_ris": 8439,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-10-31T00:00:00",
+      "v4_prefixes_ris": 8436,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 551
+    },
+    {
+      "stats_date": "2026-11-01T00:00:00",
+      "v4_prefixes_ris": 8437,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 551
+    },
+    {
+      "stats_date": "2026-11-01T00:00:00",
+      "v4_prefixes_ris": 8438.5,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 551
+    },
+    {
+      "stats_date": "2026-11-01T00:00:00",
+      "v4_prefixes_ris": 8419,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 550
+    },
+    {
+      "stats_date": "2026-11-01T00:00:00",
+      "v4_prefixes_ris": 8420.5,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 550.5
+    },
+    {
+      "stats_date": "2026-11-01T00:00:00",
+      "v4_prefixes_ris": 8440,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-11-01T00:00:00",
+      "v4_prefixes_ris": 8440.5,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-11-01T00:00:00",
+      "v4_prefixes_ris": 8439.5,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-11-01T00:00:00",
+      "v4_prefixes_ris": 8439,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 553.5
+    },
+    {
+      "stats_date": "2026-11-01T00:00:00",
+      "v4_prefixes_ris": 8438,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-11-01T00:00:00",
+      "v4_prefixes_ris": 8437,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-11-01T00:00:00",
+      "v4_prefixes_ris": 8436,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-11-01T00:00:00",
+      "v4_prefixes_ris": 8437.5,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-11-01T00:00:00",
+      "v4_prefixes_ris": 8438,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-11-01T00:00:00",
+      "v4_prefixes_ris": 8439,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-11-01T00:00:00",
+      "v4_prefixes_ris": 8437,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-11-01T00:00:00",
+      "v4_prefixes_ris": 8437,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-11-01T00:00:00",
+      "v4_prefixes_ris": 8432,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-11-01T00:00:00",
+      "v4_prefixes_ris": 8433,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-11-01T00:00:00",
+      "v4_prefixes_ris": 8433.5,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-11-01T00:00:00",
+      "v4_prefixes_ris": 8434,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-11-01T00:00:00",
+      "v4_prefixes_ris": 8432,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-11-01T00:00:00",
+      "v4_prefixes_ris": 8432,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-11-01T00:00:00",
+      "v4_prefixes_ris": 8432,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-11-01T00:00:00",
+      "v4_prefixes_ris": 8437,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-11-02T00:00:00",
+      "v4_prefixes_ris": 8436,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-11-02T00:00:00",
+      "v4_prefixes_ris": 8437.5,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 552
+    },
+    {
+      "stats_date": "2026-11-02T00:00:00",
+      "v4_prefixes_ris": 8439,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 553.5
+    },
+    {
+      "stats_date": "2026-11-02T00:00:00",
+      "v4_prefixes_ris": 8439.5,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-11-02T00:00:00",
+      "v4_prefixes_ris": 8441.5,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-11-02T00:00:00",
+      "v4_prefixes_ris": 8444,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 555.5
+    },
+    {
+      "stats_date": "2026-11-02T00:00:00",
+      "v4_prefixes_ris": 8447,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 556
+    },
+    {
+      "stats_date": "2026-11-02T00:00:00",
+      "v4_prefixes_ris": 8442.5,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 556
+    },
+    {
+      "stats_date": "2026-11-02T00:00:00",
+      "v4_prefixes_ris": 8440,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 556
+    },
+    {
+      "stats_date": "2026-11-02T00:00:00",
+      "v4_prefixes_ris": 8439,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-11-02T00:00:00",
+      "v4_prefixes_ris": 8438,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 556
+    },
+    {
+      "stats_date": "2026-11-02T00:00:00",
+      "v4_prefixes_ris": 8439,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-11-02T00:00:00",
+      "v4_prefixes_ris": 8436,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-11-02T00:00:00",
+      "v4_prefixes_ris": 8435.5,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-11-02T00:00:00",
+      "v4_prefixes_ris": 8437.5,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-11-02T00:00:00",
+      "v4_prefixes_ris": 8434,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-11-02T00:00:00",
+      "v4_prefixes_ris": 8436,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-11-02T00:00:00",
+      "v4_prefixes_ris": 8434,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 553.5
+    },
+    {
+      "stats_date": "2026-11-02T00:00:00",
+      "v4_prefixes_ris": 8431.5,
+      "v6_prefixes_ris": 384,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-11-02T00:00:00",
+      "v4_prefixes_ris": 8438,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-11-02T00:00:00",
+      "v4_prefixes_ris": 8435,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 553.5
+    },
+    {
+      "stats_date": "2026-11-02T00:00:00",
+      "v4_prefixes_ris": 8436,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-11-02T00:00:00",
+      "v4_prefixes_ris": 8436.5,
+      "v6_prefixes_ris": 382.5,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-11-03T00:00:00",
+      "v4_prefixes_ris": 8436.5,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-11-03T00:00:00",
+      "v4_prefixes_ris": 8433,
+      "v6_prefixes_ris": 382,
+      "asns_ris": 553
+    },
+    {
+      "stats_date": "2026-11-03T00:00:00",
+      "v4_prefixes_ris": 8437,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 553.5
+    },
+    {
+      "stats_date": "2026-11-03T00:00:00",
+      "v4_prefixes_ris": 8439,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 554.5
+    },
+    {
+      "stats_date": "2026-11-03T00:00:00",
+      "v4_prefixes_ris": 8440,
+      "v6_prefixes_ris": 381,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-11-03T00:00:00",
+      "v4_prefixes_ris": 8439,
+      "v6_prefixes_ris": 379,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-11-03T00:00:00",
+      "v4_prefixes_ris": 8443,
+      "v6_prefixes_ris": 379,
+      "asns_ris": 556
+    },
+    {
+      "stats_date": "2026-11-03T00:00:00",
+      "v4_prefixes_ris": 8439,
+      "v6_prefixes_ris": 379,
+      "asns_ris": 555.5
+    },
+    {
+      "stats_date": "2026-11-03T00:00:00",
+      "v4_prefixes_ris": 8438,
+      "v6_prefixes_ris": 379,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-11-03T00:00:00",
+      "v4_prefixes_ris": 8440.5,
+      "v6_prefixes_ris": 379,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-11-03T00:00:00",
+      "v4_prefixes_ris": 8439,
+      "v6_prefixes_ris": 379,
+      "asns_ris": 556
+    },
+    {
+      "stats_date": "2026-11-03T00:00:00",
+      "v4_prefixes_ris": 8440,
+      "v6_prefixes_ris": 379,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-11-03T00:00:00",
+      "v4_prefixes_ris": 8440.5,
+      "v6_prefixes_ris": 379,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-11-03T00:00:00",
+      "v4_prefixes_ris": 8440,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-11-03T00:00:00",
+      "v4_prefixes_ris": 8441,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-11-03T00:00:00",
+      "v4_prefixes_ris": 8441.5,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 555
+    },
+    {
+      "stats_date": "2026-11-03T00:00:00",
+      "v4_prefixes_ris": 8441,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 554.5
+    },
+    {
+      "stats_date": "2026-11-03T00:00:00",
+      "v4_prefixes_ris": 8441,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-11-03T00:00:00",
+      "v4_prefixes_ris": 8440,
+      "v6_prefixes_ris": 382.5,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-11-03T00:00:00",
+      "v4_prefixes_ris": 8433.5,
+      "v6_prefixes_ris": 382,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-11-04T00:00:00",
+      "v4_prefixes_ris": 8440.5,
+      "v6_prefixes_ris": 381,
+      "asns_ris": 554
+    },
+    {
+      "stats_date": "2026-11-04T00:00:00",
+      "v4_prefixes_ris": 8443.5,
+      "v6_prefixes_ris": 383,
+      "asns_ris": 554
+    }
+  ]
+}

@@ -1,0 +1,2501 @@
+{
+  "case_id": "false_04_gulf_cancelled_may18",
+  "t0_utc": "2026-05-18T23:59:00+00:00",
+  "fetched_at": "2026-12-28T22:41:11.040986+00:00",
+  "seismic_events": [
+    {
+      "id": "usgs:us6000sxm9",
+      "event_time": "2026-05-14T07:47:44.884000+00:00",
+      "mag": 4.7,
+      "depth_km": 10.0,
+      "lat": 30.1632,
+      "lon": 56.5035,
+      "place": "27 km NNW of Bards\u012br, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us6000sxpi",
+      "event_time": "2026-05-06T10:16:50.248000+00:00",
+      "mag": 4,
+      "depth_km": 10.0,
+      "lat": 28.0874,
+      "lon": 56.6423,
+      "place": "76 km ESE of \u1e28\u0101jj\u012b\u0101b\u0101d, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us6000svma",
+      "event_time": "2026-05-06T10:04:22.494000+00:00",
+      "mag": 4.6,
+      "depth_km": 10.0,
+      "lat": 28.0493,
+      "lon": 56.8077,
+      "place": "93 km ESE of \u1e28\u0101jj\u012b\u0101b\u0101d, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us6000svix",
+      "event_time": "2026-05-06T05:37:05.782000+00:00",
+      "mag": 4.1,
+      "depth_km": 10.0,
+      "lat": 28.3289,
+      "lon": 52.9169,
+      "place": "66 km SSE of F\u012br\u016bz\u0101b\u0101d, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us6000sxhi",
+      "event_time": "2026-05-05T10:27:04.617000+00:00",
+      "mag": 4.2,
+      "depth_km": 10.0,
+      "lat": 28.8697,
+      "lon": 47.7122,
+      "place": "33 km NW of Al Wafrah, Kuwait",
+      "event_type": "earthquake"
+    }
+  ],
+  "bgp_stats": [
+    {
+      "stats_date": "2026-05-05T00:00:00",
+      "v4_prefixes_ris": 8109,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 520
+    },
+    {
+      "stats_date": "2026-05-05T00:00:00",
+      "v4_prefixes_ris": 8109,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 520.5
+    },
+    {
+      "stats_date": "2026-05-05T00:00:00",
+      "v4_prefixes_ris": 8109,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 522
+    },
+    {
+      "stats_date": "2026-05-05T00:00:00",
+      "v4_prefixes_ris": 8120.5,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 526.5
+    },
+    {
+      "stats_date": "2026-05-05T00:00:00",
+      "v4_prefixes_ris": 8126,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 529
+    },
+    {
+      "stats_date": "2026-05-05T00:00:00",
+      "v4_prefixes_ris": 8126.5,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 529
+    },
+    {
+      "stats_date": "2026-05-05T00:00:00",
+      "v4_prefixes_ris": 8124,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 527
+    },
+    {
+      "stats_date": "2026-05-05T00:00:00",
+      "v4_prefixes_ris": 8114,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 527
+    },
+    {
+      "stats_date": "2026-05-05T00:00:00",
+      "v4_prefixes_ris": 8115,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 528
+    },
+    {
+      "stats_date": "2026-05-05T00:00:00",
+      "v4_prefixes_ris": 8124,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 529.5
+    },
+    {
+      "stats_date": "2026-05-05T00:00:00",
+      "v4_prefixes_ris": 8123,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 529
+    },
+    {
+      "stats_date": "2026-05-05T00:00:00",
+      "v4_prefixes_ris": 8123,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 529
+    },
+    {
+      "stats_date": "2026-05-05T00:00:00",
+      "v4_prefixes_ris": 8122,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 528
+    },
+    {
+      "stats_date": "2026-05-05T00:00:00",
+      "v4_prefixes_ris": 8113,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 523
+    },
+    {
+      "stats_date": "2026-05-05T00:00:00",
+      "v4_prefixes_ris": 8112,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 523
+    },
+    {
+      "stats_date": "2026-05-05T00:00:00",
+      "v4_prefixes_ris": 8112,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 522
+    },
+    {
+      "stats_date": "2026-05-05T00:00:00",
+      "v4_prefixes_ris": 8110.5,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 521.5
+    },
+    {
+      "stats_date": "2026-05-05T00:00:00",
+      "v4_prefixes_ris": 8111,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 522
+    },
+    {
+      "stats_date": "2026-05-05T00:00:00",
+      "v4_prefixes_ris": 8083.5,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 518
+    },
+    {
+      "stats_date": "2026-05-05T00:00:00",
+      "v4_prefixes_ris": 8084,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 517.5
+    },
+    {
+      "stats_date": "2026-05-05T00:00:00",
+      "v4_prefixes_ris": 8106,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 521
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8112,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 521
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8111,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 521
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8109.5,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 521.5
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8115.5,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 523.5
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8119,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 526.5
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8126,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 528
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8140.5,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 528
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8139,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 529
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8141,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 529
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8139,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 529
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8138,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 529
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8140,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 529
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8137.5,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 528
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8128,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 524
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8130,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 522.5
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8130,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 522
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8124,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 521
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8125,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 521
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8123,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 521
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8121.5,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 520
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8121,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 520
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8121,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 519
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8122,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 520
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8127,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 522.5
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8138,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 526
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8138,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 525.5
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8131,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 526
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8131,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 526
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8139,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 527
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8135.5,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 527
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8130,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 525
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8125,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 523
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8124.5,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 522
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8126,
+      "v6_prefixes_ris": 23,
+      "asns_ris": 520.5
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8125,
+      "v6_prefixes_ris": 23,
+      "asns_ris": 520
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8125,
+      "v6_prefixes_ris": 23,
+      "asns_ris": 520
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8123.5,
+      "v6_prefixes_ris": 23.5,
+      "asns_ris": 520
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8121,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 519
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8124,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 519
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8124.5,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 520
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8125,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 520
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8124,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 519
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8125,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 519
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8129.5,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 522
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8132,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 523.5
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8128,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 522
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8132,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 523
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8133,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 524
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8133,
+      "v6_prefixes_ris": 23,
+      "asns_ris": 523
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8132,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 524
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8131,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 524
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8127,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 522.5
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8122,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 521
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8124,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 521
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8126,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 522
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8123,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 521
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8125,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 521
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8127,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 520
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8127,
+      "v6_prefixes_ris": 23,
+      "asns_ris": 519
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8127.5,
+      "v6_prefixes_ris": 23,
+      "asns_ris": 519.5
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8133,
+      "v6_prefixes_ris": 23,
+      "asns_ris": 523.5
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8140.5,
+      "v6_prefixes_ris": 23,
+      "asns_ris": 526
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8147,
+      "v6_prefixes_ris": 23,
+      "asns_ris": 528
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8143,
+      "v6_prefixes_ris": 23,
+      "asns_ris": 528
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8142,
+      "v6_prefixes_ris": 23,
+      "asns_ris": 528
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8141,
+      "v6_prefixes_ris": 23,
+      "asns_ris": 528
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8141,
+      "v6_prefixes_ris": 23,
+      "asns_ris": 527
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8143,
+      "v6_prefixes_ris": 23,
+      "asns_ris": 529
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8142,
+      "v6_prefixes_ris": 23,
+      "asns_ris": 529
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8134.5,
+      "v6_prefixes_ris": 23,
+      "asns_ris": 528
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8135,
+      "v6_prefixes_ris": 23,
+      "asns_ris": 527.5
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8135,
+      "v6_prefixes_ris": 23,
+      "asns_ris": 525
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8136,
+      "v6_prefixes_ris": 23,
+      "asns_ris": 525
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8133,
+      "v6_prefixes_ris": 23,
+      "asns_ris": 525
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8131,
+      "v6_prefixes_ris": 24,
+      "asns_ris": 524
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8131,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 525
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8121,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 525
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8133,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 527
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8146.5,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 532
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8149,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 533
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8162.5,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 533
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8160,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 532
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8158,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 532
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8157.5,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 533
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8158.5,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 533
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8161,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 534
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8152,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 532
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8146,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 529
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8144,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 528
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8144.5,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 528
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8142,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 527
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8142,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 526.5
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8141,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 526
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8134.5,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 525
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8133.5,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 524
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8098,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 521
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8142,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 525
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8143,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 525.5
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8145.5,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 528
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8157,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 532
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8159,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 533
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8161,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 533
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8163,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 534
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8150,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 533
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8166.5,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 533
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8167,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 533
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8163.5,
+      "v6_prefixes_ris": 25,
+      "asns_ris": 534
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8164,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 534
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8165,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 534
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8162,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 533
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8159,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 531
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8161,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 531
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8158,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 530
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8156,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 529
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8153,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 527
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8153,
+      "v6_prefixes_ris": 27,
+      "asns_ris": 527
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8154,
+      "v6_prefixes_ris": 27,
+      "asns_ris": 527
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8138,
+      "v6_prefixes_ris": 27,
+      "asns_ris": 527
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8050,
+      "v6_prefixes_ris": 27,
+      "asns_ris": 522
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8139,
+      "v6_prefixes_ris": 27,
+      "asns_ris": 528
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8145,
+      "v6_prefixes_ris": 27,
+      "asns_ris": 531
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8148.5,
+      "v6_prefixes_ris": 27,
+      "asns_ris": 532.5
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8149,
+      "v6_prefixes_ris": 27,
+      "asns_ris": 534
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8148,
+      "v6_prefixes_ris": 27,
+      "asns_ris": 534
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8153,
+      "v6_prefixes_ris": 27,
+      "asns_ris": 533
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8152,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 533
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8150.5,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 533
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8149.5,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 533
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8150,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 533
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8147,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 532
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8142,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 530
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8144,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 530
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8139.5,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 528
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8133.5,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 526.5
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8135,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 527
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8136,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 527
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8137,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 527
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8138,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 527
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8141,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 527
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8141.5,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 527.5
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8153,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 532.5
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8152.5,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 534
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8152,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 534
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8149,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 534
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8141,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 532
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8153,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 533
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8153,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 534
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8150,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 534
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8113,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 526
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8151,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 534
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8146,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 533
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8139,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 530
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8145,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 530
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8143,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 529
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8131,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 527
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8131.5,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 527.5
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8132,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 528
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8141,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 531.5
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8145,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 533
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8146,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 534
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8146.5,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 534
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8148,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 533
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8145.5,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 532
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8141,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 531
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8136,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 529
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8136,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 528
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8137,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 528
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8129,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 524
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8120,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 523.5
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8125.5,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 524.5
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8135.5,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 528
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8138.5,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 529.5
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8138,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 529
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8139,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 529
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8142,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 524
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8143,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 525
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8148,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 527
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8153.5,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 530
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8156,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 531
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8152,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 531
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8154.5,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 531
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8158,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 531
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8159,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 531
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8177,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 532
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8167,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 533.5
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8168,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 533
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8173,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 533
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8169,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 531
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8172,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 530
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8171.5,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 528.5
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8144,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 527
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8142,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 526
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8122,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 526
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8124,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 527
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8126.5,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 529.5
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8134.5,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 532.5
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8135,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 533
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8158.5,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 533
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8165,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 533
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8152,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 534
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8153,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 533
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8171,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 534
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8173,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 534
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8175,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 534
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8183.5,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 534
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8177,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 533
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8175,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 531
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8168,
+      "v6_prefixes_ris": 28,
+      "asns_ris": 530
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8168,
+      "v6_prefixes_ris": 29,
+      "asns_ris": 530
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8166,
+      "v6_prefixes_ris": 29,
+      "asns_ris": 529
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8161,
+      "v6_prefixes_ris": 29,
+      "asns_ris": 527
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8162.5,
+      "v6_prefixes_ris": 29,
+      "asns_ris": 527
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8163,
+      "v6_prefixes_ris": 29,
+      "asns_ris": 527
+    },
+    {
+      "stats_date": "2026-05-06T00:00:00",
+      "v4_prefixes_ris": 8165,
+      "v6_prefixes_ris": 29,
+      "asns_ris": 527
+    },
+    {
+      "stats_date": "2026-05-18T00:00:00",
+      "v4_prefixes_ris": 8165,
+      "v6_prefixes_ris": 29,
+      "asns_ris": 527
+    },
+    {
+      "stats_date": "2026-05-18T00:00:00",
+      "v4_prefixes_ris": 8163,
+      "v6_prefixes_ris": 29,
+      "asns_ris": 527
+    },
+    {
+      "stats_date": "2026-05-18T00:00:00",
+      "v4_prefixes_ris": 8165.5,
+      "v6_prefixes_ris": 29,
+      "asns_ris": 528
+    },
+    {
+      "stats_date": "2026-05-18T00:00:00",
+      "v4_prefixes_ris": 8172.5,
+      "v6_prefixes_ris": 29,
+      "asns_ris": 531.5
+    },
+    {
+      "stats_date": "2026-05-18T00:00:00",
+      "v4_prefixes_ris": 8177,
+      "v6_prefixes_ris": 29,
+      "asns_ris": 533.5
+    },
+    {
+      "stats_date": "2026-05-18T00:00:00",
+      "v4_prefixes_ris": 8178,
+      "v6_prefixes_ris": 29,
+      "asns_ris": 534
+    },
+    {
+      "stats_date": "2026-05-18T00:00:00",
+      "v4_prefixes_ris": 8178,
+      "v6_prefixes_ris": 29,
+      "asns_ris": 534
+    },
+    {
+      "stats_date": "2026-05-18T00:00:00",
+      "v4_prefixes_ris": 8177,
+      "v6_prefixes_ris": 29,
+      "asns_ris": 533.5
+    },
+    {
+      "stats_date": "2026-05-18T00:00:00",
+      "v4_prefixes_ris": 8175,
+      "v6_prefixes_ris": 29,
+      "asns_ris": 533
+    },
+    {
+      "stats_date": "2026-05-18T00:00:00",
+      "v4_prefixes_ris": 8173.5,
+      "v6_prefixes_ris": 29,
+      "asns_ris": 533
+    },
+    {
+      "stats_date": "2026-05-18T00:00:00",
+      "v4_prefixes_ris": 8173,
+      "v6_prefixes_ris": 29,
+      "asns_ris": 532
+    },
+    {
+      "stats_date": "2026-05-18T00:00:00",
+      "v4_prefixes_ris": 8174,
+      "v6_prefixes_ris": 29,
+      "asns_ris": 533
+    },
+    {
+      "stats_date": "2026-05-18T00:00:00",
+      "v4_prefixes_ris": 8175,
+      "v6_prefixes_ris": 29,
+      "asns_ris": 532
+    },
+    {
+      "stats_date": "2026-05-18T00:00:00",
+      "v4_prefixes_ris": 8175.5,
+      "v6_prefixes_ris": 29,
+      "asns_ris": 532
+    },
+    {
+      "stats_date": "2026-05-18T00:00:00",
+      "v4_prefixes_ris": 8194,
+      "v6_prefixes_ris": 29,
+      "asns_ris": 532
+    },
+    {
+      "stats_date": "2026-05-18T00:00:00",
+      "v4_prefixes_ris": 8194,
+      "v6_prefixes_ris": 29,
+      "asns_ris": 532
+    },
+    {
+      "stats_date": "2026-05-18T00:00:00",
+      "v4_prefixes_ris": 8195,
+      "v6_prefixes_ris": 29,
+      "asns_ris": 532
+    },
+    {
+      "stats_date": "2026-05-18T00:00:00",
+      "v4_prefixes_ris": 8171.5,
+      "v6_prefixes_ris": 29,
+      "asns_ris": 530.5
+    },
+    {
+      "stats_date": "2026-05-18T00:00:00",
+      "v4_prefixes_ris": 8162,
+      "v6_prefixes_ris": 29,
+      "asns_ris": 528
+    },
+    {
+      "stats_date": "2026-05-18T00:00:00",
+      "v4_prefixes_ris": 8160,
+      "v6_prefixes_ris": 29,
+      "asns_ris": 528
+    },
+    {
+      "stats_date": "2026-05-18T00:00:00",
+      "v4_prefixes_ris": 8159.5,
+      "v6_prefixes_ris": 29,
+      "asns_ris": 528
+    },
+    {
+      "stats_date": "2026-05-18T00:00:00",
+      "v4_prefixes_ris": 8102,
+      "v6_prefixes_ris": 29,
+      "asns_ris": 526
+    },
+    {
+      "stats_date": "2026-05-19T00:00:00",
+      "v4_prefixes_ris": 8113,
+      "v6_prefixes_ris": 29,
+      "asns_ris": 526
+    },
+    {
+      "stats_date": "2026-05-19T00:00:00",
+      "v4_prefixes_ris": 8161,
+      "v6_prefixes_ris": 29,
+      "asns_ris": 528
+    }
+  ],
+  "wikimedia_revisions": [
+    {
+      "lang": "en",
+      "title": "Iran",
+      "timestamp": "2026-05-18T10:00:32Z",
+      "size": 385433,
+      "user": "Hulamda"
+    },
+    {
+      "lang": "en",
+      "title": "Iran",
+      "timestamp": "2026-05-18T05:38:07Z",
+      "size": 385433,
+      "user": "HarvardJock"
+    },
+    {
+      "lang": "en",
+      "title": "Iran",
+      "timestamp": "2026-05-18T04:57:42Z",
+      "size": 385425,
+      "user": "HarvardJock"
+    },
+    {
+      "lang": "en",
+      "title": "Iran",
+      "timestamp": "2026-05-15T17:31:03Z",
+      "size": 385433,
+      "user": "HudecEmil"
+    },
+    {
+      "lang": "en",
+      "title": "Iran",
+      "timestamp": "2026-05-15T16:29:06Z",
+      "size": 384972,
+      "user": "AhmadKermani1979"
+    },
+    {
+      "lang": "en",
+      "title": "Iran",
+      "timestamp": "2026-05-14T22:15:59Z",
+      "size": 384947,
+      "user": "Beshogur"
+    },
+    {
+      "lang": "en",
+      "title": "Iran",
+      "timestamp": "2026-05-14T22:07:40Z",
+      "size": 384939,
+      "user": "Legofan3484"
+    },
+    {
+      "lang": "en",
+      "title": "Iran",
+      "timestamp": "2026-05-14T19:21:06Z",
+      "size": 384929,
+      "user": "MSK"
+    },
+    {
+      "lang": "en",
+      "title": "Iran",
+      "timestamp": "2026-05-14T17:47:35Z",
+      "size": 384913,
+      "user": "InternetArchiveBot"
+    },
+    {
+      "lang": "en",
+      "title": "Iran",
+      "timestamp": "2026-05-13T06:13:53Z",
+      "size": 384761,
+      "user": "OSINTsparrow"
+    },
+    {
+      "lang": "en",
+      "title": "Iran",
+      "timestamp": "2026-05-13T05:55:52Z",
+      "size": 384766,
+      "user": "OSINTsparrow"
+    },
+    {
+      "lang": "en",
+      "title": "Iran",
+      "timestamp": "2026-05-13T04:48:57Z",
+      "size": 384192,
+      "user": "OSINTsparrow"
+    },
+    {
+      "lang": "en",
+      "title": "Iran",
+      "timestamp": "2026-05-12T13:48:06Z",
+      "size": 384193,
+      "user": "Peripteros"
+    },
+    {
+      "lang": "en",
+      "title": "Iran",
+      "timestamp": "2026-05-11T18:26:08Z",
+      "size": 384310,
+      "user": "AhmadKermani1979"
+    },
+    {
+      "lang": "en",
+      "title": "Iran",
+      "timestamp": "2026-05-10T19:54:18Z",
+      "size": 383529,
+      "user": "Praxeria"
+    },
+    {
+      "lang": "en",
+      "title": "Iran",
+      "timestamp": "2026-05-10T06:00:12Z",
+      "size": 383508,
+      "user": "Kayan Ahmad"
+    },
+    {
+      "lang": "en",
+      "title": "Iran",
+      "timestamp": "2026-05-09T21:29:34Z",
+      "size": 383499,
+      "user": "HarvardJock"
+    },
+    {
+      "lang": "en",
+      "title": "Iran",
+      "timestamp": "2026-05-09T21:28:12Z",
+      "size": 383492,
+      "user": "HarvardJock"
+    },
+    {
+      "lang": "en",
+      "title": "Iran",
+      "timestamp": "2026-05-09T03:50:37Z",
+      "size": 383500,
+      "user": "FlutterDash344"
+    },
+    {
+      "lang": "en",
+      "title": "Iran",
+      "timestamp": "2026-05-08T02:01:10Z",
+      "size": 383498,
+      "user": "Coulraphobic123"
+    },
+    {
+      "lang": "en",
+      "title": "Iran",
+      "timestamp": "2026-05-06T19:56:27Z",
+      "size": 383495,
+      "user": "Beshogur"
+    },
+    {
+      "lang": "en",
+      "title": "Iran",
+      "timestamp": "2026-05-06T19:05:56Z",
+      "size": 383491,
+      "user": "Peripteros"
+    },
+    {
+      "lang": "en",
+      "title": "Strait of Hormuz",
+      "timestamp": "2026-05-18T20:35:43Z",
+      "size": 99036,
+      "user": "InternetArchiveBot"
+    },
+    {
+      "lang": "en",
+      "title": "Strait of Hormuz",
+      "timestamp": "2026-05-16T22:53:08Z",
+      "size": 98983,
+      "user": "Snowman304"
+    },
+    {
+      "lang": "en",
+      "title": "Strait of Hormuz",
+      "timestamp": "2026-05-15T02:20:02Z",
+      "size": 99416,
+      "user": "GreenC bot"
+    },
+    {
+      "lang": "en",
+      "title": "Strait of Hormuz",
+      "timestamp": "2026-05-05T17:02:38Z",
+      "size": 99416,
+      "user": "Pppery"
+    },
+    {
+      "lang": "fa",
+      "title": "\u0627\u06cc\u0631\u0627\u0646",
+      "timestamp": "2026-05-09T16:49:17Z",
+      "size": 391121,
+      "user": "Vahid.piranshahri"
+    },
+    {
+      "lang": "fa",
+      "title": "\u0627\u06cc\u0631\u0627\u0646",
+      "timestamp": "2026-05-09T16:08:48Z",
+      "size": 391168,
+      "user": "Vahid.piranshahri"
+    },
+    {
+      "lang": "fa",
+      "title": "\u0627\u06cc\u0631\u0627\u0646",
+      "timestamp": "2026-05-09T16:08:12Z",
+      "size": 391167,
+      "user": "Vahid.piranshahri"
+    }
+  ],
+  "metar_obs": [],
+  "marine_hours": [
+    {
+      "time": "2026-05-12T00:00:00+00:00",
+      "wave_height_m": 0.42
+    },
+    {
+      "time": "2026-05-12T01:00:00+00:00",
+      "wave_height_m": 0.4
+    },
+    {
+      "time": "2026-05-12T02:00:00+00:00",
+      "wave_height_m": 0.4
+    },
+    {
+      "time": "2026-05-12T03:00:00+00:00",
+      "wave_height_m": 0.38
+    },
+    {
+      "time": "2026-05-12T04:00:00+00:00",
+      "wave_height_m": 0.36
+    },
+    {
+      "time": "2026-05-12T05:00:00+00:00",
+      "wave_height_m": 0.34
+    },
+    {
+      "time": "2026-05-12T06:00:00+00:00",
+      "wave_height_m": 0.32
+    },
+    {
+      "time": "2026-05-12T07:00:00+00:00",
+      "wave_height_m": 0.3
+    },
+    {
+      "time": "2026-05-12T08:00:00+00:00",
+      "wave_height_m": 0.28
+    },
+    {
+      "time": "2026-05-12T09:00:00+00:00",
+      "wave_height_m": 0.26
+    },
+    {
+      "time": "2026-05-12T10:00:00+00:00",
+      "wave_height_m": 0.26
+    },
+    {
+      "time": "2026-05-12T11:00:00+00:00",
+      "wave_height_m": 0.26
+    },
+    {
+      "time": "2026-05-12T12:00:00+00:00",
+      "wave_height_m": 0.26
+    },
+    {
+      "time": "2026-05-12T13:00:00+00:00",
+      "wave_height_m": 0.28
+    },
+    {
+      "time": "2026-05-12T14:00:00+00:00",
+      "wave_height_m": 0.32
+    },
+    {
+      "time": "2026-05-12T15:00:00+00:00",
+      "wave_height_m": 0.34
+    },
+    {
+      "time": "2026-05-12T16:00:00+00:00",
+      "wave_height_m": 0.36
+    },
+    {
+      "time": "2026-05-12T17:00:00+00:00",
+      "wave_height_m": 0.36
+    },
+    {
+      "time": "2026-05-12T18:00:00+00:00",
+      "wave_height_m": 0.38
+    },
+    {
+      "time": "2026-05-12T19:00:00+00:00",
+      "wave_height_m": 0.38
+    },
+    {
+      "time": "2026-05-12T20:00:00+00:00",
+      "wave_height_m": 0.38
+    },
+    {
+      "time": "2026-05-12T21:00:00+00:00",
+      "wave_height_m": 0.38
+    },
+    {
+      "time": "2026-05-12T22:00:00+00:00",
+      "wave_height_m": 0.36
+    },
+    {
+      "time": "2026-05-12T23:00:00+00:00",
+      "wave_height_m": 0.36
+    },
+    {
+      "time": "2026-05-13T00:00:00+00:00",
+      "wave_height_m": 0.34
+    },
+    {
+      "time": "2026-05-13T01:00:00+00:00",
+      "wave_height_m": 0.32
+    },
+    {
+      "time": "2026-05-13T02:00:00+00:00",
+      "wave_height_m": 0.28
+    },
+    {
+      "time": "2026-05-13T03:00:00+00:00",
+      "wave_height_m": 0.26
+    },
+    {
+      "time": "2026-05-13T04:00:00+00:00",
+      "wave_height_m": 0.24
+    },
+    {
+      "time": "2026-05-13T05:00:00+00:00",
+      "wave_height_m": 0.22
+    },
+    {
+      "time": "2026-05-13T06:00:00+00:00",
+      "wave_height_m": 0.2
+    },
+    {
+      "time": "2026-05-13T07:00:00+00:00",
+      "wave_height_m": 0.18
+    },
+    {
+      "time": "2026-05-13T08:00:00+00:00",
+      "wave_height_m": 0.16
+    },
+    {
+      "time": "2026-05-13T09:00:00+00:00",
+      "wave_height_m": 0.14
+    },
+    {
+      "time": "2026-05-13T10:00:00+00:00",
+      "wave_height_m": 0.2
+    },
+    {
+      "time": "2026-05-13T11:00:00+00:00",
+      "wave_height_m": 0.24
+    },
+    {
+      "time": "2026-05-13T12:00:00+00:00",
+      "wave_height_m": 0.3
+    },
+    {
+      "time": "2026-05-13T13:00:00+00:00",
+      "wave_height_m": 0.38
+    },
+    {
+      "time": "2026-05-13T14:00:00+00:00",
+      "wave_height_m": 0.48
+    },
+    {
+      "time": "2026-05-13T15:00:00+00:00",
+      "wave_height_m": 0.56
+    },
+    {
+      "time": "2026-05-13T16:00:00+00:00",
+      "wave_height_m": 0.66
+    },
+    {
+      "time": "2026-05-13T17:00:00+00:00",
+      "wave_height_m": 0.76
+    },
+    {
+      "time": "2026-05-13T18:00:00+00:00",
+      "wave_height_m": 0.86
+    },
+    {
+      "time": "2026-05-13T19:00:00+00:00",
+      "wave_height_m": 0.88
+    },
+    {
+      "time": "2026-05-13T20:00:00+00:00",
+      "wave_height_m": 0.88
+    },
+    {
+      "time": "2026-05-13T21:00:00+00:00",
+      "wave_height_m": 0.9
+    },
+    {
+      "time": "2026-05-13T22:00:00+00:00",
+      "wave_height_m": 0.9
+    },
+    {
+      "time": "2026-05-13T23:00:00+00:00",
+      "wave_height_m": 0.9
+    },
+    {
+      "time": "2026-05-14T00:00:00+00:00",
+      "wave_height_m": 0.9
+    },
+    {
+      "time": "2026-05-14T01:00:00+00:00",
+      "wave_height_m": 0.92
+    },
+    {
+      "time": "2026-05-14T02:00:00+00:00",
+      "wave_height_m": 0.94
+    },
+    {
+      "time": "2026-05-14T03:00:00+00:00",
+      "wave_height_m": 0.96
+    },
+    {
+      "time": "2026-05-14T04:00:00+00:00",
+      "wave_height_m": 1.0
+    },
+    {
+      "time": "2026-05-14T05:00:00+00:00",
+      "wave_height_m": 1.02
+    },
+    {
+      "time": "2026-05-14T06:00:00+00:00",
+      "wave_height_m": 1.06
+    },
+    {
+      "time": "2026-05-14T07:00:00+00:00",
+      "wave_height_m": 1.08
+    },
+    {
+      "time": "2026-05-14T08:00:00+00:00",
+      "wave_height_m": 1.1
+    },
+    {
+      "time": "2026-05-14T09:00:00+00:00",
+      "wave_height_m": 1.12
+    },
+    {
+      "time": "2026-05-14T10:00:00+00:00",
+      "wave_height_m": 1.14
+    },
+    {
+      "time": "2026-05-14T11:00:00+00:00",
+      "wave_height_m": 1.14
+    },
+    {
+      "time": "2026-05-14T12:00:00+00:00",
+      "wave_height_m": 1.16
+    },
+    {
+      "time": "2026-05-14T13:00:00+00:00",
+      "wave_height_m": 1.32
+    },
+    {
+      "time": "2026-05-14T14:00:00+00:00",
+      "wave_height_m": 1.46
+    },
+    {
+      "time": "2026-05-14T15:00:00+00:00",
+      "wave_height_m": 1.62
+    },
+    {
+      "time": "2026-05-14T16:00:00+00:00",
+      "wave_height_m": 1.58
+    },
+    {
+      "time": "2026-05-14T17:00:00+00:00",
+      "wave_height_m": 1.56
+    },
+    {
+      "time": "2026-05-14T18:00:00+00:00",
+      "wave_height_m": 1.52
+    },
+    {
+      "time": "2026-05-14T19:00:00+00:00",
+      "wave_height_m": 1.42
+    },
+    {
+      "time": "2026-05-14T20:00:00+00:00",
+      "wave_height_m": 1.32
+    },
+    {
+      "time": "2026-05-14T21:00:00+00:00",
+      "wave_height_m": 1.22
+    },
+    {
+      "time": "2026-05-14T22:00:00+00:00",
+      "wave_height_m": 1.14
+    },
+    {
+      "time": "2026-05-14T23:00:00+00:00",
+      "wave_height_m": 1.08
+    },
+    {
+      "time": "2026-05-15T00:00:00+00:00",
+      "wave_height_m": 1.0
+    },
+    {
+      "time": "2026-05-15T01:00:00+00:00",
+      "wave_height_m": 0.96
+    },
+    {
+      "time": "2026-05-15T02:00:00+00:00",
+      "wave_height_m": 0.9
+    },
+    {
+      "time": "2026-05-15T03:00:00+00:00",
+      "wave_height_m": 0.86
+    },
+    {
+      "time": "2026-05-15T04:00:00+00:00",
+      "wave_height_m": 0.84
+    },
+    {
+      "time": "2026-05-15T05:00:00+00:00",
+      "wave_height_m": 0.8
+    },
+    {
+      "time": "2026-05-15T06:00:00+00:00",
+      "wave_height_m": 0.78
+    },
+    {
+      "time": "2026-05-15T07:00:00+00:00",
+      "wave_height_m": 0.76
+    },
+    {
+      "time": "2026-05-15T08:00:00+00:00",
+      "wave_height_m": 0.76
+    },
+    {
+      "time": "2026-05-15T09:00:00+00:00",
+      "wave_height_m": 0.74
+    },
+    {
+      "time": "2026-05-15T10:00:00+00:00",
+      "wave_height_m": 0.74
+    },
+    {
+      "time": "2026-05-15T11:00:00+00:00",
+      "wave_height_m": 0.76
+    },
+    {
+      "time": "2026-05-15T12:00:00+00:00",
+      "wave_height_m": 0.76
+    },
+    {
+      "time": "2026-05-15T13:00:00+00:00",
+      "wave_height_m": 0.78
+    },
+    {
+      "time": "2026-05-15T14:00:00+00:00",
+      "wave_height_m": 0.82
+    },
+    {
+      "time": "2026-05-15T15:00:00+00:00",
+      "wave_height_m": 0.84
+    },
+    {
+      "time": "2026-05-15T16:00:00+00:00",
+      "wave_height_m": 0.88
+    },
+    {
+      "time": "2026-05-15T17:00:00+00:00",
+      "wave_height_m": 0.94
+    },
+    {
+      "time": "2026-05-15T18:00:00+00:00",
+      "wave_height_m": 0.98
+    },
+    {
+      "time": "2026-05-15T19:00:00+00:00",
+      "wave_height_m": 0.98
+    },
+    {
+      "time": "2026-05-15T20:00:00+00:00",
+      "wave_height_m": 0.96
+    },
+    {
+      "time": "2026-05-15T21:00:00+00:00",
+      "wave_height_m": 0.96
+    },
+    {
+      "time": "2026-05-15T22:00:00+00:00",
+      "wave_height_m": 0.94
+    },
+    {
+      "time": "2026-05-15T23:00:00+00:00",
+      "wave_height_m": 0.92
+    },
+    {
+      "time": "2026-05-16T00:00:00+00:00",
+      "wave_height_m": 0.9
+    },
+    {
+      "time": "2026-05-16T01:00:00+00:00",
+      "wave_height_m": 0.86
+    },
+    {
+      "time": "2026-05-16T02:00:00+00:00",
+      "wave_height_m": 0.84
+    },
+    {
+      "time": "2026-05-16T03:00:00+00:00",
+      "wave_height_m": 0.8
+    },
+    {
+      "time": "2026-05-16T04:00:00+00:00",
+      "wave_height_m": 0.76
+    },
+    {
+      "time": "2026-05-16T05:00:00+00:00",
+      "wave_height_m": 0.74
+    },
+    {
+      "time": "2026-05-16T06:00:00+00:00",
+      "wave_height_m": 0.7
+    },
+    {
+      "time": "2026-05-16T07:00:00+00:00",
+      "wave_height_m": 0.66
+    },
+    {
+      "time": "2026-05-16T08:00:00+00:00",
+      "wave_height_m": 0.64
+    },
+    {
+      "time": "2026-05-16T09:00:00+00:00",
+      "wave_height_m": 0.6
+    },
+    {
+      "time": "2026-05-16T10:00:00+00:00",
+      "wave_height_m": 0.58
+    },
+    {
+      "time": "2026-05-16T11:00:00+00:00",
+      "wave_height_m": 0.54
+    },
+    {
+      "time": "2026-05-16T12:00:00+00:00",
+      "wave_height_m": 0.52
+    },
+    {
+      "time": "2026-05-16T13:00:00+00:00",
+      "wave_height_m": 0.5
+    },
+    {
+      "time": "2026-05-16T14:00:00+00:00",
+      "wave_height_m": 0.48
+    },
+    {
+      "time": "2026-05-16T15:00:00+00:00",
+      "wave_height_m": 0.46
+    },
+    {
+      "time": "2026-05-16T16:00:00+00:00",
+      "wave_height_m": 0.5
+    },
+    {
+      "time": "2026-05-16T17:00:00+00:00",
+      "wave_height_m": 0.54
+    },
+    {
+      "time": "2026-05-16T18:00:00+00:00",
+      "wave_height_m": 0.58
+    },
+    {
+      "time": "2026-05-16T19:00:00+00:00",
+      "wave_height_m": 0.6
+    },
+    {
+      "time": "2026-05-16T20:00:00+00:00",
+      "wave_height_m": 0.64
+    },
+    {
+      "time": "2026-05-16T21:00:00+00:00",
+      "wave_height_m": 0.66
+    },
+    {
+      "time": "2026-05-16T22:00:00+00:00",
+      "wave_height_m": 0.68
+    },
+    {
+      "time": "2026-05-16T23:00:00+00:00",
+      "wave_height_m": 0.7
+    },
+    {
+      "time": "2026-05-17T00:00:00+00:00",
+      "wave_height_m": 0.72
+    },
+    {
+      "time": "2026-05-17T01:00:00+00:00",
+      "wave_height_m": 0.74
+    },
+    {
+      "time": "2026-05-17T02:00:00+00:00",
+      "wave_height_m": 0.76
+    },
+    {
+      "time": "2026-05-17T03:00:00+00:00",
+      "wave_height_m": 0.78
+    },
+    {
+      "time": "2026-05-17T04:00:00+00:00",
+      "wave_height_m": 0.84
+    },
+    {
+      "time": "2026-05-17T05:00:00+00:00",
+      "wave_height_m": 0.92
+    },
+    {
+      "time": "2026-05-17T06:00:00+00:00",
+      "wave_height_m": 0.98
+    },
+    {
+      "time": "2026-05-17T07:00:00+00:00",
+      "wave_height_m": 0.96
+    },
+    {
+      "time": "2026-05-17T08:00:00+00:00",
+      "wave_height_m": 0.96
+    },
+    {
+      "time": "2026-05-17T09:00:00+00:00",
+      "wave_height_m": 0.94
+    },
+    {
+      "time": "2026-05-17T10:00:00+00:00",
+      "wave_height_m": 0.86
+    },
+    {
+      "time": "2026-05-17T11:00:00+00:00",
+      "wave_height_m": 0.8
+    },
+    {
+      "time": "2026-05-17T12:00:00+00:00",
+      "wave_height_m": 0.72
+    },
+    {
+      "time": "2026-05-17T13:00:00+00:00",
+      "wave_height_m": 0.68
+    },
+    {
+      "time": "2026-05-17T14:00:00+00:00",
+      "wave_height_m": 0.62
+    },
+    {
+      "time": "2026-05-17T15:00:00+00:00",
+      "wave_height_m": 0.58
+    },
+    {
+      "time": "2026-05-17T16:00:00+00:00",
+      "wave_height_m": 0.54
+    },
+    {
+      "time": "2026-05-17T17:00:00+00:00",
+      "wave_height_m": 0.52
+    },
+    {
+      "time": "2026-05-17T18:00:00+00:00",
+      "wave_height_m": 0.48
+    },
+    {
+      "time": "2026-05-17T19:00:00+00:00",
+      "wave_height_m": 0.5
+    },
+    {
+      "time": "2026-05-17T20:00:00+00:00",
+      "wave_height_m": 0.5
+    },
+    {
+      "time": "2026-05-17T21:00:00+00:00",
+      "wave_height_m": 0.52
+    },
+    {
+      "time": "2026-05-17T22:00:00+00:00",
+      "wave_height_m": 0.6
+    },
+    {
+      "time": "2026-05-17T23:00:00+00:00",
+      "wave_height_m": 0.68
+    },
+    {
+      "time": "2026-05-18T00:00:00+00:00",
+      "wave_height_m": 0.76
+    },
+    {
+      "time": "2026-05-18T01:00:00+00:00",
+      "wave_height_m": 0.88
+    },
+    {
+      "time": "2026-05-18T02:00:00+00:00",
+      "wave_height_m": 1.02
+    },
+    {
+      "time": "2026-05-18T03:00:00+00:00",
+      "wave_height_m": 1.14
+    },
+    {
+      "time": "2026-05-18T04:00:00+00:00",
+      "wave_height_m": 1.16
+    },
+    {
+      "time": "2026-05-18T05:00:00+00:00",
+      "wave_height_m": 1.16
+    },
+    {
+      "time": "2026-05-18T06:00:00+00:00",
+      "wave_height_m": 1.18
+    },
+    {
+      "time": "2026-05-18T07:00:00+00:00",
+      "wave_height_m": 1.2
+    },
+    {
+      "time": "2026-05-18T08:00:00+00:00",
+      "wave_height_m": 1.24
+    },
+    {
+      "time": "2026-05-18T09:00:00+00:00",
+      "wave_height_m": 1.26
+    },
+    {
+      "time": "2026-05-18T10:00:00+00:00",
+      "wave_height_m": 1.28
+    },
+    {
+      "time": "2026-05-18T11:00:00+00:00",
+      "wave_height_m": 1.3
+    },
+    {
+      "time": "2026-05-18T12:00:00+00:00",
+      "wave_height_m": 1.32
+    },
+    {
+      "time": "2026-05-18T13:00:00+00:00",
+      "wave_height_m": 1.32
+    },
+    {
+      "time": "2026-05-18T14:00:00+00:00",
+      "wave_height_m": 1.34
+    },
+    {
+      "time": "2026-05-18T15:00:00+00:00",
+      "wave_height_m": 1.34
+    },
+    {
+      "time": "2026-05-18T16:00:00+00:00",
+      "wave_height_m": 1.38
+    },
+    {
+      "time": "2026-05-18T17:00:00+00:00",
+      "wave_height_m": 1.42
+    },
+    {
+      "time": "2026-05-18T18:00:00+00:00",
+      "wave_height_m": 1.46
+    },
+    {
+      "time": "2026-05-18T19:00:00+00:00",
+      "wave_height_m": 1.46
+    },
+    {
+      "time": "2026-05-18T20:00:00+00:00",
+      "wave_height_m": 1.46
+    },
+    {
+      "time": "2026-05-18T21:00:00+00:00",
+      "wave_height_m": 1.46
+    },
+    {
+      "time": "2026-05-18T22:00:00+00:00",
+      "wave_height_m": 1.46
+    },
+    {
+      "time": "2026-05-18T23:00:00+00:00",
+      "wave_height_m": 1.44
+    }
+  ],
+  "uk_fcdo_changes": [],
+  "missing_historical_feeds": [
+    "adsb_states",
+    "ais_positions",
+    "gpsjam_h3",
+    "polymarket_v2_trades_hist",
+    "space_track_gp_hist"
+  ]
+}

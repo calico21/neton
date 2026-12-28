@@ -103,6 +103,7 @@ class JobSpec:
     last_message: str = ""
     last_utc: str | None = None
     consecutive_errors: int = 0
+    consecutive_zero_rows: int = 0
     backoff_until_mono: float = 0.0
 
 
@@ -800,6 +801,16 @@ def main(argv: list[str] | None = None) -> int:
                 spec.last_message = msg[:300]
                 spec.consecutive_errors = 0
                 spec.backoff_until_mono = 0.0
+                if status == "ok" and rows_w == 0:
+                    spec.consecutive_zero_rows += 1
+                    if spec.consecutive_zero_rows >= 3:
+                        _LOG.warning(
+                            "[%s] SILENT_STALL warning: %d consecutive ok runs with 0 rows",
+                            spec.source_id,
+                            spec.consecutive_zero_rows,
+                        )
+                elif rows_w > 0:
+                    spec.consecutive_zero_rows = 0
                 dur = int((time.monotonic() - t0) * 1000)
                 _log_run_db(args.dsn, spec.source_id, status, rows_w, dur, None, started)
                 _LOG.info("[%s] %s (%dms): %s", spec.source_id, status.upper(), dur, msg[:180])

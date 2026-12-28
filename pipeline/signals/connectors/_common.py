@@ -74,3 +74,48 @@ def parquet_glob(silver_dir: Path, dataset: str) -> str | None:
 def as_utc(dt: datetime) -> datetime:
     """Normalize a datetime to timezone-aware UTC."""
     return dt.astimezone(UTC) if dt.tzinfo else dt.replace(tzinfo=UTC)
+
+
+def evaluate_dead_mans_switch(
+    *,
+    observed_count: float,
+    baseline_mean: float,
+    collector_status: str,
+    weather_explained: bool = False,
+    min_baseline: float = 8.0,
+    collapse_ratio: float = 0.15,
+) -> dict[str, Any]:
+    """Detect abnormal feed silence (`DEAD_MANS_SWITCH`) without mistaking broken scrapers.
+
+    Fires ONLY when:
+    1. Our own collector/ingest heartbeat is healthy (`collector_status != 'DEGRADED'`).
+    2. The AOI/bucket is normally dense (`baseline_mean >= min_baseline`).
+    3. Observed count collapsed (`observed_count <= baseline_mean * collapse_ratio`).
+    4. Not explained by convective/volcanic `SIGMET` weather (`weather_explained == False`).
+    """
+    st_up = str(collector_status or "").upper()
+    if st_up in ("DEGRADED", "OFFLINE", "AUTH_MISSING") or st_up.startswith("ERROR"):
+        return {
+            "triggered": False,
+            "suppressed_reason": f"COLLECTOR_{st_up}",
+            "drop_ratio": 0.0,
+        }
+    if weather_explained:
+        return {
+            "triggered": False,
+            "suppressed_reason": "WEATHER_EXPLAINED",
+            "drop_ratio": 0.0,
+        }
+    if baseline_mean < min_baseline:
+        return {
+            "triggered": False,
+            "suppressed_reason": "SPARSE_BASELINE",
+            "drop_ratio": 0.0,
+        }
+    ratio = max(0.0, float(observed_count) / max(1e-6, float(baseline_mean)))
+    triggered = ratio <= collapse_ratio
+    return {
+        "triggered": triggered,
+        "suppressed_reason": None if triggered else "WITHIN_NORMAL",
+        "drop_ratio": round(1.0 - min(1.0, ratio), 3),
+    }

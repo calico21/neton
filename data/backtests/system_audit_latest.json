@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-28T22:23:40.395747+00:00",
+  "generated_at": "2026-12-28T22:43:31.085436+00:00",
   "default_model": "qwen3.5:9b-q4_K_M",
   "connector_health": [
     {
@@ -87,6 +87,20 @@
       "latest_utc": "2026-12-27T21:38:36.175532+00:00"
     },
     {
+      "connector": "marad_msci",
+      "domain": "MARITIME",
+      "role": "CORROBORATOR",
+      "cadence": "MEDIUM_6_24H",
+      "ui_badge": "MARAD",
+      "is_optional": true,
+      "family": "MARITIME",
+      "label": "US MARAD MSCI Advisories",
+      "status": "LIVE",
+      "rows": 0,
+      "baseline_days": 0.0,
+      "latest_utc": "2026-12-28T22:43:30.933438+00:00"
+    },
+    {
       "connector": "gpsjam_h3",
       "domain": "EW_NET",
       "role": "PRIMARY_VOTE",
@@ -110,9 +124,65 @@
       "family": "EW_NET",
       "label": "IODA / RIPEstat BGP",
       "status": "WARMUP",
-      "rows": 430,
-      "baseline_days": 0.99,
-      "latest_utc": "2026-12-28T21:00:37.714713+00:00"
+      "rows": 463,
+      "baseline_days": 1.06,
+      "latest_utc": "2026-12-28T22:41:32.298699+00:00"
+    },
+    {
+      "connector": "ripestat_bgp",
+      "domain": "EW_NET",
+      "role": "CORROBORATOR",
+      "cadence": "FAST_2_12H",
+      "ui_badge": "BGP",
+      "is_optional": false,
+      "family": "EW_NET",
+      "label": "RIPEstat Country Routing Stats (2026 historical)",
+      "status": "LIVE",
+      "rows": 0,
+      "baseline_days": 0.0,
+      "latest_utc": "2026-12-28T22:43:30.933438+00:00"
+    },
+    {
+      "connector": "ripe_atlas",
+      "domain": "EW_NET",
+      "role": "CORROBORATOR",
+      "cadence": "FAST_2_12H",
+      "ui_badge": "ATLAS",
+      "is_optional": true,
+      "family": "EW_NET",
+      "label": "RIPE Atlas Public Probes",
+      "status": "LIVE",
+      "rows": 0,
+      "baseline_days": 0.0,
+      "latest_utc": "2026-12-28T22:43:30.933438+00:00"
+    },
+    {
+      "connector": "kiwisdr_band_activity",
+      "domain": "EW_NET",
+      "role": "CORROBORATOR",
+      "cadence": "SLOW_DAYS",
+      "ui_badge": "RF",
+      "is_optional": true,
+      "family": "EW_NET",
+      "label": "KiwiSDR / WebSDR (reserved OPTIONAL_DISABLED)",
+      "status": "OPTIONAL_DISABLED",
+      "rows": 0,
+      "baseline_days": 0.0,
+      "latest_utc": null
+    },
+    {
+      "connector": "usgs_fdsn",
+      "domain": "GEOPHYSICAL",
+      "role": "PRIMARY_VOTE",
+      "cadence": "FAST_2_12H",
+      "ui_badge": "GEO",
+      "is_optional": false,
+      "family": "GEOPHYSICAL",
+      "label": "USGS / EMSC FDSN Event Web Service (2026 historical)",
+      "status": "LIVE",
+      "rows": 0,
+      "baseline_days": 0.0,
+      "latest_utc": "2026-12-28T22:43:30.933438+00:00"
     },
     {
       "connector": "cdse_sentinel1",
@@ -129,6 +199,20 @@
       "latest_utc": null
     },
     {
+      "connector": "celestrak_gp",
+      "domain": "ORBITAL",
+      "role": "CORROBORATOR",
+      "cadence": "SLOW_DAYS",
+      "ui_badge": "ORB",
+      "is_optional": true,
+      "family": "ORBITAL",
+      "label": "CelesTrak GP JSON (Space-Track hist AUTH_MISSING)",
+      "status": "LIVE",
+      "rows": 0,
+      "baseline_days": 0.0,
+      "latest_utc": "2026-12-28T22:43:30.933438+00:00"
+    },
+    {
       "connector": "macro_vintages",
       "domain": "MARKETS_BEHAVIOR",
       "role": "CORROBORATOR",
@@ -136,7 +220,7 @@
       "ui_badge": "MKT",
       "is_optional": false,
       "family": "MARKETS_BEHAVIOR",
-      "label": "Polymarket Data API v2 (read-only)",
+      "label": "Polymarket Data API v2 (prices + /v2/trades HHI)",
       "status": "WARMUP",
       "rows": 1463,
       "baseline_days": 1.21,
@@ -150,11 +234,25 @@
       "ui_badge": "CTX",
       "is_optional": false,
       "family": "CONTEXT",
-      "label": "GDELT 2.0 / CAMEO (Postgres events)",
+      "label": "GDELT 2.0 / CAMEO (anti-echo entropy & divergence)",
       "status": "LIVE",
       "rows": 5889,
       "baseline_days": 0.0,
       "latest_utc": "2026-12-28T21:14:12.855538+00:00"
+    },
+    {
+      "connector": "wikimedia_revisions",
+      "domain": "CONTEXT",
+      "role": "CONTEXT_ONLY",
+      "cadence": "CONTINUOUS_CONTEXT",
+      "ui_badge": "WIKI",
+      "is_optional": false,
+      "family": "CONTEXT",
+      "label": "Wikimedia Multilingual Action API (2026 historical)",
+      "status": "LIVE",
+      "rows": 0,
+      "baseline_days": 0.0,
+      "latest_utc": "2026-12-28T22:43:30.933438+00:00"
     },
     {
       "connector": "space_weather",
@@ -169,6 +267,62 @@
       "rows": 249,
       "baseline_days": 8.75,
       "latest_utc": "2026-12-28T18:00:00+00:00"
+    },
+    {
+      "connector": "metar_sigmet_wx",
+      "domain": "ENVIRONMENTAL_GATE",
+      "role": "FILTER_GATE",
+      "cadence": "FILTER_GATE",
+      "ui_badge": "WX",
+      "is_optional": false,
+      "family": "ENVIRONMENTAL_GATE",
+      "label": "NOAA AWC / IEM ASOS / Open-Meteo Marine + Lunar",
+      "status": "LIVE",
+      "rows": 0,
+      "baseline_days": 0.0,
+      "latest_utc": "2026-12-28T22:43:30.933438+00:00"
+    },
+    {
+      "connector": "nasa_firms",
+      "domain": "ENERGY_THERMAL",
+      "role": "PRIMARY_VOTE",
+      "cadence": "FAST_2_12H",
+      "ui_badge": "FIRMS",
+      "is_optional": true,
+      "family": "ENERGY_THERMAL",
+      "label": "NASA FIRMS VIIRS (FIRMS_MAP_KEY required)",
+      "status": "AUTH_MISSING",
+      "rows": 0,
+      "baseline_days": 0.0,
+      "latest_utc": null
+    },
+    {
+      "connector": "institutional_travel",
+      "domain": "INSTITUTIONAL",
+      "role": "CORROBORATOR",
+      "cadence": "MEDIUM_6_24H",
+      "ui_badge": "GOV",
+      "is_optional": true,
+      "family": "INSTITUTIONAL",
+      "label": "US State RSS / UK FCDO JSON / Spain Exteriores",
+      "status": "OPTIONAL_DISABLED",
+      "rows": 0,
+      "baseline_days": 0.0,
+      "latest_utc": null
+    },
+    {
+      "connector": "land_queue_cams",
+      "domain": "LAND_LOGISTICS",
+      "role": "CORROBORATOR",
+      "cadence": "MEDIUM_6_24H",
+      "ui_badge": "CAM",
+      "is_optional": true,
+      "family": "LAND_LOGISTICS",
+      "label": "Open DOT/Port Webcams (tabular ONNX, OPTIONAL_DISABLED)",
+      "status": "OPTIONAL_DISABLED",
+      "rows": 0,
+      "baseline_days": 0.0,
+      "latest_utc": null
     }
   ],
   "live_backtest": {
@@ -354,9 +508,10 @@
     "`ais_positions` baseline is `0.28d` (`WARMUP`, target >= 7-14d); conservative warmup shrinkage is active.",
     "`digitraffic_ais` baseline is `2.48d` (`WARMUP`, target >= 7-14d); conservative warmup shrinkage is active.",
     "`gpsjam_h3` baseline is `1.0d` (`WARMUP`, target >= 7-14d); conservative warmup shrinkage is active.",
-    "`cyber_outages` baseline is `0.99d` (`WARMUP`, target >= 7-14d); conservative warmup shrinkage is active.",
+    "`cyber_outages` baseline is `1.06d` (`WARMUP`, target >= 7-14d); conservative warmup shrinkage is active.",
     "CDSE Sentinel-1 OAuth (`CDSE_CLIENT_ID` / `CDSE_CLIENT_SECRET`) missing \u2014 public STAC metadata works; automated SAR change detection is gated (optional).",
     "`macro_vintages` baseline is `1.21d` (`WARMUP`, target >= 7-14d); conservative warmup shrinkage is active.",
+    "NASA FIRMS VIIRS (`FIRMS_MAP_KEY`) missing \u2014 thermal anomaly feed isolated under `ENERGY_THERMAL` (`AUTH_MISSING`).",
     "Historical 2026 benchmark dates lack free pre-Dec-2026 archives for ADS-B (3 GB/day), AIS, GPSJam, FAA KICZ, and Polymarket v2 history (`MISSING_HISTORICAL`).",
     "`qwen3.5:9b-q4_K_M` with `think: true` exceeded the 7-minute budget on the 8-pair mini-ablation (`>90s/call` under reasoning tokens); `think: false` remains default."
   ]

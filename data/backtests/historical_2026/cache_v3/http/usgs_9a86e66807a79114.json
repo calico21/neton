@@ -1,0 +1,75 @@
+{
+  "fetched_at": "2026-12-28T22:41:11.295779+00:00",
+  "events": [
+    {
+      "id": "usgs:us7000ss69",
+      "event_time": "2026-06-11T06:48:10.739000+00:00",
+      "mag": 4.3,
+      "depth_km": 10.0,
+      "lat": 29.5743,
+      "lon": 52.0092,
+      "place": "34 km E of K\u0101zer\u016bn, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000stzz",
+      "event_time": "2026-06-11T06:19:29.750000+00:00",
+      "mag": 4,
+      "depth_km": 10.0,
+      "lat": 30.4914,
+      "lon": 51.627,
+      "place": "19 km S of Yasuj, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000srlw",
+      "event_time": "2026-06-08T21:44:55.303000+00:00",
+      "mag": 3.8,
+      "depth_km": 10.0,
+      "lat": 27.9376,
+      "lon": 56.8461,
+      "place": "92 km NNW of M\u012bn\u0101b, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000srlm",
+      "event_time": "2026-06-08T21:08:42.627000+00:00",
+      "mag": 4.9,
+      "depth_km": 10.0,
+      "lat": 28.0313,
+      "lon": 56.8733,
+      "place": "100 km ESE of \u1e28\u0101jj\u012b\u0101b\u0101d, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000sqvg",
+      "event_time": "2026-06-05T15:38:10.275000+00:00",
+      "mag": 4.8,
+      "depth_km": 10.0,
+      "lat": 28.9488,
+      "lon": 51.8809,
+      "place": "68 km W of F\u012br\u016bz\u0101b\u0101d, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000sqya",
+      "event_time": "2026-06-01T11:24:33.561000+00:00",
+      "mag": 4.2,
+      "depth_km": 10.0,
+      "lat": 32.8833,
+      "lon": 46.42,
+      "place": "35 km SE of Mehr\u0101n, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000sqkq",
+      "event_time": "2026-05-29T10:58:23.985000+00:00",
+      "mag": 4.3,
+      "depth_km": 10.0,
+      "lat": 28.6794,
+      "lon": 51.2827,
+      "place": "54 km SE of Bushehr, Iran",
+      "event_type": "earthquake"
+    }
+  ]
+}

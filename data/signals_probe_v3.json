@@ -1,0 +1,526 @@
+{
+  "probed_at_utc": "2026-12-28T22:34:42.256370+00:00",
+  "hist_test_dates": [
+    "2026-01-03",
+    "2026-02-28",
+    "2026-07-15"
+  ],
+  "sources": {
+    "polymarket": {
+      "gamma_search": {
+        "name": "polymarket_gamma_search",
+        "url": "https://gamma-api.polymarket.com/public-search",
+        "http_status": 200,
+        "latency_ms": 202,
+        "content_type": "application/json",
+        "content_len": 85763,
+        "ok": true,
+        "preview": "{\"events\":[{\"id\":\"903280\",\"ticker\":\"will-pakistan-strike-iran-by-saturday\",\"slug\":\"will-pakistan-strike-iran-by-saturday\",\"title\":\"Will Pakistan strike Iran by Saturday?\",\"description\":\"This market will resolve to \\\"Yes\\\" if Pakistan initiates a military attack on Iranian soil, airspace, or maritime territory between January 16, 12:00 PM ET, and Ja",
+        "json_keys": [
+          "events",
+          "pagination"
+        ],
+        "events_len": 5
+      },
+      "data_trades": {
+        "name": "polymarket_data_trades",
+        "url": "https://data-api.polymarket.com/trades",
+        "http_status": 410,
+        "latency_ms": 90,
+        "content_type": "application/json",
+        "content_len": 159,
+        "ok": false,
+        "preview": "{\"error\":\"Data API v1 has been retired\",\"migration\":\"https://data-api.polymarket.com/v2/\",\"docs\":\"https://docs.polymarket.com/api-reference/data-api/overview\"}"
+      },
+      "data_v2_markets": {
+        "name": "polymarket_data_v2_markets",
+        "url": "https://data-api.polymarket.com/v2/markets",
+        "http_status": 404,
+        "latency_ms": 136,
+        "content_type": "application/json",
+        "content_len": 104,
+        "ok": false,
+        "preview": "{\"error\":\"Not Found\",\"code\":\"not_found\",\"retryable\":false,\"trace_id\":\"6e03169bb2044bc7a10949ff04cc4d60\"}"
+      },
+      "clob_markets": {
+        "name": "polymarket_clob_book",
+        "url": "https://clob.polymarket.com/markets",
+        "http_status": 200,
+        "latency_ms": 291,
+        "content_type": "application/json",
+        "content_len": 1838355,
+        "ok": true,
+        "preview": "{\"data\":[{\"enable_order_book\":false,\"active\":true,\"closed\":true,\"archived\":false,\"accepting_orders\":false,\"accepting_order_timestamp\":null,\"minimum_order_size\":5,\"minimum_tick_size\":0.01,\"condition_id\":\"0xb62f71aef4c9972ddb75ec977b48156e1cc72e30f0e36b0f12c14de7fd94c777\",\"question_id\":\"\",\"question\":\"Will Benjamin Netanyahu remain prime minister of I",
+        "json_keys": [
+          "count",
+          "data",
+          "limit",
+          "next_cursor"
+        ],
+        "data_len": 1000
+      },
+      "polygon_rpc": {
+        "name": "polygon_public_rpc",
+        "url": "https://polygon-rpc.com",
+        "http_status": 401,
+        "latency_ms": 327,
+        "content_type": "application/json; charset=utf-8",
+        "content_len": 101,
+        "ok": false,
+        "preview": "{\"error\":\"message: API key disabled, reason: tenant disabled, json-rpc code: -32051, rest code: 403\"}"
+      },
+      "status": "LIVE",
+      "historical_2026": "CHECK_PER_MARKET_CLOSED_FLAG",
+      "data_v2_trades": {
+        "http_status": 200,
+        "ok": true,
+        "note": "Replaces deprecated /trades (410); includes proxy_wallet, side, size, price, timestamp"
+      }
+    },
+    "metar_taf_sigmet": {
+      "awc_metar_live": {
+        "name": "noaa_awc_metar_live",
+        "url": "https://aviationweather.gov/api/data/metar",
+        "http_status": 200,
+        "latency_ms": 7073,
+        "content_type": "application/json; charset=utf-8",
+        "content_len": 1727,
+        "ok": true,
+        "preview": "[{\"icaoId\":\"MUHA\",\"receiptTime\":\"2026-12-28T22:01:02.870Z\",\"obsTime\":1798494600,\"reportTime\":\"2026-12-28T22:00:00.000Z\",\"temp\":23,\"dewp\":18,\"wdir\":30,\"wspd\":11,\"visib\":5.59,\"altim\":1016,\"qcField\":0,\"metarType\":\"METAR\",\"rawOb\":\"METAR MUHA 282150Z 03011KT 9000 BKN025 23/18 Q1016\",\"lat\":22.991,\"lon\":-82.41,\"elev\":61,\"name\":\"Havana/Mart\u00ed Intl, 3, CU\",\"",
+        "json_list_len": 4,
+        "first_item_keys": [
+          "altim",
+          "clouds",
+          "cover",
+          "dewp",
+          "elev",
+          "fltCat",
+          "icaoId",
+          "lat",
+          "lon",
+          "metarType",
+          "name",
+          "obsTime",
+          "qcField",
+          "rawOb",
+          "receiptTime",
+          "reportTime",
+          "temp",
+          "visib",
+          "wdir",
+          "wspd"
+        ]
+      },
+      "awc_sigmet_live": {
+        "name": "noaa_awc_sigmet_live",
+        "url": "https://aviationweather.gov/api/data/isigmet",
+        "http_status": 200,
+        "latency_ms": 358,
+        "content_type": "application/json; charset=utf-8",
+        "content_len": 150199,
+        "ok": true,
+        "preview": "[{\"icaoId\":\"RPLL\",\"firId\":\"RPHI\",\"firName\":\"RPHI MANILA\",\"receiptTime\":\"2026-12-28T17:00:46.524Z\",\"validTimeFrom\":1798477200,\"validTimeTo\":1798498800,\"seriesId\":\"1\",\"hazard\":\"VA\",\"qualifier\":\"ERUPTION MT MAYON\",\"base\":null,\"top\":null,\"geom\":\"AREA\",\"coords\":[{\"lon\":123.683,\"lat\":14.083},{\"lon\":123.832,\"lat\":14.071},{\"lon\":123.976,\"lat\":14.033},{\"lon",
+        "json_list_len": 146,
+        "first_item_keys": [
+          "base",
+          "chng",
+          "coords",
+          "dir",
+          "firId",
+          "firName",
+          "geom",
+          "hazard",
+          "icaoId",
+          "qualifier",
+          "rawSigmet",
+          "receiptTime",
+          "seriesId",
+          "spd",
+          "top",
+          "validTimeFrom",
+          "validTimeTo"
+        ]
+      },
+      "iem_asos_hist_oiii": {
+        "name": "iem_asos_hist_2026_02_28",
+        "url": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py",
+        "http_status": 200,
+        "latency_ms": 3726,
+        "content_type": "text/plain; charset=UTF-8",
+        "content_len": 6014,
+        "ok": true,
+        "preview": "station,valid,tmpf,dwpf,relh,drct,sknt,p01i,alti,mslp,vsby,gust,skyc1,skyc2,skyc3,skyc4,skyl1,skyl2,skyl3,skyl4,wxcodes,ice_accretion_1hr,ice_accretion_3hr,ice_accretion_6hr,peak_wind_gust,peak_wind_drct,peak_wind_time,feel,metar,snowdepth OIII,2026-02-27 00:00,48.20,12.20,23.06,M,2.00,0.00,29.90,M,6.21,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,48.20,OIII 27"
+      },
+      "iem_asos_hist_svmi": {
+        "name": "iem_asos_hist_2026_01_03_svmi",
+        "url": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py",
+        "http_status": null,
+        "latency_ms": 10223,
+        "ok": false,
+        "error": "ConnectError: [Errno 101] Network is unreachable"
+      },
+      "iem_sigmet_hist": {
+        "name": "iem_sigmet_hist_2026_02_28",
+        "url": "https://mesonet.agron.iastate.edu/cgi-bin/request/gis/sigmets.py",
+        "http_status": 422,
+        "latency_ms": 1082,
+        "content_type": "text/plain; charset=UTF-8",
+        "content_len": 261,
+        "ok": false,
+        "preview": "[{'type': 'string_pattern_mismatch', 'loc': ('query', 'format'), 'msg': \"String should match pattern '^(shp|kml|csv|excel)$'\", 'input': 'geojson', 'ctx': {'pattern': '^(shp|kml|csv|excel)$'}, 'url': 'https://errors.pydantic.dev/2.14/v/string_pattern_mismatch'}]"
+      },
+      "status": "LIVE",
+      "historical_2026": "AVAILABLE",
+      "iem_sigmet_shapefile": {
+        "http_status": 200,
+        "ok": true,
+        "note": "Shapefile zip returned when format omitted"
+      }
+    },
+    "seismic": {
+      "usgs_fdsn_2026": {
+        "name": "usgs_fdsn_hist_2026_02_28",
+        "url": "https://earthquake.usgs.gov/fdsnws/event/1/query",
+        "http_status": 200,
+        "latency_ms": 285,
+        "content_type": "application/json; charset=utf-8",
+        "content_len": 7279,
+        "ok": true,
+        "preview": "{\"type\":\"FeatureCollection\",\"metadata\":{\"generated\":1798497305000,\"url\":\"https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=2026-02-20T00%3A00%3A00&endtime=2026-03-02T00%3A00%3A00&minlatitude=24.5&maxlatitude=39.8&minlongitude=44.0&maxlongitude=63.5&minmagnitude=1.5\",\"title\":\"USGS Earthquakes\",\"status\":200,\"api\":\"2.9.0\",\"coun",
+        "json_keys": [
+          "features",
+          "metadata",
+          "type"
+        ],
+        "features_len": 10
+      },
+      "emsc_fdsn_2026": {
+        "name": "emsc_fdsn_hist_2026_02_28",
+        "url": "https://www.seismicportal.eu/fdsnws/event/1/query",
+        "http_status": 200,
+        "latency_ms": 323,
+        "content_type": "application/json",
+        "content_len": 7690,
+        "ok": true,
+        "preview": "{\"type\":\"FeatureCollection\",\"metadata\":{\"count\":14},\"features\":[{   \"type\": \"Feature\",   \"geometry\": {     \"type\": \"Point\",     \"coordinates\": [       49.1564,       31.7926,       -10.0     ]   },   \"id\": \"20260301_0000149\",   \"properties\": {     \"source_id\": \"1953125\",     \"source_catalog\": \"EMSC-RTS\",     \"lastupdate\": \"2026-03-01T20:48:43.53554",
+        "json_keys": [
+          "features",
+          "metadata",
+          "type"
+        ],
+        "features_len": 14
+      },
+      "status": "LIVE",
+      "historical_2026": "AVAILABLE"
+    },
+    "ripe_bgp_atlas": {
+      "ripestat_routing_status": {
+        "name": "ripestat_routing_status_ir_asn",
+        "url": "https://stat.ripe.net/data/routing-status/data.json",
+        "http_status": 200,
+        "latency_ms": 3155,
+        "content_type": "application/json; charset=utf-8",
+        "content_len": 958,
+        "ok": true,
+        "preview": "{\"messages\":[[\"info\",\"Results exclude routes with very low visibility (less than 10 RIS full-feed peers seeing).\"]],\"see_also\":[],\"version\":\"3.4\",\"data_call_name\":\"routing-status\",\"data_call_status\":\"supported\",\"cached\":false,\"expiry\":\"2026-12-28T22:40:09.442851\",\"query_id\":\"20261228223506-15605d97-4528-4afb-94f2-986133c97b1b\",\"process_time\":2827,\"",
+        "json_keys": [
+          "build_version",
+          "cached",
+          "data",
+          "data_call_name",
+          "data_call_status",
+          "expiry",
+          "messages",
+          "pipeline",
+          "process_time",
+          "query_id",
+          "see_also",
+          "server_id",
+          "status",
+          "status_code",
+          "time",
+          "version"
+        ]
+      },
+      "ripestat_bgp_updates_hist": {
+        "name": "ripestat_bgp_updates_hist",
+        "url": "https://stat.ripe.net/data/bgp-updates/data.json",
+        "http_status": null,
+        "latency_ms": 10183,
+        "ok": false,
+        "error": "ReadTimeout: The read operation timed out"
+      },
+      "ripestat_country_routing_stats": {
+        "name": "ripestat_country_routing_stats",
+        "url": "https://stat.ripe.net/data/country-routing-stats/data.json",
+        "http_status": 200,
+        "latency_ms": 362,
+        "content_type": "application/json; charset=utf-8",
+        "content_len": 52640,
+        "ok": true,
+        "preview": "{\"messages\":[],\"see_also\":[],\"version\":\"0.2\",\"data_call_name\":\"country-routing-stats\",\"data_call_status\":\"supported - connecting to Flow\",\"cached\":false,\"expiry\":\"2026-12-28T22:40:19.957596\",\"query_id\":\"20261228223519-e8d49ec2-48fa-4ca9-8cdb-87a9177bc521\",\"process_time\":128,\"server_id\":\"app199\",\"build_version\":\"v0.13.4-2026.12.24\",\"pipeline\":\"15957",
+        "json_keys": [
+          "build_version",
+          "cached",
+          "data",
+          "data_call_name",
+          "data_call_status",
+          "expiry",
+          "messages",
+          "pipeline",
+          "process_time",
+          "query_id",
+          "see_also",
+          "server_id",
+          "status",
+          "status_code",
+          "time",
+          "version"
+        ]
+      },
+      "ripe_atlas_probes": {
+        "name": "ripe_atlas_probes_ir",
+        "url": "https://atlas.ripe.net/api/v2/probes/",
+        "http_status": 200,
+        "latency_ms": 261,
+        "content_type": "application/json",
+        "content_len": 6549,
+        "ok": true,
+        "preview": "{\"count\":96,\"next\":\"https://atlas.ripe.net/api/v2/probes/?country_code=IR&page=2&page_size=5&status=1\",\"previous\":null,\"results\":[{\"address_v4\":\"185.229.28.6\",\"address_v6\":\"2a0d:6600:5::2\",\"asn_v4\":39650,\"asn_v6\":39650,\"country_code\":\"IR\",\"description\":\"Atrin Information & Communications Technology Company PJS\",\"firmware_version\":5130,\"first_connec",
+        "json_keys": [
+          "count",
+          "next",
+          "previous",
+          "results"
+        ],
+        "results_len": 5
+      },
+      "status": "LIVE",
+      "historical_2026": "AVAILABLE"
+    },
+    "wikimedia_revisions": {
+      "en_wiki": {
+        "name": "wikimedia_en_revisions_2026",
+        "url": "https://en.wikipedia.org/w/api.php",
+        "http_status": 200,
+        "latency_ms": 281,
+        "content_type": "application/json; charset=utf-8",
+        "content_len": 93,
+        "ok": true,
+        "preview": "{\"batchcomplete\":true,\"query\":{\"pages\":[{\"pageid\":29005,\"ns\":0,\"title\":\"Strait of Hormuz\"}]}}",
+        "json_keys": [
+          "batchcomplete",
+          "query"
+        ]
+      },
+      "fa_wiki": {
+        "name": "wikimedia_fa_revisions_2026",
+        "url": "https://fa.wikipedia.org/w/api.php",
+        "http_status": 200,
+        "latency_ms": 266,
+        "content_type": "application/json; charset=utf-8",
+        "content_len": 94,
+        "ok": true,
+        "preview": "{\"batchcomplete\":true,\"query\":{\"pages\":[{\"pageid\":11411,\"ns\":0,\"title\":\"\u062a\u0646\u06af\u0647 \u0647\u0631\u0645\u0632\"}]}}",
+        "json_keys": [
+          "batchcomplete",
+          "query"
+        ]
+      },
+      "status": "LIVE",
+      "historical_2026": "AVAILABLE"
+    },
+    "crt_sh": {
+      "probe": {
+        "name": "crt_sh_test",
+        "url": "https://crt.sh/",
+        "http_status": null,
+        "latency_ms": 12209,
+        "ok": false,
+        "error": "ReadTimeout: The read operation timed out"
+      },
+      "status": "DEGRADED",
+      "historical_2026": "DEGRADED"
+    },
+    "orbital": {
+      "celestrak_live": {
+        "name": "celestrak_gp_sar",
+        "url": "https://celestrak.org/NORAD/elements/gp.php",
+        "http_status": 200,
+        "latency_ms": 1315,
+        "content_type": "application/json; charset=UTF-8",
+        "content_len": 69243,
+        "ok": true,
+        "preview": "[{\"OBJECT_NAME\":\"SCD 1\",\"OBJECT_ID\":\"1993-009B\",\"EPOCH\":\"2026-12-27T23:02:41.544384\",\"MEAN_MOTION\":14.46184728,\"ECCENTRICITY\":0.004205,\"INCLINATION\":24.9696,\"RA_OF_ASC_NODE\":91.075,\"ARG_OF_PERICENTER\":29.2971,\"MEAN_ANOMALY\":131.402,\"EPHEMERIS_TYPE\":0,\"CLASSIFICATION_TYPE\":\"U\",\"NORAD_CAT_ID\":22490,\"ELEMENT_SET_NO\":999,\"REV_AT_EPOCH\":78919,\"BSTAR\":1.",
+        "json_list_len": 166,
+        "first_item_keys": [
+          "ARG_OF_PERICENTER",
+          "BSTAR",
+          "CLASSIFICATION_TYPE",
+          "ECCENTRICITY",
+          "ELEMENT_SET_NO",
+          "EPHEMERIS_TYPE",
+          "EPOCH",
+          "INCLINATION",
+          "MEAN_ANOMALY",
+          "MEAN_MOTION",
+          "MEAN_MOTION_DDOT",
+          "MEAN_MOTION_DOT",
+          "NORAD_CAT_ID",
+          "OBJECT_ID",
+          "OBJECT_NAME",
+          "RA_OF_ASC_NODE",
+          "REV_AT_EPOCH"
+        ]
+      },
+      "space_track_env": false,
+      "status": "LIVE",
+      "historical_2026": "AUTH_MISSING"
+    },
+    "maritime_advisories": {
+      "ukmto": {
+        "name": "ukmto_advisories",
+        "url": "https://www.ukmto.org/indian-ocean/recent-incidents",
+        "http_status": 403,
+        "latency_ms": 230,
+        "content_type": "text/html; charset=UTF-8",
+        "content_len": 4541,
+        "ok": false,
+        "preview": "<!DOCTYPE html> <!--[if lt IE 7]> <html class=\"no-js ie6 oldie\" lang=\"en-US\"> <![endif]--> <!--[if IE 7]>    <html class=\"no-js ie7 oldie\" lang=\"en-US\"> <![endif]--> <!--[if IE 8]>    <html class=\"no-js ie8 oldie\" lang=\"en-US\"> <![endif]--> <!--[if gt IE 8]><!--> <html class=\"no-js\" lang=\"en-US\"> <!--<![endif]--> <head> <title>Attention Required! |"
+      },
+      "marad": {
+        "name": "marad_advisories",
+        "url": "https://www.maritime.dot.gov/msci-advisories",
+        "http_status": 200,
+        "latency_ms": 231,
+        "content_type": "text/html; charset=utf-8",
+        "content_len": 86367,
+        "ok": true,
+        "preview": "<!DOCTYPE html> <html lang=\"en\" dir=\"ltr\" prefix=\"og: https://ogp.me/ns#\" class=\"is-ultimenu is-ultimobile\">   <head>     <meta charset=\"utf-8\" /> <script async src=\"https://www.googletagmanager.com/gtag/js?id=UA-18660041-1\"></script> <script>window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments)};gtag(\"js\", new Date())"
+      },
+      "status": "LIVE",
+      "historical_2026": "LIVE_ONLY_OR_LIMITED"
+    },
+    "institutional_travel": {
+      "us_state_rss": {
+        "name": "us_state_travel_rss",
+        "url": "https://travel.state.gov/_res/rss/TAsTWs.xml",
+        "http_status": 200,
+        "latency_ms": 318,
+        "content_type": "text/xml",
+        "content_len": 554846,
+        "ok": true,
+        "preview": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r <rss xmlns:dc=\"http://purl.org/dc/elements/1.1/\" version=\"2.0\">\r   <channel>\r     <title>travel.state.gov: Travel Advisories</title>\r     <link>https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories.html</link>\r     <description>As a first step in planning any trip abroad, check the Trav"
+      },
+      "uk_fcdo_api": {
+        "name": "uk_fcdo_iran_json",
+        "url": "https://www.gov.uk/api/content/foreign-travel-advice/iran",
+        "http_status": 200,
+        "latency_ms": 333,
+        "content_type": "application/json; charset=utf-8",
+        "content_len": 82707,
+        "ok": true,
+        "preview": "{\"analytics_identifier\":null,\"base_path\":\"/foreign-travel-advice/iran\",\"content_id\":\"05bc5265-c585-4b5c-b813-c8f245ddfc7f\",\"description\":\"FCDO travel advice for Iran. Includes safety and security, insurance, entry requirements and legal differences.\",\"details\":{\"alert_status\":[\"avoid_all_travel_to_whole_country\"],\"change_description\":\"Updated infor",
+        "json_keys": [
+          "analytics_identifier",
+          "base_path",
+          "content_id",
+          "description",
+          "details",
+          "document_type",
+          "first_published_at",
+          "links",
+          "locale",
+          "phase",
+          "public_updated_at",
+          "publishing_app",
+          "publishing_request_id",
+          "publishing_scheduled_at",
+          "rendering_app",
+          "scheduled_publishing_delay_seconds",
+          "schema_name",
+          "title",
+          "updated_at",
+          "withdrawn_notice"
+        ]
+      },
+      "canada_rss": {
+        "name": "canada_travel_rss",
+        "url": "https://travel.gc.ca/rss/travel-advice-advisories.xml",
+        "http_status": 404,
+        "latency_ms": 659,
+        "content_type": "text/html; charset=utf-8",
+        "content_len": 11534,
+        "ok": false,
+        "preview": "<!doctype html>\r <html lang=\"en\" xmlns=\"http://www.w3.org/1999/xhtml\">\r <head>\r <meta http-equiv=\"X-UA-Compatible\" content=\"IE=edge\" />\r <meta charset=\"utf-8\" />\r <!-- Adobe Analytics RUN PROD 1of2 start --> \r <script src=\"//assets.adobedtm.com/be5dfd287373/0127575cd23a/launch-f7c3e6060667.min.js\"></script> \r <!-- Adobe Analytics RUN PROD 1of2"
+      },
+      "spain_exteriores": {
+        "name": "spain_exteriores_travel",
+        "url": "https://www.exteriores.gob.es/es/ServiciosAlCiudadano/Paginas/Recomendaciones-de-viaje.aspx",
+        "http_status": 200,
+        "latency_ms": 1200,
+        "content_type": "text/html; charset=utf-8",
+        "content_len": 1165960,
+        "ok": true,
+        "preview": "<!DOCTYPE html><html dir=ltr lang=es-ES><head><meta http-equiv=X-UA-Compatible content=\"IE=Edge\"><meta name=viewport content=\"width=device-width, initial-scale=1.0\"><meta charset=utf-8><meta name=google-site-verification content=euDKNaMjl2_9D647EUohNILOEErAyKX3c_TVLtYQBLE><link rel=\"shortcut icon\" href=/Style%20Library/PC/Img/icons/Favicon.ico type"
+      },
+      "status": "LIVE",
+      "historical_2026": "UK_FCDO_CHANGES_OR_LIVE_ONLY"
+    },
+    "env_gated": {
+      "FIRMS_MAP_KEY": {
+        "configured": false,
+        "status": "AUTH_MISSING"
+      },
+      "ENTSOE_TOKEN": {
+        "configured": false,
+        "status": "AUTH_MISSING"
+      },
+      "GIE_API_KEY": {
+        "configured": false,
+        "status": "AUTH_MISSING"
+      },
+      "EIA_API_KEY": {
+        "configured": false,
+        "status": "AUTH_MISSING"
+      },
+      "CDSE_OAUTH": {
+        "configured": false,
+        "status": "AUTH_MISSING"
+      },
+      "SPACE_TRACK": {
+        "configured": false,
+        "status": "AUTH_MISSING"
+      },
+      "CLOUDFLARE_API_TOKEN": {
+        "configured": false,
+        "status": "AUTH_MISSING"
+      }
+    },
+    "marine_weather_bonus": {
+      "open_meteo_marine_2026": {
+        "name": "open_meteo_marine_2026",
+        "url": "https://marine-api.open-meteo.com/v1/marine",
+        "http_status": 200,
+        "latency_ms": 227,
+        "content_type": "application/json; charset=utf-8",
+        "content_len": 1404,
+        "ok": true,
+        "preview": "{\"latitude\":26.5,\"longitude\":56.16667,\"generationtime_ms\":0.09059906005859375,\"utc_offset_seconds\":0,\"timezone\":\"GMT\",\"timezone_abbreviation\":\"GMT\",\"elevation\":0.0,\"hourly_units\":{\"time\":\"iso8601\",\"wave_height\":\"m\"},\"hourly\":{\"time\":[\"2026-02-27T00:00\",\"2026-02-27T01:00\",\"2026-02-27T02:00\",\"2026-02-27T03:00\",\"2026-02-27T04:00\",\"2026-02-27T05:00\",\"2",
+        "json_keys": [
+          "elevation",
+          "generationtime_ms",
+          "hourly",
+          "hourly_units",
+          "latitude",
+          "longitude",
+          "timezone",
+          "timezone_abbreviation",
+          "utc_offset_seconds"
+        ]
+      },
+      "status": "LIVE",
+      "historical_2026": "AVAILABLE"
+    }
+  }
+}

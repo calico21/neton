@@ -1,0 +1,15 @@
+{
+  "fetched_at": "2026-12-28T22:40:07.730182+00:00",
+  "events": [
+    {
+      "id": "usgs:us7000sze1",
+      "event_time": "2026-07-10T07:29:50.884000+00:00",
+      "mag": 4.1,
+      "depth_km": 10.0,
+      "lat": 27.8955,
+      "lon": 57.7258,
+      "place": "105 km NE of M\u012bn\u0101b, Iran",
+      "event_type": "earthquake"
+    }
+  ]
+}

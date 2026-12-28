@@ -489,6 +489,32 @@ export function TargetDossierCard({
                   CTR {(matchedVerdict.counter_indicators ?? []).length}
                 </span>
               )}
+              {(matchedVerdict.sequence_motifs ?? []).length > 0 && (
+                <span
+                  className="dossier-fam-badge mono"
+                  title={(matchedVerdict.sequence_motifs ?? [])
+                    .map((m) => `${m.motif}: ${m.steps.join(" → ")}`)
+                    .join(" | ")}
+                >
+                  MOTIF {(matchedVerdict.sequence_motifs ?? []).length}
+                </span>
+              )}
+              {matchedVerdict.anti_echo_metrics?.echo_flag && (
+                <span
+                  className="dossier-ctr-badge mono"
+                  title={`Low-entropy echo (H=${matchedVerdict.anti_echo_metrics.domain_entropy_norm ?? 0})`}
+                >
+                  ECHO
+                </span>
+              )}
+              {matchedVerdict.go_nogo_env?.go_nogo && (
+                <span
+                  className="dossier-axis-pill mono"
+                  title={`WX ${matchedVerdict.go_nogo_env.go_nogo} · Lunar ${Math.round((matchedVerdict.go_nogo_env.lunar?.illumination ?? 0) * 100)}% (${matchedVerdict.go_nogo_env.lunar?.visibility_class ?? ""})`}
+                >
+                  {matchedVerdict.go_nogo_env.go_nogo === "NO_GO" ? "WX NO-GO" : "WX"}
+                </span>
+              )}
             </div>
           </div>
           <div className="dossier-verdict-bars">

@@ -1,0 +1,1419 @@
+{
+  "fetched_at": "2026-12-28T22:39:47.012461+00:00",
+  "changes": [
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2026-12-01T11:49:27Z",
+      "note": "Updated information about location of recent violent incidents (\u2018Regional risks\u2019 page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2026-11-30T14:37:39Z",
+      "note": "Updated information about location of recent violent incidents (\u2018Regional risks\u2019 page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2026-11-18T16:31:51Z",
+      "note": "Updated information about regional tensions (\u2018Warnings and insurance\u2019 page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2026-10-27T16:05:38Z",
+      "note": "Updated information about Regional tensions (\u2018Warnings and insurance\u2019 page)\u202f ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2026-07-22T12:45:00Z",
+      "note": "Updated information about regional tensions, including information about recent strikes and retaliatory attacks by Iran ('Warnings insurance') page. ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2026-06-18T13:02:27Z",
+      "note": "Updated information about regional tensions and conflict affecting Israel (\u2018Warnings and insurance\u2019 page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2026-06-08T13:00:06Z",
+      "note": "Updated information about regional escalation following Iranian missile strikes ('Warnings and insurance\u2019 page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2026-06-03T13:00:29Z",
+      "note": "FCDO no longer advises against all travel to Israel and Palestine but continues to advise against all travel to Gaza, parts of the West Bank and parts of northern Israel and the occupied Golan Heights. FCDO advises against all but essential travel to other parts of the West Bank (\u2018Warnings and insurance\u2019 page). ",
+      "is_severe": true
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2026-04-14T15:33:59Z",
+      "note": "Updated information that, as a precautionary measure, the dependents of UK staff have been temporarily withdrawn from Tel Aviv, and update to information regarding regional escalation (\u2018Warnings and insurance\u2019 page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2026-04-01T15:11:08Z",
+      "note": "Updated information about regional escalation (\u2018Warnings and insurance\u2019 page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2026-03-28T19:06:46Z",
+      "note": "Updated information about border crossing charges ('Warnings and insurance' and 'Entry requirements')",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2026-03-24T09:48:11Z",
+      "note": "Updated information that Ben Gurion Airport is operating a limited schedule of outbound flights (see 'Leaving Israel and Palestine' on the 'Warnings and insurance' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2026-03-18T17:12:01Z",
+      "note": "Updated information on entry to Egypt ('Warnings and insurance' and 'Entry requirements' pages).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2026-03-12T14:14:57Z",
+      "note": "Addition of information about British nationals, including those with dual nationality, facing urgent or exceptional circumstances and needing help (\u2018Warnings and insurance\u2019 page). ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2026-03-11T15:07:38Z",
+      "note": "Addition of information about a dedicated assistance form for foreign nationals facing urgent or exceptional circumstances and needing help (\u2018Warnings and insurance\u2019 page). ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2026-03-07T16:25:16Z",
+      "note": "Updated information about commercial travel options (\u2018Warnings and insurance\u2019 page). ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2026-03-05T22:40:01Z",
+      "note": "Updated information about leaving Israel and Palestine (\u2018Warnings and insurance\u2019 page). ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2026-03-03T21:04:37Z",
+      "note": "Updated information about regional escalation and leaving Israel and Palestine ('Warnings and insurance' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2026-03-01T00:23:32Z",
+      "note": "The FCDO now advises against all travel to Israel and Palestine.  Register your presence if you're in Israel or Palestine.  (Warnings and insurance) ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2026-02-28T09:44:40Z",
+      "note": "FCDO now advises against all travel to Israel and Palestine (Warnings and Insurance page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2026-02-27T16:37:28Z",
+      "note": "FCDO now advises against all but essential travel to Israel and Palestine. FCDO continues to advise against all travel to parts of Israel and Palestine. Updated information about the risks of regional escalation and new information about temporarily moving some of our staff and their dependents from Tel Aviv to another location within Israel (\u2018Warnings and insurance\u2019 page).",
+      "is_severe": true
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2026-01-21T10:34:23Z",
+      "note": "FCDO now advises against all but essential travel to parts of Israel and Palestine. FCDO continues to advise against all travel to parts of Israel and Palestine ('Warnings and insurance' page).",
+      "is_severe": true
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2026-01-14T22:51:10Z",
+      "note": "FCDO now advises against all but essential travel to Israel and continues to advise against all travel to parts of Israel and Palestine. There is a heightened risk of regional tension. Escalation could lead to travel disruption and other unanticipated impacts (\u2018Warnings and insurance\u2019 page).\r\n\r\n",
+      "is_severe": true
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2025-12-10T12:53:18Z",
+      "note": "New information about dual nationals returning to the UK (\u2018Entry requirements\u2019 page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2025-11-28T16:37:04Z",
+      "note": "This travel advice has been reviewed for accuracy with edits made throughout, including updated information about recent attacks, political situation and terrorist kidnap (\u2018Safety and security\u2019 page). ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2025-09-21T13:52:20Z",
+      "note": "Edits to change references of the 'Occupied Palestinian Territories' to 'Palestine'.",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2025-07-03T17:53:33Z",
+      "note": "FCDO no longer advises against all travel or all but essential travel to some areas of Israel and the West Bank but continues to advise against all travel or all but essential travel to other areas of Israel and the OPTs ('Warnings and insurance' and 'Entry requirements' pages).",
+      "is_severe": true
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2025-06-27T16:26:38Z",
+      "note": "FCDO now advises against all but essential travel to parts of Israel/The Occupied Palestinian Territories. FCDO continues to advise against all travel to certain areas in Israel/the Occupied Palestinian Territories. Removal of Register Your Presence information (\u2018Warnings and insurance\u2019 page).",
+      "is_severe": true
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2025-06-25T15:59:38Z",
+      "note": "Information added on the risk of regional escalation and re-opening of Israeli airspace. Information added for British nationals wanting to cross into Egypt through the Taba border. FCDO continues to advise against all travel to Israel/the Occupied Palestinian Territories (\u2018Warnings and insurance\u2019 page).\r\n",
+      "is_severe": true
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2025-06-22T11:41:34Z",
+      "note": "Update on regional risks following US military strikes against Iran on 22 June ('Warnings and insurance' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2025-06-22T09:36:49Z",
+      "note": "Information on planning for a flight to transport vulnerable British nationals and their dependants out of Israel and the OPTs, and the launch of the flight registration form. ('Warnings and insurance')",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2025-06-20T19:28:13Z",
+      "note": "Update to the risks of regional escalation (see 'Warnings and Insurance' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2025-06-18T08:56:38Z",
+      "note": "Additional information from the Israeli Ministry of Tourism, and information about border crossing and commercial transport options ('Warnings and insurance' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2025-06-16T21:18:15Z",
+      "note": "New information about the departure of family members of staff at British Embassy Tel Aviv and British Consulate Jerusalem and updates about Jordan and Egypt\u2019s land border crossings (See \u2018Warning and insurance\u2019 page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2025-06-16T15:28:13Z",
+      "note": "Let the UK government know that you're in Israel/the Occupied Palestinian Territories by registering your presence to receive further updates ('Warnings and insurance' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2025-06-15T10:52:28Z",
+      "note": "FCDO now advises against all travel to Israel and the Occupied Palestinian Territories (\"Warnings and Insurance\" page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2025-06-15T10:39:32Z",
+      "note": "FCDO now advices against all travel to Israel and the Occupied Palestinian Territories (\"Warnings and Insurance\" page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2025-06-14T13:38:19Z",
+      "note": "Update on the Risks of regional escalation following military strikes with Iran ('Warnings and insurance ' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2025-06-13T16:23:45Z",
+      "note": "FCDO now advises against all but essential travel to Israel and the Occupied Palestinian Territories and now advises against all travel to Sheba'a Farms and Ghajjar.",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2025-06-13T11:24:52Z",
+      "note": "Information that on 13 June a nationwide state of emergency was declared in Israel. The situation could escalate quickly and poses significant risks (\u2018Warnings and insurance\u2019 page). ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2025-05-16T13:26:18Z",
+      "note": "Updated information on why foreign nationals may be legally refused entry into Israel (See 'Immigration checks' on the 'Entry requirements' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2025-05-13T11:09:58Z",
+      "note": "Updated information that to enter Israel  your passport must have an expiry date of at least 90 days after the date you arrive (\u2018Entry requirements\u2019 page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2025-04-02T14:34:53Z",
+      "note": "New information regarding risk of missile and drone attacks from Yemen ('Warnings and insurance' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2025-03-07T10:26:30Z",
+      "note": "Updated information about entry to Jordan ('Entry requirements' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2025-03-03T15:27:59Z",
+      "note": "Updated information following a stabbing attack in Haifa ('Safety and security' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2025-02-27T17:01:18Z",
+      "note": "Updated information following suspected ramming and stabbing attack south of Haifa ('Safety and security' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2025-02-27T13:39:35Z",
+      "note": "Updated information on movement and access restrictions across the West Bank ('Entry requirements' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2024-12-13T13:01:09Z",
+      "note": "FCDO no longer advises against all travel or all but essential travel to some areas of Israel and the West Bank but continues to advise against all travel or all but essential travel to other areas of Israel and the OPTs ('Warnings and insurance' and 'Regional risks' pages). ",
+      "is_severe": true
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2024-12-06T16:49:41Z",
+      "note": "Updated information on leaving Gaza (See \u2018Leaving Gaza\u2019 on the \u2018Warnings and insurance\u2019 page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2024-11-14T11:05:11Z",
+      "note": "Removal of information about withdrawal of British Embassy staff families ('Warnings and insurance' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2024-10-26T07:04:44Z",
+      "note": "On 26 October, Israel carried out military strikes against Iran. ('Warnings and insurance')",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2024-10-14T15:06:52Z",
+      "note": "New information on terror attacks and risk of falling fragments or debris from intercepted missiles (\u2018Safety and security \u2018page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2024-10-06T20:48:37Z",
+      "note": "Latest update: Updated information on Help from FCDO in Israel (Warnings and Insurance Page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2024-10-02T03:03:32Z",
+      "note": "Updated information on the conflict affecting Lebanon (Warnings and Insurance Pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2024-09-28T23:09:31Z",
+      "note": "Updated information on the conflict affecting Lebanon (Warnings and Insurance Pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2024-09-28T22:49:39Z",
+      "note": "Updated information on the Conflict in Lebanon (Warnings and Insurance Pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2024-09-22T12:44:08Z",
+      "note": "Updated information on conflict in Israel and the OPTs (attacks on northern Israel) (Warning and Insurance pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2024-09-11T16:03:25Z",
+      "note": "Updated information on border crossings, new information on risk of violent incidents and an increased risk of political tensions. (See \u2018Warnings and Insurance\u2019 and \u2018Safety and Security\u2019 pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2024-09-08T14:57:15Z",
+      "note": "Added information on Jordan-Israel land border closure after security incident on 8 September.\r\n",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2024-08-25T05:27:41Z",
+      "note": "Attack on Israel by Lebanese Hizballah (Warnings and Insurance).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2024-07-28T18:26:33Z",
+      "note": "Update on areas that the FCDO advises against all travel to. (Warnings and Insurance)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2024-07-26T14:19:15Z",
+      "note": "Information that from 1 January 2025, all visitors to Israel from visa-exempt countries will need to obtain an Electronic Travel Authorisation (ETA) before they arrive (\u2018Entry requirements\u2019 page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2024-07-24T15:12:33Z",
+      "note": "Information that from 1 August 2024, all visitors to Israel from visa-exempt countries will need to obtain an Electronic Travel Authorisation (ETA) before they arrive (\u2018Entry requirements\u2019 page).\r\n\r\n",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2024-07-03T15:57:24Z",
+      "note": "New information on access at the Rafah border crossing (\u2018Warnings and insurance\u2019 page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2024-04-26T11:35:15Z",
+      "note": "Removal of some language on military activity in the region ('Warnings and insurance' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2024-04-19T14:02:58Z",
+      "note": "Information on explosions in Iran, and unconfirmed reports of explosions in Syria and Iraq (\u2018Warnings and insurance\u2019 page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2024-04-14T07:16:56Z",
+      "note": "13 April 2024 \u2013 drones and missiles fired from Iran into Israel (\u2018Warnings and Insurance\u2019 page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2024-04-11T10:07:47Z",
+      "note": "Information added on risks of attempting to enter Gaza by sea, including by humanitarian flotilla (\u2018Regional risks\u2019 page) and the possibility of an attack on Israeli territory from Iran (\u2018Warnings and insurance\u2019 page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2024-04-08T10:37:21Z",
+      "note": "Information on Ramadan and access to Al-Aqsa Mosque ('Safety and security\u2019 page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2024-02-23T17:11:38Z",
+      "note": "This travel advice has been rewritten to make it easier to read and understand. ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2024-01-12T00:15:46Z",
+      "note": "Update to Safety and Security page",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-12-15T20:22:48Z",
+      "note": "Addition of information to reflect the extension of practical support to cross the border with Egypt at Rafah to UK visa holders who meet specific criteria (\u2018Summary\u2019 page).\r\n",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-11-02T14:34:39Z",
+      "note": "Addition of information to reflect the opening of the Rafah border crossing with Egypt on 1 November, and further information on rocket attacks in Eilat and the Red Sea area (\u2018Summary\u2019 page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-11-02T08:51:17Z",
+      "note": "Addition of information to reflect the opening of the Rafah border crossing with Egypt on 1 November (\u2018Summary\u2019 page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-10-27T18:41:21Z",
+      "note": "Addition of information: As of 27 October, Israeli Defence Forces have significantly expanded operations.",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-10-23T19:36:32Z",
+      "note": "To clarify: FCDO now advises against all travel to the West Bank excluding Jerusalem and Route 1 between Jerusalem and Tel Aviv",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-10-23T10:37:20Z",
+      "note": "FCDO now also advises against all travel to recently evacuated communities in northern Israel ('Warnings and insurance' page). ",
+      "is_severe": true
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-10-20T20:50:53Z",
+      "note": "You are advised against all travel to the whole of the West Bank, excluding Jerusalem and Route 1.",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-10-19T04:31:00Z",
+      "note": "The booking portal for HMG assisted departures is closed. International commercial flights are still departing from Ben Gurion airport in Tel Aviv and Ramon airport in Eilat. ('Summary' Page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-10-18T19:05:09Z",
+      "note": "FCDO advises against all travel to within 5km of the border with Lebanon ('Summary' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-10-17T18:01:11Z",
+      "note": "The booking portal for assisted flights out of Israel will close at 1000 (UK time)/midday (Israel time) on 18 October; any British national wishing to depart on an HMG assisted flight should make a booking before this time ('Summary' page)\r\n\r\nChanged language advising against all travel within 4km of the border with Lebanon ('Summary' page)\r\n",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-10-16T18:10:42Z",
+      "note": "Update on current terrorism risks ('Terrorism' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-10-15T19:35:00Z",
+      "note": "FCDO now also advises against all travel to within 4km of the border with Lebanon (\u2018Summary\u2019 page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-10-13T22:54:00Z",
+      "note": "Clarification to sections on Conflict in Israel and the Occupied Palestinian Territories and on Assisted Departure. (\"summary\")",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-10-13T06:20:42Z",
+      "note": "The Israeli military announced on the morning of 13 October that the entire population of Gaza north of Wadi Gaza should relocate to southern Gaza within the next 24 hours. We advise following this advice issued by the Israeli authorities. We recognise this a fast-moving situation that poses significant risks.\r\n(\"summary\")",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-10-12T15:49:38Z",
+      "note": "The UK government is facilitating commercial flights from Israel back to the UK, and temporary withdrawal of some family members of British Embassy and Consulate staff. The FCDO continues to advise against travel to parts of Israel and the Occupied Palestinian Territories, and to advise against all but essential travel to all other parts, including the Rafah crossing into Egypt ('Summary' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-10-10T16:27:07Z",
+      "note": "If you are in Israel and the Occupied Palestinian Territories,  including Gaza, you are advised to register your presence with the FCDO. The FCDO continues to advise against travel to parts of Israel and the Occupied Palestinian Territories, and to advise against all but essential travel to all other parts, including the Rafah crossing into Egypt. ('Summary' and 'Safety and security' pages).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-10-09T14:46:00Z",
+      "note": "If you are in Israel and the Occupied Palestinian Territories, you are advised to register your presence with the FCDO. The FCDO continues to advise against travel to parts of Israel and the Occupied Palestinian Territories, and to advise against all but essential travel to all other parts. ('Summary' and 'Safety and security' pages).\r\n",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-10-08T13:55:42Z",
+      "note": "Further update following rocket fire from Gaza and attacks in southern Israel ('Summary' and 'Safety and security' pages).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-10-07T18:52:22Z",
+      "note": "Further update following rocket fire from Gaza and attacks in southern Israel ('Summary' and 'Safety and security' pages).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-10-07T10:04:00Z",
+      "note": "Updated information following rocket fire from Gaza and attacks in southern Israel ('Summary' and 'Safety and security' pages).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-07-12T13:51:05Z",
+      "note": "Updated information on entry/exit to Ben Gurion airport ('Summary' and 'Safety and security' pages).\r\n",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-06-22T09:56:50Z",
+      "note": "Information about the global terrorism risks to British nationals abroad on all FCDO travel advice pages",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-06-19T13:38:46Z",
+      "note": "Removal of information on the requirement to have a health insurance policy with coverage for the treatment of COVID-19 ('Entry requirements' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-05-20T09:42:18Z",
+      "note": "Change to advice on the threat of rocket fire to commercial aviation, following the ceasefire agreed on 14 May. ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-05-19T08:04:57Z",
+      "note": "Clarity on dual nationals facing pre-approvals, information should a traveller be denied entry, information for minors travelling to Israel, and to remove redundant requirements ('Entry requirements'  page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-05-10T16:28:33Z",
+      "note": "Updated information on the collateral threat to commercial aviation from rocket fire and the risk of disruption to scheduled services ('Summary' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-04-08T12:09:30Z",
+      "note": "Updated information about terror attacks in Israel and the Occupied Palestinian Territories  (Summary, Safety and Security, Terrorism pages).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-03-27T09:41:51Z",
+      "note": "Updated information about political demonstrations and strikes across Israel ('Summary page'). ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-03-09T21:57:42Z",
+      "note": "New information on a shooting incident in Tel Aviv ('Summary' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-03-03T10:18:01Z",
+      "note": "Updated information on advice against all but essential travel to the village of Huwara, south of Nablus ('Summary' and 'Safety and security' pages).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-03-01T12:10:21Z",
+      "note": "Update about advising against all travel within 500m of the border  with Syria (the 'Alpha Line') ('Summary' and 'Safety and security' pages).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-02-02T09:24:36Z",
+      "note": "Updated information on dates where there is an increased risk of demonstrations and other forms of unrest ('Summary' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2023-02-01T15:15:40Z",
+      "note": "Updated information on recent terrorist incidents ('Terrorism' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2022-12-06T13:49:34Z",
+      "note": "Addition of information on taking extra care while on public transport in Jerusalem ('Safety and security' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2022-11-29T14:48:11Z",
+      "note": "Updated information on foreign nationals entering and residing in the West Bank ('Entry Requirements' page) and information on a terrorist attack that occurred on 23 November ('Summary' page and 'Terrorism' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2022-10-21T11:29:48Z",
+      "note": "Updated information on bus usage on and entry to the West Bank and risks to be aware of at LGBT+ events (\u2018Safety and security\u2019, \u2018Local laws & customs\u2019 and \u2018Entry requirements\u2019 pages).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2022-10-12T13:38:04Z",
+      "note": "Updated information on COVID-19 entry requirements, local laws and customs and details on where to find further information Israel's COVID-19 regulations ('Summary', 'Coronavirus', 'Local laws and customs' and Entry requirements' pages).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2022-08-08T11:50:48Z",
+      "note": "The FCDO now advises against all but essential travel to the city of Nablus, Joseph\u2019s Tomb, and the Balata and New Askar refugee camps near Nablus\r\n\r\n",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2022-08-07T19:44:57Z",
+      "note": "Addition of information on increased threat of terrorist attacks due to heightened tensions in Gaza ('Terrorism' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2022-07-29T10:01:36Z",
+      "note": "Addition of advice about incursions ('Summary' and 'Safety and security' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2022-07-18T10:25:12Z",
+      "note": "The FCDO no longer advises against all but essential travel to the city of Nablus, Joseph\u2019s Tomb, and the Balata and New Askar refugee camps near Nablus ('Summary' and 'Safety and security' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2022-05-26T17:08:57Z",
+      "note": "Updates to the Coronavirus and Entry requirements pages (See 'Coronavirus' and 'Entry requirements' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2022-05-12T10:20:27Z",
+      "note": "Adding factual information on an incident on 5 May ('Terrorism' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2022-04-14T09:48:12Z",
+      "note": "The FCDO now advises against all but essential travel to the city of Nablus, Joseph\u2019s Tomb, and the Balata and New Askar refugee camps near Nablus ('Summary' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2022-04-12T15:36:50Z",
+      "note": "The FCDO now advises against all but essential travel to areas north of and including Jenin city, Burqin and Arranah in the north of the West Bank. This includes Jenin refugee camp and all areas north of this until the Jalamah checkpoint for access to Israel.  ('Summary' and 'Safety and security' pages) ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2022-04-08T12:43:17Z",
+      "note": "Update to information following an attack in Tel Aviv on 7 April ('Summary'  and 'Terrorism' pages).  Update to information on eligibility for a Green Pass ('Entry requirements' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2022-04-07T08:19:29Z",
+      "note": "Editorial amendments to text related to clashes in 2021 ('Summary' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2022-03-31T13:10:49Z",
+      "note": "Update to information on clashes in March 2022 ('Summary' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2022-03-30T12:48:48Z",
+      "note": "Undated Information on recent incidents ('See 'Summary' and 'Terrorism' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2022-03-29T11:22:53Z",
+      "note": "Information added on recent incidents ('Terrorism' and 'Summary' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2022-03-11T11:01:27Z",
+      "note": "Updated information on entry requirements for travellers who are fully vaccinated ('Entry requirements' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2022-02-15T16:09:14Z",
+      "note": "Update to information on the security situation ('Summary' and 'Safety and security' pages) ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2022-02-11T17:15:02Z",
+      "note": "Updated information on entry, testing and quarantine requirements ('Entry requirements' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2021-12-21T13:00:25Z",
+      "note": "Updated information on Israel and The Occupied Palestinian Territories recent terrorist events ('Terrorism' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2021-11-29T17:54:27Z",
+      "note": "Update to information and advice on entry requirements in response to COVID-19 ('Entry requirements' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2021-11-24T12:22:38Z",
+      "note": "Information on past terrorist attack near the Chain Gate in the Old City of Jerusalem and clarification on vaccination status for entry to Israel and The Occupied Palestinian Territories ('Summary', 'Terrorism' and 'Entry requirements' pages) ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2021-11-03T17:01:13Z",
+      "note": "Update to information on entry and quarantine requirements.  Addition of information that people wanting to use the UK systems to demonstrate their COVID-19 status using a printed PDF version will need to ensure the printout is dated from 1 November ('Coronavirus' and 'Entry requirements' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2021-10-29T12:38:27Z",
+      "note": "The FCDO no longer advises against all but essential travel to The Occupied Palestinian Territories based on the current assessment of COVID-19 risks ('Summary' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2021-09-03T10:33:09Z",
+      "note": "Addition of information on the change in risk level on COVID-19 restrictions with the UK moving to a lower risk rating.  Updated information on land crossings between Israel and Jordan  ('Entry requirements' page) ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2021-08-16T10:10:54Z",
+      "note": "Information about green cards if you\u2019re planning to drive in Israel and Occupied Palestinian Territories (\u2018Safety and security\u2019 page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2021-08-03T14:43:20Z",
+      "note": "New information on how to get a COVID-19 vaccine if you live in Israel or the Occupied Palestinian Territories (\u2018Coronavirus\u2019 page) ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2021-07-30T14:26:50Z",
+      "note": "Update to information on entry rules as the UK has been added to Israel\u2019s list of countries with the highest risk of COVID-19 ('Entry requirements' page).  ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2021-06-25T13:29:51Z",
+      "note": "Updated information on past incidents ('Terrorism' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2021-05-24T18:35:42Z",
+      "note": "The FCDO has updated travel advice for Israel and the Occupied Palestinian Territories (OPTs) due to resumed commercial flights to Ben Gurion International Airport",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2021-05-14T13:05:46Z",
+      "note": "The FCDO has updated travel advice for Israel and the Occupied Palestinian Territories (OPTs) due to the impact of the current security situation on aviation operations. Check the map for where we now advise against all travel or all but essential travel.  ",
+      "is_severe": true
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2021-05-14T10:28:08Z",
+      "note": "Updated information following changes to international air travel to and from Israel ('Summary' and 'Coronavirus' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2021-05-12T11:42:14Z",
+      "note": "Updated information following continued violence and rocket attacks ('Summary' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2021-05-10T19:07:58Z",
+      "note": "Updated information following a rocket attack in Israel on 10 May ('Summary' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2021-05-07T11:52:02Z",
+      "note": "Addition of information on the increased risk of protests and clashes over the weekend ('Summary' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2021-04-30T13:40:07Z",
+      "note": "The FCDO no longer advises against all but essential travel to Israel, and no longer advises against all but essential travel to Jerusalem (including to East Jerusalem (Occupied Palestinian Territories)). ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2021-04-23T13:48:09Z",
+      "note": "New information on clashes between Israeli and Palestinian protestors and Israeli security forces in April 2021 ('Summary' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2021-03-22T12:36:58Z",
+      "note": "New information on how to get a COVID-19 vaccine if you live in Israel or the Occupied Palestinian Territories (\u2018Coronavirus\u2019 page) ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2021-03-02T11:29:39Z",
+      "note": "New information on how to get COVID-19 vaccines if you live in Israel ('Coronavirus' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2021-01-12T12:25:44Z",
+      "note": "Update to information on lockdown and travel restrictions ('Summary', 'Coronavirus' and 'Entry requirements' pages).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2021-01-07T20:47:03Z",
+      "note": "The FCDO advises against all but essential travel to Israel and the Occupied Palestinian Territories (OPTs) based on the current assessment of COVID-19 risks (\u2018Summary\u2019 page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-12-22T19:08:11Z",
+      "note": "Additional information on measures for all travellers arriving into Israel and the Occupied Palestinian Territories ('Summary' 'Coronavirus' and 'Entry requirements' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-12-20T20:16:02Z",
+      "note": "On 20 December, the Government of Israel announced additional measures for all travellers arriving from the UK, including a requirement to complete a 14 day quarantine in a designated, state-sponsored coronavirus hotel.  ('Summary' 'Corona Virus' and 'Entry requirements' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-11-26T18:27:12Z",
+      "note": "If you are returning to Scotland from Israel, or if you are returning to Scotland from Jerusalem (including from East Jerusalem (Occupied Palestinian Territories)) on or after 4am on 28 November, you do not need to self-isolate on your return. ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-11-19T17:26:54Z",
+      "note": "The FCDO no longer advises against all but essential travel to Israel, and no longer advises against all but essential travel to Jerusalem (including to East Jerusalem (Occupied Palestinian Territories)). Israel, and Jerusalem are both now on the list of countries and territories where self-isolation is not required on return to England, Wales, and Northern Ireland. (\u2018Summary\u2019 page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-10-27T12:33:12Z",
+      "note": "This advice has been reviewed in full with editorial amendments throughout. ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-10-05T11:08:30Z",
+      "note": "New information on road deaths in Israel in 2019 (\u2018Safety and security\u2019page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-08-21T13:13:54Z",
+      "note": "Addition of information on the need to complete entry/exit forms to enter/leave Israel and the Occupied Palestinian Territories ('Summary' and 'Entry requirements' pages); updated information on international flights ('Coronavirus' page); and updated information on quarantine requirements ('Summary' and 'Entry requirements' pages).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-07-30T09:47:02Z",
+      "note": "Editorial review to remove \u2018Return to the UK\u2019 section and improve \u2018Coronavirus\u2019 section.",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-06-16T15:10:02Z",
+      "note": "Update to information on flight options and local measures ('Return to the UK' and 'Staying during coronavirus' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-06-08T11:56:45Z",
+      "note": "New information on rules for entering the UK from 8 June.  ('Return to the UK' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-05-28T10:36:24Z",
+      "note": "Updated information on special passenger flights to London on Thursdays and Sundays ('Return to the UK' page) and lifting of travel restrictions in the Occupied Palestinian Territories ('Entry requirements' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-05-21T16:15:40Z",
+      "note": "Addition to information on flights to London (via Paris) on 24 and 27 May ('Return to the UK' page) and update to information on allowed foreign national entry into Israel ('Entry requirements' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-05-20T15:43:54Z",
+      "note": "Addition of information and advice on financial support (\u2018Staying during coronavirus\u2019 page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-05-13T17:47:54Z",
+      "note": "Updated information on local measures in place to combat the spread of coronavirus and on flights for returning to the UK ('Return to the UK' and 'Staying during Coronavirus' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-05-04T13:21:05Z",
+      "note": "Update to information on flights to the UK ('Return to the UK' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-04-27T09:43:53Z",
+      "note": "Addition of information on special passenger flight to London (via Paris) on 30 April ('Return to the UK' page).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-04-23T15:17:04Z",
+      "note": "Update of information and advice on coronavirus and returning to the UK ('Coronavirus' and 'Return to the UK' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-04-21T13:18:11Z",
+      "note": "Removal of information concerning direct flight to London on 27 April ('Coronavirus' and 'Return to the UK' pages).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-04-20T14:21:03Z",
+      "note": "Addition of Information Israir Airlines continues to operate number of flights to Europe and a direct flight to London on 27 of April ('Coronavirus' and 'Return to the UK' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-04-16T13:19:55Z",
+      "note": "Addition of information on Israir Airlines' flights to European destinations ('Coronavirus' and 'Return to the UK' pages).",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-04-14T16:16:38Z",
+      "note": "Removal of information on Israir Airlines flights from 5 and 7 April ('Coronavirus' and 'Return to the UK' pages) ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-04-01T15:36:50Z",
+      "note": "Addition of information on a flight to the UK on 5 and 7 April. Update to information on local restrictions ('Coronavirus' and 'Return to the UK' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-03-27T14:47:54Z",
+      "note": "Update to travel restrictions; suspension of direct flights from 29 March to UK ('Coronavirus and 'Return to the UK' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-03-19T16:12:43Z",
+      "note": "Update to information about travel restrictions introduced in relation to coronavirus (COVID-19) ('Summary' and 'Health' pages) ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-03-18T14:10:05Z",
+      "note": "Update to information on travel restrictions in relation to coronavirus (COVID-19) ('Summary' and 'Health' pages) ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-03-14T20:13:23Z",
+      "note": "Summary - Following the attack on the coalition base at Taji in Iraq on 11 March, and subsequent US airstrikes, tensions may be raised across the region. There is a possibility of an increased threat against Western interests, including against UK citizens. You should remain vigilant and keep up to date with the latest developments, including via the media and this travel advice. ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-03-12T18:32:45Z",
+      "note": "Updated information on restrictions at land crossings between Israel and Jordan and between the Occupied Palestinian Territories and Jordan ('Health' and 'Summary').",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-03-12T09:47:05Z",
+      "note": "The Israeli authorities have announced that effective from 8pm on Thursday 12 March, visitors entering Israel from overseas will be subject to home quarantine measures for 14 days ('Health' and 'Summary')",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-03-10T10:49:21Z",
+      "note": "Additional entry restrictions introduced from 9 March 2020 (Summary)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-03-09T19:31:47Z",
+      "note": "Summary - additional entry restrictions introduced from 9 March 2020.",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-03-08T10:35:25Z",
+      "note": "Addition of information about Bethlehem in relation in coronavirus (health pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-03-06T19:53:59Z",
+      "note": "Update to existing information on coronavirus (COVID-19) ('Summary', 'Entry requirements' and 'Health' pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-03-06T15:46:48Z",
+      "note": "Update to information on travel restrictions relating to coronavirus (COVID-19) (\u2018Health\u2019 and \u2018Summary\u2019 pages)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-03-04T15:12:03Z",
+      "note": "Update to existing information on home-quarantine procedures for travellers arriving from certain coronavirus (COVID-19) affected countries ('Health' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-02-28T17:20:07Z",
+      "note": "Addition of information on confirmed cases of coronavirus (COVID-19) ('Health' and 'Summary'",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-02-27T13:15:09Z",
+      "note": "Update to information on travel restrictions and quarantine measures mandated by the Israeli authorities in response to conronavirus ('Entry requirements' page)",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-02-26T10:27:06Z",
+      "note": "Update to information on entry restrictions in place in response to coronavirus (COVID-19) ('Summary' and 'Entry requirements')  ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-02-13T10:16:31Z",
+      "note": "Entry requirements (Novel coronavirus) and Summary - addition of information an advice on entry restrictions in place in response to coronavirus",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-01-28T19:51:35Z",
+      "note": "Summary - There have been calls for protests in the West Bank from 28 January in response to anticipated political announcements; you should avoid all demonstrations and large gatherings",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-01-28T19:34:21Z",
+      "note": "Summary - There have been calls for protests in the West Bank on 28 January in response to anticipated political announcements; you should avoid all demonstrations and large gatherings  ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-01-06T16:48:44Z",
+      "note": "Summary - amendments to existing information on increased tensions in the region",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2020-01-04T11:03:36Z",
+      "note": "Latest update: Summary - Following the death of Iranian General Qasem Soleimani in a US strike in Baghdad on 3 January, British nationals in the region should remain vigilant and keep up to date with the latest developments, including via the media and this travel advice.",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2019-12-23T14:29:46Z",
+      "note": "Minor editorial amendments",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2019-12-20T13:40:53Z",
+      "note": "Terrorism section - factual update to information on recent attacks",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2019-11-12T07:55:08Z",
+      "note": "Summary - on 12 November 2019 a number of rockets were launched from Gaza. An emergency situation has been declared in Southern Israel. You should keep up to date with the news and this travel advice while travelling.",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2019-09-01T18:48:31Z",
+      "note": "Latest update: Summary - on 1 September 2019 there was an exchange of fire between the militant group Hizballah and the Israeli Defence Force, across the Blue Line with material damage but no reported injuries on either side. You should keep up to date with the news and this travel advice while travelling.",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2019-05-20T13:35:14Z",
+      "note": "Latest update: Summary - removal of information page for the Eurovision Song Contest in Tel Aviv on 18 May ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2019-05-03T10:54:30Z",
+      "note": "Latest update: Summary - The Eurovision Song Contest will be held in Tel Aviv on 18 May 2019; if you\u2019re travelling to Tel Aviv for the Eurovision Song Contest, check our dedicated information and advice page",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2019-04-02T09:22:52Z",
+      "note": "Latest update: Summary - removal of information about protests on 30 March 2019 ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2019-03-29T12:48:28Z",
+      "note": "Latest update: Summary - Protests are expected on 30 March 2019 on the Gazan side of the Gaza/Israel perimeter fence to mark the one year anniversary of weekly demonstrations; there is an increased risk of security incidents, including rocket fire, which could occur well beyond the Gaza border area; you should follow instructions of local authorities and keep up to date with local media and travel reports",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2019-03-28T15:07:37Z",
+      "note": "Latest update: Summary - On 28 March 2019, Icelandic airline WOW Air announced that it has ceased operation; all its flights, including those to and from Tel Aviv have been cancelled; see the WOW Air travel alert for more information ",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2019-03-15T11:03:35Z",
+      "note": "Latest update: Summary - addition of information following incidents on 14 March of projectiles being fired from Gaza towards central Israel; Israel responded overnight on 14/15 March by targeting around 100 suspected Hamas positions in Gaza; if travelling in central or southern Israel, familiarise yourself with the safety actions that you should take in the event of a warning siren, follow advice from local authorities and stay informed of the security situation through the media and this travel advice",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2019-02-05T15:27:28Z",
+      "note": "Latest update: This advice has been reviewed in full with editorial amendments throughout",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2018-12-20T11:50:30Z",
+      "note": "Latest update: Summary - addition of information about the availability of consular support",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2018-12-04T15:36:19Z",
+      "note": "Latest update: Summary - addition of information on Israeli Defence Force operations; if travelling near military operational areas, you should adhere to all official instructions\r\n",
+      "is_severe": false
+    },
+    {
+      "source": "uk_fcdo_travel",
+      "country_slug": "israel",
+      "public_timestamp": "2018-11-13T12:38:35Z",
+      "note": "Latest update: Summary - on 12 November 2018, over 370 projectiles were fired from Gaza into southern Israel; Israel responded by returning projectile fire into Gaza; if travelling in southern Israel, familiarise yourself with the safety actions that you should take in the event of a warning siren, follow advice from local authorities and stay informed of the security situation through the media and this travel advice",
+      "is_severe": false
+    }
+  ]
+}

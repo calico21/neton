@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "description": "Declarative public institutional & travel advisory RSS/JSON feeds (strictly read-only).",
+  "travel_feeds": [
+    {
+      "feed_id": "us_state_travel",
+      "country": "US",
+      "kind": "rss",
+      "url": "https://travel.state.gov/_res/rss/TAsTWs.xml",
+      "enabled": true
+    },
+    {
+      "feed_id": "uk_fcdo_travel",
+      "country": "GB",
+      "kind": "govuk_json",
+      "base_url": "https://www.gov.uk/api/content/foreign-travel-advice",
+      "countries": {
+        "IR": "iran",
+        "CU": "cuba",
+        "SY": "syria",
+        "VE": "venezuela",
+        "IL": "israel",
+        "LB": "lebanon",
+        "RU": "russia",
+        "AE": "united-arab-emirates"
+      },
+      "enabled": true
+    },
+    {
+      "feed_id": "spain_exteriores",
+      "country": "ES",
+      "kind": "html_meta",
+      "url": "https://www.exteriores.gob.es/es/ServiciosAlCiudadano/Paginas/Recomendaciones-de-viaje.aspx",
+      "enabled": true
+    },
+    {
+      "feed_id": "canada_travel_rss",
+      "country": "CA",
+      "kind": "rss",
+      "url": "https://travel.gc.ca/rss/travel-advice-advisories.xml",
+      "enabled": false,
+      "disabled_reason": "HTTP 404 in Phase 0 probe"
+    }
+  ],
+  "maritime_feeds": [
+    {
+      "feed_id": "marad_msci",
+      "agency": "US MARAD",
+      "kind": "html_list",
+      "url": "https://www.maritime.dot.gov/msci-advisories",
+      "enabled": true
+    },
+    {
+      "feed_id": "ukmto",
+      "agency": "UKMTO",
+      "kind": "html_list",
+      "url": "https://www.ukmto.org/indian-ocean/recent-incidents",
+      "enabled": false,
+      "disabled_reason": "HTTP 403 WAF in Phase 0 probe — isolated honestly, zero bypass"
+    }
+  ],
+  "status_pages": []
+}

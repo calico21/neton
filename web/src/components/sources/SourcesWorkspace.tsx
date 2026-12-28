@@ -151,7 +151,7 @@ export function SourcesWorkspace() {
                     <span className="badge mono" style={{ fontWeight: 600 }}>
                       {dom.domain}
                     </span>
-                    {dom.connectors.map((ch) => (
+                    {dom.connectors.filter((c) => !c.is_optional).map((ch) => (
                       <span
                         key={ch.connector}
                         className={`badge ${statusBadgeCls(ch.status)} mono`}

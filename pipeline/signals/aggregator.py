@@ -79,6 +79,11 @@ def aggregate_signals(readings: Sequence[SignalReading]) -> AggregationResult:
             continue
         grouped[reading.domain].append(reading)
 
+    wx_gate = gate_status.get("metar_sigmet_wx")
+    weather_explained_air = bool(
+        wx_gate is not None and wx_gate.direction == Direction.STAND_DOWN
+    )
+
     voting_domains: list[DomainAssessment] = []
     stand_down_flags: list[str] = []
     compound_airspace_closure = False
@@ -86,9 +91,19 @@ def aggregate_signals(readings: Sequence[SignalReading]) -> AggregationResult:
     for spec in DOMAIN_REGISTRY:
         if spec.category != "voting" or not spec.enabled:
             continue
-        d_readings = grouped.get(spec.domain, [])
+        d_readings = list(grouped.get(spec.domain, []))
         if not d_readings:
             continue
+
+        # Scrub WEATHER_EXPLAINED civil avoidance / DMS inside AIR before voting
+        if spec.domain == DomainId.AIR and weather_explained_air:
+            d_readings = [
+                r
+                for r in d_readings
+                if r.sub_signal not in ("civil_air_avoidance", "DEAD_MANS_SWITCH")
+            ]
+            if not d_readings:
+                continue
 
         escalating = [
             r for r in d_readings if r.direction == Direction.ESCALATING and r.anomaly_score > 0.0
@@ -185,6 +200,7 @@ def aggregate_signals(readings: Sequence[SignalReading]) -> AggregationResult:
         slow_domain_ids=slow_ids,
         stand_down_flags=sorted(set(stand_down_flags)),
         compound_airspace_closure=compound_airspace_closure,
+        weather_explained_air=weather_explained_air,
     )
 
 

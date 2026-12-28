@@ -1,6 +1,6 @@
 # Neton Bitemporal Verdict Backtest Report
 
-- Generated: `2026-12-28T22:23:40.055763+00:00`
+- Generated: `2026-12-28T22:43:25.630569+00:00`
 - Anchor: `2026-12-28T21:14:23.255396+00:00` | Horizon: `72h` | Samples: `88` (8 targets)
 - Engine: `deterministic_fallback`
 

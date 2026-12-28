@@ -1,0 +1,145 @@
+{
+  "fetched_at": "2026-12-28T22:40:29.739020+00:00",
+  "events": [
+    {
+      "id": "usgs:us7000s0ng",
+      "event_time": "2026-02-27T03:51:37.978000+00:00",
+      "mag": 4.6,
+      "depth_km": 10.0,
+      "lat": 34.4068,
+      "lon": 45.5634,
+      "place": "28 km WSW of Sarpol-e Z\u0304ah\u0101b, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000s0p3",
+      "event_time": "2026-02-27T01:51:07.954000+00:00",
+      "mag": 4.2,
+      "depth_km": 10.0,
+      "lat": 32.5849,
+      "lon": 49.8149,
+      "place": "48 km SW of Fereyd\u016bnshahr, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000s07n",
+      "event_time": "2026-02-25T15:38:23.372000+00:00",
+      "mag": 4,
+      "depth_km": 10.0,
+      "lat": 27.292,
+      "lon": 52.4585,
+      "place": "51 km SW of Mohr, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000s2l3",
+      "event_time": "2026-02-23T05:02:14.986000+00:00",
+      "mag": 4.1,
+      "depth_km": 10.0,
+      "lat": 27.2946,
+      "lon": 52.5325,
+      "place": "45 km SW of Mohr, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us6000saw7",
+      "event_time": "2026-02-22T19:11:26.215000+00:00",
+      "mag": 4.1,
+      "depth_km": 10.0,
+      "lat": 27.1979,
+      "lon": 53.2789,
+      "place": "55 km SE of Mohr, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000s2j4",
+      "event_time": "2026-02-21T05:09:34.055000+00:00",
+      "mag": 4.4,
+      "depth_km": 10.0,
+      "lat": 37.107,
+      "lon": 50.1179,
+      "place": "10 km SSW of Langar\u016bd, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000s2a2",
+      "event_time": "2026-02-20T08:53:04.934000+00:00",
+      "mag": 4,
+      "depth_km": 10.0,
+      "lat": 36.8675,
+      "lon": 53.0897,
+      "place": "29 km NNE of J\u016byb\u0101r, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000s2a1",
+      "event_time": "2026-02-20T08:46:01.957000+00:00",
+      "mag": 4.3,
+      "depth_km": 10.0,
+      "lat": 33.9083,
+      "lon": 45.3656,
+      "place": "24 km NW of Mandal\u012b, Iraq",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000s2ac",
+      "event_time": "2026-02-20T08:37:50.347000+00:00",
+      "mag": 4.1,
+      "depth_km": 10.0,
+      "lat": 33.803,
+      "lon": 45.2627,
+      "place": "27 km WNW of Mandal\u012b, Iraq",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us6000sa3x",
+      "event_time": "2026-02-19T03:43:07.794000+00:00",
+      "mag": 4.4,
+      "depth_km": 10.0,
+      "lat": 27.3858,
+      "lon": 52.6384,
+      "place": "30 km SW of Mohr, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000s28h",
+      "event_time": "2026-02-19T03:21:12.327000+00:00",
+      "mag": 4.2,
+      "depth_km": 10.0,
+      "lat": 27.341,
+      "lon": 52.616,
+      "place": "35 km SW of Mohr, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000s20j",
+      "event_time": "2026-02-18T14:08:40.451000+00:00",
+      "mag": 4.3,
+      "depth_km": 10.0,
+      "lat": 28.8195,
+      "lon": 52.6682,
+      "place": "9 km ESE of F\u012br\u016bz\u0101b\u0101d, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us6000s9hs",
+      "event_time": "2026-02-16T13:32:13.071000+00:00",
+      "mag": 4.1,
+      "depth_km": 10.0,
+      "lat": 27.5688,
+      "lon": 52.7642,
+      "place": "11 km W of Mohr, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000s0tx",
+      "event_time": "2026-02-15T08:02:15.917000+00:00",
+      "mag": 4.3,
+      "depth_km": 10.0,
+      "lat": 39.1515,
+      "lon": 55.9974,
+      "place": "30 km NW of Serdar, Turkmenistan",
+      "event_type": "earthquake"
+    }
+  ]
+}

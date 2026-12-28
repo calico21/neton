@@ -239,10 +239,18 @@ def main() -> int:
     blind_spots: list[str] = []
     for c in health:
         if c["status"] in ("CDSE_AUTH_MISSING", "AUTH_MISSING"):
-            blind_spots.append(
-                "CDSE Sentinel-1 OAuth (`CDSE_CLIENT_ID` / `CDSE_CLIENT_SECRET`) missing — "
-                "public STAC metadata works; automated SAR change detection is gated (optional)."
-            )
+            if c["connector"] == "cdse_sentinel1":
+                blind_spots.append(
+                    "CDSE Sentinel-1 OAuth (`CDSE_CLIENT_ID` / `CDSE_CLIENT_SECRET`) missing — "
+                    "public STAC metadata works; SAR change detection is gated (optional)."
+                )
+            elif c["connector"] == "nasa_firms":
+                blind_spots.append(
+                    "NASA FIRMS VIIRS (`FIRMS_MAP_KEY`) missing — thermal anomaly feed "
+                    "isolated under `ENERGY_THERMAL` (`AUTH_MISSING`)."
+                )
+            else:
+                blind_spots.append(f"`{c['connector']}` credentials missing (`AUTH_MISSING`).")
         elif c["status"] == "WARMUP":
             blind_spots.append(
                 f"`{c['connector']}` baseline is `{c['baseline_days']}d` (`WARMUP`, "

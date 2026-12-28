@@ -892,6 +892,25 @@ export interface VerdictItem {
   physical_commitment_score?: number;
   active_physical_families?: string[];
   domain_assessments?: DomainAssessmentItem[];
+  sequence_motifs?: {
+    motif: string;
+    polarity: string;
+    confidence: number;
+    steps: string[];
+    evidence_ids: string[];
+  }[];
+  go_nogo_env?: {
+    viability_index?: number;
+    go_nogo?: string;
+    weather_explained?: boolean;
+    lunar?: { illumination?: number; visibility_class?: string };
+  };
+  anti_echo_metrics?: {
+    echo_flag?: boolean;
+    organic_signal_flag?: boolean;
+    domain_entropy_norm?: number;
+    unique_cluster_ratio?: number;
+  };
   counter_indicators?: string[];
   prediction_market_signal?: "CONFIRMING" | "DECOUPLING_SPIN" | "NEUTRAL" | "UNAVAILABLE";
   escalation_level?:

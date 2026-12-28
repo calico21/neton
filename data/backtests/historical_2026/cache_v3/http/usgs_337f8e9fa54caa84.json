@@ -1,0 +1,15 @@
+{
+  "fetched_at": "2026-12-28T22:39:47.818460+00:00",
+  "events": [
+    {
+      "id": "usgs:us7000u7cg",
+      "event_time": "2026-12-20T00:32:44.682000+00:00",
+      "mag": 4.8,
+      "depth_km": 10.0,
+      "lat": 19.8674,
+      "lon": -76.6138,
+      "place": "43 km S of Guisa, Cuba",
+      "event_type": "earthquake"
+    }
+  ]
+}

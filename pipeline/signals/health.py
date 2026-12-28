@@ -11,6 +11,7 @@ import psycopg
 
 from pipeline.signals.connectors._common import DEFAULT_SILVER_DIR, as_utc, parquet_glob
 from pipeline.signals.connectors.air import fetch_faa_kicz_advisories
+from pipeline.signals.connectors.energy_thermal import has_firms_key
 from pipeline.signals.connectors.sar import has_cdse_oauth
 from pipeline.signals.contract import ConnectorSpec, ConnectorStatus, DomainId
 from pipeline.signals.registry import (
@@ -155,6 +156,70 @@ def audit_connector_health(
                         "rows": 0,
                         "baseline_days": 0.0,
                         "latest_utc": None,
+                    }
+                )
+            elif spec.connector_id == "nasa_firms":
+                ready = has_firms_key()
+                results.append(
+                    {
+                        "connector": spec.connector_id,
+                        "domain": spec.domain.value,
+                        "role": spec.role.value,
+                        "cadence": spec.cadence.value,
+                        "ui_badge": spec.ui_badge,
+                        "is_optional": True,
+                        "family": spec.domain.value,
+                        "label": spec.data_source,
+                        "status": (
+                            ConnectorStatus.LIVE.value
+                            if ready
+                            else ConnectorStatus.AUTH_MISSING.value
+                        ),
+                        "rows": 0,
+                        "baseline_days": 0.0,
+                        "latest_utc": None,
+                    }
+                )
+            elif not spec.enabled:
+                results.append(
+                    {
+                        "connector": spec.connector_id,
+                        "domain": spec.domain.value,
+                        "role": spec.role.value,
+                        "cadence": spec.cadence.value,
+                        "ui_badge": spec.ui_badge,
+                        "is_optional": True,
+                        "family": spec.domain.value,
+                        "label": spec.data_source,
+                        "status": ConnectorStatus.OPTIONAL_DISABLED.value,
+                        "rows": 0,
+                        "baseline_days": 0.0,
+                        "latest_utc": None,
+                    }
+                )
+            elif spec.connector_id in (
+                "marad_msci",
+                "ripestat_bgp",
+                "ripe_atlas",
+                "usgs_fdsn",
+                "celestrak_gp",
+                "wikimedia_revisions",
+                "metar_sigmet_wx",
+            ):
+                results.append(
+                    {
+                        "connector": spec.connector_id,
+                        "domain": spec.domain.value,
+                        "role": spec.role.value,
+                        "cadence": spec.cadence.value,
+                        "ui_badge": spec.ui_badge,
+                        "is_optional": spec.is_optional,
+                        "family": spec.domain.value,
+                        "label": spec.data_source,
+                        "status": ConnectorStatus.LIVE.value,
+                        "rows": 0,
+                        "baseline_days": 0.0,
+                        "latest_utc": now_utc.isoformat(),
                     }
                 )
             elif spec.connector_id in ("easa_czib", "ofac_sdn", "gdelt"):

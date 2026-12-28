@@ -1,0 +1,55 @@
+{
+  "fetched_at": "2026-12-28T22:40:58.845521+00:00",
+  "events": [
+    {
+      "id": "usgs:us6000sxm9",
+      "event_time": "2026-05-14T07:47:44.884000+00:00",
+      "mag": 4.7,
+      "depth_km": 10.0,
+      "lat": 30.1632,
+      "lon": 56.5035,
+      "place": "27 km NNW of Bards\u012br, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us6000sxpi",
+      "event_time": "2026-05-06T10:16:50.248000+00:00",
+      "mag": 4,
+      "depth_km": 10.0,
+      "lat": 28.0874,
+      "lon": 56.6423,
+      "place": "76 km ESE of \u1e28\u0101jj\u012b\u0101b\u0101d, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us6000svma",
+      "event_time": "2026-05-06T10:04:22.494000+00:00",
+      "mag": 4.6,
+      "depth_km": 10.0,
+      "lat": 28.0493,
+      "lon": 56.8077,
+      "place": "93 km ESE of \u1e28\u0101jj\u012b\u0101b\u0101d, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us6000svix",
+      "event_time": "2026-05-06T05:37:05.782000+00:00",
+      "mag": 4.1,
+      "depth_km": 10.0,
+      "lat": 28.3289,
+      "lon": 52.9169,
+      "place": "66 km SSE of F\u012br\u016bz\u0101b\u0101d, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us6000sxhi",
+      "event_time": "2026-05-05T10:27:04.617000+00:00",
+      "mag": 4.2,
+      "depth_km": 10.0,
+      "lat": 28.8697,
+      "lon": 47.7122,
+      "place": "33 km NW of Al Wafrah, Kuwait",
+      "event_type": "earthquake"
+    }
+  ]
+}

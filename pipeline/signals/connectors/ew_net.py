@@ -1,16 +1,30 @@
-"""EW_NET domain connectors: Kp-gated GPSJam H3 GNSS interference & IODA/BGP outages."""
+"""EW_NET domain connectors: GPSJam H3 (Kp-gated), IODA/BGP, RIPEstat microstructure & Atlas."""
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 import duckdb
+import httpx
 import psycopg
 
-from pipeline.signals.baseline import clamp_score
-from pipeline.signals.connectors._common import DEFAULT_SILVER_DIR, as_utc, parquet_glob
+from pipeline.signals.baseline import clamp_score, compute_mean_std, compute_z_score
+from pipeline.signals.connectors._common import (
+    DEFAULT_SILVER_DIR,
+    SIGNAL_CACHE_DIR,
+    USER_AGENT,
+    as_utc,
+    cache_read,
+    cache_write,
+    cb_is_open,
+    cb_record_fail,
+    cb_record_ok,
+    evaluate_dead_mans_switch,
+    parquet_glob,
+    slug_hash,
+)
 from pipeline.signals.contract import (
     BaselineMode,
     Cadence,
@@ -20,6 +34,188 @@ from pipeline.signals.contract import (
     SignalReading,
     SignalRole,
 )
+
+RIPESTAT_COUNTRY_STATS_URL = "https://stat.ripe.net/data/country-routing-stats/data.json"
+RIPE_ATLAS_PROBES_URL = "https://atlas.ripe.net/api/v2/probes/"
+
+
+def score_bgp_microstructure(
+    stats: list[dict[str, Any]],
+    *,
+    t_c: datetime,
+    recent_hours: int = 24,
+    baseline_days: int = 14,
+) -> dict[str, Any]:
+    """Detect prefix withdrawals, ASN drops & routing churn strictly <= `t_c`."""
+    tc = as_utc(t_c)
+    rec_start = tc - timedelta(hours=recent_hours)
+    base_start = tc - timedelta(days=baseline_days)
+
+    recent_pts: list[tuple[datetime, float, float]] = []
+    base_pts: list[tuple[datetime, float, float]] = []
+    for row in stats:
+        ts_raw = row.get("stats_date")
+        if not ts_raw:
+            continue
+        try:
+            dt_u = as_utc(datetime.fromisoformat(str(ts_raw).replace("Z", "+00:00")))
+        except ValueError:
+            continue
+        if dt_u > tc or dt_u < base_start:
+            continue
+        v4 = row.get("v4_prefixes_ris")
+        asns = row.get("asns_ris")
+        if v4 is None or float(v4) <= 0:
+            continue
+        pt = (dt_u, float(v4), float(asns or 0.0))
+        if dt_u >= rec_start:
+            recent_pts.append(pt)
+        else:
+            base_pts.append(pt)
+
+    if len(recent_pts) < 1 or len(base_pts) < 3:
+        return {
+            "status": "INSUFFICIENT_HISTORY",
+            "bgp_anomaly": False,
+            "anomaly_score": 0.0,
+            "prefix_drop_pct": 0.0,
+            "asn_drop_pct": 0.0,
+            "churn_z_score": 0.0,
+        }
+
+    b_v4_vals = [p[1] for p in base_pts]
+    b_asn_vals = [p[2] for p in base_pts if p[2] > 0]
+    b_v4_mean, b_v4_std = compute_mean_std(b_v4_vals, min_std=10.0)
+    b_asn_mean = sum(b_asn_vals) / len(b_asn_vals) if b_asn_vals else 0.0
+
+    r_v4_min = min(p[1] for p in recent_pts)
+    r_asn_min = min((p[2] for p in recent_pts if p[2] > 0), default=0.0)
+
+    prefix_drop_pct = round(max(0.0, (b_v4_mean - r_v4_min) / max(1.0, b_v4_mean)) * 100.0, 2)
+    asn_drop_pct = (
+        round(max(0.0, (b_asn_mean - r_asn_min) / max(1.0, b_asn_mean)) * 100.0, 2)
+        if b_asn_mean > 0 and r_asn_min > 0
+        else 0.0
+    )
+
+    # First-difference churn (prefix volatility)
+    base_diffs = [abs(b_v4_vals[i] - b_v4_vals[i - 1]) for i in range(1, len(b_v4_vals))]
+    rec_diffs = [abs(recent_pts[i][1] - recent_pts[i - 1][1]) for i in range(1, len(recent_pts))]
+    if base_diffs and rec_diffs:
+        ch_mean, ch_std = compute_mean_std(base_diffs, min_std=5.0)
+        churn_z = compute_z_score(max(rec_diffs), ch_mean, ch_std, min_std=5.0)
+    else:
+        churn_z = 0.0
+
+    v4_drop_z = compute_z_score(b_v4_mean - r_v4_min, 0.0, b_v4_std, min_std=10.0)
+    bgp_anomaly = prefix_drop_pct >= 2.5 or asn_drop_pct >= 3.0 or churn_z >= 3.0
+    raw_score = max(
+        prefix_drop_pct / 12.0,
+        asn_drop_pct / 10.0,
+        max(0.0, churn_z) / 5.0 if churn_z >= 2.5 else 0.0,
+        max(0.0, v4_drop_z) / 6.0 if v4_drop_z >= 2.5 else 0.0,
+    )
+    return {
+        "status": "OK",
+        "bgp_anomaly": bgp_anomaly,
+        "anomaly_score": clamp_score(raw_score) if bgp_anomaly else 0.0,
+        "prefix_drop_pct": prefix_drop_pct,
+        "asn_drop_pct": asn_drop_pct,
+        "churn_z_score": round(churn_z, 2),
+        "baseline_v4_mean": round(b_v4_mean, 1),
+        "recent_v4_min": round(r_v4_min, 1),
+    }
+
+
+def fetch_ripestat_country_stats(
+    country_iso2: str,
+    *,
+    start_utc: datetime,
+    end_utc: datetime,
+    cache_dir: Path = SIGNAL_CACHE_DIR,
+    allow_network: bool = True,
+    timeout_s: float = 10.0,
+) -> list[dict[str, Any]]:
+    """Fetch historical/live RIPEstat hourly country routing statistics."""
+    cc = country_iso2.upper()
+    s_u = as_utc(start_utc)
+    e_u = as_utc(end_utc)
+    key = f"ripestat:{cc}:{s_u.date()}:{e_u.date()}"
+    cpath = cache_dir / f"ripestat_{slug_hash(key)}.json"
+    cached = cache_read(cpath, max_age_s=0.0)
+    if cached and isinstance(cached.get("stats"), list):
+        return list(cached["stats"])
+    if not allow_network or cb_is_open("ripestat_bgp"):
+        return []
+
+    try:
+        resp = httpx.get(
+            RIPESTAT_COUNTRY_STATS_URL,
+            params={
+                "resource": cc,
+                "starttime": s_u.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "endtime": e_u.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            },
+            timeout=timeout_s,
+            headers={"User-Agent": USER_AGENT},
+        )
+        resp.raise_for_status()
+        stats = ((resp.json() or {}).get("data") or {}).get("stats") or []
+        clean = [
+            {
+                "stats_date": s.get("stats_date"),
+                "v4_prefixes_ris": s.get("v4_prefixes_ris"),
+                "v6_prefixes_ris": s.get("v6_prefixes_ris"),
+                "asns_ris": s.get("asns_ris"),
+            }
+            for s in stats
+            if isinstance(s, dict)
+        ]
+        cb_record_ok("ripestat_bgp")
+        cache_write(cpath, {"fetched_at": datetime.now(UTC).isoformat(), "stats": clean})
+        return clean
+    except Exception:
+        cb_record_fail("ripestat_bgp")
+        return []
+
+
+def fetch_ripe_atlas_probe_count(
+    country_iso2: str,
+    *,
+    cache_dir: Path = SIGNAL_CACHE_DIR,
+    allow_network: bool = True,
+    timeout_s: float = 8.0,
+) -> dict[str, Any]:
+    """Fetch connected RIPE Atlas probe count for a country (public read-only API)."""
+    cc = country_iso2.upper()
+    cpath = cache_dir / f"ripe_atlas_{cc}.json"
+    cached = cache_read(cpath, max_age_s=3600.0)
+    if cached:
+        return cached
+    if not allow_network or cb_is_open("ripe_atlas"):
+        return {"status": "CACHE_ONLY", "connected_probes": None}
+
+    try:
+        resp = httpx.get(
+            RIPE_ATLAS_PROBES_URL,
+            params={"country_code": cc, "status": 1, "page_size": 1},
+            timeout=timeout_s,
+            headers={"User-Agent": USER_AGENT},
+        )
+        resp.raise_for_status()
+        cnt = int((resp.json() or {}).get("count") or 0)
+        payload = {
+            "status": "OK",
+            "fetched_at": datetime.now(UTC).isoformat(),
+            "country_code": cc,
+            "connected_probes": cnt,
+        }
+        cb_record_ok("ripe_atlas")
+        cache_write(cpath, payload)
+        return payload
+    except Exception as exc:
+        cb_record_fail("ripe_atlas")
+        return {"status": f"ERROR:{type(exc).__name__}", "connected_probes": None}
 
 
 def compute_ew_and_infra_signals(
@@ -117,6 +313,10 @@ def evaluate_ew_net_readings(
     t_k: datetime,
     kp_index: float | None,
     silver_dir: Path = DEFAULT_SILVER_DIR,
+    bgp_stats: list[dict[str, Any]] | None = None,
+    atlas_observed: float | None = None,
+    atlas_baseline: float | None = None,
+    collector_status: str = "LIVE",
 ) -> tuple[list[SignalReading], dict[str, Any]]:
     """Emit unified `SignalReading` observations for the `EW_NET` domain."""
     tv = as_utc(t_v)
@@ -175,5 +375,57 @@ def evaluate_ew_net_readings(
                 evidence_ids=[f"ioda:outage:{iso}:{hits}"],
             )
         )
+
+    if bgp_stats:
+        bgp = score_bgp_microstructure(bgp_stats, t_c=tv)
+        ew_infra["bgp_microstructure"] = bgp
+        if bgp.get("bgp_anomaly"):
+            iso = (country_iso2 or "XX").upper()
+            readings.append(
+                SignalReading(
+                    connector_id="ripestat_bgp",
+                    domain=DomainId.EW_NET,
+                    sub_signal="bgp_microstructure",
+                    cadence=Cadence.FAST_2_12H,
+                    role=SignalRole.CORROBORATOR,
+                    value=float(bgp.get("prefix_drop_pct") or 0.0),
+                    baseline_days=14.0,
+                    baseline_mode=BaselineMode.FLAT_14D,
+                    anomaly_score=float(bgp["anomaly_score"]),
+                    direction=Direction.ESCALATING,
+                    status=ConnectorStatus.LIVE,
+                    event_time=tv,
+                    ingested_at=tk,
+                    evidence_ids=[f"bgp:micro:{iso}:{bgp['prefix_drop_pct']}pct"],
+                )
+            )
+
+    if atlas_observed is not None and atlas_baseline is not None:
+        dms = evaluate_dead_mans_switch(
+            observed_count=atlas_observed,
+            baseline_mean=atlas_baseline,
+            collector_status=collector_status,
+            min_baseline=5.0,
+        )
+        ew_infra["atlas_dms"] = dms
+        if dms.get("triggered"):
+            readings.append(
+                SignalReading(
+                    connector_id="ripe_atlas",
+                    domain=DomainId.EW_NET,
+                    sub_signal="DEAD_MANS_SWITCH",
+                    cadence=Cadence.FAST_2_12H,
+                    role=SignalRole.CORROBORATOR,
+                    value=float(dms["drop_ratio"]),
+                    baseline_days=14.0,
+                    baseline_mode=BaselineMode.FLAT_14D,
+                    anomaly_score=clamp_score(float(dms["drop_ratio"])),
+                    direction=Direction.ESCALATING,
+                    status=ConnectorStatus.LIVE,
+                    event_time=tv,
+                    ingested_at=tk,
+                    evidence_ids=[f"atlas:dms:{(country_iso2 or 'XX').upper()}"],
+                )
+            )
 
     return readings, ew_infra

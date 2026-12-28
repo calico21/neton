@@ -1,0 +1,75 @@
+{
+  "fetched_at": "2026-12-28T22:39:51.567083+00:00",
+  "events": [
+    {
+      "id": "usgs:us6000tgyr",
+      "event_time": "2026-07-25T07:40:09.450000+00:00",
+      "mag": 4.1,
+      "depth_km": 10.0,
+      "lat": 34.247,
+      "lon": 45.1566,
+      "place": "36 km NE of Al Miqd\u0101d\u012byah, Iraq",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us6000tgyq",
+      "event_time": "2026-07-25T07:37:03.402000+00:00",
+      "mag": 4.2,
+      "depth_km": 10.0,
+      "lat": 27.4481,
+      "lon": 55.0632,
+      "place": "94 km ESE of Ger\u0101sh, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000t2ms",
+      "event_time": "2026-07-23T07:58:46.438000+00:00",
+      "mag": 4.4,
+      "depth_km": 10.0,
+      "lat": 30.0449,
+      "lon": 50.9206,
+      "place": "36 km SSE of Dogonbadan, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000t1vq",
+      "event_time": "2026-07-20T03:48:50.281000+00:00",
+      "mag": 5.2,
+      "depth_km": 10.0,
+      "lat": 34.5251,
+      "lon": 46.5226,
+      "place": "30 km S of Jav\u0101nr\u016bd, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000t1vp",
+      "event_time": "2026-07-20T03:43:18.681000+00:00",
+      "mag": 4.8,
+      "depth_km": 10.0,
+      "lat": 34.5646,
+      "lon": 46.5005,
+      "place": "25 km S of Jav\u0101nr\u016bd, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000t1q8",
+      "event_time": "2026-07-19T02:25:19.869000+00:00",
+      "mag": 4.9,
+      "depth_km": 10.0,
+      "lat": 32.556,
+      "lon": 48.6982,
+      "place": "31 km NE of Shahrak-e K\u016bl\u016br\u012b, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000t1df",
+      "event_time": "2026-07-13T21:17:41.950000+00:00",
+      "mag": 4.1,
+      "depth_km": 10.0,
+      "lat": 30.8758,
+      "lon": 51.4865,
+      "place": "24 km NNW of Yasuj, Iran",
+      "event_type": "earthquake"
+    }
+  ]
+}

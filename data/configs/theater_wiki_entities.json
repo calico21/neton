@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "description": "Curated pre-existing public entities per theater for zero-hindsight Wikimedia multilingual revision velocity (NO post-event article titles).",
+  "theaters": {
+    "CU": {
+      "en": ["Havana", "Port of Havana", "Mariel, Cuba", "Cuban Revolutionary Armed Forces"],
+      "es": ["La Habana", "Puerto de La Habana", "Fuerzas Armadas Revolucionarias de Cuba"]
+    },
+    "IR": {
+      "en": ["Iran", "Strait of Hormuz", "Bandar Abbas", "Kharg Island", "Islamic Revolutionary Guard Corps", "Isfahan"],
+      "fa": ["ایران", "تنگه هرمز", "بندرعباس", "جزیره خارگ", "سپاه پاسداران انقلاب اسلامی"]
+    },
+    "SY": {
+      "en": ["Syria", "Deir ez-Zor", "Palmyra", "United States Central Command"],
+      "ar": ["سوريا", "دير الزور"]
+    },
+    "VE": {
+      "en": ["Venezuela", "Caracas", "Miraflores Palace", "Bolivarian National Armed Forces"],
+      "es": ["Venezuela", "Caracas", "Palacio de Miraflores"]
+    },
+    "IL": {
+      "en": ["Israel", "Israel Defense Forces", "Tel Aviv"],
+      "he": ["ישראל", "צה\"ל"]
+    },
+    "LB": {
+      "en": ["Lebanon", "Beirut", "Hezbollah"],
+      "ar": ["لبنان", "بيروت"]
+    },
+    "RU": {
+      "en": ["Moscow", "Russian Armed Forces", "Baltic Fleet"],
+      "ru": ["Москва", "Вооружённые силы Российской Федерации"]
+    }
+  },
+  "case_overrides": {
+    "strike_04_iran_tunb_july15": {
+      "en": ["Greater and Lesser Tunbs", "Strait of Hormuz", "Bandar Abbas"],
+      "fa": ["تنگه هرمز", "جزایر سه‌گانه"]
+    },
+    "false_02_kharg_deadline_apr06": {
+      "en": ["Kharg Island", "Iran", "Strait of Hormuz"],
+      "fa": ["جزیره خارگ", "تنگه هرمز"]
+    },
+    "false_03_mideast_truce_apr21": {
+      "en": ["Iran", "Israel", "Lebanon", "Strait of Hormuz"],
+      "fa": ["ایران", "تنگه هرمز"]
+    }
+  }
+}

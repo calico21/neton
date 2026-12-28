@@ -1,0 +1,125 @@
+{
+  "fetched_at": "2026-12-28T22:41:25.752432+00:00",
+  "events": [
+    {
+      "id": "usgs:us7000tvpc",
+      "event_time": "2026-11-03T17:07:49.403000+00:00",
+      "mag": 4.1,
+      "depth_km": 10.0,
+      "lat": 29.0945,
+      "lon": 60.3716,
+      "place": "65 km SW of Zahedan, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000tulr",
+      "event_time": "2026-11-01T00:49:13.121000+00:00",
+      "mag": 4,
+      "depth_km": 10.0,
+      "lat": 28.113,
+      "lon": 51.5621,
+      "place": "118 km SE of Bushehr, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000tukm",
+      "event_time": "2026-10-31T21:20:39.450000+00:00",
+      "mag": 5.1,
+      "depth_km": 10.0,
+      "lat": 28.1564,
+      "lon": 51.5821,
+      "place": "115 km SE of Bushehr, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000tujw",
+      "event_time": "2026-10-31T17:16:16.182000+00:00",
+      "mag": 4.2,
+      "depth_km": 10.0,
+      "lat": 27.5807,
+      "lon": 53.5216,
+      "place": "61 km W of Ger\u0101sh, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000twjf",
+      "event_time": "2026-10-28T02:48:57.284000+00:00",
+      "mag": 4.1,
+      "depth_km": 10.0,
+      "lat": 27.6488,
+      "lon": 54.601,
+      "place": "45 km E of Ger\u0101sh, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000ttl5",
+      "event_time": "2026-10-28T00:51:28.793000+00:00",
+      "mag": 4,
+      "depth_km": 10.0,
+      "lat": 28.2036,
+      "lon": 52.3225,
+      "place": "74 km SSW of F\u012br\u016bz\u0101b\u0101d, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000twa9",
+      "event_time": "2026-10-27T21:15:11.108000+00:00",
+      "mag": 4.1,
+      "depth_km": 10.0,
+      "lat": 29.6299,
+      "lon": 51.4268,
+      "place": "21 km W of K\u0101zer\u016bn, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000tw9q",
+      "event_time": "2026-10-27T13:55:09.498000+00:00",
+      "mag": 4,
+      "depth_km": 10.0,
+      "lat": 27.8643,
+      "lon": 56.4616,
+      "place": "73 km SE of \u1e28\u0101jj\u012b\u0101b\u0101d, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000tw07",
+      "event_time": "2026-10-25T14:08:47.561000+00:00",
+      "mag": 4.2,
+      "depth_km": 10.0,
+      "lat": 32.1068,
+      "lon": 48.9337,
+      "place": "10 km NE of Sh\u016bshtar, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000tu9f",
+      "event_time": "2026-10-23T02:59:59.731000+00:00",
+      "mag": 4.2,
+      "depth_km": 10.0,
+      "lat": 32.1839,
+      "lon": 48.7759,
+      "place": "16 km NNW of Sh\u016bshtar, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000tua9",
+      "event_time": "2026-10-22T00:45:51.101000+00:00",
+      "mag": 4,
+      "depth_km": 10.0,
+      "lat": 26.7718,
+      "lon": 55.0423,
+      "place": "28 km NE of Bandar-e Lengeh, Iran",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us6000u3ru",
+      "event_time": "2026-10-21T01:31:15.918000+00:00",
+      "mag": 4,
+      "depth_km": 10.0,
+      "lat": 28.9713,
+      "lon": 52.0552,
+      "place": "52 km WNW of F\u012br\u016bz\u0101b\u0101d, Iran",
+      "event_type": "earthquake"
+    }
+  ]
+}

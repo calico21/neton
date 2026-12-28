@@ -40,16 +40,21 @@ from pipeline.signals.baseline import apply_warmup_shrinkage
 from pipeline.signals.connectors.air import evaluate_air_readings
 from pipeline.signals.connectors.context import (
     build_gdelt_context_readings,
+    compute_gdelt_anti_echo_metrics,
     extract_counter_indicators,
 )
 from pipeline.signals.connectors.ew_net import evaluate_ew_net_readings
 from pipeline.signals.connectors.gates import (
     build_space_weather_gate_reading,
+    build_weather_gate_reading,
+    evaluate_weather_gate,
+    fetch_awc_live_sigmets,
     query_latest_kp,
 )
 from pipeline.signals.connectors.maritime import evaluate_maritime_readings
 from pipeline.signals.connectors.markets import evaluate_market_reading
 from pipeline.signals.contract import Direction, DomainId, SignalReading
+from pipeline.signals.motifs import detect_sequence_motifs
 from pipeline.signals.registry import (
     DOMAIN_BY_ID,
     map_label_to_domain,
@@ -696,12 +701,26 @@ def build_verdict_context(
         contradictions.append("OFFICIAL_RHETORIC_ONLY")
 
     # 5. Collect unified SignalReadings across registered domains (strictly <= (t_v, t_k))
+    country_iso2 = str(target.get("country_iso2") or "").strip().upper() or None
     all_readings: list[SignalReading] = readings_from_legacy_signals(physical_signals)
     all_readings.append(build_space_weather_gate_reading(kp_val, t_v=tv, t_k=tk))
 
+    cached_sigmets = (
+        fetch_awc_live_sigmets(allow_network=allow_connector_network)
+        if use_live_connectors
+        else []
+    )
+    go_nogo_env = evaluate_weather_gate(
+        bbox=bbox,
+        country_iso2=country_iso2,
+        t_v=tv,
+        sigmets=cached_sigmets,
+    )
+    all_readings.append(build_weather_gate_reading(go_nogo_env, t_v=tv, t_k=tk))
+    wx_explained = bool(go_nogo_env.get("weather_explained"))
+
     connector_baseline_days = 0.0
     if use_live_connectors and bbox:
-        country_iso2 = str(target.get("country_iso2") or "").strip().upper() or None
         firs = ["MUFH"] if any(k in target_keywords for k in ("mufh", "cuba", "havana")) else []
 
         air_readings, air_sig, closure_sig = evaluate_air_readings(
@@ -711,6 +730,7 @@ def build_verdict_context(
             t_v=tv,
             t_k=tk,
             allow_network=allow_connector_network,
+            weather_explained=wx_explained,
         )
         connector_baseline_days = max(
             connector_baseline_days, float(air_sig.get("baseline_days") or 0.0)
@@ -783,18 +803,34 @@ def build_verdict_context(
 
     official_cnt = sum(1 for c in narrative_claims if bool(c.get("official_or_gov")))
     official_ratio = official_cnt / max(1, len(narrative_claims)) if narrative_claims else 0.0
+    raw_spike = 1.0 + 0.15 * len(narrative_claims)
+    eff_spike = (
+        apply_warmup_shrinkage(raw_spike, connector_baseline_days)
+        if target.get("warmup_baseline") or connector_baseline_days < 3.0
+        else raw_spike
+    )
+    anti_echo_metrics = compute_gdelt_anti_echo_metrics(
+        narrative_claims,
+        recent_24h=[
+            {
+                "source_domain": c.get("id", "unknown"),
+                "cluster_key": c.get("id", ""),
+                "event_root_code": c.get("root_code", ""),
+                "avg_tone": c.get("goldstein_min", 0.0),
+            }
+            for c in narrative_claims
+        ],
+        baseline_prior=[],
+        country_codes=[country_iso2] if country_iso2 else [],
+        spike_ratio=eff_spike,
+    )
     counter_inds, cameo_ratios = extract_counter_indicators(
         narrative_claims=narrative_claims,
         prediction_market_signal=market_signal,
         physical_stand_down_flags=[
             f for f in agg_pre.stand_down_flags if not f.startswith("MARKETS_BEHAVIOR:")
         ],
-    )
-    raw_spike = 1.0 + 0.15 * len(narrative_claims)
-    eff_spike = (
-        apply_warmup_shrinkage(raw_spike, connector_baseline_days)
-        if target.get("warmup_baseline") or connector_baseline_days < 3.0
-        else raw_spike
+        anti_echo_metrics=anti_echo_metrics,
     )
     rhetoric_score, phys_score = compute_dual_axis_scores(
         spike_ratio=eff_spike,
@@ -812,9 +848,18 @@ def build_verdict_context(
         rhetoric_score=rhetoric_score,
         t_v=tv,
         t_k=tk,
+        anti_echo_metrics=anti_echo_metrics,
     )
-    agg = aggregate_signals([*all_readings, *ctx_readings])
+    final_readings = [*all_readings, *ctx_readings]
+    agg = aggregate_signals(final_readings)
     domain_assessments = [da.model_dump(mode="json") for da in agg.voting_domains]
+    sequence_motifs = detect_sequence_motifs(
+        final_readings,
+        t_v=tv,
+        t_k=tk,
+        weather_explained_air=agg.weather_explained_air,
+        anti_echo_metrics=anti_echo_metrics,
+    )
 
     esc_level = compute_escalation_level(
         active_physical_families=active_families,
@@ -836,6 +881,9 @@ def build_verdict_context(
         "fast_physical_families": fast_fams,
         "slow_physical_families": slow_fams,
         "domain_assessments": domain_assessments,
+        "go_nogo_env": go_nogo_env,
+        "anti_echo_metrics": anti_echo_metrics,
+        "sequence_motifs": sequence_motifs,
         "escalation_level": esc_level,
         "compound_closure_confirmed": compound_closure_confirmed,
         "baseline_days": connector_baseline_days,
@@ -1107,7 +1155,36 @@ def deterministic_verdict_fallback(
 
 
 def _build_ollama_prompt(context: dict[str, Any]) -> str:
-    compact = json.dumps(context, separators=(",", ":"), default=str)
+    ae = context.get("anti_echo_metrics") or {}
+    wx = context.get("go_nogo_env") or {}
+    compact_ctx = {
+        "target_id": context.get("target_id"),
+        "name": context.get("name"),
+        "rhetoric_score": context.get("rhetoric_score"),
+        "physical_commitment_score": context.get("physical_commitment_score"),
+        "active_physical_families": context.get("active_physical_families") or [],
+        "escalation_level": context.get("escalation_level"),
+        "counter_indicators": context.get("counter_indicators") or [],
+        "prediction_market_signal": context.get("prediction_market_signal"),
+        "anti_echo": {
+            "entropy_norm": ae.get("domain_entropy_norm"),
+            "echo_flag": ae.get("echo_flag"),
+            "organic": ae.get("organic_signal_flag"),
+        }
+        if ae
+        else {},
+        "wx_gate": {
+            "go_nogo": wx.get("go_nogo"),
+            "lunar": (wx.get("lunar") or {}).get("visibility_class"),
+        }
+        if wx
+        else {},
+        "motifs": [m.get("motif") for m in (context.get("sequence_motifs") or [])],
+        "physical_signals": (context.get("physical_signals") or [])[:6],
+        "narrative_claims": (context.get("narrative_claims") or [])[:6],
+        "contradictions_or_missing": context.get("contradictions_or_missing") or [],
+    }
+    compact = json.dumps(compact_ctx, separators=(",", ":"), default=str)
     return (
         "You are a contradiction-first intelligence verdict engine. "
         "Output ONLY valid JSON matching the schema. NO essays, NO markdown, NO preamble.\n"
@@ -1149,9 +1226,10 @@ def call_ollama_verdict(
     with _gpu_mutex() as got_gpu:
         if not got_gpu:
             fb, flags = deterministic_verdict_fallback(context, valid_evidence_ids)
-            return fb, "deterministic_fallback:gpu_busy", flags
+            return fb, "deterministic_fallback:lock_busy", flags
 
         last_err = ""
+        fallback_reason = "http_error"
         for attempt in range(2):
             cur_prompt = (
                 prompt
@@ -1165,7 +1243,7 @@ def call_ollama_verdict(
                     "format": schema,
                     "stream": False,
                     "keep_alive": 0,
-                    "options": {"temperature": 0.0, "num_ctx": 4096, "num_predict": 260},
+                    "options": {"temperature": 0.0, "num_ctx": 4096, "num_predict": 320},
                 }
                 if model.startswith("qwen3"):
                     payload["think"] = False
@@ -1180,12 +1258,19 @@ def call_ollama_verdict(
                     else f"ollama:{model}"
                 )
                 return checked, mode, flags
-            except (httpx.HTTPError, json.JSONDecodeError, ValidationError, ValueError) as exc:
+            except httpx.TimeoutException as exc:
                 last_err = str(exc)
+                fallback_reason = "timeout"
+            except httpx.HTTPError as exc:
+                last_err = str(exc)
+                fallback_reason = "http_error"
+            except (json.JSONDecodeError, ValidationError, ValueError) as exc:
+                last_err = str(exc)
+                fallback_reason = "schema_error"
 
     fb, flags = deterministic_verdict_fallback(context, valid_evidence_ids)
-    flags.append("ollama_fallback")
-    return fb, "deterministic_fallback", flags
+    flags.append(f"ollama_fallback:{fallback_reason}")
+    return fb, f"deterministic_fallback:{fallback_reason}", flags
 
 
 def discover_verdict_targets(
@@ -1373,6 +1458,9 @@ def generate_and_persist_verdicts(
                 "kp_index": ctx["kp_index"],
                 "contradictions_or_missing": ctx["contradictions_or_missing"],
                 "domain_assessments": ctx.get("domain_assessments") or [],
+                "go_nogo_env": ctx.get("go_nogo_env") or {},
+                "anti_echo_metrics": ctx.get("anti_echo_metrics") or {},
+                "sequence_motifs": ctx.get("sequence_motifs") or [],
             },
         }
         results.append(rec)

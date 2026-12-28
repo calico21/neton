@@ -1,0 +1,35 @@
+{
+  "fetched_at": "2026-12-28T22:40:36.874219+00:00",
+  "events": [
+    {
+      "id": "usgs:us7000rrdt",
+      "event_time": "2026-01-01T16:11:06.020000+00:00",
+      "mag": 4.1,
+      "depth_km": 29.894,
+      "lat": 10.5874,
+      "lon": -62.6707,
+      "place": "17 km E of Yaguaraparo, Venezuela",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000rlwx",
+      "event_time": "2026-01-01T12:37:06.282000+00:00",
+      "mag": 4.6,
+      "depth_km": 25.47,
+      "lat": 10.4676,
+      "lon": -72.1167,
+      "place": "26 km NE of La Villa del Rosario, Venezuela",
+      "event_type": "earthquake"
+    },
+    {
+      "id": "usgs:us7000rkng",
+      "event_time": "2025-12-25T02:38:27.062000+00:00",
+      "mag": 4.3,
+      "depth_km": 173.442,
+      "lat": 6.6699,
+      "lon": -72.9808,
+      "place": "4 km ESE of Aratoca, Colombia",
+      "event_type": "earthquake"
+    }
+  ]
+}

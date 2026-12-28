@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-28T22:23:40.055763+00:00",
+  "generated_at": "2026-12-28T22:43:25.630569+00:00",
   "anchor_utc": "2026-12-28T21:14:23.255396+00:00",
   "horizon_hours": 72,
   "engine_mode": "deterministic_fallback",
@@ -155,7 +155,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "32fca16418b6813147bdcb7b",
+      "input_hash": "1471578610d5c49eb26871d2",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 1,
@@ -182,7 +182,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "deb896d29930a27eedcb64ff",
+      "input_hash": "11f755c7ba0775fcc4f84656",
       "ctx_physical_count": 2,
       "ctx_narrative_count": 0,
       "materialized": 1,
@@ -209,7 +209,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "7f6e8dcf2324321b6a35298b",
+      "input_hash": "03aed899b0413caad07b1be6",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 1,
@@ -236,7 +236,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "5188e1da1b5eb489a8bb7b22",
+      "input_hash": "2aac616bc3f756b360996162",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 1,
@@ -263,7 +263,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "93e17e248e639b767118642f",
+      "input_hash": "f9abbd54560057a6353a523d",
       "ctx_physical_count": 2,
       "ctx_narrative_count": 0,
       "materialized": 1,
@@ -290,7 +290,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "21827a886e68c4dbe9669228",
+      "input_hash": "c96bd2e61bd260a327029b84",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 1,
@@ -318,8 +318,8 @@
       "escalation_level": "L3_HIGH",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "8ed50046295205a95cc34208",
-      "ctx_physical_count": 8,
+      "input_hash": "a12f20469dadae5f6cea9d77",
+      "ctx_physical_count": 10,
       "ctx_narrative_count": 0,
       "materialized": 1,
       "noise_or_spin": 0,
@@ -346,8 +346,8 @@
       "escalation_level": "L3_HIGH",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "e84af56f33801602fdd555b8",
-      "ctx_physical_count": 9,
+      "input_hash": "395fa1ab3f54b6ca8d830c29",
+      "ctx_physical_count": 11,
       "ctx_narrative_count": 0,
       "materialized": 1,
       "noise_or_spin": 0,
@@ -374,8 +374,8 @@
       "escalation_level": "L3_HIGH",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "b65bde65653f391c637caa9b",
-      "ctx_physical_count": 14,
+      "input_hash": "1b36715df793d8e720e9eb84",
+      "ctx_physical_count": 15,
       "ctx_narrative_count": 0,
       "materialized": 1,
       "noise_or_spin": 0,
@@ -402,8 +402,8 @@
       "escalation_level": "L3_HIGH",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "7785a5b5a9002cfd3a464894",
-      "ctx_physical_count": 14,
+      "input_hash": "b15353e6e6a244252b64f7e8",
+      "ctx_physical_count": 15,
       "ctx_narrative_count": 0,
       "materialized": 1,
       "noise_or_spin": 0,
@@ -430,7 +430,7 @@
       "escalation_level": "L3_HIGH",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "3c1afc1d3b652421d9e83d86",
+      "input_hash": "f4496a9a33a1137d0266fbfd",
       "ctx_physical_count": 6,
       "ctx_narrative_count": 0,
       "materialized": 1,
@@ -457,8 +457,8 @@
       "escalation_level": "L2_ELEVATED",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "185ddf187d04476e57f38e74",
-      "ctx_physical_count": 8,
+      "input_hash": "b872758b7f6e28736abc3ca1",
+      "ctx_physical_count": 9,
       "ctx_narrative_count": 0,
       "materialized": 1,
       "noise_or_spin": 0,
@@ -484,8 +484,8 @@
       "escalation_level": "L2_ELEVATED",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "f8d7430d11e8f501b0643ecc",
-      "ctx_physical_count": 12,
+      "input_hash": "b005bfe307ee9fa49c151c00",
+      "ctx_physical_count": 13,
       "ctx_narrative_count": 0,
       "materialized": 1,
       "noise_or_spin": 0,
@@ -511,8 +511,8 @@
       "escalation_level": "L2_ELEVATED",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "efe6429f9621daf9dc1aa190",
-      "ctx_physical_count": 13,
+      "input_hash": "6436a648ee757370c8df3d1c",
+      "ctx_physical_count": 14,
       "ctx_narrative_count": 0,
       "materialized": 1,
       "noise_or_spin": 0,
@@ -538,8 +538,8 @@
       "escalation_level": "L2_ELEVATED",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "942487b0b9231e2aafee1098",
-      "ctx_physical_count": 13,
+      "input_hash": "7125144c17ef4f4558b2c53f",
+      "ctx_physical_count": 14,
       "ctx_narrative_count": 0,
       "materialized": 1,
       "noise_or_spin": 0,
@@ -567,7 +567,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "e63a76aeda55503f361f673b",
+      "input_hash": "b9e84623d33c13557af74545",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -594,7 +594,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "c585d9212578fc41b2a7ed2d",
+      "input_hash": "68368553abd910d431362803",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -621,7 +621,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "503ca7f686dbccd2cbd32dd8",
+      "input_hash": "e5bdc48d1260c2133a691a6c",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -648,7 +648,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "7ae1ddac90fccd5d318742f3",
+      "input_hash": "910201db7e6de99735881bf2",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -675,7 +675,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "0725c1ae6058d64042ddc503",
+      "input_hash": "768a8d4add5c0d6497f42a36",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -702,7 +702,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "d91a71f0a3a718d4c433da06",
+      "input_hash": "b8f7ac0a78d60b8292656a70",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -729,7 +729,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "90b9c6861c0af70c09421810",
+      "input_hash": "222a425fd8e8b0abf86ba188",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -756,7 +756,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "5647177914108c73b4d1063e",
+      "input_hash": "261f3a35e76a73a34770bbb1",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -783,7 +783,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "01f28e981bb81fb014d7bfb7",
+      "input_hash": "f5047fd3abea332225d58e4d",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 1,
@@ -810,7 +810,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "52674c708f8160685fb4588a",
+      "input_hash": "b723fc2ec20f73aedbba409c",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -837,7 +837,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "26f7586823141e803069cad6",
+      "input_hash": "4749eff6942ab190b25d66ba",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -864,7 +864,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "ca0c73ce81b6186f7f0da1f2",
+      "input_hash": "340ceae1048678b76c22cdb4",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -891,7 +891,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "39d347d35cb02ac1bbf0bc1f",
+      "input_hash": "7eb24f456b5e9954efa3e93c",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -918,7 +918,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "4ab6b67f70d9a888d44be5fa",
+      "input_hash": "11906321577964e5c9132362",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -945,7 +945,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "1c2e461ded838d4aa1ccc369",
+      "input_hash": "179bc061ac6f6eb098a5e367",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -972,7 +972,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "e5c6177ee19dbc97c60a0d31",
+      "input_hash": "845ed0572b6dc555bb05f2bf",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -999,7 +999,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "48c50656374c045532cef849",
+      "input_hash": "0dcb619e7eb71f0e2c4adbd1",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 1,
@@ -1026,7 +1026,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "65fcaf75eda8e2f59622504f",
+      "input_hash": "db390acc896746cf86746252",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 1,
@@ -1053,7 +1053,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "7125c45088c3a4c5578e189a",
+      "input_hash": "da055e8136169704b028707a",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -1080,7 +1080,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "d5da8091cbb75229ff8a3a05",
+      "input_hash": "c90f6da2e64f2fbecba02d16",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 1,
@@ -1107,7 +1107,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "7c42622d3ca587b01bc1384a",
+      "input_hash": "2f62f3d735e9473f9f11aab1",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 1,
@@ -1134,7 +1134,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "64af913e7213d6783d1bc280",
+      "input_hash": "98106ad601d5fea5e492404c",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -1161,7 +1161,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "009d6b731a96cdff96504b48",
+      "input_hash": "a7b423abfb273ca98c8cb08c",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -1188,7 +1188,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "58d33e352c45e3942ba6e12c",
+      "input_hash": "c9b05344476445ade367668f",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 1,
@@ -1215,7 +1215,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "8c7ab20c6956c141550d509d",
+      "input_hash": "2bb4a27c52b0e0a6e11b0620",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 1,
@@ -1242,7 +1242,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "fd0a28018c1108e5d419c191",
+      "input_hash": "b31e58c56335abfa59381360",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 1,
@@ -1269,7 +1269,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "bf2570ea016d11fb824bb778",
+      "input_hash": "82c2be93b1a394544f7e9264",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -1296,7 +1296,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "1f29e138a9c0714a0a527581",
+      "input_hash": "ef67812c7b844c562dd64389",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 1,
@@ -1323,7 +1323,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "0733e66113cd711e140fbd4e",
+      "input_hash": "377c20ee7dad2b707ef58c24",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 1,
@@ -1350,7 +1350,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "3c0505055e71c144883a9123",
+      "input_hash": "8cefd4899fd29ef3e3ec18f8",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -1377,7 +1377,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "1f8cc5f7892a448f5abba17a",
+      "input_hash": "44416049f52af38c32f1c1a3",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -1404,7 +1404,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "e15b7cff6d57bc58967f8026",
+      "input_hash": "a424b045340371f1c06db7a4",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 1,
@@ -1431,7 +1431,7 @@
       "escalation_level": "L2_ELEVATED",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "695bb15dc9064c4bfb64d69f",
+      "input_hash": "d3940620c40364dc97f67888",
       "ctx_physical_count": 3,
       "ctx_narrative_count": 0,
       "materialized": 1,
@@ -1458,7 +1458,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "32fca16418b6813147bdcb7b",
+      "input_hash": "1471578610d5c49eb26871d2",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 1,
@@ -1485,7 +1485,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "9c743ad040431809aa188325",
+      "input_hash": "fb93fa6da988b7485da61cdb",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -1512,7 +1512,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "deb896d29930a27eedcb64ff",
+      "input_hash": "11f755c7ba0775fcc4f84656",
       "ctx_physical_count": 2,
       "ctx_narrative_count": 0,
       "materialized": 1,
@@ -1539,7 +1539,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "7f6e8dcf2324321b6a35298b",
+      "input_hash": "03aed899b0413caad07b1be6",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 1,
@@ -1566,7 +1566,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "ed32bb1df74aaac62db5fcc2",
+      "input_hash": "20d86dc01d9a44a71984c5f9",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -1593,7 +1593,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "2eb586e334e811ef46c94804",
+      "input_hash": "97580c05f6f395e4745dadf9",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -1620,7 +1620,7 @@
       "escalation_level": "L2_ELEVATED",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "fc27369f509c8f6a1d96c1a9",
+      "input_hash": "ae0abd22f4ba4c1884bf0ed1",
       "ctx_physical_count": 3,
       "ctx_narrative_count": 0,
       "materialized": 1,
@@ -1648,7 +1648,7 @@
       "escalation_level": "L3_HIGH",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "3c1afc1d3b652421d9e83d86",
+      "input_hash": "f4496a9a33a1137d0266fbfd",
       "ctx_physical_count": 6,
       "ctx_narrative_count": 0,
       "materialized": 1,
@@ -1675,7 +1675,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "5188e1da1b5eb489a8bb7b22",
+      "input_hash": "2aac616bc3f756b360996162",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 1,
@@ -1702,7 +1702,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "dac5a44550662525ed49c1c5",
+      "input_hash": "1b807d7c6b0685dcd6670dce",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -1729,7 +1729,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "93e17e248e639b767118642f",
+      "input_hash": "f9abbd54560057a6353a523d",
       "ctx_physical_count": 2,
       "ctx_narrative_count": 0,
       "materialized": 1,
@@ -1756,7 +1756,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "21827a886e68c4dbe9669228",
+      "input_hash": "c96bd2e61bd260a327029b84",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 1,
@@ -1783,7 +1783,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "52ea03725be91837b606d49c",
+      "input_hash": "776273305b71e7652c1f8842",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -1810,7 +1810,7 @@
       "guardrail_flags": [
         "and_gate_0_families_cap_035"
       ],
-      "input_hash": "2f3552d720eb5671d64fce2d",
+      "input_hash": "7879f907b37da6ae99917ceb",
       "ctx_physical_count": 0,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -1837,7 +1837,7 @@
       "escalation_level": "L2_ELEVATED",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "9918ccb0b72dbf7ee7bef127",
+      "input_hash": "fa561de9fd5048a8f125925e",
       "ctx_physical_count": 6,
       "ctx_narrative_count": 0,
       "materialized": 1,
@@ -1865,7 +1865,7 @@
       "escalation_level": "L3_HIGH",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "0876d7aa008086bc99b7c479",
+      "input_hash": "51446fbedf539a99dc7e6020",
       "ctx_physical_count": 6,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -1894,7 +1894,7 @@
       "guardrail_flags": [
         "and_gate_1_family_cap_055"
       ],
-      "input_hash": "9478f6945839dfa1469a61cc",
+      "input_hash": "1deb727f8d07e0c9a273a4ac",
       "ctx_physical_count": 13,
       "ctx_narrative_count": 8,
       "materialized": 1,
@@ -1921,7 +1921,7 @@
       "escalation_level": "L2_ELEVATED",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "4326a0d3dd3a1fe55e3fc80e",
+      "input_hash": "877c345f2c905e90196b33df",
       "ctx_physical_count": 19,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -1948,8 +1948,8 @@
       "escalation_level": "L2_ELEVATED",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "185ddf187d04476e57f38e74",
-      "ctx_physical_count": 8,
+      "input_hash": "b872758b7f6e28736abc3ca1",
+      "ctx_physical_count": 9,
       "ctx_narrative_count": 0,
       "materialized": 1,
       "noise_or_spin": 0,
@@ -1977,7 +1977,7 @@
       "guardrail_flags": [
         "and_gate_1_family_cap_055"
       ],
-      "input_hash": "fd6685bc336b04da25a669b1",
+      "input_hash": "c871e22ccf7c8596e4345f49",
       "ctx_physical_count": 5,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -2004,7 +2004,7 @@
       "escalation_level": "L2_ELEVATED",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "69da2043461b8fdb3a321ecd",
+      "input_hash": "50e607145c676adadeb83cd2",
       "ctx_physical_count": 9,
       "ctx_narrative_count": 1,
       "materialized": 0,
@@ -2031,7 +2031,7 @@
       "escalation_level": "L2_ELEVATED",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "34b1afda41420a2eee624fdf",
+      "input_hash": "847b94fa6d07ffa571a32ba2",
       "ctx_physical_count": 9,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -2059,8 +2059,8 @@
       "escalation_level": "L3_HIGH",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "b65bde65653f391c637caa9b",
-      "ctx_physical_count": 14,
+      "input_hash": "1b36715df793d8e720e9eb84",
+      "ctx_physical_count": 15,
       "ctx_narrative_count": 0,
       "materialized": 1,
       "noise_or_spin": 0,
@@ -2087,7 +2087,7 @@
       "escalation_level": "L3_HIGH",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "cbf23ad3d12890d4117c8ea1",
+      "input_hash": "3a7fe3de400cb584018a04ae",
       "ctx_physical_count": 7,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -2116,7 +2116,7 @@
       "guardrail_flags": [
         "and_gate_1_family_cap_055"
       ],
-      "input_hash": "6661b8bd1c89caf5b56d7309",
+      "input_hash": "6868b7e4eaf189c6bbf627fb",
       "ctx_physical_count": 13,
       "ctx_narrative_count": 8,
       "materialized": 1,
@@ -2143,8 +2143,8 @@
       "escalation_level": "L2_ELEVATED",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "9617bbf8ee9cc16f17a9d4f3",
-      "ctx_physical_count": 19,
+      "input_hash": "4728f74dc3f5a05bb2a49764",
+      "ctx_physical_count": 20,
       "ctx_narrative_count": 0,
       "materialized": 0,
       "noise_or_spin": 0,
@@ -2170,8 +2170,8 @@
       "escalation_level": "L2_ELEVATED",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "f8d7430d11e8f501b0643ecc",
-      "ctx_physical_count": 12,
+      "input_hash": "b005bfe307ee9fa49c151c00",
+      "ctx_physical_count": 13,
       "ctx_narrative_count": 0,
       "materialized": 1,
       "noise_or_spin": 0,
@@ -2199,8 +2199,8 @@
       "guardrail_flags": [
         "and_gate_1_family_cap_055"
       ],
-      "input_hash": "345866c14d2093c880eee747",
-      "ctx_physical_count": 7,
+      "input_hash": "51500ad87579ac966b6d62ac",
+      "ctx_physical_count": 8,
       "ctx_narrative_count": 0,
       "materialized": 0,
       "noise_or_spin": 1,
@@ -2226,7 +2226,7 @@
       "escalation_level": "L2_ELEVATED",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "d2a4e5613f5f2561661c9532",
+      "input_hash": "22cdbe6fb0d8c2d59bab9fc8",
       "ctx_physical_count": 13,
       "ctx_narrative_count": 1,
       "materialized": 0,
@@ -2253,7 +2253,7 @@
       "escalation_level": "L2_ELEVATED",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "11b61b91c10dde62f168d663",
+      "input_hash": "2c7771f03250dd6df8de8ea6",
       "ctx_physical_count": 13,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -2281,8 +2281,8 @@
       "escalation_level": "L3_HIGH",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "7785a5b5a9002cfd3a464894",
-      "ctx_physical_count": 14,
+      "input_hash": "b15353e6e6a244252b64f7e8",
+      "ctx_physical_count": 15,
       "ctx_narrative_count": 0,
       "materialized": 1,
       "noise_or_spin": 0,
@@ -2309,7 +2309,7 @@
       "escalation_level": "L3_HIGH",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "bb6ad2386a34b83965cf2d54",
+      "input_hash": "b9f58c7e34fbdbf4b31f76ae",
       "ctx_physical_count": 5,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -2338,7 +2338,7 @@
       "guardrail_flags": [
         "and_gate_1_family_cap_055"
       ],
-      "input_hash": "d2134d3d6106022f0d5fd3d4",
+      "input_hash": "0b5ff5236ce0b935bf809aef",
       "ctx_physical_count": 13,
       "ctx_narrative_count": 8,
       "materialized": 1,
@@ -2365,8 +2365,8 @@
       "escalation_level": "L2_ELEVATED",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "9214410d1c2f74b3d7cd6df0",
-      "ctx_physical_count": 19,
+      "input_hash": "b7567c3792c1e075201af8bf",
+      "ctx_physical_count": 20,
       "ctx_narrative_count": 0,
       "materialized": 0,
       "noise_or_spin": 0,
@@ -2392,8 +2392,8 @@
       "escalation_level": "L2_ELEVATED",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "efe6429f9621daf9dc1aa190",
-      "ctx_physical_count": 13,
+      "input_hash": "6436a648ee757370c8df3d1c",
+      "ctx_physical_count": 14,
       "ctx_narrative_count": 0,
       "materialized": 1,
       "noise_or_spin": 0,
@@ -2421,8 +2421,8 @@
       "guardrail_flags": [
         "and_gate_1_family_cap_055"
       ],
-      "input_hash": "24aa1d4809cfff64a60c1bb7",
-      "ctx_physical_count": 7,
+      "input_hash": "7c89f07f4ec66571a1e9dd9d",
+      "ctx_physical_count": 8,
       "ctx_narrative_count": 0,
       "materialized": 0,
       "noise_or_spin": 1,
@@ -2448,7 +2448,7 @@
       "escalation_level": "L2_ELEVATED",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "e299a5ad09a6969143ab0056",
+      "input_hash": "579f2d90b7a536ca68a5a50d",
       "ctx_physical_count": 14,
       "ctx_narrative_count": 1,
       "materialized": 0,
@@ -2475,7 +2475,7 @@
       "escalation_level": "L2_ELEVATED",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "621981181d5f4d12bfc6c841",
+      "input_hash": "d1125275d71ac4537a688f74",
       "ctx_physical_count": 13,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -2503,8 +2503,8 @@
       "escalation_level": "L3_HIGH",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "8ed50046295205a95cc34208",
-      "ctx_physical_count": 8,
+      "input_hash": "a12f20469dadae5f6cea9d77",
+      "ctx_physical_count": 10,
       "ctx_narrative_count": 0,
       "materialized": 1,
       "noise_or_spin": 0,
@@ -2531,7 +2531,7 @@
       "escalation_level": "L3_HIGH",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "2b0e4c9ce9f5541d429391b3",
+      "input_hash": "3eb586bf02caf2f4d942ba87",
       "ctx_physical_count": 5,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -2560,7 +2560,7 @@
       "guardrail_flags": [
         "and_gate_1_family_cap_055"
       ],
-      "input_hash": "8b51c727dfd8480efcddd3bc",
+      "input_hash": "11f377824b5165df1496a738",
       "ctx_physical_count": 14,
       "ctx_narrative_count": 8,
       "materialized": 0,
@@ -2587,7 +2587,7 @@
       "escalation_level": "L2_ELEVATED",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "66a18ec1a81477554ce0522d",
+      "input_hash": "540bc093b37ab9381d364258",
       "ctx_physical_count": 20,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -2614,8 +2614,8 @@
       "escalation_level": "L2_ELEVATED",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "942487b0b9231e2aafee1098",
-      "ctx_physical_count": 13,
+      "input_hash": "7125144c17ef4f4558b2c53f",
+      "ctx_physical_count": 14,
       "ctx_narrative_count": 0,
       "materialized": 1,
       "noise_or_spin": 0,
@@ -2643,8 +2643,8 @@
       "guardrail_flags": [
         "and_gate_1_family_cap_055"
       ],
-      "input_hash": "8dd8745b9429b3c877508e61",
-      "ctx_physical_count": 5,
+      "input_hash": "60270e3fcc6de4c738d16152",
+      "ctx_physical_count": 7,
       "ctx_narrative_count": 0,
       "materialized": 0,
       "noise_or_spin": 1,
@@ -2670,7 +2670,7 @@
       "escalation_level": "L2_ELEVATED",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "8b5007433af10acc55a577bf",
+      "input_hash": "496cf4df68e7dd7c1ff80ffe",
       "ctx_physical_count": 15,
       "ctx_narrative_count": 1,
       "materialized": 0,
@@ -2697,7 +2697,7 @@
       "escalation_level": "L2_ELEVATED",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "b4a92f7d4d9a16545ee849ee",
+      "input_hash": "6aa5d3c92652bc3efabbb3c8",
       "ctx_physical_count": 14,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -2725,8 +2725,8 @@
       "escalation_level": "L3_HIGH",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "e84af56f33801602fdd555b8",
-      "ctx_physical_count": 9,
+      "input_hash": "395fa1ab3f54b6ca8d830c29",
+      "ctx_physical_count": 11,
       "ctx_narrative_count": 0,
       "materialized": 1,
       "noise_or_spin": 0,
@@ -2753,7 +2753,7 @@
       "escalation_level": "L3_HIGH",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "1e1b2593af6716ae460a04b4",
+      "input_hash": "75e7661675b5ed02e1a0d65a",
       "ctx_physical_count": 5,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -2782,7 +2782,7 @@
       "guardrail_flags": [
         "and_gate_1_family_cap_055"
       ],
-      "input_hash": "f93084154ee72f583a02a564",
+      "input_hash": "e3e3c908e574e3c9491e5fd4",
       "ctx_physical_count": 14,
       "ctx_narrative_count": 8,
       "materialized": 0,
@@ -2809,7 +2809,7 @@
       "escalation_level": "L2_ELEVATED",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "649403686ba3430aa593de4a",
+      "input_hash": "a0b6cf1eef345221647ddf56",
       "ctx_physical_count": 20,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -2838,8 +2838,8 @@
       "guardrail_flags": [
         "and_gate_1_family_cap_055"
       ],
-      "input_hash": "e3ae7fb7b63a3fd0a56f30e5",
-      "ctx_physical_count": 10,
+      "input_hash": "d40281f18be8635099215e34",
+      "ctx_physical_count": 11,
       "ctx_narrative_count": 0,
       "materialized": 0,
       "noise_or_spin": 0,
@@ -2867,8 +2867,8 @@
       "guardrail_flags": [
         "and_gate_1_family_cap_055"
       ],
-      "input_hash": "d1c646bd1dd0ed821bb4d088",
-      "ctx_physical_count": 5,
+      "input_hash": "08b2975f2cd7dc30b1d843ab",
+      "ctx_physical_count": 7,
       "ctx_narrative_count": 0,
       "materialized": 0,
       "noise_or_spin": 0,
@@ -2894,7 +2894,7 @@
       "escalation_level": "L2_ELEVATED",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "8e5e2d388bef6b9a14cfbb95",
+      "input_hash": "83da57f13dfec34bb42af41a",
       "ctx_physical_count": 10,
       "ctx_narrative_count": 1,
       "materialized": 0,
@@ -2921,7 +2921,7 @@
       "escalation_level": "L2_ELEVATED",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "a361e6a3f4f63445ff4248f4",
+      "input_hash": "03607b7e9733b69aad34232e",
       "ctx_physical_count": 5,
       "ctx_narrative_count": 0,
       "materialized": 0,
@@ -2949,8 +2949,8 @@
       "escalation_level": "L3_HIGH",
       "engine_mode": "deterministic_fallback",
       "guardrail_flags": [],
-      "input_hash": "f3592a3924a67c356a48e5e6",
-      "ctx_physical_count": 11,
+      "input_hash": "af7884ff7d240c74585f83aa",
+      "ctx_physical_count": 13,
       "ctx_narrative_count": 0,
       "materialized": 0,
       "noise_or_spin": 0,
