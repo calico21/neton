@@ -1,69 +1,68 @@
-/* NETON Design Tokens — Matte Institutional Graphite / Foundry Blueprint Dark */
+/* NETON Design Tokens — Editorial Dark Institutional Terminal */
 
 :root {
   color-scheme: dark;
 
-  /* Flat Stepped Matte Graphite Surfaces (Zero Glass Soup, Zero Navy Cast) */
-  --bg-canvas: #090b0e;
-  --bg-panel: #0f1216;
-  --bg-elevated: #15191f;
-  --bg-hover: #1b2027;
-  --bg-input: #0b0e12;
-  --bg-active: #1a1f26;
+  /* Calm Matte Charcoal Surfaces */
+  --bg-canvas: #0a0c0f;
+  --bg-panel: #0e1115;
+  --bg-elevated: #14181e;
+  --bg-hover: #1a1f27;
+  --bg-input: #11151a;
+  --bg-active: #1b2028;
 
-  /* Crisp 1px Structural Hairlines */
-  --border-subtle: #1e2329;
-  --border-default: #24282e;
-  --border-strong: #2f3640;
-  --border-accent: #e4e7eb;
-  --border-critical: #c93b43;
+  /* Quiet Single-Axis Hairlines (used sparingly) */
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-default: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.17);
+  --border-accent: #eceff3;
+  --border-critical: rgba(209, 67, 75, 0.5);
 
-  /* Typography */
-  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  /* Crisp Proportional Sans Primary + Tabular Mono Strictly for Data Tokens */
+  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Text Hierarchy */
-  --text-primary: #e4e7eb;
-  --text-secondary: #9aa3ae;
-  --text-muted: #6b7280;
-  --text-faint: #4b525c;
+  /* High-Legibility Text Hierarchy */
+  --text-primary: #eceff3;
+  --text-secondary: #a2abb8;
+  --text-muted: #707a88;
+  --text-faint: #4d5561;
 
-  /* Neutral Primary UI Accent (Bone / Steel White — No Electric Blue, No Purple) */
-  --accent-primary: #e4e7eb;
-  --accent-steel: #9aa3ae;
+  /* Neutral UI Accent */
+  --accent-primary: #eceff3;
+  --accent-steel: #9aa3b2;
 
-  /* Chromatic Color Strictly Reserved for Semantic Meaning */
-  --sig-critical: #c93b43;
-  --sig-critical-soft: #e06c73;
-  --sig-critical-bg: #1e1214;
+  /* Surgical Semantic Signal Colors */
+  --sig-critical: #d1434b;
+  --sig-critical-soft: #ea787f;
+  --sig-critical-bg: rgba(209, 67, 75, 0.14);
 
-  --sig-amber: #c78a2e;
-  --sig-amber-soft: #dfb05d;
-  --sig-amber-bg: #1d1810;
+  --sig-amber: #cf9438;
+  --sig-amber-soft: #e6b868;
+  --sig-amber-bg: rgba(207, 148, 56, 0.13);
 
-  --sig-teal: #4f8a94;
-  --sig-teal-soft: #7ab0b9;
-  --sig-teal-bg: #111b1d;
+  --sig-teal: #56939e;
+  --sig-teal-soft: #85bcc5;
+  --sig-teal-bg: rgba(86, 147, 158, 0.13);
 
-  --sig-ochre: #b3743a;
-  --sig-silver: #b8c0ca;
-  --sig-olive: #6f9e7e;
-  --sig-olive-bg: #121c15;
-  --sig-slate: #7a838f;
+  --sig-ochre: #ba7c42;
+  --sig-silver: #b8c0cc;
+  --sig-olive: #72a483;
+  --sig-olive-bg: rgba(114, 164, 131, 0.13);
+  --sig-slate: #838c99;
 
   /* Layout Dimensions */
-  --rail-w: 44px;
-  --top-hud-h: 40px;
-  --time-bar-h: 62px;
-  --layer-dock-w: 268px;
-  --inspector-w: 380px;
+  --rail-w: 48px;
+  --top-hud-h: 44px;
+  --layer-dock-w: 272px;
+  --inspector-w: 396px;
 
-  /* Sharp Institutional Geometry */
-  --r-0: 0px;
-  --r-1: 1px;
-  --r-2: 2px;
+  /* Refined Subtle Radii (Neither Boxy Brutalist nor Puffy Pills) */
+  --r-sm: 3px;
+  --r-md: 4px;
+  --r-lg: 6px;
 
   /* Motion */
-  --t-fast: 100ms;
-  --t-med: 160ms;
+  --t-fast: 120ms;
+  --t-med: 180ms;
 }

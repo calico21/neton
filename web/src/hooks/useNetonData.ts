@@ -58,53 +58,58 @@ export function useNetonData() {
   const effectiveTk = lockTk ? tV : tK;
   const abortRef = useRef<AbortController | null>(null);
 
-  // Bootstrap once on mount
+  // Bootstrap once on mount (with automatic retry if API is briefly restarting)
   useEffect(() => {
     let active = true;
-    Promise.all([
-      fetch("/api/health").then((r) => {
-        if (!r.ok) throw new Error(`Health HTTP ${r.status}`);
-        return r.json() as Promise<HealthResponse>;
-      }),
-      fetch("/api/aois").then((r) => {
-        if (!r.ok) throw new Error(`AOIs HTTP ${r.status}`);
-        return r.json() as Promise<{ aois: AoiInfo[] }>;
-      }),
-      fetch("/api/sources").then((r) => {
-        if (!r.ok) throw new Error(`Sources HTTP ${r.status}`);
-        return r.json() as Promise<{ sources: SourceInfo[] }>;
-      }),
-    ])
-      .then(([h, a, s]) => {
-        if (!active) return;
-        const ceilIso = (raw: string | null | undefined, fallback: string): string => {
-          if (!raw) return fallback;
-          const ms = new Date(raw).getTime();
-          if (Number.isNaN(ms)) return fallback;
-          return new Date(Math.ceil(ms / 1000) * 1000 + 1000).toISOString().slice(0, 19) + "Z";
-        };
-        const nowIso = toIsoInput(new Date().toISOString());
-        const maxTk = ceilIso(h.data_bounds.max_ingested_at, nowIso);
-        const maxTv = ceilIso(h.data_bounds.max_event_time, maxTk);
-        patchData({
-          health: h,
-          aois: a.aois ?? [],
-          sources: s.sources ?? [],
-          tK: maxTk,
-          tV: maxTv,
-          bootstrapped: true,
-          apiError: null,
+    let retryTimer: number | undefined;
+    const runBootstrap = () => {
+      Promise.all([
+        fetch("/api/health").then((r) => {
+          if (!r.ok) throw new Error(`Health HTTP ${r.status}`);
+          return r.json() as Promise<HealthResponse>;
+        }),
+        fetch("/api/aois").then((r) => {
+          if (!r.ok) throw new Error(`AOIs HTTP ${r.status}`);
+          return r.json() as Promise<{ aois: AoiInfo[] }>;
+        }),
+        fetch("/api/sources").then((r) => {
+          if (!r.ok) throw new Error(`Sources HTTP ${r.status}`);
+          return r.json() as Promise<{ sources: SourceInfo[] }>;
+        }),
+      ])
+        .then(([h, a, s]) => {
+          if (!active) return;
+          const ceilIso = (raw: string | null | undefined, fallback: string): string => {
+            if (!raw) return fallback;
+            const ms = new Date(raw).getTime();
+            if (Number.isNaN(ms)) return fallback;
+            return new Date(Math.ceil(ms / 1000) * 1000 + 1000).toISOString().slice(0, 19) + "Z";
+          };
+          const nowIso = toIsoInput(new Date().toISOString());
+          const maxTk = ceilIso(h.data_bounds.max_ingested_at, nowIso);
+          const maxTv = ceilIso(h.data_bounds.max_event_time, maxTk);
+          patchData({
+            health: h,
+            aois: a.aois ?? [],
+            sources: s.sources ?? [],
+            tK: maxTk,
+            tV: maxTv,
+            bootstrapped: true,
+            apiError: null,
+          });
+        })
+        .catch((err: unknown) => {
+          if (!active) return;
+          patchData({
+            apiError: `API reconnecting… (${String(err)})`,
+          });
+          retryTimer = window.setTimeout(runBootstrap, 3000);
         });
-      })
-      .catch((err: unknown) => {
-        if (!active) return;
-        patchData({
-          apiError: `API bootstrap failed: ${String(err)}`,
-          bootstrapped: true,
-        });
-      });
+    };
+    runBootstrap();
     return () => {
       active = false;
+      if (retryTimer !== undefined) window.clearTimeout(retryTimer);
     };
   }, [patchData]);
 

@@ -62,9 +62,9 @@ export function TopHud() {
         <div className="hud-brand-sub">
           {workspace === "globe"
             ? globalScope
-              ? "GLOBAL"
+              ? "Global"
               : selectedAoi
-            : workspace.toUpperCase()}
+            : workspace.charAt(0).toUpperCase() + workspace.slice(1)}
         </div>
       </div>
 
@@ -157,8 +157,8 @@ export function TopHud() {
           onClick={() => setWorkspace("signals")}
           title={`Active v2 alerts: ${activeV2} (legacy v1 pre-n_obs: ${alertMeta.legacyV1})`}
         >
-          {criticalCount > 0 ? `${criticalCount} CRIT · ` : ""}
-          {activeV2} ACTIVE
+          {criticalCount > 0 ? `${criticalCount} critical · ` : ""}
+          {activeV2} active
         </button>
         <div className="tel-cell hide-md">
           <span className="tel-lbl">Query</span>

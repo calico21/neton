@@ -863,7 +863,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
             background: true,
             backgroundPadding: [3, 1],
             getPixelOffset: [0, 16],
-            fontFamily: "JetBrains Mono Variable, ui-monospace, monospace",
+            fontFamily: "Inter Variable, system-ui, sans-serif",
           })
         );
       }
@@ -1292,8 +1292,8 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
       {/* Flat Docked Critical Alert Ticker Strip */}
       <div className="alert-ticker-strip">
         <span className="ticker-label">
-          <ShieldAlert size={11} />
-          {criticalAlerts.length > 0 ? `${criticalAlerts.length} CRITICAL` : "ALERTS"}
+          <ShieldAlert size={12} />
+          {criticalAlerts.length > 0 ? `${criticalAlerts.length} critical` : "Alerts"}
         </span>
         <div style={{ display: "flex", overflowX: "auto", scrollbarWidth: "none", flex: 1 }}>
           {criticalAlerts.length === 0 ? (
@@ -1315,7 +1315,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
                 <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
                   {al.title}
                 </span>
-                <span style={{ color: "var(--text-muted)", fontSize: 9 }}>FOCUS</span>
+                <span style={{ color: "var(--text-muted)", fontSize: 10.5 }}>Focus</span>
               </button>
             ))
           )}

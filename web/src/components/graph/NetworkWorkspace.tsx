@@ -339,26 +339,26 @@ export function NetworkWorkspace() {
       {/* Top Toolbar */}
       <div
         style={{
-          padding: "8px 12px",
+          padding: "10px 16px",
           background: "var(--bg-panel)",
-          borderBottom: "1px solid var(--border-default)",
+          borderBottom: "1px solid var(--border-subtle)",
           display: "flex",
           flexDirection: "column",
-          gap: 7,
+          gap: 9,
           flexShrink: 0,
         }}
       >
         <div className="panel-header">
-          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             <span className="panel-title">
-              <Network size={14} color="#9aa3ae" />
-              Link Analysis Graph
+              <Network size={14} color="#9aa3b2" />
+              Link Analysis
             </span>
-            <span className="badge">{filteredNodes.length} NODES</span>
-            <span className="badge">{filteredEdges.length} EDGES</span>
+            <span className="badge">{filteredNodes.length} nodes</span>
+            <span className="badge">{filteredEdges.length} edges</span>
             {graphData?.stats.news_stats && (
               <span className="badge badge-teal">
-                {graphData.stats.news_stats.cluster_count} STORY CLUSTERS
+                {graphData.stats.news_stats.cluster_count} clusters
               </span>
             )}
             {sanctionsSummary && (
@@ -547,7 +547,7 @@ export function NetworkWorkspace() {
                         y={my + 2}
                         textAnchor="middle"
                         fontSize="7.6"
-                        fontFamily="JetBrains Mono Variable, ui-monospace, monospace"
+                        fontFamily="Inter Variable, system-ui, sans-serif"
                         fill="#e4e7eb"
                         stroke="#090b0e"
                         strokeWidth={3}
@@ -651,7 +651,7 @@ export function NetworkWorkspace() {
                         y={r + 11}
                         textAnchor="middle"
                         fontSize="8.4"
-                        fontFamily="JetBrains Mono Variable, ui-monospace, monospace"
+                        fontFamily="Inter Variable, system-ui, sans-serif"
                         fill={isSelected ? "#ffffff" : "#c9ccd1"}
                         stroke="#090b0e"
                         strokeWidth={3}
@@ -672,9 +672,9 @@ export function NetworkWorkspace() {
         <div
           style={{
             position: "absolute",
-            left: 10,
-            right: 10,
-            bottom: 10,
+            left: 14,
+            right: 14,
+            bottom: 12,
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
@@ -685,14 +685,13 @@ export function NetworkWorkspace() {
         >
           <div
             style={{
-              padding: "3px 8px",
-              background: "rgba(15,18,22,0.92)",
-              border: "1px solid var(--border-default)",
-              fontFamily: "var(--font-mono)",
-              fontSize: 9,
+              padding: "4px 10px",
+              background: "rgba(14,17,21,0.88)",
+              borderRadius: "var(--r-sm)",
+              fontSize: 10.5,
               color: "var(--text-muted)",
               display: "flex",
-              gap: 10,
+              gap: 12,
             }}
           >
             <span>◆ Alert / Chokepoint</span>
@@ -704,20 +703,19 @@ export function NetworkWorkspace() {
           {schemaEntries.length > 0 && (
             <div
               style={{
-                padding: "3px 8px",
-                background: "rgba(15,18,22,0.92)",
-                border: "1px solid var(--border-default)",
-                fontFamily: "var(--font-mono)",
-                fontSize: 9,
+                padding: "4px 10px",
+                background: "rgba(14,17,21,0.88)",
+                borderRadius: "var(--r-sm)",
+                fontSize: 10.5,
                 color: "var(--text-muted)",
                 display: "flex",
-                gap: 8,
+                gap: 10,
               }}
             >
-              <span>SDN:</span>
+              <span>OFAC SDN:</span>
               {schemaEntries.slice(0, 5).map(([k, v]) => (
                 <span key={k}>
-                  {k} <strong style={{ color: "var(--sig-critical-soft)" }}>{formatCompactNum(v)}</strong>
+                  {k} <strong className="mono" style={{ color: "var(--sig-critical-soft)" }}>{formatCompactNum(v)}</strong>
                 </span>
               ))}
             </div>

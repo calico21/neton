@@ -299,7 +299,7 @@ export function SignalsWorkspace({ onFocusAlert, onInspectArtifact }: SignalsWor
           {filteredAlerts.length === 0 ? (
             <div className="empty-state">No fusion alerts match current filters or (T_v, T_k).</div>
           ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <div style={{ display: "flex", flexDirection: "column" }}>
               {(subTab === "overview" ? filteredAlerts.slice(0, 8) : filteredAlerts).map((al) => {
                 const isSingle = al.title.toLowerCase().includes("single-source");
                 return (
@@ -309,26 +309,25 @@ export function SignalsWorkspace({ onFocusAlert, onInspectArtifact }: SignalsWor
                       display: "flex",
                       justifyContent: "space-between",
                       alignItems: "flex-start",
-                      gap: 12,
-                      padding: "8px 10px",
-                      border: "1px solid var(--border-default)",
-                      borderLeft: `2px solid ${al.severity === "critical" ? "#c93b43" : al.severity === "high" ? "#c78a2e" : "#4b5563"}`,
-                      background: al.severity === "critical" ? "#171113" : "var(--bg-elevated)",
+                      gap: 16,
+                      padding: "12px 12px",
+                      borderBottom: "1px solid var(--border-subtle)",
+                      borderLeft: al.severity === "critical" ? "2px solid #d1434b" : "2px solid transparent",
+                      background: al.severity === "critical" ? "rgba(209,67,75,0.05)" : "transparent",
                     }}
                   >
-                    <div style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                         <span className={`badge badge-${al.severity}`}>
-                          {al.severity === "critical" && <ShieldAlert size={9} />}
-                          {al.severity} · {Math.round(al.score)}
+                          {al.severity === "critical" && <ShieldAlert size={10} />}
+                          {al.severity.charAt(0).toUpperCase() + al.severity.slice(1)} · {Math.round(al.score)}
                         </span>
-                        <span className="badge">{al.rule_version ?? "v2"}</span>
-                        <span className={`badge ${isSingle ? "badge-warn" : "badge-ok"}`}>
-                          {isSingle ? "Single-Source" : "Corroborated"}
+                        <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                          {al.rule_version ?? "v2"} · {isSingle ? "Single-source" : "Corroborated"}
                         </span>
                         {al.suppressed_reason && (
                           <span className="badge badge-suppressed">
-                            SUPPRESSED: {al.suppressed_reason}
+                            Suppressed: {al.suppressed_reason}
                           </span>
                         )}
                       </div>
@@ -339,8 +338,9 @@ export function SignalsWorkspace({ onFocusAlert, onInspectArtifact }: SignalsWor
                           background: "transparent",
                           padding: 0,
                           textAlign: "left",
-                          fontSize: 12.5,
-                          fontWeight: 600,
+                          fontSize: 13.5,
+                          fontWeight: 550,
+                          letterSpacing: "-0.012em",
                           color: "var(--text-primary)",
                         }}
                         onClick={() => setSelection({ kind: "alert", data: al }, true)}
@@ -348,13 +348,13 @@ export function SignalsWorkspace({ onFocusAlert, onInspectArtifact }: SignalsWor
                         {al.title}
                       </button>
                       {al.summary && (
-                        <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>
+                        <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>
                           {al.summary}
                         </div>
                       )}
-                      <div className="mono" style={{ fontSize: 9, color: "var(--text-muted)" }}>
-                        {al.h3_r5 ? `H3 ${al.h3_r5} · ` : ""}
-                        Ingested {formatUtcShort(al.ingested_at)}
+                      <div className="mono" style={{ fontSize: 10.5, color: "var(--text-muted)" }}>
+                        {al.h3_r5 ? `${al.h3_r5} · ` : ""}
+                        {formatUtcShort(al.ingested_at)}
                       </div>
                     </div>
 
@@ -362,16 +362,16 @@ export function SignalsWorkspace({ onFocusAlert, onInspectArtifact }: SignalsWor
                       {al.lat !== null && al.lon !== null && (
                         <button
                           type="button"
-                          className="btn btn-xs btn-primary"
+                          className="btn btn-xs"
                           onClick={() => onFocusAlert(al)}
                         >
-                          <Compass size={10} />
+                          <Compass size={11} />
                           Globe
                         </button>
                       )}
                       <button
                         type="button"
-                        className="btn btn-xs"
+                        className="btn btn-xs btn-primary"
                         onClick={() => setSelection({ kind: "alert", data: al }, true)}
                       >
                         Inspect
@@ -474,20 +474,18 @@ export function SignalsWorkspace({ onFocusAlert, onInspectArtifact }: SignalsWor
             {!macroData || macroData.market_eod.length === 0 ? (
               <div className="empty-state">No EOD market series at active (T_v, T_k).</div>
             ) : (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(205px, 1fr))", gap: 0, borderTop: "1px solid var(--border-default)", borderLeft: "1px solid var(--border-default)" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(210px, 1fr))", gap: "14px 20px" }}>
                 {macroData.market_eod.map((m) => {
                   const pos = (m.change_pct ?? 0) >= 0;
                   return (
                     <div
                       key={m.symbol}
                       style={{
-                        padding: "9px 10px",
-                        borderRight: "1px solid var(--border-default)",
-                        borderBottom: "1px solid var(--border-default)",
-                        background: "var(--bg-elevated)",
+                        padding: "0 0 12px",
+                        borderBottom: "1px solid var(--border-subtle)",
                         display: "flex",
                         flexDirection: "column",
-                        gap: 5,
+                        gap: 6,
                       }}
                     >
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -586,19 +584,18 @@ export function SignalsWorkspace({ onFocusAlert, onInspectArtifact }: SignalsWor
                 ))}
               </div>
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 5, maxHeight: 440, overflowY: "auto" }}>
+            <div style={{ display: "flex", flexDirection: "column", maxHeight: 460, overflowY: "auto" }}>
               {filteredFeed.slice(0, subTab === "overview" ? 14 : 60).map((fi) => {
                 const ann = feedAnnotations[fi.logical_key];
                 return (
                   <div
                     key={fi.logical_key}
                     style={{
-                      padding: "7px 9px",
-                      border: "1px solid var(--border-default)",
-                      background: "var(--bg-elevated)",
+                      padding: "10px 4px",
+                      borderBottom: "1px solid var(--border-subtle)",
                       display: "flex",
                       flexDirection: "column",
-                      gap: 4,
+                      gap: 5,
                     }}
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
@@ -672,15 +669,13 @@ export function SignalsWorkspace({ onFocusAlert, onInspectArtifact }: SignalsWor
                 </span>
                 <span className="badge">{macroData?.cyber_outages.length ?? 0} countries</span>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(105px, 1fr))", gap: 0, borderTop: "1px solid var(--border-default)", borderLeft: "1px solid var(--border-default)" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(110px, 1fr))", gap: "10px 18px" }}>
                 {(macroData?.cyber_outages ?? []).map((co) => (
                   <div
                     key={`${co.country_code}-${co.metric}`}
                     style={{
-                      padding: "7px 9px",
-                      borderRight: "1px solid var(--border-default)",
-                      borderBottom: "1px solid var(--border-default)",
-                      background: "var(--bg-elevated)",
+                      padding: "0 0 10px",
+                      borderBottom: "1px solid var(--border-subtle)",
                     }}
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>

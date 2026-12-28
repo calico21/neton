@@ -52,11 +52,11 @@ export function ProvenanceCard({ refs, onInspect }: ProvenanceCardProps) {
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: 6,
-                padding: "6px 8px",
-                borderRadius: 5,
-                border: `1px solid ${isLoaded ? "var(--text-secondary)" : "var(--border-default)"}`,
-                background: isLoaded ? "var(--bg-hover)" : "var(--bg-panel)",
+                gap: 8,
+                padding: "7px 8px",
+                margin: "0 -8px",
+                borderRadius: "var(--r-sm)",
+                background: isLoaded ? "var(--bg-hover)" : "transparent",
               }}
             >
               <div style={{ flex: 1, minWidth: 0 }}>
