@@ -3398,6 +3398,156 @@ def create_app(
             ],
         }
 
+    @app.get("/api/hotspots")
+    def list_hotspots(
+        t_k: str | None = Query(default=None),
+        kind: str | None = Query(default=None),
+        limit: int = Query(default=40, ge=1, le=100),
+    ) -> dict[str, Any]:
+        """Strictly bitemporal unified global hotspots (8 fixed theaters + dynamic H3 clusters)."""
+        tk_dt = _parse_utc_iso(t_k, "t_k") if t_k else datetime.now(UTC)
+        rank_map = {
+            "L0_NORMAL": 0,
+            "L1_WATCH": 1,
+            "L2_ELEVATED": 2,
+            "L3_HIGH": 3,
+            "L4_UNCORROBORATED": 4,
+            "L4_CONFIRMED": 5,
+        }
+        with _connect() as conn:
+            with conn.cursor() as cur:
+                if kind in ("theater", "dynamic"):
+                    cur.execute(
+                        """
+                        SELECT DISTINCT ON (hotspot_id)
+                            hotspot_id, t_k, t_v, kind, name, country_iso2,
+                            h3_r3, h3_r4, lat, lon, bbox, level, score,
+                            signal_domains, event_count, gpsjam_cells,
+                            mil_aircraft_count, alert_count, warmup_baseline,
+                            evidence, artifact_ids
+                        FROM hotspots
+                        WHERE t_k <= %s AND kind = %s
+                        ORDER BY hotspot_id, t_k DESC
+                        """,
+                        (tk_dt, kind),
+                    )
+                else:
+                    cur.execute(
+                        """
+                        SELECT DISTINCT ON (hotspot_id)
+                            hotspot_id, t_k, t_v, kind, name, country_iso2,
+                            h3_r3, h3_r4, lat, lon, bbox, level, score,
+                            signal_domains, event_count, gpsjam_cells,
+                            mil_aircraft_count, alert_count, warmup_baseline,
+                            evidence, artifact_ids
+                        FROM hotspots
+                        WHERE t_k <= %s
+                        ORDER BY hotspot_id, t_k DESC
+                        """,
+                        (tk_dt,),
+                    )
+                cols = [d.name for d in cur.description or ()]
+                rows = [dict(zip(cols, r, strict=False)) for r in cur.fetchall()]
+        items = [
+            {
+                "hotspot_id": str(r["hotspot_id"]),
+                "t_k": _iso(r["t_k"]),
+                "t_v": _iso(r["t_v"]),
+                "kind": str(r["kind"]),
+                "name": str(r["name"]),
+                "country_iso2": r["country_iso2"],
+                "lat": float(r["lat"]),
+                "lon": float(r["lon"]),
+                "bbox": list(r["bbox"] or []),
+                "level": str(r["level"]),
+                "score": float(r["score"]),
+                "signal_domains": list(r["signal_domains"] or []),
+                "event_count": int(r["event_count"]),
+                "gpsjam_cells": int(r["gpsjam_cells"]),
+                "mil_aircraft_count": int(r["mil_aircraft_count"]),
+                "alert_count": int(r["alert_count"]),
+                "warmup_baseline": bool(r["warmup_baseline"]),
+                "evidence": r["evidence"] or {},
+                "artifact_ids": list(r["artifact_ids"] or []),
+            }
+            for r in rows
+        ]
+        items.sort(
+            key=lambda x: (rank_map.get(str(x["level"]), 0), float(x["score"])),
+            reverse=True,
+        )
+        return {
+            "t_k": tk_dt.isoformat(),
+            "count": len(items[:limit]),
+            "theater_count": sum(1 for x in items if x["kind"] == "theater"),
+            "dynamic_count": sum(1 for x in items if x["kind"] == "dynamic"),
+            "hotspots": items[:limit],
+        }
+
+    @app.get("/api/conclusions")
+    def list_conclusions(
+        t_k: str | None = Query(default=None),
+        limit: int = Query(default=25, ge=1, le=60),
+    ) -> dict[str, Any]:
+        """Strictly bitemporal Situation / Conclusion Cards with quote-verified claims."""
+        tk_dt = _parse_utc_iso(t_k, "t_k") if t_k else datetime.now(UTC)
+        rank_map = {
+            "L1_WATCH": 1,
+            "L2_ELEVATED": 2,
+            "L3_HIGH": 3,
+            "L4_UNCORROBORATED": 4,
+            "L4_CONFIRMED": 5,
+        }
+        with _connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT DISTINCT ON (conclusion_id)
+                        conclusion_id, t_k, t_v, hotspot_id, headline,
+                        confidence_tier, supporting_signals,
+                        contradicting_or_missing_signals, linked_entities,
+                        exposed_infrastructure, verified_claims,
+                        downstream_impact_hypothesis, artifact_ids, engine_version
+                    FROM conclusions
+                    WHERE t_k <= %s
+                    ORDER BY conclusion_id, t_k DESC
+                    """,
+                    (tk_dt,),
+                )
+                cols = [d.name for d in cur.description or ()]
+                rows = [dict(zip(cols, r, strict=False)) for r in cur.fetchall()]
+        items = [
+            {
+                "conclusion_id": str(r["conclusion_id"]),
+                "t_k": _iso(r["t_k"]),
+                "t_v": _iso(r["t_v"]),
+                "hotspot_id": r["hotspot_id"],
+                "headline": str(r["headline"]),
+                "confidence_tier": str(r["confidence_tier"]),
+                "supporting_signals": r["supporting_signals"] or [],
+                "contradicting_or_missing_signals": r["contradicting_or_missing_signals"] or [],
+                "linked_entities": r["linked_entities"] or [],
+                "exposed_infrastructure": r["exposed_infrastructure"] or [],
+                "verified_claims": r["verified_claims"] or [],
+                "downstream_impact_hypothesis": str(r["downstream_impact_hypothesis"]),
+                "artifact_ids": list(r["artifact_ids"] or []),
+                "engine_version": str(r["engine_version"]),
+            }
+            for r in rows
+        ]
+        items.sort(
+            key=lambda x: (
+                rank_map.get(str(x["confidence_tier"]), 0),
+                len(x["supporting_signals"]),
+            ),
+            reverse=True,
+        )
+        return {
+            "t_k": tk_dt.isoformat(),
+            "count": len(items[:limit]),
+            "conclusions": items[:limit],
+        }
+
     @app.get("/api/stream")
     async def stream_updates() -> StreamingResponse:
         """Read-only SSE stream pushing compact deltas when live data updates."""

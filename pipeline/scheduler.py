@@ -24,7 +24,10 @@ from typing import Any
 import psycopg
 
 from collectors.aviation.adsb_fi import fetch_and_ingest_adsb_fi
-from collectors.aviation.adsb_lol import fetch_and_ingest_adsb_lol
+from collectors.aviation.adsb_lol import (
+    fetch_and_ingest_adsb_lol,
+    fetch_and_ingest_adsb_lol_point,
+)
 from collectors.aviation.avio_adsb import fetch_and_ingest_avio_adsb
 from collectors.aviation.gpsjam import fetch_and_ingest_gpsjam
 from collectors.celestrak import fetch_and_ingest_celestrak
@@ -74,8 +77,11 @@ from collectors.usgs import fetch_and_ingest_usgs
 from contracts.core import AoiConfig, load_aoi_configs
 from lake.bronze import BronzeStore
 from lake.silver import SilverStore
+from pipeline.conclusions import build_and_persist_conclusions
+from pipeline.extraction import run_claim_extraction_batch
 from pipeline.fusion import run_fusion
-from pipeline.iw.live_runner import evaluate_all_theaters_live
+from pipeline.hotspots import compute_and_persist_hotspots
+from pipeline.iw.live_runner import GLOBAL_THEATERS, evaluate_all_theaters_live
 from pipeline.worker import run_worker_once
 from sar.sentinel1_cfar import fetch_and_detect_sentinel1_quicklook
 
@@ -129,6 +135,22 @@ def _build_jobs(
         base = cuba or gib
         # Focused Florida Strait corridor <= 100 sq deg anon Open Waters v1 limit
         return base.model_copy(update={"bbox": (-84.5, 22.0, -78.5, 26.5)})
+
+    rot_idx = [0]
+
+    def _rotate_civil_adsb(c: psycopg.Connection[Any]) -> tuple[str, int, str]:
+        th = GLOBAL_THEATERS[rot_idx[0] % len(GLOBAL_THEATERS)]
+        rot_idx[0] += 1
+        stats = fetch_and_ingest_adsb_lol_point(
+            lat=th.center[0],
+            lon=th.center[1],
+            dist_nm=250,
+            aoi=gib,
+            bronze=bronze,
+            silver=silver,
+            conn=c,
+        )
+        return "ok", stats.rows_written, f"adsb_lol /v2/point ({th.theater_id})"
 
     def _int_job(
         label: str, fn: Callable[[psycopg.Connection[Any]], int | None]
@@ -219,6 +241,11 @@ def _build_jobs(
                     "adsb_lol /v2/mil",
                 )
             ),
+        ),
+        JobSpec(
+            "adsb_lol_civil_rotate",
+            300,
+            lambda: _w(_rotate_civil_adsb),
         ),
         JobSpec(
             "avio_adsb",
@@ -461,9 +488,15 @@ def _build_jobs(
                     "ok",
                     sum(
                         s.events_inserted
-                        for s in fetch_and_ingest_gdelt(aoi=gib, bronze=bronze, conn=c, slices=2)
+                        for s in fetch_and_ingest_gdelt(
+                            aoi=gib,
+                            bronze=bronze,
+                            conn=c,
+                            slices=2,
+                            global_kinetic_cap=200,
+                        )
                     ),
-                    "gdelt",
+                    "gdelt (aoi+global kinetic)",
                 )
             ),
         ),
@@ -572,6 +605,41 @@ def _build_jobs(
                     "ok",
                     len(evaluate_all_theaters_live(c, silver, persist=True)),
                     "iw_v2.2 8-theater live evaluation persisted",
+                )
+            ),
+        ),
+        JobSpec(
+            "global_hotspots",
+            300,
+            lambda: _w(
+                lambda c: (
+                    "ok",
+                    len(compute_and_persist_hotspots(c, silver, persist=True)),
+                    "global dynamic hotspots updated",
+                )
+            ),
+        ),
+        JobSpec(
+            "claim_extraction",
+            600,
+            lambda: _w(
+                lambda c: (
+                    "ok",
+                    run_claim_extraction_batch(
+                        c, bronze=bronze, max_items=10, use_ollama=True
+                    )["verified_claims"],
+                    "quote-verified claims extracted",
+                )
+            ),
+        ),
+        JobSpec(
+            "conclusions",
+            300,
+            lambda: _w(
+                lambda c: (
+                    "ok",
+                    len(build_and_persist_conclusions(c, persist=True)),
+                    "linked conclusion cards updated",
                 )
             ),
         ),

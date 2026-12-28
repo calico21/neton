@@ -184,6 +184,7 @@ def ingest_gdelt_zip(
     ingested_at: datetime | None = None,
     max_uncompressed_bytes: int = 32 * 1024 * 1024,
     knowledge_mode: str = "live",
+    global_kinetic_cap: int = 0,
 ) -> GdeltSliceStats:
     """Persist raw GDELT 2.0 zip in Bronze, extract safely, filter to AOI, and upsert events."""
     effective_ingested = (ingested_at or datetime.now(UTC)).astimezone(UTC)
@@ -208,6 +209,7 @@ def ingest_gdelt_zip(
     unchanged = 0
     outbox_count = 0
     dlq_count = 0
+    global_kept = 0
 
     with conn.transaction():
         ensure_source_tx(
@@ -279,10 +281,23 @@ def ingest_gdelt_zip(
                 skipped_unknown += 1
                 continue
 
-            if not _in_bbox(lat, lon, aoi, margin_deg):
-                outside_aoi += 1
-                continue
-            in_aoi += 1
+            in_box = _in_bbox(lat, lon, aoi, margin_deg)
+            if not in_box:
+                qc_raw = _opt_int(cols[29])
+                gs_raw = _opt_float(cols[30])
+                nm_raw = _opt_int(cols[31]) or 0
+                high_signal = (
+                    qc_raw in (3, 4)
+                    or (gs_raw is not None and abs(gs_raw) >= 5.0)
+                    or nm_raw >= 15
+                )
+                if global_kinetic_cap > 0 and high_signal and global_kept < global_kinetic_cap:
+                    global_kept += 1
+                else:
+                    outside_aoi += 1
+                    continue
+            else:
+                in_aoi += 1
 
             try:
                 valid_from, valid_to = _parse_sqldate(raw_sqldate)
@@ -335,6 +350,7 @@ def ingest_gdelt_zip(
                 "action_geo_fullname": geo_fullname,
                 "action_geo_country": cols[53].strip() or None,
                 "action_geo_adm1": cols[54].strip() or None,
+                "global_scope": not in_box,
             }
 
             outcome, ev_id = insert_event_versioned_tx(
@@ -432,6 +448,7 @@ def fetch_and_ingest_gdelt(
     end: datetime | None = None,
     margin_deg: float = 0.0,
     client: SafeHttpClient | None = None,
+    global_kinetic_cap: int = 0,
 ) -> list[GdeltSliceStats]:
     """Fetch bounded GDELT 2.0 15-minute export slices politely over HTTPS."""
     own_client = client is None
@@ -470,6 +487,7 @@ def fetch_and_ingest_gdelt(
                 margin_deg=margin_deg,
                 fetch_headers=resp.headers,
                 ingested_at=fetched_at,
+                global_kinetic_cap=global_kinetic_cap,
             )
             results.append(stats)
     finally:

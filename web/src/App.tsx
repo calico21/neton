@@ -69,7 +69,7 @@ export function App() {
                   style={{
                     position: "absolute",
                     top: 10,
-                    right: watchlistOpen || cubaDrawerOpen ? 412 : 48,
+                    right: watchlistOpen ? 432 : cubaDrawerOpen ? 432 : 48,
                     zIndex: 28,
                     display: "flex",
                     gap: 6,
@@ -163,6 +163,7 @@ export function App() {
                   open={watchlistOpen}
                   onClose={() => setWatchlistOpen(false)}
                   refreshTick={streamTick}
+                  onInspectArtifact={(sha) => void inspectArtifact(sha)}
                 />
               </div>
             </>
