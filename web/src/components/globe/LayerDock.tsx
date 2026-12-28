@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronDown, ChevronRight, FileCode2, Layers, PanelLeftClose } from "lucide-react";
 import { ICONS } from "../../lib/icons";
+import { toIsoInput } from "../../lib/presets";
 import { useTerminalStore, type LayerToggles } from "../../store/useTerminalStore";
 import type { BasemapMode } from "../../types/api";
 
@@ -12,8 +13,9 @@ interface RowSpec {
   key: keyof LayerToggles;
   label: string;
   color: string;
-  count: number | string;
+  count: number;
   icon?: string;
+  lastDataKey?: string;
 }
 
 export function LayerDock({ onInspectArtifact }: LayerDockProps) {
@@ -31,6 +33,7 @@ export function LayerDock({ onInspectArtifact }: LayerDockProps) {
   const layers = useTerminalStore((s) => s.layers);
   const toggleLayer = useTerminalStore((s) => s.toggleLayer);
 
+  const health = useTerminalStore((s) => s.health);
   const snapshot = useTerminalStore((s) => s.snapshot);
   const vectorCounts = useTerminalStore((s) => s.vectorCounts);
   const orbits = useTerminalStore((s) => s.orbits);
@@ -42,6 +45,8 @@ export function LayerDock({ onInspectArtifact }: LayerDockProps) {
   const setInspectorOpen = useTerminalStore((s) => s.setInspectorOpen);
   const setInspectorTab = useTerminalStore((s) => s.setInspectorTab);
   const setSelection = useTerminalStore((s) => s.setSelection);
+  const setTV = useTerminalStore((s) => s.setTV);
+  const setTrackWindowMin = useTerminalStore((s) => s.setTrackWindowMin);
 
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const toggleSection = (id: string) =>
@@ -53,6 +58,7 @@ export function LayerDock({ onInspectArtifact }: LayerDockProps) {
   const events = snapshot?.events ?? [];
   const entities = snapshot?.entities ?? [];
   const counts = snapshot?.meta.counts ?? {};
+  const latestMap = health?.latest_by_source ?? {};
 
   const openskyCnt = tracks.filter((t) => t.kind === "aircraft").length;
   const aisCnt = tracks.filter((t) => t.kind === "vessel").length;
@@ -78,59 +84,68 @@ export function LayerDock({ onInspectArtifact }: LayerDockProps) {
   const coreInfraCnt = entities.length - powerCnt - globalInfraCnt;
   const alertGeoCnt = alerts.filter((a) => a.lat !== null && a.lon !== null).length;
 
+  const jumpToLastData = (srcKey: string) => {
+    const raw = latestMap[srcKey];
+    if (!raw) return;
+    setTV(toIsoInput(raw));
+    if (srcKey === "opensky_states" || srcKey === "digitraffic_ais") {
+      setTrackWindowMin(120);
+    }
+  };
+
   const sections: { id: string; title: string; rows: RowSpec[] }[] = [
     {
       id: "moving",
       title: "Live Moving & EW",
       rows: [
-        { key: "alertBeacons", label: "Fusion Alert Beacons", color: "#f43f5e", count: alertGeoCnt },
-        { key: "ais", label: "Digitraffic Live AIS", color: "#38bdf8", count: aisCnt, icon: ICONS.vessel.url },
-        { key: "opensky", label: "OpenSky ADS-B", color: "#10b981", count: openskyCnt, icon: ICONS.aircraftCivil.url },
-        { key: "adsbMil", label: "adsb.lol Military", color: "#fb923c", count: milCnt, icon: ICONS.aircraftMil.url },
-        { key: "gpsjam", label: "GPSJam (H3 r4)", color: "#ef4444", count: extraLayers?.gpsjam_cells.length ?? 0 },
-        { key: "orbits", label: "Orbits (sgp4)", color: "#c084fc", count: orbits.length, icon: ICONS.satellite.url },
-        { key: "trails", label: "Track Trails", color: "#10b981", count: tracks.filter((t) => t.trail.length >= 2).length },
+        { key: "alertBeacons", label: "Fusion Alert Beacons", color: "#c93b43", count: alertGeoCnt },
+        { key: "ais", label: "Digitraffic Live AIS", color: "#4f8a94", count: aisCnt, icon: ICONS.vessel.url, lastDataKey: "digitraffic_ais" },
+        { key: "opensky", label: "OpenSky ADS-B", color: "#9aa3ae", count: openskyCnt, icon: ICONS.aircraftCivil.url, lastDataKey: "opensky_states" },
+        { key: "adsbMil", label: "adsb.lol Military", color: "#c78a2e", count: milCnt, icon: ICONS.aircraftMil.url, lastDataKey: "adsb_states" },
+        { key: "gpsjam", label: "GPSJam (H3 r4)", color: "#c78a2e", count: extraLayers?.gpsjam_cells.length ?? 0, lastDataKey: "gpsjam_h3" },
+        { key: "orbits", label: "Orbits (sgp4)", color: "#b8c0ca", count: orbits.length, icon: ICONS.satellite.url },
+        { key: "trails", label: "Track Trails", color: "#4f8a94", count: tracks.filter((t) => t.trail.length >= 2).length },
       ],
     },
     {
       id: "events",
       title: "Events, SAR & Env",
       rows: [
-        { key: "quakes", label: "USGS + IGN Quakes", color: "#fb7185", count: quakeCnt, icon: ICONS.earthquake.url },
-        { key: "gdelt", label: "GDELT Incidents", color: "#fbbf24", count: gdeltCnt, icon: ICONS.news.url },
-        { key: "globalHazards", label: "GDACS / EONET / Rad", color: "#fb923c", count: hazardsCnt, icon: ICONS.disaster.url },
-        { key: "sar", label: "S-1 CFAR (Preview)", color: "#f472b6", count: sarDetections.length, icon: ICONS.sarTarget.url },
-        { key: "cyber", label: "Cyber / IODA", color: "#a78bfa", count: intelFeed?.advisories.length ?? 0, icon: ICONS.cyberAlert.url },
-        { key: "firms", label: "FIRMS Thermal", color: "#f97316", count: firmsCnt, icon: ICONS.thermal.url },
-        { key: "weather", label: "Open-Meteo Wind", color: "#67e8f9", count: weather.length, icon: ICONS.windArrow.url },
-        { key: "uncertaintyRings", label: "Coarse Geo Rings", color: "#f59e0b", count: coarseCnt },
+        { key: "quakes", label: "USGS + IGN Quakes", color: "#c93b43", count: quakeCnt, icon: ICONS.earthquake.url, lastDataKey: "ign_eq" },
+        { key: "gdelt", label: "GDELT Incidents", color: "#c78a2e", count: gdeltCnt, icon: ICONS.news.url, lastDataKey: "gdelt_events" },
+        { key: "globalHazards", label: "GDACS / EONET / Rad", color: "#b3743a", count: hazardsCnt, icon: ICONS.disaster.url, lastDataKey: "gdacs" },
+        { key: "sar", label: "S-1 CFAR (Preview)", color: "#b8c0ca", count: sarDetections.length, icon: ICONS.sarTarget.url },
+        { key: "cyber", label: "Cyber / IODA", color: "#c78a2e", count: intelFeed?.advisories.length ?? 0, icon: ICONS.cyberAlert.url },
+        { key: "firms", label: "FIRMS Thermal", color: "#b3743a", count: firmsCnt, icon: ICONS.thermal.url },
+        { key: "weather", label: "Open-Meteo Wind", color: "#7a838f", count: weather.length, icon: ICONS.windArrow.url, lastDataKey: "weather_grid" },
+        { key: "uncertaintyRings", label: "Coarse Geo Rings", color: "#c78a2e", count: coarseCnt },
       ],
     },
     {
       id: "infra",
       title: "Networks & Infra",
       rows: [
-        { key: "infraArcs", label: "Infra Exposure Arcs", color: "#f43f5e", count: counts.event_entity_links ?? 0 },
-        { key: "eventArcs", label: "Cluster Cooc Arcs", color: "#fbbf24", count: counts.event_links ?? 0 },
-        { key: "infraCore", label: "Ports / Air / Refin.", color: "#38bdf8", count: coreInfraCnt, icon: ICONS.port.url },
-        { key: "globalInfra", label: "Landings / SDR / Cam", color: "#22d3ee", count: globalInfraCnt, icon: ICONS.landing_point.url },
-        { key: "powerPoints", label: "Power Plants", color: "#fde047", count: powerCnt, icon: ICONS.power_plant.url },
-        { key: "cables", label: "Submarine Cables", color: "#22d3ee", count: vectorCounts.submarine_cable ?? 0 },
-        { key: "pipelines", label: "Pipelines", color: "#f59e0b", count: vectorCounts.pipeline ?? 0 },
-        { key: "zones", label: "Anchorages / Mil Zone", color: "#f43f5e", count: (vectorCounts.anchorage ?? 0) + (vectorCounts.military_zone ?? 0) },
-        { key: "powerLines", label: "Power Lines", color: "#fde047", count: vectorCounts.power_line ?? 0 },
-        { key: "transport", label: "Rail & Highways", color: "#a78bfa", count: (vectorCounts.rail ?? 0) + (vectorCounts.highway ?? 0) },
-        { key: "h3Hex", label: "H3 r5 Density", color: "#38bdf8", count: events.length + tracks.length },
-        { key: "aoiBox", label: "AOI Boundary", color: "#38bdf8", count: 1 },
+        { key: "infraArcs", label: "Infra Exposure Arcs", color: "#c93b43", count: counts.event_entity_links ?? 0 },
+        { key: "eventArcs", label: "Cluster Cooc Arcs", color: "#c78a2e", count: counts.event_links ?? 0 },
+        { key: "infraCore", label: "Ports / Air / Refin.", color: "#4f8a94", count: coreInfraCnt, icon: ICONS.port.url },
+        { key: "globalInfra", label: "Landings / SDR / Cam", color: "#4f8a94", count: globalInfraCnt, icon: ICONS.landing_point.url },
+        { key: "powerPoints", label: "Power Plants", color: "#b3743a", count: powerCnt, icon: ICONS.power_plant.url },
+        { key: "cables", label: "Submarine Cables", color: "#4f8a94", count: vectorCounts.submarine_cable ?? 0 },
+        { key: "pipelines", label: "Pipelines", color: "#b3743a", count: vectorCounts.pipeline ?? 0 },
+        { key: "zones", label: "Anchorages / Mil Zone", color: "#c93b43", count: (vectorCounts.anchorage ?? 0) + (vectorCounts.military_zone ?? 0) },
+        { key: "powerLines", label: "Power Lines", color: "#b3743a", count: vectorCounts.power_line ?? 0 },
+        { key: "transport", label: "Rail & Highways", color: "#6b7280", count: (vectorCounts.rail ?? 0) + (vectorCounts.highway ?? 0) },
+        { key: "h3Hex", label: "H3 r5 Density", color: "#4f8a94", count: events.length + tracks.length },
+        { key: "aoiBox", label: "AOI Boundary", color: "#9aa3ae", count: 1 },
       ],
     },
   ];
 
   return (
-    <aside className="layer-dock glass" aria-label="Spatial layer controls">
+    <aside className="layer-dock" aria-label="Spatial layer controls">
       <div className="layer-dock-header">
         <span className="eyebrow" style={{ display: "flex", alignItems: "center", gap: 6, color: "var(--text-secondary)" }}>
-          <Layers size={13} color="#38bdf8" />
+          <Layers size={12} color="#9aa3ae" />
           Layers &amp; Basemap
         </span>
         <button
@@ -139,17 +154,16 @@ export function LayerDock({ onInspectArtifact }: LayerDockProps) {
           onClick={() => setOpen(false)}
           title="Collapse layer dock"
         >
-          <PanelLeftClose size={13} />
+          <PanelLeftClose size={12} />
         </button>
       </div>
 
       <div className="layer-dock-body">
-        {/* Basemap switcher */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
           <div className="segmented">
             {([
-              ["dark", "Obsidian"],
-              ["satellite", "Satellite"],
+              ["dark", "Slate"],
+              ["satellite", "Sat"],
               ["offline", "Vector"],
             ] as [BasemapMode, string][]).map(([m, lbl]) => (
               <button
@@ -172,28 +186,25 @@ export function LayerDock({ onInspectArtifact }: LayerDockProps) {
               <span className="layer-row-left">
                 <span
                   className="layer-toggle-dot"
-                  style={{
-                    background: showLabelsOverlay ? "#38bdf8" : "transparent",
-                    color: "#38bdf8",
-                  }}
+                  style={{ background: showLabelsOverlay ? "#e4e7eb" : "transparent" }}
                 />
-                <span>Boundaries &amp; Place Labels</span>
+                <span>Boundaries &amp; Labels</span>
               </span>
             </button>
           )}
         </div>
 
-        {/* Sentinel-2 L2A Overlay Card */}
+        {/* Sentinel-2 L2A */}
         <div className="s2-card">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span className="eyebrow" style={{ color: "var(--accent-cyan-bright)" }}>
+            <span className="eyebrow" style={{ color: "var(--text-secondary)" }}>
               Sentinel-2 L2A
             </span>
             {s2Scene && (
               <button
                 type="button"
                 className={`btn btn-xs ${s2Enabled ? "btn-active" : ""}`}
-                style={{ height: 20, padding: "0 6px", fontSize: 9.5 }}
+                style={{ height: 18, padding: "0 5px", fontSize: 9 }}
                 onClick={() => setS2Enabled(!s2Enabled)}
               >
                 {s2Enabled ? "ON" : "OFF"}
@@ -202,11 +213,11 @@ export function LayerDock({ onInspectArtifact }: LayerDockProps) {
           </div>
           {s2Scene ? (
             <>
-              <div className="mono" style={{ fontSize: 10, color: "var(--text-secondary)" }}>
+              <div className="mono" style={{ fontSize: 9.5, color: "var(--text-secondary)" }}>
                 {s2Scene.platform.toUpperCase()} · {s2Scene.acquisition_time.slice(0, 10)} ·{" "}
                 {s2Scene.cloud_cover_pct?.toFixed(1) ?? "?"}% cloud
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 <input
                   type="range"
                   className="range-slider"
@@ -216,14 +227,13 @@ export function LayerDock({ onInspectArtifact }: LayerDockProps) {
                   aria-label="Sentinel-2 overlay opacity"
                   onChange={(e) => setS2Opacity(Number(e.target.value) / 100)}
                 />
-                <span className="mono" style={{ fontSize: 9.5, color: "var(--text-muted)", width: 28, textAlign: "right" }}>
+                <span className="mono" style={{ fontSize: 9, color: "var(--text-muted)", width: 26, textAlign: "right" }}>
                   {Math.round(s2Opacity * 100)}%
                 </span>
               </div>
               <button
                 type="button"
                 className="btn btn-xs"
-                style={{ justifyContent: "center" }}
                 onClick={() => {
                   setSelection(null, false);
                   setInspectorTab("detail");
@@ -231,12 +241,12 @@ export function LayerDock({ onInspectArtifact }: LayerDockProps) {
                   onInspectArtifact(s2Scene.artifact_id);
                 }}
               >
-                <FileCode2 size={11} />
-                Scene Bronze SHA-256
+                <FileCode2 size={10} />
+                Scene SHA-256
               </button>
             </>
           ) : (
-            <div style={{ fontSize: 10.5, color: "var(--text-muted)" }}>
+            <div style={{ fontSize: 10, color: "var(--text-muted)" }}>
               No AOI scene ingested at T_k.
             </div>
           )}
@@ -253,11 +263,13 @@ export function LayerDock({ onInspectArtifact }: LayerDockProps) {
                 onClick={() => toggleSection(sec.id)}
               >
                 <span>{sec.title}</span>
-                {isCol ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
+                {isCol ? <ChevronRight size={11} /> : <ChevronDown size={11} />}
               </button>
               {!isCol &&
                 sec.rows.map((r) => {
                   const on = layers[r.key];
+                  const lastIso = r.lastDataKey ? latestMap[r.lastDataKey] : null;
+                  const showJump = r.count === 0 && lastIso;
                   return (
                     <div
                       key={r.key}
@@ -278,7 +290,7 @@ export function LayerDock({ onInspectArtifact }: LayerDockProps) {
                           className="layer-toggle-dot"
                           style={{
                             background: on ? r.color : "transparent",
-                            color: r.color,
+                            borderColor: on ? r.color : "var(--border-strong)",
                           }}
                         />
                         {r.icon && <img src={r.icon} alt="" className="layer-icon-img" />}
@@ -286,7 +298,22 @@ export function LayerDock({ onInspectArtifact }: LayerDockProps) {
                           {r.label}
                         </span>
                       </span>
-                      <span className="layer-count">{r.count}</span>
+                      <span className="layer-count">
+                        {showJump && (
+                          <button
+                            type="button"
+                            className="last-data-btn"
+                            title={`Jump T_v to last data (${lastIso.slice(0, 16).replace("T", " ")}Z)`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              jumpToLastData(r.lastDataKey!);
+                            }}
+                          >
+                            Last data
+                          </button>
+                        )}
+                        {r.count}
+                      </span>
                     </div>
                   );
                 })}

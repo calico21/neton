@@ -122,7 +122,7 @@ export function CommandPalette({
     <div className="modal-backdrop" onClick={() => setOpen(false)}>
       <div className="palette-box" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Command and entity search palette">
         <div className="palette-input-row">
-          <Search size={18} color="#38bdf8" />
+          <Search size={16} color="#9aa3ae" />
           <input
             ref={inputRef}
             className="palette-input"
@@ -134,7 +134,7 @@ export function CommandPalette({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          {loading && <Loader2 size={15} className="spin" color="#38bdf8" />}
+          {loading && <Loader2 size={14} className="spin" color="#9aa3ae" />}
           <button type="button" className="btn btn-xs btn-icon" onClick={() => setOpen(false)} aria-label="Close search">
             <X size={13} />
           </button>
@@ -248,7 +248,7 @@ export function CommandPalette({
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: 9, minWidth: 0 }}>
-                    <ShieldAlert size={15} color="#f43f5e" style={{ flexShrink: 0 }} />
+                    <ShieldAlert size={14} color="#c93b43" style={{ flexShrink: 0 }} />
                     <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
                       <span style={{ fontWeight: 500, color: "#ffe4e6", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {s.caption}
@@ -286,7 +286,7 @@ export function CommandPalette({
                   <div style={{ display: "flex", alignItems: "center", gap: 9, minWidth: 0 }}>
                     <AlertTriangle
                       size={14}
-                      color={al.severity === "critical" ? "#f43f5e" : "#fbbf24"}
+                      color={al.severity === "critical" ? "#c93b43" : "#c78a2e"}
                       style={{ flexShrink: 0 }}
                     />
                     <span style={{ color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -322,7 +322,7 @@ export function CommandPalette({
                     }}
                   >
                     <span style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--text-primary)" }}>
-                      <Icon size={14} color="#38bdf8" />
+                      <Icon size={13} color="#9aa3ae" />
                       {lbl}
                     </span>
                     <span className="kbd-hint">{key}</span>
@@ -352,7 +352,7 @@ export function CommandPalette({
                       setOpen(false);
                     }}
                   >
-                    <Compass size={11} color="#38bdf8" />
+                    <Compass size={11} color="#9aa3ae" />
                     {p.label}
                   </button>
                 ))}
@@ -377,7 +377,7 @@ export function CommandPalette({
                   }}
                 >
                   <span style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--text-secondary)", minWidth: 0 }}>
-                    <BookmarkIcon size={13} color="#fbbf24" style={{ flexShrink: 0 }} />
+                    <BookmarkIcon size={12} color="#c78a2e" style={{ flexShrink: 0 }} />
                     <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {bm.label}
                     </span>

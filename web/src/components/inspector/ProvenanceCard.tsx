@@ -38,7 +38,7 @@ export function ProvenanceCard({ refs, onInspect }: ProvenanceCardProps) {
     <div className="insp-card">
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <span className="eyebrow" style={{ display: "flex", alignItems: "center", gap: 5 }}>
-          <FileCode2 size={12} color="#38bdf8" />
+          <FileCode2 size={11} color="#9aa3ae" />
           Bronze SHA-256 Provenance ({uniqueRefs.length})
         </span>
       </div>
@@ -55,8 +55,8 @@ export function ProvenanceCard({ refs, onInspect }: ProvenanceCardProps) {
                 gap: 6,
                 padding: "6px 8px",
                 borderRadius: 5,
-                border: `1px solid ${isLoaded ? "var(--border-accent)" : "var(--border-subtle)"}`,
-                background: isLoaded ? "rgba(56, 189, 248, 0.08)" : "rgba(4, 8, 15, 0.65)",
+                border: `1px solid ${isLoaded ? "var(--text-secondary)" : "var(--border-default)"}`,
+                background: isLoaded ? "var(--bg-hover)" : "var(--bg-panel)",
               }}
             >
               <div style={{ flex: 1, minWidth: 0 }}>
@@ -83,7 +83,7 @@ export function ProvenanceCard({ refs, onInspect }: ProvenanceCardProps) {
                 onClick={() => copySha(ref.sha256)}
               >
                 {copiedSha === ref.sha256 ? (
-                  <Check size={11} color="#34d399" />
+                  <Check size={11} color="#8cc09c" />
                 ) : (
                   <Copy size={11} />
                 )}
@@ -107,7 +107,7 @@ export function ProvenanceCard({ refs, onInspect }: ProvenanceCardProps) {
 
       {artifactLoading && (
         <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: "var(--text-muted)" }}>
-          <Loader2 size={13} className="spin" color="#38bdf8" />
+          <Loader2 size={12} className="spin" color="#9aa3ae" />
           Verifying Bronze Zstd digest…
         </div>
       )}

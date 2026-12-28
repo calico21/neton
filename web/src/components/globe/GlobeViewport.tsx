@@ -53,14 +53,67 @@ const ESRI_DARK_GRAY_URL =
 const ESRI_DARK_GRAY_REF_URL =
   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}";
 
-const OCEAN_SPHERE = {
-  type: "Feature" as const,
+// Dense longitude-ring sphere polygon (>= 180 segments per edge) for smooth matte base ocean
+function buildPolarCap(latStart: number, latPole: number, segments = 180): Feature {
+  const ring: [number, number][] = [];
+  for (let i = 0; i <= segments; i++) {
+    const lon = -180 + (360 * i) / segments;
+    ring.push([lon, latStart]);
+  }
+  for (let i = segments; i >= 0; i--) {
+    const lon = -180 + (360 * i) / segments;
+    ring.push([lon, latPole]);
+  }
+  return {
+    type: "Feature",
+    properties: {},
+    geometry: { type: "Polygon", coordinates: [ring] },
+  };
+}
+
+function buildParallelRing(lat: number, segments = 180): [number, number][] {
+  const pts: [number, number][] = [];
+  for (let i = 0; i <= segments; i++) {
+    pts.push([-180 + (360 * i) / segments, lat]);
+  }
+  return pts;
+}
+
+const OCEAN_SPHERE: Feature = {
+  type: "Feature",
   properties: {},
   geometry: {
-    type: "Polygon" as const,
-    coordinates: [[[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]]],
+    type: "Polygon",
+    coordinates: [
+      [
+        ...buildParallelRing(-89.9, 120),
+        ...buildParallelRing(89.9, 120).reverse(),
+        [-180, -89.9],
+      ],
+    ],
   },
 };
+
+// Polar caps covering EPSG:3857 tile termination at ±85.0511° latitude
+const NORTH_POLAR_CAP = buildPolarCap(84.2, 89.95, 180);
+const SOUTH_POLAR_CAP = buildPolarCap(-89.95, -84.2, 180);
+
+// Subtle polar/high-latitude graticule parallels so poles look cartographically crisp
+const GRATICULE_PATHS: { path: [number, number][] }[] = [
+  { path: buildParallelRing(80, 180) },
+  { path: buildParallelRing(75, 180) },
+  { path: buildParallelRing(60, 180) },
+  { path: buildParallelRing(0, 180) },
+  { path: buildParallelRing(-60, 180) },
+];
+
+function shortSatLabel(name: string): string {
+  const up = name.toUpperCase();
+  if (up.includes("ISS")) return "ISS";
+  const m = /SENTINEL[- ]?([0-9]+[A-Z]?)/.exec(up);
+  if (m) return `S-${m[1]}`;
+  return name.slice(0, 8);
+}
 
 interface FocusArc {
   id: string;
@@ -90,10 +143,10 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
   const aois = useTerminalStore((s) => s.aois);
   const viewState = useTerminalStore((s) => s.viewState);
   const setViewState = useTerminalStore((s) => s.setViewState);
+  const setActivePresetId = useTerminalStore((s) => s.setActivePresetId);
   const resetCamera = useTerminalStore((s) => s.resetCamera);
   const layerDockOpen = useTerminalStore((s) => s.layerDockOpen);
   const setLayerDockOpen = useTerminalStore((s) => s.setLayerDockOpen);
-  const inspectorOpen = useTerminalStore((s) => s.inspectorOpen);
 
   const snapshot = useTerminalStore((s) => s.snapshot);
   const vectors = useTerminalStore((s) => s.vectors);
@@ -114,9 +167,10 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
   const lockTk = useTerminalStore((s) => s.lockTk);
   const effectiveTk = lockTk ? tV : tK;
 
-  const globeView = useMemo(() => new GlobeView({ id: "globe", resolution: 10 }), []);
+  // CRITICAL deck.gl v10 fix: `resolution` is subdivision intervals around 360° Earth!
+  // `resolution: 10` produced 36° flat decagon facets. `resolution: 180` produces silky 2.0° geodesic curves.
+  const globeView = useMemo(() => new GlobeView({ id: "globe", resolution: 180 }), []);
 
-  // Cross-reference live AIS tracks with sanctioned vessel alerts by MMSI
   const sanctionedMmsiSet = useMemo(() => {
     const set = new Set<string>();
     for (const al of alerts) {
@@ -128,7 +182,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
   }, [alerts]);
 
   const criticalAlerts = useMemo(
-    () => alerts.filter((a) => a.severity === "critical" && !a.suppressed_reason).slice(0, 2),
+    () => alerts.filter((a) => a.severity === "critical" && !a.suppressed_reason).slice(0, 4),
     [alerts]
   );
 
@@ -214,7 +268,6 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
     return Array.from(map.entries()).map(([hex, count]) => ({ hex, count }));
   }, [visibleEvents, visibleTracks]);
 
-  // Synthesized Focus Mode arcs connecting a focused alert to nearby EW cells / vessels / infra
   const focusArcs = useMemo<FocusArc[]>(() => {
     if (!focusedAlert || focusedAlert.lat === null || focusedAlert.lon === null) return [];
     const aLat = focusedAlert.lat;
@@ -231,8 +284,8 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           id: `ew-${c.h3_hex}`,
           src: [aLon, aLat],
           dst: [c.lon, c.lat],
-          colorSrc: [244, 63, 94, 240],
-          colorDst: [251, 191, 36, 220],
+          colorSrc: [201, 59, 67, 235],
+          colorDst: [199, 138, 46, 200],
           label: `Nearby GPSJam ${Math.round(c.score * 100)}% (${d.toFixed(0)} km)`,
         });
       }
@@ -248,8 +301,8 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           id: `ent-${e.entity_id}`,
           src: [aLon, aLat],
           dst: [e.lon, e.lat],
-          colorSrc: [244, 63, 94, 230],
-          colorDst: [56, 189, 248, 220],
+          colorSrc: [201, 59, 67, 225],
+          colorDst: [79, 138, 148, 210],
           label: `${e.name} (${d.toFixed(1)} km)`,
         });
       }
@@ -257,13 +310,46 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
     return out;
   }, [focusedAlert, extraLayers, snapshot]);
 
+  // Visible satellites filtered so far-horizon / extreme-polar labels don't clip the limb
+  const readableSatLabels = useMemo(() => {
+    return orbits.filter((s) => {
+      if (Math.abs(s.lat) > 72 && viewState.zoom < 3.5) return false;
+      const distDeg = haversineKm(viewState.latitude, viewState.longitude, s.lat, s.lon) / 111.32;
+      if (viewState.zoom < 3.0 && distDeg > 78) return false;
+      return true;
+    });
+  }, [orbits, viewState.latitude, viewState.longitude, viewState.zoom]);
+
   const deckLayers = useMemo<LayersList>(() => {
     const out: LayersList = [];
     const isFocused = selection !== null || focusedAlert !== null;
-    const dim = (keep: boolean) => (!isFocused || keep ? 1.0 : 0.18);
+    const dim = (keep: boolean) => (!isFocused || keep ? 1.0 : 0.16);
+    const useVectorWide = basemap === "offline" || (basemap === "dark" && viewState.zoom < 4.5);
 
-    // 1. Quiet Basemap (Zero-key Esri Dark Gray Canvas / Satellite / Natural Earth Vector)
-    if (basemap === "satellite" || basemap === "dark") {
+    // 1. Matte Ocean Base Sphere + Polar Caps + Crisp Vector Coastlines (Wide Zoom) or Esri Tiles (Tight Zoom)
+    out.push(
+      new GeoJsonLayer({
+        id: "matte-ocean-sphere",
+        data: OCEAN_SPHERE,
+        filled: true,
+        stroked: false,
+        getFillColor: [10, 12, 16, 255],
+      })
+    );
+
+    if (useVectorWide) {
+      out.push(
+        new GeoJsonLayer({
+          id: "vector-land-50m",
+          data: COUNTRIES_GEOJSON,
+          filled: true,
+          stroked: true,
+          getFillColor: [20, 24, 30, 255],
+          getLineColor: [44, 51, 61, 220],
+          lineWidthMinPixels: 0.7,
+        })
+      );
+    } else {
       const tileUrl = basemap === "satellite" ? ESRI_IMAGERY_URL : ESRI_DARK_GRAY_URL;
       const labelsUrl = basemap === "satellite" ? ESRI_LABELS_URL : ESRI_DARK_GRAY_REF_URL;
       out.push(
@@ -281,6 +367,14 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
               bounds: [west, south, east, north],
             });
           },
+        }),
+        // Seamless polar cap fill covering EPSG:3857 ±85.0511° termination
+        new GeoJsonLayer({
+          id: "polar-caps",
+          data: { type: "FeatureCollection", features: [NORTH_POLAR_CAP, SOUTH_POLAR_CAP] },
+          filled: true,
+          stroked: false,
+          getFillColor: basemap === "satellite" ? [15, 22, 30, 255] : [14, 17, 22, 255],
         })
       );
       if (showLabelsOverlay) {
@@ -291,7 +385,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
             minZoom: 0,
             maxZoom: 16,
             tileSize: 256,
-            opacity: basemap === "satellite" ? 0.45 : 0.65,
+            opacity: basemap === "satellite" ? 0.42 : 0.55,
             renderSubLayers: (props) => {
               const [[west, south], [east, north]] = props.tile.boundingBox;
               return new BitmapLayer(props, {
@@ -303,26 +397,18 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           })
         );
       }
-    } else {
-      out.push(
-        new GeoJsonLayer({
-          id: "ocean-sphere",
-          data: OCEAN_SPHERE,
-          filled: true,
-          stroked: false,
-          getFillColor: [4, 9, 17, 255],
-        }),
-        new GeoJsonLayer({
-          id: "land-countries",
-          data: COUNTRIES_GEOJSON,
-          filled: true,
-          stroked: true,
-          getFillColor: [14, 22, 34, 255],
-          getLineColor: [58, 92, 128, 170],
-          lineWidthMinPixels: 0.9,
-        })
-      );
     }
+
+    // Subtle cartographic graticule circles (keeps poles intentional & legible)
+    out.push(
+      new PathLayer<{ path: [number, number][] }>({
+        id: "graticule-parallels",
+        data: GRATICULE_PATHS,
+        getPath: (d) => d.path,
+        getColor: [29, 34, 41, 185],
+        widthMinPixels: 0.7,
+      })
+    );
 
     // 2. Sentinel-2 L2A AOI Overlay
     if (s2Enabled && s2Scene) {
@@ -336,7 +422,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
       );
     }
 
-    // 3. Quiet Reference Infrastructure Vectors
+    // 3. Quiet Desaturated Reference Infrastructure Vectors
     if (filteredVectorFeatures.length > 0) {
       out.push(
         new GeoJsonLayer({
@@ -346,8 +432,8 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           stroked: true,
           getFillColor: (f) => {
             const lt = String((f.properties as Record<string, unknown> | null)?.layer_type ?? "");
-            if (lt === "military_zone") return [244, 63, 94, Math.round(28 * dim(false))];
-            if (lt === "anchorage") return [56, 189, 248, Math.round(22 * dim(false))];
+            if (lt === "military_zone") return [201, 59, 67, Math.round(22 * dim(false))];
+            if (lt === "anchorage") return [79, 138, 148, Math.round(20 * dim(false))];
             return [0, 0, 0, 0];
           },
           getLineColor: (f) => {
@@ -356,22 +442,22 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
             const gid = String(p?.geom_id ?? "");
             const hov = hoveredGeomId !== null && gid === hoveredGeomId;
             if (lt === "submarine_cable")
-              return hov ? [34, 211, 238, 255] : [34, 211, 238, Math.round(88 * dim(false))];
+              return hov ? [122, 176, 185, 220] : [79, 138, 148, Math.round(68 * dim(false))];
             if (lt === "pipeline")
-              return hov ? [251, 191, 36, 255] : [245, 158, 11, Math.round(135 * dim(false))];
-            if (lt === "power_line") return [253, 224, 71, Math.round(115 * dim(false))];
-            if (lt === "military_zone") return [244, 63, 94, Math.round(165 * dim(false))];
-            if (lt === "anchorage") return [56, 189, 248, Math.round(135 * dim(false))];
-            if (lt === "rail") return [167, 139, 250, Math.round(130 * dim(false))];
-            return [148, 163, 184, Math.round(95 * dim(false))];
+              return hov ? [223, 176, 93, 220] : [179, 116, 58, Math.round(115 * dim(false))];
+            if (lt === "power_line") return [179, 116, 58, Math.round(90 * dim(false))];
+            if (lt === "military_zone") return [201, 59, 67, Math.round(145 * dim(false))];
+            if (lt === "anchorage") return [79, 138, 148, Math.round(125 * dim(false))];
+            if (lt === "rail") return [122, 131, 143, Math.round(110 * dim(false))];
+            return [107, 114, 128, Math.round(80 * dim(false))];
           },
           getLineWidth: (f) => {
             const p = f.properties as Record<string, unknown> | null;
             const gid = String(p?.geom_id ?? "");
-            if (hoveredGeomId !== null && gid === hoveredGeomId) return 3;
-            return String(p?.layer_type ?? "") === "submarine_cable" ? 1.1 : 1.4;
+            if (hoveredGeomId !== null && gid === hoveredGeomId) return 2.2;
+            return String(p?.layer_type ?? "") === "submarine_cable" ? 0.85 : 1.1;
           },
-          lineWidthMinPixels: 1,
+          lineWidthMinPixels: 0.75,
           updateTriggers: { getLineColor: [hoveredGeomId, isFocused], getLineWidth: [hoveredGeomId] },
           pickable: true,
           onHover: (info: PickingInfo<Feature>) => {
@@ -391,7 +477,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
       );
     }
 
-    // 4. AOI Boundary
+    // 4. AOI Boundary (subtle neutral hairline)
     if (layers.aoiBox && aoiBoxFeature) {
       out.push(
         new GeoJsonLayer({
@@ -399,8 +485,8 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           data: aoiBoxFeature,
           filled: false,
           stroked: true,
-          getLineColor: [56, 189, 248, 175],
-          lineWidthMinPixels: 1.4,
+          getLineColor: [154, 163, 174, 150],
+          lineWidthMinPixels: 1,
         })
       );
     }
@@ -412,15 +498,15 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           id: "h3-hex-density",
           data: h3Counts,
           getHexagon: (d) => d.hex,
-          getFillColor: (d) => [56, 189, 248, Math.min(130, 26 + d.count * 18)],
-          getLineColor: [56, 189, 248, 145],
-          lineWidthMinPixels: 1,
+          getFillColor: (d) => [79, 138, 148, Math.min(115, 22 + d.count * 16)],
+          getLineColor: [79, 138, 148, 135],
+          lineWidthMinPixels: 0.8,
           extruded: false,
         })
       );
     }
 
-    // 6. GPSJam H3 r4 Interference
+    // 6. GPSJam H3 r4 Interference (muted amber)
     if (layers.gpsjam && extraLayers && extraLayers.gpsjam_cells.length > 0) {
       out.push(
         new H3HexagonLayer<GpsJamCell>({
@@ -429,20 +515,20 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           opacity:
             focusedAlert?.alert_type === "ew_jamming_candidate" ||
             focusedAlert?.alert_type === "sanctioned_or_dark_vessel"
-              ? 0.92
-              : dim(false),
+              ? 0.88
+              : dim(false) * 0.9,
           getHexagon: (d) => d.h3_hex,
           extruded: false,
           filled: true,
           stroked: true,
           getFillColor: (d) => [
-            239,
-            Math.max(40, Math.round(180 - d.score * 160)),
-            38,
-            Math.min(195, Math.round(70 + d.score * 125)),
+            Math.round(180 + d.score * 25),
+            Math.max(60, Math.round(145 - d.score * 85)),
+            42,
+            Math.min(165, Math.round(52 + d.score * 100)),
           ],
-          getLineColor: [251, 191, 36, 175],
-          lineWidthMinPixels: 0.9,
+          getLineColor: [199, 138, 46, 150],
+          lineWidthMinPixels: 0.8,
           pickable: true,
           onHover: (info: PickingInfo<GpsJamCell>) => {
             if (!info.object) {
@@ -453,14 +539,14 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
             setHoverTooltip({
               x: info.x,
               y: info.y,
-              text: `GPSJam ${g.h3_hex}\nInterference ${(g.score * 100).toFixed(1)}% (bad=${g.bad}/good=${g.good})\n${g.event_time.slice(0, 10)} daily aggregate`,
+              text: `GPSJam ${g.h3_hex}\nInterference ${(g.score * 100).toFixed(1)}% (bad=${g.bad}/good=${g.good})\n${g.event_time.slice(0, 10)} daily agg`,
             });
           },
         })
       );
     }
 
-    // 7. Coarse Geo Uncertainty Rings
+    // 7. Coarse Geo Rings
     if (layers.uncertaintyRings && coarseEvents.length > 0) {
       out.push(
         new ScatterplotLayer<EventItem>({
@@ -470,25 +556,25 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           getRadius: (d) => Math.min(d.geo_radius_m ?? 75_000, 120_000),
           filled: false,
           stroked: true,
-          getLineColor: [245, 158, 11, 150],
-          lineWidthMinPixels: 1.5,
+          getLineColor: [199, 138, 46, 130],
+          lineWidthMinPixels: 1,
         })
       );
     }
 
-    // 8. Weather Wind Vectors (zoom >= 5.5)
+    // 8. Weather Wind Vectors
     if (layers.weather && weather.length > 0 && viewState.zoom >= 5.5) {
       out.push(
         new IconLayer<WeatherPoint>({
           id: "weather-wind",
           data: weather,
-          opacity: dim(false) * 0.85,
+          opacity: dim(false) * 0.72,
           getPosition: (d) => [d.lon, d.lat],
           getIcon: () => ICONS.windArrow,
           getAngle: (d) => -((d.wind_direction_10m_deg ?? 0) + 180),
-          getSize: (d) => 15 + Math.min(12, (d.wind_speed_10m_ms ?? 0) * 1.1),
-          sizeMinPixels: 13,
-          sizeMaxPixels: 25,
+          getSize: (d) => 13 + Math.min(10, (d.wind_speed_10m_ms ?? 0) * 1.0),
+          sizeMinPixels: 11,
+          sizeMaxPixels: 22,
           pickable: true,
           onHover: (info: PickingInfo<WeatherPoint>) => {
             if (!info.object) {
@@ -499,14 +585,14 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
             setHoverTooltip({
               x: info.x,
               y: info.y,
-              text: `WIND ${w.wind_speed_10m_ms?.toFixed(1) ?? "?"} m/s @ ${Math.round(w.wind_direction_10m_deg ?? 0)}°\nWAVE ${w.wave_height_m?.toFixed(2) ?? "—"}m · SST ${w.sea_surface_temp_c?.toFixed(1) ?? "—"}°C\nNO2 ${w.no2?.toFixed(1) ?? "—"} · PM2.5 ${w.pm2_5?.toFixed(1) ?? "—"}`,
+              text: `WIND ${w.wind_speed_10m_ms?.toFixed(1) ?? "?"} m/s @ ${Math.round(w.wind_direction_10m_deg ?? 0)}°\nWAVE ${w.wave_height_m?.toFixed(2) ?? "—"}m · SST ${w.sea_surface_temp_c?.toFixed(1) ?? "—"}°C`,
             });
           },
         })
       );
     }
 
-    // 9. Satellite Orbits (sgp4)
+    // 9. Desaturated Silver Satellite Orbits (sgp4) — Zero Purple!
     if (layers.orbits && orbits.length > 0) {
       const orbitSegs = orbits.flatMap((s) =>
         s.ground_track_segments.map((seg) => ({
@@ -522,8 +608,8 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           opacity: dim(selection?.kind === "orbit"),
           getPath: (d) => d.seg,
           getColor: (d) =>
-            d.constellation === "sar" ? [244, 114, 182, 200] : [192, 132, 252, 185],
-          widthMinPixels: viewState.zoom < 4.5 ? 2.1 : 1.4,
+            d.constellation === "sar" ? [184, 192, 202, 78] : [154, 163, 174, 58],
+          widthMinPixels: viewState.zoom < 4.5 ? 1.1 : 0.85,
         }),
         new ScatterplotLayer<OrbitSat>({
           id: "orbit-footprints",
@@ -533,11 +619,9 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           getRadius: (d) => d.footprint_radius_m,
           filled: true,
           stroked: true,
-          getFillColor: (d) =>
-            d.constellation === "sar" ? [244, 114, 182, 18] : [192, 132, 252, 16],
-          getLineColor: (d) =>
-            d.constellation === "sar" ? [244, 114, 182, 125] : [192, 132, 252, 125],
-          lineWidthMinPixels: 1,
+          getFillColor: [184, 192, 202, 10],
+          getLineColor: [184, 192, 202, 70],
+          lineWidthMinPixels: 0.75,
         }),
         new IconLayer<OrbitSat>({
           id: "orbit-sats",
@@ -545,9 +629,9 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           opacity: dim(selection?.kind === "orbit"),
           getPosition: (d) => [d.lon, d.lat],
           getIcon: () => ICONS.satellite,
-          getSize: 28,
-          sizeMinPixels: 20,
-          sizeMaxPixels: 34,
+          getSize: 22,
+          sizeMinPixels: 16,
+          sizeMaxPixels: 26,
           pickable: true,
           onClick: (info: PickingInfo<OrbitSat>) => {
             if (info.object) {
@@ -570,27 +654,30 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
         }),
         new TextLayer<OrbitSat>({
           id: "orbit-labels",
-          data: orbits,
+          data: readableSatLabels,
           opacity: dim(selection?.kind === "orbit"),
           getPosition: (d) => [d.lon, d.lat],
-          getText: (d) => `${d.name} · ${d.alt_km}km`,
-          getSize: 10,
-          getColor: [233, 213, 255, 240],
-          getBackgroundColor: [8, 12, 22, 195],
+          getText: (d) => `${shortSatLabel(d.name)} ${Math.round(d.alt_km)}km`,
+          getSize: 9,
+          getColor: [200, 206, 214, 215],
+          getBackgroundColor: [15, 18, 22, 210],
           background: true,
-          backgroundPadding: [4, 2],
-          getPixelOffset: [0, -21],
+          backgroundPadding: [3, 1],
+          getPixelOffset: [0, -17],
           fontFamily: "JetBrains Mono Variable, ui-monospace, monospace",
         })
       );
     }
 
-    // 10. Relationship Arcs (Infra Exposure, Event Cooc, Focus Synthesized Arcs)
+    // 10. Geodesic Great-Circle Relationship Arcs
     if (layers.infraArcs && snapshot && snapshot.event_entity_links.length > 0) {
       out.push(
         new ArcLayer<EventEntityLinkItem>({
           id: "infra-arcs",
           data: snapshot.event_entity_links,
+          greatCircle: true,
+          numSegments: 64,
+          wrapLongitude: true,
           opacity: dim(
             selection?.kind === "entity_link" ||
               selection?.kind === "entity" ||
@@ -598,9 +685,9 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           ),
           getSourcePosition: (d) => d.src_pos,
           getTargetPosition: (d) => d.dst_pos,
-          getSourceColor: [244, 63, 94, 235],
-          getTargetColor: [56, 189, 248, 235],
-          getWidth: (d) => Math.max(1.8, d.score * 3.8),
+          getSourceColor: [201, 59, 67, 210],
+          getTargetColor: [79, 138, 148, 200],
+          getWidth: (d) => Math.max(1.2, d.score * 2.4),
           getHeight: 0.14,
           pickable: true,
           onClick: (info: PickingInfo<EventEntityLinkItem>) => {
@@ -629,12 +716,15 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
         new ArcLayer<EventLinkItem>({
           id: "event-arcs",
           data: snapshot.event_links,
+          greatCircle: true,
+          numSegments: 64,
+          wrapLongitude: true,
           opacity: dim(selection?.kind === "event_link" || selection?.kind === "event"),
           getSourcePosition: (d) => d.src_pos,
           getTargetPosition: (d) => d.dst_pos,
-          getSourceColor: [245, 158, 11, 225],
-          getTargetColor: [251, 191, 36, 175],
-          getWidth: 2,
+          getSourceColor: [199, 138, 46, 175],
+          getTargetColor: [184, 192, 202, 135],
+          getWidth: 1.2,
           getHeight: 0.16,
           pickable: true,
           onClick: (info: PickingInfo<EventLinkItem>) => {
@@ -642,6 +732,17 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
               setFocusedAlert(null);
               setSelection({ kind: "event_link", data: info.object }, true);
             }
+          },
+          onHover: (info: PickingInfo<EventLinkItem>) => {
+            setHoverTooltip(
+              info.object
+                ? {
+                    x: info.x,
+                    y: info.y,
+                    text: `${info.object.relation_type} (${info.object.method_version})\nscore=${Math.round(info.object.score * 100)}%`,
+                  }
+                : null
+            );
           },
         })
       );
@@ -652,11 +753,14 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
         new ArcLayer<FocusArc>({
           id: "focus-context-arcs",
           data: focusArcs,
+          greatCircle: true,
+          numSegments: 64,
+          wrapLongitude: true,
           getSourcePosition: (d) => d.src,
           getTargetPosition: (d) => d.dst,
           getSourceColor: (d) => d.colorSrc,
           getTargetColor: (d) => d.colorDst,
-          getWidth: 2.6,
+          getWidth: 1.9,
           getHeight: 0.22,
           pickable: true,
           onHover: (info: PickingInfo<FocusArc>) => {
@@ -677,9 +781,9 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           opacity: dim(selection?.kind === "sar"),
           getPosition: (d) => [d.lon, d.lat],
           getIcon: () => ICONS.sarTarget,
-          getSize: 20,
-          sizeMinPixels: 14,
-          sizeMaxPixels: 24,
+          getSize: 18,
+          sizeMinPixels: 12,
+          sizeMaxPixels: 22,
           pickable: true,
           onClick: (info: PickingInfo<SarDetection>) => {
             if (info.object) {
@@ -696,7 +800,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
             setHoverTooltip({
               x: info.x,
               y: info.y,
-              text: `S-1 CFAR (Preview)\nsnr=${d.snr_db ?? "?"} dB · score=${d.score}\n${d.detector_version}`,
+              text: `S-1 CFAR (Preview)\nsnr=${d.snr_db ?? "?"} dB · score=${d.score}`,
             });
           },
         })
@@ -712,9 +816,9 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           opacity: dim(selection?.kind === "entity" || selection?.kind === "entity_link"),
           getPosition: (d) => [d.lon, d.lat],
           getIcon: (d) => getEntityIcon(d.entity_type),
-          getSize: (d) => (MAJOR_NODE_NAMES.has(d.name) ? 24 : 17),
-          sizeMinPixels: 12,
-          sizeMaxPixels: 28,
+          getSize: (d) => (MAJOR_NODE_NAMES.has(d.name) ? 20 : 14),
+          sizeMinPixels: 10,
+          sizeMaxPixels: 24,
           pickable: true,
           onClick: (info: PickingInfo<EntityItem>) => {
             if (info.object) {
@@ -735,10 +839,10 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           },
         })
       );
-      if (viewState.zoom >= 7.8) {
+      if (viewState.zoom >= 8.0) {
         const lbls = visibleEntities.filter(
           (e) =>
-            (viewState.zoom >= 10.2 && e.entity_type !== "landing_point") ||
+            (viewState.zoom >= 10.4 && e.entity_type !== "landing_point") ||
             (MAJOR_NODE_NAMES.has(e.name) && e.name !== "Royal Air Force Gibraltar") ||
             (viewState.zoom >= 10.0 && e.name === "Royal Air Force Gibraltar")
         );
@@ -753,12 +857,12 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
                 .replace("Port of ", "")
                 .replace(" International Airport", " Intl")
                 .replace("Royal Air Force ", "RAF "),
-            getSize: 10,
-            getColor: [216, 232, 248, 225],
-            getBackgroundColor: [6, 11, 19, 195],
+            getSize: 9.5,
+            getColor: [228, 231, 235, 220],
+            getBackgroundColor: [15, 18, 22, 220],
             background: true,
-            backgroundPadding: [4, 2],
-            getPixelOffset: [0, 18],
+            backgroundPadding: [3, 1],
+            getPixelOffset: [0, 16],
             fontFamily: "JetBrains Mono Variable, ui-monospace, monospace",
           })
         );
@@ -773,9 +877,9 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
       );
       const ageAlpha = (iso: string): number => {
         const dtMs = tvMs - new Date(iso).getTime();
-        if (dtMs <= 86_400_000) return 240;
-        if (dtMs <= 7 * 86_400_000) return 170;
-        return 100;
+        if (dtMs <= 86_400_000) return 230;
+        if (dtMs <= 7 * 86_400_000) return 155;
+        return 85;
       };
       if (quakes.length > 0) {
         out.push(
@@ -788,13 +892,13 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
               const mag = Number((d.payload as Record<string, unknown>)?.mag ?? 2.0);
               return Math.max(2800, Math.pow(Math.max(1, mag), 2.15) * 1600);
             },
-            radiusMinPixels: 6,
-            radiusMaxPixels: 42,
+            radiusMinPixels: 5,
+            radiusMaxPixels: 38,
             filled: true,
             stroked: true,
-            getFillColor: (d) => [245, 158, 11, Math.round(ageAlpha(d.event_time) * 0.22)],
-            getLineColor: (d) => [251, 146, 60, ageAlpha(d.event_time)],
-            lineWidthMinPixels: 1.4,
+            getFillColor: (d) => [201, 59, 67, Math.round(ageAlpha(d.event_time) * 0.16)],
+            getLineColor: (d) => [201, 59, 67, ageAlpha(d.event_time)],
+            lineWidthMinPixels: 1.2,
           })
         );
       }
@@ -807,9 +911,9 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           getIcon: (d) => getEventIcon(d.source_id, d.event_type),
           getColor: (d) => [255, 255, 255, ageAlpha(d.event_time)],
           getSize: (d) =>
-            d.source_id === "usgs_eq" || d.source_id === "ign_eq" ? 28 : 22,
-          sizeMinPixels: 16,
-          sizeMaxPixels: 34,
+            d.source_id === "usgs_eq" || d.source_id === "ign_eq" ? 24 : 18,
+          sizeMinPixels: 13,
+          sizeMaxPixels: 28,
           pickable: true,
           onClick: (info: PickingInfo<EventItem>) => {
             if (info.object) {
@@ -832,7 +936,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
       );
     }
 
-    // 14. Live Tracks (OpenSky & Digitraffic AIS with Sanctioned Vessel Highlighting)
+    // 14. Live Tracks (OpenSky & Digitraffic AIS with OFAC Sanctioned Highlighting)
     if (visibleTracks.length > 0) {
       if (layers.trails) {
         const trails = visibleTracks.filter((tr) => tr.trail.length >= 2);
@@ -845,11 +949,11 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
               getPath: (d) => d.trail,
               getColor: (d) =>
                 sanctionedMmsiSet.has(d.track_id)
-                  ? [244, 63, 94, 240]
+                  ? [201, 59, 67, 230]
                   : d.kind === "aircraft"
-                  ? [16, 185, 129, 200]
-                  : [56, 189, 248, 180],
-              widthMinPixels: 2,
+                  ? [154, 163, 174, 150]
+                  : [79, 138, 148, 135],
+              widthMinPixels: 1.4,
             })
           );
         }
@@ -863,13 +967,13 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
             data: sanctionedTracks,
             getPosition: (d) => [d.lon, d.lat],
             getRadius: 12000,
-            radiusMinPixels: 18,
-            radiusMaxPixels: 38,
+            radiusMinPixels: 15,
+            radiusMaxPixels: 34,
             filled: true,
             stroked: true,
-            getFillColor: [244, 63, 94, 52],
-            getLineColor: [251, 113, 133, 255],
-            lineWidthMinPixels: 2,
+            getFillColor: [201, 59, 67, 42],
+            getLineColor: [201, 59, 67, 240],
+            lineWidthMinPixels: 1.6,
           })
         );
       }
@@ -892,11 +996,11 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
           },
           getAngle: (d) => -d.heading_deg,
           getSize: (d) => {
-            if (sanctionedMmsiSet.has(d.track_id)) return 32;
-            return d.kind === "vessel" ? 18 : 26;
+            if (sanctionedMmsiSet.has(d.track_id)) return 28;
+            return d.kind === "vessel" ? 15 : 22;
           },
-          sizeMinPixels: 12,
-          sizeMaxPixels: 36,
+          sizeMinPixels: 10,
+          sizeMaxPixels: 32,
           pickable: true,
           onClick: (info: PickingInfo<TrackItem>) => {
             if (info.object) {
@@ -910,7 +1014,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
               return;
             }
             const t = info.object;
-            const sancTag = sanctionedMmsiSet.has(t.track_id) ? "[OFAC SDN HIT] " : "";
+            const sancTag = sanctionedMmsiSet.has(t.track_id) ? "[OFAC SDN] " : "";
             const spd =
               t.kind === "aircraft"
                 ? `${Math.round(t.velocity * 1.94384)} kt`
@@ -939,9 +1043,9 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
             return d.is_military ? ICONS.aircraftMil : ICONS.aircraftCivil;
           },
           getAngle: (d) => -(d.track_deg ?? 0),
-          getSize: (d) => (d.is_military ? 24 : 20),
-          sizeMinPixels: 14,
-          sizeMaxPixels: 28,
+          getSize: (d) => (d.is_military ? 20 : 17),
+          sizeMinPixels: 12,
+          sizeMaxPixels: 24,
           pickable: true,
           onClick: (info: PickingInfo<AdsbAircraft>) => {
             if (info.object) {
@@ -975,24 +1079,22 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
             data: geoAlerts,
             opacity: dim(focusedAlert !== null),
             getPosition: (d) => [d.lon as number, d.lat as number],
-            getRadius: (d) => (d.severity === "critical" ? 30_000 : 18_000),
-            radiusMinPixels: 7,
-            radiusMaxPixels: 28,
+            getRadius: (d) => (d.severity === "critical" ? 28_000 : 16_000),
+            radiusMinPixels: 5.5,
+            radiusMaxPixels: 24,
             filled: true,
             stroked: true,
             getFillColor: (d) =>
               d.severity === "critical"
-                ? [244, 63, 94, 72]
+                ? [201, 59, 67, 58]
                 : d.severity === "high"
-                ? [251, 146, 60, 48]
-                : [251, 191, 36, 35],
+                ? [199, 138, 46, 40]
+                : [199, 138, 46, 26],
             getLineColor: (d) =>
               d.severity === "critical"
-                ? [251, 113, 133, 255]
-                : d.severity === "high"
-                ? [251, 146, 60, 215]
-                : [251, 191, 36, 170],
-            lineWidthMinPixels: 1.6,
+                ? [201, 59, 67, 235]
+                : [199, 138, 46, 175],
+            lineWidthMinPixels: 1.3,
             pickable: true,
             onClick: (info: PickingInfo<FusionAlert>) => {
               if (info.object) onFocusAlert(info.object);
@@ -1014,21 +1116,21 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
       }
     }
 
-    // 17. Focused Alert Halo
+    // 17. Focused Alert Reticle
     if (focusedAlert && focusedAlert.lat !== null && focusedAlert.lon !== null) {
       out.push(
         new ScatterplotLayer<FusionAlert>({
           id: "focused-alert-halo",
           data: [focusedAlert],
           getPosition: (d) => [d.lon as number, d.lat as number],
-          getRadius: 45_000,
-          radiusMinPixels: 22,
-          radiusMaxPixels: 64,
+          getRadius: 42_000,
+          radiusMinPixels: 18,
+          radiusMaxPixels: 56,
           filled: true,
           stroked: true,
-          getFillColor: [244, 63, 94, 48],
-          getLineColor: [255, 228, 230, 255],
-          lineWidthMinPixels: 2.5,
+          getFillColor: [201, 59, 67, 36],
+          getLineColor: [228, 231, 235, 240],
+          lineWidthMinPixels: 1.8,
         })
       );
     }
@@ -1049,6 +1151,7 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
     coarseEvents,
     weather,
     orbits,
+    readableSatLabels,
     sarDetections,
     snapshot,
     visibleEntities,
@@ -1070,13 +1173,26 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
 
   return (
     <>
-      <div className="globe-layer-host">
+      <div className={`globe-layer-host ${basemap === "dark" && viewState.zoom >= 4.5 ? "dim-basemap" : ""}`}>
         <DeckGL
           views={globeView}
           viewState={viewState}
-          onViewStateChange={({ viewState: next }: { viewState: unknown }) =>
-            setViewState(next as typeof viewState)
-          }
+          onViewStateChange={({
+            viewState: next,
+            interactionState,
+          }: {
+            viewState: unknown;
+            interactionState?: { isDragging?: boolean; isPanning?: boolean; isZooming?: boolean };
+          }) => {
+            setViewState(next as typeof viewState);
+            if (
+              interactionState?.isDragging ||
+              interactionState?.isPanning ||
+              interactionState?.isZooming
+            ) {
+              setActivePresetId(null);
+            }
+          }}
           controller={true}
           layers={deckLayers}
           onClick={(info) => {
@@ -1087,125 +1203,123 @@ export function GlobeViewport({ onEmptyClick, onFocusAlert }: GlobeViewportProps
         />
       </div>
 
-      {/* Layer Dock toggle pill when collapsed */}
       {!layerDockOpen && (
         <button
           type="button"
-          className="btn glass"
-          style={{ position: "absolute", top: 68, left: 12, zIndex: 28 }}
+          className="btn"
+          style={{ position: "absolute", top: 10, left: 10, zIndex: 28 }}
           onClick={() => setLayerDockOpen(true)}
         >
-          <Layers size={14} color="#38bdf8" />
+          <Layers size={13} color="#9aa3ae" />
           Layers
         </button>
       )}
 
-      {/* Camera Controls */}
-      <div className={`cam-stack ${inspectorOpen ? "shifted" : ""}`}>
+      {/* Flat Matte Camera Stack */}
+      <div className="cam-stack">
         <button
           type="button"
-          className="cam-btn glass"
+          className="cam-btn"
           aria-label="Zoom in"
-          onClick={() =>
-            setViewState((v) => ({ ...v, zoom: Math.min(v.maxZoom, v.zoom + 0.8) }))
-          }
+          onClick={() => {
+            setActivePresetId(null);
+            setViewState((v) => ({ ...v, zoom: Math.min(v.maxZoom, v.zoom + 0.8) }));
+          }}
         >
-          <Plus size={15} />
+          <Plus size={14} />
         </button>
         <button
           type="button"
-          className="cam-btn glass"
+          className="cam-btn"
           aria-label="Zoom out"
-          onClick={() =>
-            setViewState((v) => ({ ...v, zoom: Math.max(v.minZoom, v.zoom - 0.8) }))
-          }
+          onClick={() => {
+            setActivePresetId(null);
+            setViewState((v) => ({ ...v, zoom: Math.max(v.minZoom, v.zoom - 0.8) }));
+          }}
         >
-          <Minus size={15} />
+          <Minus size={14} />
         </button>
         <button
           type="button"
-          className="cam-btn glass"
+          className="cam-btn"
           aria-label="Reset camera"
           title="Reset camera to active AOI"
           onClick={resetCamera}
         >
-          <Crosshair size={14} />
+          <Crosshair size={13} />
         </button>
       </div>
 
-      {/* Critical Alert Quick-Jump Pill (bottom-right when Inspector closed) */}
-      {!inspectorOpen && criticalAlerts.length > 0 && (
-        <div className="critical-pill-stack">
-          {criticalAlerts.map((al) => (
-            <button
-              key={al.id}
-              type="button"
-              className="critical-card"
-              onClick={() => onFocusAlert(al)}
-            >
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                <span className="badge badge-critical">
-                  <ShieldAlert size={10} />
-                  CRITICAL · {Math.round(al.score)}
-                </span>
-                <span className="mono" style={{ fontSize: 9.5, color: "#fda4af" }}>
-                  Focus ↗
-                </span>
-              </div>
-              <div style={{ fontSize: 11.5, fontWeight: 600, color: "#fff1f2", lineHeight: 1.25 }}>
-                {al.title}
-              </div>
-              <div className="mono" style={{ fontSize: 9.5, color: "rgba(255,228,230,0.72)" }}>
-                OFAC SDN ↔ Live Baltic AIS
-              </div>
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Quiet Compact Legend */}
-      <div className={`globe-legend glass ${layerDockOpen ? "shifted" : ""}`}>
+      {/* Minimal Matte Legend + Attribution */}
+      <div className="globe-legend-bar">
         <span className="legend-item">
-          <span className="legend-dot" style={{ background: "#f43f5e" }} />
-          OFAC Hit
+          <span className="legend-dot" style={{ background: "#c93b43" }} />
+          OFAC
         </span>
         <span className="legend-item">
-          <span className="legend-dot" style={{ background: "#38bdf8" }} />
+          <span className="legend-dot" style={{ background: "#4f8a94" }} />
           AIS
         </span>
         <span className="legend-item">
-          <span className="legend-dot" style={{ background: "#10b981" }} />
-          Civil Air
+          <span className="legend-dot" style={{ background: "#9aa3ae" }} />
+          Air
         </span>
         <span className="legend-item">
-          <span className="legend-dot" style={{ background: "#fb923c" }} />
-          Mil Air
+          <span className="legend-dot" style={{ background: "#c78a2e" }} />
+          Mil / GPSJam
         </span>
         <span className="legend-item">
-          <span className="legend-dot" style={{ background: "#c084fc" }} />
+          <span className="legend-line" style={{ background: "#b8c0ca" }} />
           Orbit
         </span>
         <span className="legend-item">
-          <span className="legend-dot" style={{ background: "#f472b6" }} />
-          S-1 CFAR (Preview)
-        </span>
-        <span className="legend-item">
-          <span className="legend-dot" style={{ background: "#ef4444" }} />
-          GPSJam
-        </span>
-        <span className="legend-item">
-          <span className="legend-line" style={{ background: "#22d3ee" }} />
+          <span className="legend-line" style={{ background: "#4f8a94" }} />
           Cable
         </span>
         <span className="legend-item">
-          <span className="legend-line" style={{ background: "#f59e0b" }} />
+          <span className="legend-line" style={{ background: "#b3743a" }} />
           Pipeline
         </span>
       </div>
 
-      {/* Subtle Attribution */}
-      <div className={`globe-attribution ${inspectorOpen ? "shifted" : ""}`}>
-        {basemap === "offline" ? "© Natural Earth" : "© Esri"} · © Copernicus S-1/S-2 · © Digitraffic · © CelesTrak · © Open-Meteo
+      <div className="globe-attribution">
+        {basemap === "offline" || (basemap === "dark" && viewState.zoom < 4.5)
+          ? "© Natural Earth 50m"
+          : "© Esri"}{" "}
+        · © Copernicus · © Digitraffic · © CelesTrak
+      </div>
+
+      {/* Flat Docked Critical Alert Ticker Strip */}
+      <div className="alert-ticker-strip">
+        <span className="ticker-label">
+          <ShieldAlert size={11} />
+          {criticalAlerts.length > 0 ? `${criticalAlerts.length} CRITICAL` : "ALERTS"}
+        </span>
+        <div style={{ display: "flex", overflowX: "auto", scrollbarWidth: "none", flex: 1 }}>
+          {criticalAlerts.length === 0 ? (
+            <span style={{ padding: "0 10px", color: "var(--text-muted)", fontSize: 9.5 }}>
+              No un-suppressed critical hits at active (T_v, T_k). Click empty map for 25 km Area Dossier.
+            </span>
+          ) : (
+            criticalAlerts.map((al) => (
+              <button
+                key={al.id}
+                type="button"
+                className="ticker-item"
+                onClick={() => onFocusAlert(al)}
+                title={al.title}
+              >
+                <span style={{ color: "var(--sig-critical-soft)", fontWeight: 600 }}>
+                  {Math.round(al.score)}
+                </span>
+                <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+                  {al.title}
+                </span>
+                <span style={{ color: "var(--text-muted)", fontSize: 9 }}>FOCUS</span>
+              </button>
+            ))
+          )}
+        </div>
       </div>
     </>
   );

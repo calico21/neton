@@ -16,6 +16,7 @@ export interface HealthResponse {
   counts: Record<string, number>;
   source_counts: Record<string, number>;
   silver_row_counts: Record<string, number>;
+  latest_by_source?: Record<string, string | null>;
   data_bounds: {
     min_event_time: string | null;
     max_event_time: string | null;
@@ -439,7 +440,16 @@ export interface FusionAlert {
   lon: number | null;
   evidence: Record<string, unknown>;
   suppressed_reason: string | null;
+  rule_version?: "v1" | "v2";
   ingested_at: string;
+}
+
+export interface AlertsResponse {
+  t_k: string;
+  count: number;
+  active_v2_count?: number;
+  legacy_v1_count?: number;
+  alerts: FusionAlert[];
 }
 
 export interface AdsbAircraft {
@@ -484,15 +494,31 @@ export interface FeedItem {
   ingested_at: string;
 }
 
+export interface FeedAnnotation {
+  linked_entities: string[];
+  chokepoints: string[];
+  countries: string[];
+  cluster_size: number;
+  unique_sources: number;
+}
+
 export interface ExtraLayersResponse {
   t_k: string;
   adsb_aircraft: AdsbAircraft[];
   gpsjam_cells: GpsJamCell[];
   space_weather: { kp_index: number; storm_level: string; event_time: string } | null;
   feed_items: FeedItem[];
+  feed_annotations?: Record<string, FeedAnnotation>;
 }
 
-export type GraphGroup = "sanctions" | "ew" | "corporate" | "seismic_infra" | "clusters";
+export type GraphGroup =
+  | "sanctions"
+  | "ew"
+  | "corporate"
+  | "seismic_infra"
+  | "clusters"
+  | "news_web"
+  | "geo_cooc";
 
 export interface GraphNode {
   id: string;
@@ -506,7 +532,11 @@ export interface GraphNode {
     | "company"
     | "ticker"
     | "filing"
-    | "lei_entity";
+    | "lei_entity"
+    | "feed_item"
+    | "chokepoint"
+    | "country"
+    | "advisory";
   group: GraphGroup;
   label: string;
   sublabel: string;
@@ -527,8 +557,21 @@ export interface GraphEdge {
   relation: string;
   group: GraphGroup;
   score: number | null;
+  confidence?: number;
+  match_method?: string;
   artifact_id: string | null;
   evidence: Record<string, unknown>;
+}
+
+export interface StoryCluster {
+  cluster_id: string;
+  title: string;
+  member_ids: string[];
+  member_count: number;
+  independent_sources: string[];
+  unique_source_count: number;
+  echo_only: boolean;
+  latest_time: string | null;
 }
 
 export interface SanctionsSummary {
@@ -545,7 +588,16 @@ export interface GraphResponse {
     node_count: number;
     edge_count: number;
     sanctions_summary: SanctionsSummary;
+    news_stats?: {
+      node_count: number;
+      edge_count: number;
+      cluster_count: number;
+      by_relation: Record<string, number>;
+    };
+    by_relation?: Record<string, number>;
   };
+  clusters?: StoryCluster[];
+  feed_annotations?: Record<string, FeedAnnotation>;
   nodes: GraphNode[];
   edges: GraphEdge[];
 }

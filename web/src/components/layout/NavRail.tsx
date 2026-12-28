@@ -14,6 +14,7 @@ export function NavRail() {
   const setWorkspace = useTerminalStore((s) => s.setWorkspace);
   const setCommandPaletteOpen = useTerminalStore((s) => s.setCommandPaletteOpen);
   const alerts = useTerminalStore((s) => s.alerts);
+  const alertMeta = useTerminalStore((s) => s.alertMeta);
   const sources = useTerminalStore((s) => s.sources);
   const selection = useTerminalStore((s) => s.selection);
   const focusedAlert = useTerminalStore((s) => s.focusedAlert);
@@ -38,7 +39,7 @@ export function NavRail() {
       label: "Signals, Alerts & Macro",
       shortcut: "3",
       icon: Activity,
-      badge: criticalCount > 0 ? criticalCount : alerts.length > 0 ? alerts.length : undefined,
+      badge: criticalCount > 0 ? criticalCount : alertMeta.activeV2 > 0 ? alertMeta.activeV2 : undefined,
       badgeCritical: criticalCount > 0,
     },
     {
@@ -53,11 +54,11 @@ export function NavRail() {
   return (
     <nav className="nav-rail" aria-label="Primary workspaces">
       <div className="brand-mark" title="NETON — Bitemporal Intelligence Terminal">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <circle cx="12" cy="12" r="9.2" stroke="#38bdf8" strokeWidth="1.4" strokeOpacity="0.65" />
-          <ellipse cx="12" cy="12" rx="9.2" ry="4" stroke="#7dd3fc" strokeWidth="1.1" transform="rotate(-24 12 12)" />
-          <circle cx="12" cy="12" r="2.2" fill="#e0f2fe" />
-          <circle cx="18.8" cy="8.2" r="1.5" fill="#f43f5e" />
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="8.8" stroke="#9aa3ae" strokeWidth="1.2" />
+          <ellipse cx="12" cy="12" rx="8.8" ry="3.4" stroke="#6b7280" strokeWidth="1" transform="rotate(-24 12 12)" />
+          <circle cx="12" cy="12" r="1.8" fill="#e4e7eb" />
+          <rect x="17.5" y="7" width="2.8" height="2.8" fill="#c93b43" />
         </svg>
       </div>
 
@@ -74,7 +75,7 @@ export function NavRail() {
             aria-label={item.label}
             aria-current={active ? "page" : undefined}
           >
-            <Icon size={19} strokeWidth={active ? 2.1 : 1.75} />
+            <Icon size={17} strokeWidth={active ? 2 : 1.6} />
             {item.badge !== undefined && (
               <span className={`rail-badge ${item.badgeCritical ? "critical" : ""}`}>
                 {item.badge}
@@ -93,7 +94,7 @@ export function NavRail() {
         title="Search Entities, OFAC SDN & Commands (⌘K)"
         aria-label="Open search palette"
       >
-        <Search size={18} strokeWidth={1.8} />
+        <Search size={16} strokeWidth={1.65} />
       </button>
 
       <div className="rail-spacer" />
@@ -106,7 +107,7 @@ export function NavRail() {
           title="Focus Mode Active — Click to Clear (Esc)"
           aria-label="Clear focus mode"
         >
-          <Sparkles size={17} />
+          <Sparkles size={15} />
         </button>
       )}
     </nav>

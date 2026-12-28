@@ -6,7 +6,6 @@ import { useTerminalStore } from "../../store/useTerminalStore";
 export function SourcesWorkspace() {
   const sources = useTerminalStore((s) => s.sources);
   const intelFeed = useTerminalStore((s) => s.intelFeed);
-  const inspectorOpen = useTerminalStore((s) => s.inspectorOpen);
 
   const [query, setQuery] = useState("");
   const [domainFilter, setDomainFilter] = useState("all");
@@ -66,51 +65,51 @@ export function SourcesWorkspace() {
   const hb = intelFeed?.scheduler;
 
   return (
-    <div className={`workspace-page ${inspectorOpen ? "inspector-open" : ""}`}>
+    <div className="workspace-page">
       {/* KPI Cards */}
       <div className="kpi-grid">
-        <div className="kpi-card glass">
+        <div className="kpi-card">
           <span className="eyebrow">Canonical Sources</span>
-          <span className="kpi-value" style={{ color: "var(--accent-cyan-bright)" }}>
+          <span className="kpi-value" style={{ color: "var(--text-primary)" }}>
             {stats.total}
           </span>
-          <span className="mono" style={{ fontSize: 10, color: "var(--text-muted)" }}>
+          <span className="mono" style={{ fontSize: 9.5, color: "var(--text-muted)" }}>
             8 intelligence domains
           </span>
         </div>
-        <div className="kpi-card glass">
+        <div className="kpi-card">
           <span className="eyebrow">Last Run OK</span>
-          <span className="kpi-value" style={{ color: "#34d399" }}>
+          <span className="kpi-value" style={{ color: "var(--sig-olive)" }}>
             {stats.ok}
           </span>
-          <span className="mono" style={{ fontSize: 10, color: "var(--text-muted)" }}>
+          <span className="mono" style={{ fontSize: 9.5, color: "var(--text-muted)" }}>
             Verified live ingest
           </span>
         </div>
-        <div className="kpi-card glass">
-          <span className="eyebrow">Auth-Gated / Missing Env</span>
-          <span className="kpi-value" style={{ color: "#fbbf24" }}>
+        <div className="kpi-card">
+          <span className="eyebrow">Auth-Gated</span>
+          <span className="kpi-value" style={{ color: "var(--sig-amber-soft)" }}>
             {stats.authGated}
           </span>
-          <span className="mono" style={{ fontSize: 10, color: "var(--text-muted)" }}>
+          <span className="mono" style={{ fontSize: 9.5, color: "var(--text-muted)" }}>
             Env keys optional
           </span>
         </div>
-        <div className="kpi-card glass">
-          <span className="eyebrow">Non-Commercial (NC)</span>
-          <span className="kpi-value" style={{ color: "#c4b5fd" }}>
+        <div className="kpi-card">
+          <span className="eyebrow">Non-Commercial</span>
+          <span className="kpi-value" style={{ color: "var(--text-secondary)" }}>
             {stats.nc}
           </span>
-          <span className="mono" style={{ fontSize: 10, color: "var(--text-muted)" }}>
+          <span className="mono" style={{ fontSize: 9.5, color: "var(--text-muted)" }}>
             License-restricted
           </span>
         </div>
-        <div className="kpi-card glass">
+        <div className="kpi-card">
           <span className="eyebrow">Sunset / Degraded</span>
-          <span className="kpi-value" style={{ color: "#f43f5e" }}>
+          <span className="kpi-value" style={{ color: "var(--sig-critical-soft)" }}>
             {stats.degraded}
           </span>
-          <span className="mono" style={{ fontSize: 10, color: "var(--text-muted)" }}>
+          <span className="mono" style={{ fontSize: 9.5, color: "var(--text-muted)" }}>
             Honest status tracking
           </span>
         </div>
@@ -118,7 +117,7 @@ export function SourcesWorkspace() {
 
       {/* Scheduler Heartbeat Strip */}
       {hb && (
-        <section className="panel-card glass" style={{ padding: "10px 14px" }}>
+        <section className="panel-card" style={{ padding: "8px 12px" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
             <span className="eyebrow" style={{ color: "var(--text-secondary)" }}>
               Scheduler Heartbeat · Updated {formatUtcShort(hb.updated_at)}
@@ -139,10 +138,10 @@ export function SourcesWorkspace() {
       )}
 
       {/* Registry Table */}
-      <section className="panel-card glass">
+      <section className="panel-card">
         <div className="panel-header">
           <span className="panel-title">
-            <Database size={15} color="#38bdf8" />
+            <Database size={13} color="#9aa3ae" />
             53-Source Registry &amp; License Governance ({filtered.length})
           </span>
           <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
@@ -236,7 +235,7 @@ export function SourcesWorkspace() {
                       <div style={{ fontWeight: 600, color: "var(--text-primary)" }}>
                         {s.display_name}
                       </div>
-                      <div className="mono" style={{ fontSize: 10, color: "var(--accent-cyan-bright)" }}>
+                      <div className="mono" style={{ fontSize: 9.5, color: "var(--text-secondary)" }}>
                         {s.source_id}
                       </div>
                       {s.notes && (
@@ -280,7 +279,7 @@ export function SourcesWorkspace() {
                           ))}
                         </div>
                       ) : (
-                        <span className="mono" style={{ fontSize: 10, color: "#34d399" }}>
+                        <span className="mono" style={{ fontSize: 9.5, color: "var(--sig-olive)" }}>
                           {s.auth_env_vars.length > 0 ? "Key set" : "No key"}
                         </span>
                       )}

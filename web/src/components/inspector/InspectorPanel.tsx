@@ -234,7 +234,9 @@ export function InspectorPanel({
     return [];
   }, [selection, snapshot]);
 
-  if (!open) return null;
+  if (open) {
+    // keep rendering
+  } else return null;
 
   const header = selection ? getHeaderInfo(selection) : null;
 
@@ -279,7 +281,7 @@ export function InspectorPanel({
             {/* Header Summary */}
             <div className="insp-card">
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, flexWrap: "wrap" }}>
-                <span className="eyebrow" style={{ color: header.severity ? severityColor(header.severity) : "var(--accent-cyan-bright)" }}>
+                <span className="eyebrow" style={{ color: header.severity ? severityColor(header.severity) : "var(--text-secondary)" }}>
                   {header.kindLabel}
                 </span>
                 {header.severity && (
@@ -556,7 +558,7 @@ export function InspectorPanel({
             {/* Enriched Entity Detail (Corporate Edges / Sanctions) */}
             {entityDetailLoading && (
               <div className="insp-card" style={{ flexDirection: "row", alignItems: "center", gap: 7, fontSize: 11, color: "var(--text-muted)" }}>
-                <Loader2 size={13} className="spin" color="#38bdf8" />
+                <Loader2 size={12} className="spin" color="#9aa3ae" />
                 Loading corporate edges &amp; sanctions…
               </div>
             )}
@@ -567,7 +569,7 @@ export function InspectorPanel({
                 entityDetail.linked_events.length > 0) && (
                 <div className="insp-card">
                   <span className="eyebrow" style={{ display: "flex", alignItems: "center", gap: 5 }}>
-                    <Link2 size={12} color="#2dd4bf" />
+                    <Link2 size={11} color="#6f9e7e" />
                     Entity Relationships
                   </span>
                   {entityDetail.corporate_edges.map((ce) => (
@@ -613,7 +615,7 @@ export function InspectorPanel({
             {(neighbors.length > 0 || snapLinks.length > 0) && (
               <div className="insp-card">
                 <span className="eyebrow" style={{ display: "flex", alignItems: "center", gap: 5 }}>
-                  <Network size={12} color="#38bdf8" />
+                  <Network size={11} color="#9aa3ae" />
                   Connected Network ({neighbors.length + snapLinks.length})
                 </span>
                 <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
@@ -677,13 +679,13 @@ export function InspectorPanel({
           <>
             {dossierLoading && (
               <div className="empty-state">
-                <Loader2 size={18} className="spin" color="#38bdf8" />
+                <Loader2 size={16} className="spin" color="#9aa3ae" />
                 Scanning 25 km coordinate radius…
               </div>
             )}
             {!dossierLoading && !dossier && (
               <div className="empty-state">
-                <MapPin size={22} color="#38bdf8" />
+                <MapPin size={20} color="#9aa3ae" />
                 Click any empty coordinate on the 3D globe to generate a live 25 km bitemporal Area Dossier.
               </div>
             )}
@@ -703,7 +705,7 @@ export function InspectorPanel({
                         alignItems: "center",
                         gap: 6,
                         fontSize: 10.5,
-                        color: "#67e8f9",
+                        color: "#7ab0b9",
                       }}
                       className="mono"
                     >

@@ -6,6 +6,7 @@ import {
   FileCode2,
   Flame,
   Globe2,
+  Network,
   Radio,
   ShieldAlert,
   TrendingUp,
@@ -23,14 +24,14 @@ interface SignalsWorkspaceProps {
 type SignalsTab = "overview" | "alerts" | "macro" | "feed";
 
 const FUEL_COLORS = [
-  "#38bdf8",
-  "#34d399",
-  "#fbbf24",
-  "#c084fc",
-  "#fb923c",
-  "#2dd4bf",
-  "#f472b6",
-  "#94a3b8",
+  "#9aa3ae",
+  "#6f9e7e",
+  "#c78a2e",
+  "#4f8a94",
+  "#b3743a",
+  "#b8c0ca",
+  "#c93b43",
+  "#6b7280",
 ];
 
 function KpChart({ points }: { points: SpaceWeatherPoint[] }) {
@@ -38,8 +39,8 @@ function KpChart({ points }: { points: SpaceWeatherPoint[] }) {
     return <div className="empty-state">No NOAA SWPC Kp series at active (T_v, T_k).</div>;
   }
   const w = 640;
-  const h = 156;
-  const padL = 32;
+  const h = 152;
+  const padL = 30;
   const padR = 12;
   const padT = 14;
   const padB = 24;
@@ -55,14 +56,7 @@ function KpChart({ points }: { points: SpaceWeatherPoint[] }) {
   const latest = points[points.length - 1];
 
   return (
-    <svg width="100%" viewBox={`0 0 ${w} ${h}`} style={{ display: "block", overflow: "visible" }}>
-      <defs>
-        <linearGradient id="kp-grad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.38" />
-          <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.02" />
-        </linearGradient>
-      </defs>
-
+    <svg width="100%" viewBox={`0 0 ${w} ${h}`} style={{ display: "block" }}>
       {[0, 2, 4, 5, 6].map((v) => (
         <g key={v}>
           <line
@@ -70,62 +64,46 @@ function KpChart({ points }: { points: SpaceWeatherPoint[] }) {
             y1={y(v)}
             x2={w - padR}
             y2={y(v)}
-            stroke={v === 5 ? "rgba(244,63,94,0.75)" : "rgba(148,178,214,0.12)"}
-            strokeDasharray={v === 5 ? "5 4" : undefined}
-            strokeWidth={v === 5 ? 1.4 : 1}
+            stroke={v === 5 ? "#c93b43" : "#1e2329"}
+            strokeDasharray={v === 5 ? "4 3" : undefined}
+            strokeWidth={v === 5 ? 1.2 : 1}
           />
           <text
             x={padL - 6}
             y={y(v) + 3}
             textAnchor="end"
-            fontSize="9"
+            fontSize="8.5"
             fontFamily="JetBrains Mono Variable, ui-monospace, monospace"
-            fill={v === 5 ? "#fda4af" : "#6c829d"}
+            fill={v === 5 ? "#e06c73" : "#6b7280"}
           >
             {v}
           </text>
         </g>
       ))}
-
       <text
         x={w - padR}
         y={kp5Y - 5}
         textAnchor="end"
-        fontSize="9"
+        fontSize="8.5"
         fontFamily="JetBrains Mono Variable, ui-monospace, monospace"
-        fill="#fda4af"
+        fill="#e06c73"
       >
         Kp ≥ 5.0 · EW Suppression Threshold
       </text>
-
-      <path d={areaPath} fill="url(#kp-grad)" />
-      <path d={linePath} fill="none" stroke="#38bdf8" strokeWidth="2" />
+      <path d={areaPath} fill="#9aa3ae" fillOpacity="0.1" />
+      <path d={linePath} fill="none" stroke="#b8c0ca" strokeWidth="1.6" />
       <circle
         cx={x(points.length - 1)}
         cy={y(latest.kp_index)}
-        r="4"
-        fill={latest.kp_index >= 5 ? "#f43f5e" : "#34d399"}
-        stroke="#04070d"
-        strokeWidth="1.5"
+        r="3.2"
+        fill={latest.kp_index >= 5 ? "#c93b43" : "#6f9e7e"}
+        stroke="#090b0e"
+        strokeWidth="1.2"
       />
-
-      <text
-        x={padL}
-        y={h - 6}
-        fontSize="9"
-        fontFamily="JetBrains Mono Variable, ui-monospace, monospace"
-        fill="#6c829d"
-      >
+      <text x={padL} y={h - 6} fontSize="8.5" fontFamily="JetBrains Mono Variable, ui-monospace, monospace" fill="#6b7280">
         {points[0].event_time?.slice(5, 10) ?? ""}
       </text>
-      <text
-        x={w - padR}
-        y={h - 6}
-        textAnchor="end"
-        fontSize="9"
-        fontFamily="JetBrains Mono Variable, ui-monospace, monospace"
-        fill="#a6b9cf"
-      >
+      <text x={w - padR} y={h - 6} textAnchor="end" fontSize="8.5" fontFamily="JetBrains Mono Variable, ui-monospace, monospace" fill="#9aa3ae">
         {latest.event_time?.slice(5, 16).replace("T", " ") ?? ""}Z
       </text>
     </svg>
@@ -138,10 +116,9 @@ function Sparkline({ item }: { item: MarketEodItem }) {
   const min = Math.min(...vals);
   const max = Math.max(...vals);
   const span = max - min || 1;
-  const w = 110;
-  const h = 30;
-  const positive = (item.change_pct ?? 0) >= 0;
-  const col = positive ? "#34d399" : "#f43f5e";
+  const w = 104;
+  const h = 28;
+  const col = (item.change_pct ?? 0) >= 0 ? "#6f9e7e" : "#c93b43";
   const path = vals
     .map(
       (v, i) =>
@@ -150,7 +127,7 @@ function Sparkline({ item }: { item: MarketEodItem }) {
     .join(" ");
   return (
     <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
-      <path d={path} fill="none" stroke={col} strokeWidth="1.6" />
+      <path d={path} fill="none" stroke={col} strokeWidth="1.5" />
     </svg>
   );
 }
@@ -158,35 +135,38 @@ function Sparkline({ item }: { item: MarketEodItem }) {
 export function SignalsWorkspace({ onFocusAlert, onInspectArtifact }: SignalsWorkspaceProps) {
   const [subTab, setSubTab] = useState<SignalsTab>("overview");
   const [sevFilter, setSevFilter] = useState<string>("all");
+  const [versionFilter, setVersionFilter] = useState<"all" | "v2" | "v1">("v2");
   const [showSuppressed, setShowSuppressed] = useState(true);
   const [feedDomain, setFeedDomain] = useState<string>("all");
 
   const alerts = useTerminalStore((s) => s.alerts);
+  const alertMeta = useTerminalStore((s) => s.alertMeta);
   const macroData = useTerminalStore((s) => s.macroData);
   const extraLayers = useTerminalStore((s) => s.extraLayers);
   const intelFeed = useTerminalStore((s) => s.intelFeed);
-  const inspectorOpen = useTerminalStore((s) => s.inspectorOpen);
   const setSelection = useTerminalStore((s) => s.setSelection);
   const setInspectorOpen = useTerminalStore((s) => s.setInspectorOpen);
   const setInspectorTab = useTerminalStore((s) => s.setInspectorTab);
+  const setWorkspace = useTerminalStore((s) => s.setWorkspace);
 
   const filteredAlerts = useMemo(
     () =>
       alerts.filter((a) => {
         if (!showSuppressed && a.suppressed_reason) return false;
         if (sevFilter !== "all" && a.severity !== sevFilter) return false;
+        if (versionFilter !== "all" && (a.rule_version ?? "v2") !== versionFilter) return false;
         return true;
       }),
-    [alerts, sevFilter, showSuppressed]
+    [alerts, sevFilter, showSuppressed, versionFilter]
   );
 
   const criticalCnt = alerts.filter((a) => a.severity === "critical" && !a.suppressed_reason).length;
-  const highCnt = alerts.filter((a) => a.severity === "high" && !a.suppressed_reason).length;
   const suppressedCnt = alerts.filter((a) => a.suppressed_reason).length;
   const latestSwpc =
     macroData?.space_weather_series[macroData.space_weather_series.length - 1] ?? null;
 
   const feedItems = extraLayers?.feed_items ?? [];
+  const feedAnnotations = extraLayers?.feed_annotations ?? {};
   const feedDomains = useMemo(
     () => Array.from(new Set(feedItems.map((f) => f.domain))).sort(),
     [feedItems]
@@ -205,13 +185,12 @@ export function SignalsWorkspace({ onFocusAlert, onInspectArtifact }: SignalsWor
   };
 
   return (
-    <div className={`workspace-page ${inspectorOpen ? "inspector-open" : ""}`}>
-      {/* Sub-navigation */}
+    <div className="workspace-page">
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
         <div className="segmented" style={{ maxWidth: 460 }}>
           {([
             ["overview", "Overview"],
-            ["alerts", `Fusion Alerts (${alerts.length})`],
+            ["alerts", `Alerts (${alertMeta.activeV2} v2)`],
             ["macro", "Macro & Energy"],
             ["feed", `Feed & Cyber (${feedItems.length})`],
           ] as [SignalsTab, string][]).map(([id, lbl]) => (
@@ -228,70 +207,75 @@ export function SignalsWorkspace({ onFocusAlert, onInspectArtifact }: SignalsWor
         <span className="badge badge-eod">Read-only intelligence · Zero trading execution</span>
       </div>
 
-      {/* KPI Strip */}
+      {/* Hairline KPI Strip */}
       <div className="kpi-grid">
-        <div className="kpi-card glass">
-          <span className="eyebrow">Critical Alerts</span>
-          <span className="kpi-value" style={{ color: criticalCnt > 0 ? "#f43f5e" : "var(--text-primary)" }}>
+        <div className="kpi-card">
+          <span className="eyebrow">Critical (OFAC)</span>
+          <span className="kpi-value" style={{ color: criticalCnt > 0 ? "var(--sig-critical-soft)" : "var(--text-primary)" }}>
             {criticalCnt}
           </span>
-          <span className="mono" style={{ fontSize: 10, color: "var(--text-muted)" }}>
-            OFAC SDN live hits
+          <span className="mono" style={{ fontSize: 9.5, color: "var(--text-muted)" }}>
+            Active AIS matches
           </span>
         </div>
-        <div className="kpi-card glass">
-          <span className="eyebrow">High EW / Anomalies</span>
-          <span className="kpi-value" style={{ color: "#fb923c" }}>
-            {highCnt}
+        <div className="kpi-card">
+          <span className="eyebrow">Active v2 Alerts</span>
+          <span className="kpi-value" style={{ color: "var(--sig-amber-soft)" }}>
+            {alertMeta.activeV2}
           </span>
-          <span className="mono" style={{ fontSize: 10, color: "var(--text-muted)" }}>
-            {suppressedCnt} suppressed
+          <span className="mono" style={{ fontSize: 9.5, color: "var(--text-muted)" }}>
+            {alertMeta.legacyV1} legacy v1 · {suppressedCnt} suppr
           </span>
         </div>
-        <div className="kpi-card glass">
+        <div className="kpi-card">
           <span className="eyebrow">NOAA SWPC Kp</span>
-          <span
-            className="kpi-value"
-            style={{
-              color:
-                !latestSwpc ? "var(--text-muted)" : latestSwpc.kp_index >= 5 ? "#f43f5e" : "#34d399",
-            }}
-          >
+          <span className="kpi-value" style={{ color: !latestSwpc ? "var(--text-muted)" : latestSwpc.kp_index >= 5 ? "var(--sig-critical-soft)" : "var(--sig-olive)" }}>
             {latestSwpc ? latestSwpc.kp_index.toFixed(2) : "—"}
           </span>
-          <span className="mono" style={{ fontSize: 10, color: "var(--text-muted)" }}>
+          <span className="mono" style={{ fontSize: 9.5, color: "var(--text-muted)" }}>
             {latestSwpc ? `${latestSwpc.storm_level} · ${latestSwpc.kp_index >= 5 ? "EW Suppressed" : "Quiet"}` : "No SWPC data"}
           </span>
         </div>
-        <div className="kpi-card glass">
-          <span className="eyebrow">Macro Series</span>
-          <span className="kpi-value" style={{ color: "#2dd4bf" }}>
+        <div className="kpi-card">
+          <span className="eyebrow">Macro EOD Series</span>
+          <span className="kpi-value" style={{ color: "var(--text-primary)" }}>
             {macroData?.market_eod.length ?? 0}
           </span>
-          <span className="mono" style={{ fontSize: 10, color: "var(--text-muted)" }}>
+          <span className="mono" style={{ fontSize: 9.5, color: "var(--text-muted)" }}>
             EOD_DELAYED · {macroData?.cftc_cot.length ?? 0} COT
           </span>
         </div>
-        <div className="kpi-card glass">
+        <div className="kpi-card">
           <span className="eyebrow">CISA KEV / Cyber</span>
-          <span className="kpi-value" style={{ color: "#a78bfa" }}>
+          <span className="kpi-value" style={{ color: "var(--text-primary)" }}>
             {intelFeed?.advisories.length ?? 0}
           </span>
-          <span className="mono" style={{ fontSize: 10, color: "var(--text-muted)" }}>
+          <span className="mono" style={{ fontSize: 9.5, color: "var(--text-muted)" }}>
             {macroData?.cyber_outages.length ?? 0} RIPEstat countries
           </span>
         </div>
       </div>
 
-      {/* OVERVIEW / ALERTS: Fusion Alert Triage */}
+      {/* Fusion Alert Triage */}
       {(subTab === "overview" || subTab === "alerts") && (
-        <section className="panel-card glass">
+        <section className="panel-card">
           <div className="panel-header">
             <span className="panel-title">
-              <AlertTriangle size={15} color="#f43f5e" />
+              <AlertTriangle size={13} color="#c93b43" />
               Cross-Domain Fusion Alerts ({filteredAlerts.length})
             </span>
-            <div style={{ display: "flex", gap: 5, flexWrap: "wrap", alignItems: "center" }}>
+            <div style={{ display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" }}>
+              {(["v2", "v1", "all"] as const).map((rv) => (
+                <button
+                  key={rv}
+                  type="button"
+                  className={`btn btn-xs ${versionFilter === rv ? "btn-active" : ""}`}
+                  onClick={() => setVersionFilter(rv)}
+                >
+                  {rv === "v2" ? "v2 Active" : rv === "v1" ? "v1 Legacy" : "All"}
+                </button>
+              ))}
+              <span style={{ width: 1, height: 14, background: "var(--border-strong)", margin: "0 2px" }} />
               {["all", "critical", "high", "medium", "info"].map((sev) => (
                 <button
                   key={sev}
@@ -307,7 +291,7 @@ export function SignalsWorkspace({ onFocusAlert, onInspectArtifact }: SignalsWor
                 className={`btn btn-xs ${showSuppressed ? "btn-active" : ""}`}
                 onClick={() => setShowSuppressed((v) => !v)}
               >
-                Show Suppressed
+                Suppressed
               </button>
             </div>
           </div>
@@ -315,7 +299,7 @@ export function SignalsWorkspace({ onFocusAlert, onInspectArtifact }: SignalsWor
           {filteredAlerts.length === 0 ? (
             <div className="empty-state">No fusion alerts match current filters or (T_v, T_k).</div>
           ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               {(subTab === "overview" ? filteredAlerts.slice(0, 8) : filteredAlerts).map((al) => {
                 const isSingle = al.title.toLowerCase().includes("single-source");
                 return (
@@ -326,19 +310,19 @@ export function SignalsWorkspace({ onFocusAlert, onInspectArtifact }: SignalsWor
                       justifyContent: "space-between",
                       alignItems: "flex-start",
                       gap: 12,
-                      padding: "10px 12px",
-                      borderRadius: "var(--r-sm)",
-                      border: `1px solid ${al.severity === "critical" ? "rgba(244,63,94,0.38)" : "var(--border-subtle)"}`,
-                      background: al.severity === "critical" ? "rgba(32,10,18,0.48)" : "rgba(6,11,20,0.55)",
+                      padding: "8px 10px",
+                      border: "1px solid var(--border-default)",
+                      borderLeft: `2px solid ${al.severity === "critical" ? "#c93b43" : al.severity === "high" ? "#c78a2e" : "#4b5563"}`,
+                      background: al.severity === "critical" ? "#171113" : "var(--bg-elevated)",
                     }}
                   >
-                    <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
                         <span className={`badge badge-${al.severity}`}>
-                          {al.severity === "critical" && <ShieldAlert size={10} />}
+                          {al.severity === "critical" && <ShieldAlert size={9} />}
                           {al.severity} · {Math.round(al.score)}
                         </span>
-                        <span className="badge">{al.alert_type}</span>
+                        <span className="badge">{al.rule_version ?? "v2"}</span>
                         <span className={`badge ${isSingle ? "badge-warn" : "badge-ok"}`}>
                           {isSingle ? "Single-Source" : "Corroborated"}
                         </span>
@@ -355,7 +339,7 @@ export function SignalsWorkspace({ onFocusAlert, onInspectArtifact }: SignalsWor
                           background: "transparent",
                           padding: 0,
                           textAlign: "left",
-                          fontSize: 13,
+                          fontSize: 12.5,
                           fontWeight: 600,
                           color: "var(--text-primary)",
                         }}
@@ -364,24 +348,24 @@ export function SignalsWorkspace({ onFocusAlert, onInspectArtifact }: SignalsWor
                         {al.title}
                       </button>
                       {al.summary && (
-                        <div style={{ fontSize: 11.5, color: "var(--text-secondary)" }}>
+                        <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>
                           {al.summary}
                         </div>
                       )}
-                      <div className="mono" style={{ fontSize: 9.5, color: "var(--text-muted)" }}>
+                      <div className="mono" style={{ fontSize: 9, color: "var(--text-muted)" }}>
                         {al.h3_r5 ? `H3 ${al.h3_r5} · ` : ""}
                         Ingested {formatUtcShort(al.ingested_at)}
                       </div>
                     </div>
 
-                    <div style={{ display: "flex", gap: 5, flexShrink: 0 }}>
+                    <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
                       {al.lat !== null && al.lon !== null && (
                         <button
                           type="button"
                           className="btn btn-xs btn-primary"
                           onClick={() => onFocusAlert(al)}
                         >
-                          <Compass size={11} />
+                          <Compass size={10} />
                           Globe
                         </button>
                       )}
@@ -401,15 +385,14 @@ export function SignalsWorkspace({ onFocusAlert, onInspectArtifact }: SignalsWor
         </section>
       )}
 
-      {/* OVERVIEW / MACRO: Space Weather + EU Energy Grid + EOD_DELAYED Macro + CFTC COT */}
+      {/* Space Weather + EU Energy Grid + Macro EOD */}
       {(subTab === "overview" || subTab === "macro") && (
         <>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(380px, 1fr))", gap: 14 }}>
-            {/* Space Weather Kp Chart */}
-            <section className="panel-card glass">
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(380px, 1fr))", gap: 12 }}>
+            <section className="panel-card">
               <div className="panel-header">
                 <span className="panel-title">
-                  <Radio size={15} color="#c084fc" />
+                  <Radio size={13} color="#9aa3ae" />
                   NOAA SWPC Geomagnetic Kp-Index
                 </span>
                 {latestSwpc && (
@@ -419,31 +402,30 @@ export function SignalsWorkspace({ onFocusAlert, onInspectArtifact }: SignalsWor
                 )}
               </div>
               <KpChart points={macroData?.space_weather_series ?? []} />
-              <div style={{ fontSize: 10.5, color: "var(--text-muted)" }}>
-                Solar storms (Kp ≥ 5.0) degrade GNSS receiver lock globally; fusion rules annotate or suppress EW jamming alerts during elevated geomagnetic activity.
+              <div style={{ fontSize: 10, color: "var(--text-muted)" }}>
+                Solar storms (Kp ≥ 5.0) degrade GNSS receiver lock globally; fusion rules suppress false-positive EW alerts during elevated geomagnetic activity.
               </div>
             </section>
 
-            {/* EU Energy Grid */}
-            <section className="panel-card glass">
+            <section className="panel-card">
               <div className="panel-header">
                 <span className="panel-title">
-                  <Zap size={15} color="#fbbf24" />
+                  <Zap size={13} color="#c78a2e" />
                   European Power Grid Mix
                 </span>
                 <span className="badge">{macroData?.energy_grid.length ?? 0} grids</span>
               </div>
-              {(!macroData || macroData.energy_grid.length === 0) ? (
+              {!macroData || macroData.energy_grid.length === 0 ? (
                 <div className="empty-state">No grid telemetry at active (T_v, T_k).</div>
               ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                   {macroData.energy_grid.map((eg) => (
-                    <div key={`${eg.country_code}-${eg.source_id}`} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    <div key={`${eg.country_code}-${eg.source_id}`} style={{ display: "flex", flexDirection: "column", gap: 5 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                          <span className="badge badge-cyan">{eg.country_code}</span>
-                          <strong style={{ fontSize: 12 }}>{eg.source_id.toUpperCase()}</strong>
-                          <span className="mono" style={{ fontSize: 10, color: "var(--text-muted)" }}>
+                          <span className="badge">{eg.country_code}</span>
+                          <strong style={{ fontSize: 11 }}>{eg.source_id.toUpperCase()}</strong>
+                          <span className="mono" style={{ fontSize: 9.5, color: "var(--text-muted)" }}>
                             {formatCompactNum(eg.total)} {eg.unit}
                           </span>
                         </div>
@@ -453,28 +435,21 @@ export function SignalsWorkspace({ onFocusAlert, onInspectArtifact }: SignalsWor
                           title="Inspect Bronze provenance"
                           onClick={() => openArtifactQuick(eg.artifact_id)}
                         >
-                          <FileCode2 size={11} />
+                          <FileCode2 size={10} />
                         </button>
                       </div>
                       <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                         {eg.breakdown.slice(0, 6).map((b, i) => {
                           const pct = eg.total > 0 ? Math.max(0, (b.value / eg.total) * 100) : 0;
                           return (
-                            <div key={b.fuel_or_zone} style={{ display: "grid", gridTemplateColumns: "92px 1fr 78px", alignItems: "center", gap: 8, fontSize: 10.5 }}>
+                            <div key={b.fuel_or_zone} style={{ display: "grid", gridTemplateColumns: "92px 1fr 78px", alignItems: "center", gap: 8, fontSize: 10 }}>
                               <span style={{ color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                 {b.fuel_or_zone}
                               </span>
-                              <div style={{ height: 7, borderRadius: 99, background: "rgba(148,178,214,0.1)", overflow: "hidden" }}>
-                                <div
-                                  style={{
-                                    width: `${Math.min(100, pct)}%`,
-                                    height: "100%",
-                                    borderRadius: 99,
-                                    background: FUEL_COLORS[i % FUEL_COLORS.length],
-                                  }}
-                                />
+                              <div style={{ height: 6, background: "#1b2027", overflow: "hidden" }}>
+                                <div style={{ width: `${Math.min(100, pct)}%`, height: "100%", background: FUEL_COLORS[i % FUEL_COLORS.length] }} />
                               </div>
-                              <span className="mono" style={{ textAlign: "right", color: "var(--text-primary)", fontSize: 10 }}>
+                              <span className="mono" style={{ textAlign: "right", color: "var(--text-primary)", fontSize: 9.5 }}>
                                 {formatCompactNum(b.value)} {eg.unit}
                               </span>
                             </div>
@@ -488,46 +463,45 @@ export function SignalsWorkspace({ onFocusAlert, onInspectArtifact }: SignalsWor
             </section>
           </div>
 
-          {/* Read-Only EOD_DELAYED Macro Context */}
-          <section className="panel-card glass">
+          <section className="panel-card">
             <div className="panel-header">
               <span className="panel-title">
-                <TrendingUp size={15} color="#2dd4bf" />
+                <TrendingUp size={13} color="#6f9e7e" />
                 Supply-Chain &amp; Macro Context
               </span>
               <span className="badge badge-eod">EOD_DELAYED · READ-ONLY CONTEXT</span>
             </div>
-            {(!macroData || macroData.market_eod.length === 0) ? (
+            {!macroData || macroData.market_eod.length === 0 ? (
               <div className="empty-state">No EOD market series at active (T_v, T_k).</div>
             ) : (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(215px, 1fr))", gap: 10 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(205px, 1fr))", gap: 0, borderTop: "1px solid var(--border-default)", borderLeft: "1px solid var(--border-default)" }}>
                 {macroData.market_eod.map((m) => {
                   const pos = (m.change_pct ?? 0) >= 0;
                   return (
                     <div
                       key={m.symbol}
                       style={{
-                        padding: "10px 12px",
-                        borderRadius: "var(--r-sm)",
-                        border: "1px solid var(--border-subtle)",
-                        background: "rgba(6, 11, 20, 0.58)",
+                        padding: "9px 10px",
+                        borderRight: "1px solid var(--border-default)",
+                        borderBottom: "1px solid var(--border-default)",
+                        background: "var(--bg-elevated)",
                         display: "flex",
                         flexDirection: "column",
-                        gap: 6,
+                        gap: 5,
                       }}
                     >
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <strong className="mono" style={{ fontSize: 12.5 }}>{m.symbol}</strong>
+                        <strong className="mono" style={{ fontSize: 12 }}>{m.symbol}</strong>
                         <span className={`badge ${pos ? "badge-ok" : "badge-critical"}`}>
                           {m.change_pct !== null ? `${pos ? "+" : ""}${m.change_pct.toFixed(2)}%` : "—"}
                         </span>
                       </div>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 8 }}>
                         <div>
-                          <div className="mono" style={{ fontSize: 15, fontWeight: 600 }}>
+                          <div className="mono" style={{ fontSize: 14, fontWeight: 600 }}>
                             {m.latest_close.toFixed(m.latest_close < 10 ? 3 : 2)}
                           </div>
-                          <div className="mono" style={{ fontSize: 9.5, color: "var(--text-muted)" }}>
+                          <div className="mono" style={{ fontSize: 9, color: "var(--text-muted)" }}>
                             {m.latest_date} · EOD
                           </div>
                         </div>
@@ -540,13 +514,12 @@ export function SignalsWorkspace({ onFocusAlert, onInspectArtifact }: SignalsWor
             )}
           </section>
 
-          {/* CFTC COT Positioning Table */}
           {subTab === "macro" && (
-            <section className="panel-card glass">
+            <section className="panel-card">
               <div className="panel-header">
                 <span className="panel-title">
-                  <Activity size={15} color="#38bdf8" />
-                  CFTC Commitments of Traders (Top 25 by Open Interest)
+                  <Activity size={13} color="#9aa3ae" />
+                  CFTC Commitments of Traders (Top 25)
                 </span>
                 <span className="badge">Weekly Public Release</span>
               </div>
@@ -565,15 +538,9 @@ export function SignalsWorkspace({ onFocusAlert, onInspectArtifact }: SignalsWor
                     {(macroData?.cftc_cot ?? []).map((row) => (
                       <tr key={row.cftc_contract_code}>
                         <td style={{ fontWeight: 500 }}>{row.market_name}</td>
-                        <td className="mono" style={{ fontSize: 10.5, color: "var(--text-muted)" }}>{row.report_date}</td>
+                        <td className="mono" style={{ fontSize: 10, color: "var(--text-muted)" }}>{row.report_date}</td>
                         <td className="mono" style={{ textAlign: "right" }}>{formatCompactNum(row.open_interest)}</td>
-                        <td
-                          className="mono"
-                          style={{
-                            textAlign: "right",
-                            color: row.net_noncomm >= 0 ? "#34d399" : "#fda4af",
-                          }}
-                        >
+                        <td className="mono" style={{ textAlign: "right", color: row.net_noncomm >= 0 ? "#8cc09c" : "#e06c73" }}>
                           {row.net_noncomm >= 0 ? "+" : ""}
                           {formatCompactNum(row.net_noncomm)}
                         </td>
@@ -590,17 +557,16 @@ export function SignalsWorkspace({ onFocusAlert, onInspectArtifact }: SignalsWor
         </>
       )}
 
-      {/* FEED & CYBER */}
+      {/* Global Intel Feed (with deterministic news_linker badges!) + Cyber */}
       {(subTab === "overview" || subTab === "feed") && (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))", gap: 14 }}>
-          {/* Unified Feed */}
-          <section className="panel-card glass">
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(380px, 1fr))", gap: 12 }}>
+          <section className="panel-card">
             <div className="panel-header">
               <span className="panel-title">
-                <Globe2 size={15} color="#38bdf8" />
+                <Globe2 size={13} color="#9aa3ae" />
                 Global Intel Feed ({filteredFeed.length})
               </span>
-              <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+              <div style={{ display: "flex", gap: 3, flexWrap: "wrap" }}>
                 <button
                   type="button"
                   className={`btn btn-xs ${feedDomain === "all" ? "btn-active" : ""}`}
@@ -620,58 +586,111 @@ export function SignalsWorkspace({ onFocusAlert, onInspectArtifact }: SignalsWor
                 ))}
               </div>
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 420, overflowY: "auto" }}>
-              {filteredFeed.slice(0, subTab === "overview" ? 12 : 60).map((fi) => (
-                <button
-                  key={fi.logical_key}
-                  type="button"
-                  className="link-item"
-                  style={{ flexDirection: "column", alignItems: "flex-start", gap: 3 }}
-                  onClick={() => setSelection({ kind: "feed_item", data: fi }, true)}
-                >
-                  <div style={{ display: "flex", justifyContent: "space-between", width: "100%", gap: 6 }}>
-                    <span className="badge badge-cyan">{fi.source_id}</span>
-                    <span className="mono" style={{ fontSize: 9.5, color: "var(--text-muted)" }}>
-                      {formatUtcShort(fi.source_event_time)}
-                    </span>
+            <div style={{ display: "flex", flexDirection: "column", gap: 5, maxHeight: 440, overflowY: "auto" }}>
+              {filteredFeed.slice(0, subTab === "overview" ? 14 : 60).map((fi) => {
+                const ann = feedAnnotations[fi.logical_key];
+                return (
+                  <div
+                    key={fi.logical_key}
+                    style={{
+                      padding: "7px 9px",
+                      border: "1px solid var(--border-default)",
+                      background: "var(--bg-elevated)",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 4,
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+                      <span className="badge">{fi.source_id}</span>
+                      <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                        <span className="mono" style={{ fontSize: 9, color: "var(--text-muted)" }}>
+                          {formatUtcShort(fi.source_event_time)}
+                        </span>
+                        <button
+                          type="button"
+                          className="btn btn-xs btn-icon"
+                          title="Open in Link Graph"
+                          onClick={() => {
+                            setSelection({ kind: "feed_item", data: fi }, true);
+                            setWorkspace("graph");
+                          }}
+                        >
+                          <Network size={10} />
+                        </button>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      style={{
+                        border: "none",
+                        background: "transparent",
+                        padding: 0,
+                        textAlign: "left",
+                        fontSize: 11.5,
+                        fontWeight: 500,
+                        color: "var(--text-primary)",
+                      }}
+                      onClick={() => setSelection({ kind: "feed_item", data: fi }, true)}
+                    >
+                      {fi.title}
+                    </button>
+                    {ann &&
+                      (ann.chokepoints.length > 0 ||
+                        ann.linked_entities.length > 0 ||
+                        ann.cluster_size > 1) && (
+                        <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                          {ann.chokepoints.slice(0, 2).map((cp) => (
+                            <span key={cp} className="badge badge-teal">
+                              {cp}
+                            </span>
+                          ))}
+                          {ann.linked_entities.slice(0, 2).map((ent) => (
+                            <span key={ent} className="badge badge-ok">
+                              {ent}
+                            </span>
+                          ))}
+                          {ann.cluster_size > 1 && (
+                            <span className="badge badge-warn">
+                              Cluster n={ann.cluster_size} · {ann.unique_sources} src
+                            </span>
+                          )}
+                        </div>
+                      )}
                   </div>
-                  <div style={{ fontSize: 11.5, fontWeight: 500, color: "var(--text-primary)" }}>
-                    {fi.title}
-                  </div>
-                </button>
-              ))}
+                );
+              })}
             </div>
           </section>
 
-          {/* RIPEstat / IODA Cyber Outages + CISA KEV */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            <section className="panel-card glass">
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <section className="panel-card">
               <div className="panel-header">
                 <span className="panel-title">
-                  <Flame size={15} color="#a78bfa" />
+                  <Flame size={13} color="#c78a2e" />
                   RIPEstat / IODA ASN Telemetry
                 </span>
                 <span className="badge">{macroData?.cyber_outages.length ?? 0} countries</span>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(110px, 1fr))", gap: 8 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(105px, 1fr))", gap: 0, borderTop: "1px solid var(--border-default)", borderLeft: "1px solid var(--border-default)" }}>
                 {(macroData?.cyber_outages ?? []).map((co) => (
                   <div
                     key={`${co.country_code}-${co.metric}`}
                     style={{
-                      padding: "8px 10px",
-                      borderRadius: "var(--r-sm)",
-                      border: "1px solid var(--border-subtle)",
-                      background: "rgba(6,11,20,0.58)",
+                      padding: "7px 9px",
+                      borderRight: "1px solid var(--border-default)",
+                      borderBottom: "1px solid var(--border-default)",
+                      background: "var(--bg-elevated)",
                     }}
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <strong className="mono" style={{ fontSize: 12 }}>{co.country_code}</strong>
+                      <strong className="mono" style={{ fontSize: 11.5 }}>{co.country_code}</strong>
                       <span className="badge">{co.severity}</span>
                     </div>
-                    <div className="mono" style={{ fontSize: 15, fontWeight: 600, color: "#c4b5fd", marginTop: 4 }}>
+                    <div className="mono" style={{ fontSize: 14, fontWeight: 600, color: "var(--text-primary)", marginTop: 3 }}>
                       {Math.round(co.value)}
                     </div>
-                    <div className="mono" style={{ fontSize: 9, color: "var(--text-muted)" }}>
+                    <div className="mono" style={{ fontSize: 8.5, color: "var(--text-muted)" }}>
                       {co.metric}
                     </div>
                   </div>
@@ -679,31 +698,32 @@ export function SignalsWorkspace({ onFocusAlert, onInspectArtifact }: SignalsWor
               </div>
             </section>
 
-            <section className="panel-card glass">
+            <section className="panel-card">
               <div className="panel-header">
                 <span className="panel-title">
-                  <ShieldAlert size={15} color="#fb923c" />
+                  <ShieldAlert size={13} color="#c78a2e" />
                   CISA KEV Advisories ({intelFeed?.advisories.length ?? 0})
                 </span>
               </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 260, overflowY: "auto" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 4, maxHeight: 260, overflowY: "auto" }}>
                 {(intelFeed?.advisories ?? []).slice(0, subTab === "overview" ? 6 : 25).map((adv) => (
-                  <div
+                  <button
                     key={adv.advisory_id}
+                    type="button"
                     className="link-item"
-                    style={{ flexDirection: "column", alignItems: "flex-start", gap: 2, cursor: "pointer" }}
+                    style={{ flexDirection: "column", alignItems: "flex-start", gap: 2 }}
                     onClick={() => openArtifactQuick(adv.artifact_id)}
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", width: "100%", gap: 6 }}>
-                      <span className="mono" style={{ fontSize: 10.5, fontWeight: 600, color: "#fdba74" }}>
+                      <span className="mono" style={{ fontSize: 10, fontWeight: 600, color: "var(--sig-amber-soft)" }}>
                         {adv.advisory_id}
                       </span>
                       <span className="badge">{adv.vendor ?? "CISA"}</span>
                     </div>
-                    <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>
+                    <div style={{ fontSize: 10.5, color: "var(--text-secondary)" }}>
                       {adv.title}
                     </div>
-                  </div>
+                  </button>
                 ))}
               </div>
             </section>

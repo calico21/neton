@@ -195,8 +195,16 @@ export function useNetonData() {
         patch.intelFeed = (await fRes.json()) as IntelFeedResponse;
       }
       if (alRes.ok) {
-        const ad = (await alRes.json()) as { alerts: FusionAlert[] };
+        const ad = (await alRes.json()) as {
+          alerts: FusionAlert[];
+          active_v2_count?: number;
+          legacy_v1_count?: number;
+        };
         patch.alerts = ad.alerts ?? [];
+        patch.alertMeta = {
+          activeV2: ad.active_v2_count ?? (ad.alerts ?? []).filter((a) => !a.suppressed_reason).length,
+          legacyV1: ad.legacy_v1_count ?? 0,
+        };
       }
       if (exRes.ok) {
         patch.extraLayers = (await exRes.json()) as ExtraLayersResponse;
@@ -364,6 +372,7 @@ export function useNetonData() {
       setPlaying(false);
       setLockTk(false);
       setSelectedAoi(bm.aoi_id);
+      store.setActivePresetId(bm.aoi_id);
       setGlobalScope(false);
       setTV(toIsoInput(bm.t_v));
       setTK(toIsoInput(bm.t_k));

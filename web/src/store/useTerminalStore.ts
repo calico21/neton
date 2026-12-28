@@ -79,6 +79,7 @@ interface TerminalState {
 
   // Spatial scope & viewport
   selectedAoi: string;
+  activePresetId: string | null;
   globalScope: boolean;
   viewState: ViewState;
   basemap: BasemapMode;
@@ -112,6 +113,7 @@ interface TerminalState {
   s2Scene: ImageryScene | null;
   intelFeed: IntelFeedResponse | null;
   alerts: FusionAlert[];
+  alertMeta: { activeV2: number; legacyV1: number };
   sources: SourceInfo[];
   extraLayers: ExtraLayersResponse | null;
   graphData: GraphResponse | null;
@@ -133,6 +135,7 @@ interface TerminalState {
   setTrackWindowMin: (min: number) => void;
   setEventWindowMode: (mode: "all" | "1" | "7" | "30") => void;
   setSelectedAoi: (aoiId: string) => void;
+  setActivePresetId: (id: string | null) => void;
   setGlobalScope: (global: boolean) => void;
   setViewState: (vs: ViewState | ((prev: ViewState) => ViewState)) => void;
   setBasemap: (b: BasemapMode) => void;
@@ -177,6 +180,7 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
   eventWindowMode: "30",
 
   selectedAoi: "gibraltar_wmed",
+  activePresetId: "gibraltar_wmed",
   globalScope: false,
   viewState: GIBRALTAR_VIEW,
   basemap: "dark",
@@ -237,6 +241,7 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
   s2Scene: null,
   intelFeed: null,
   alerts: [],
+  alertMeta: { activeV2: 0, legacyV1: 0 },
   sources: [],
   extraLayers: null,
   graphData: null,
@@ -262,6 +267,7 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
   setTrackWindowMin: (trackWindowMin) => set({ trackWindowMin }),
   setEventWindowMode: (eventWindowMode) => set({ eventWindowMode }),
   setSelectedAoi: (selectedAoi) => set({ selectedAoi }),
+  setActivePresetId: (activePresetId) => set({ activePresetId }),
   setGlobalScope: (globalScope) => set({ globalScope }),
   setViewState: (viewState) =>
     set((s) => ({

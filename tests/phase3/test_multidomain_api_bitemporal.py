@@ -44,7 +44,10 @@ def test_new_api_endpoints_and_bitemporal_tk_gating() -> None:
     t_now = datetime.now(UTC) + timedelta(minutes=5)
     r_now = client.get("/api/alerts", params={"t_v": t_now.isoformat(), "t_k": t_now.isoformat()})
     assert r_now.status_code == 200
-    assert isinstance(r_now.json()["alerts"], list)
+    now_alerts_body = r_now.json()
+    assert isinstance(now_alerts_body["alerts"], list)
+    assert "active_v2_count" in now_alerts_body
+    assert "legacy_v1_count" in now_alerts_body
 
     # T_v gating even when T_k is current (no live rows bypassing T_v!)
     r_ex_tv_past = client.get(
@@ -92,13 +95,35 @@ def test_new_api_endpoints_and_bitemporal_tk_gating() -> None:
     assert "sanctions" in ent_body
     assert len(ent_body["corporate_edges"]) >= 1
 
-    # /api/graph strict bitemporal gating
+    # /api/graph strict bitemporal gating + news_web + filters
     r_g_now = client.get("/api/graph", params={"t_v": t_now.isoformat(), "t_k": t_now.isoformat()})
     assert r_g_now.status_code == 200
     g_now = r_g_now.json()
     assert g_now["stats"]["node_count"] > 0
     assert g_now["stats"]["edge_count"] > 0
     assert g_now["stats"]["sanctions_summary"]["total_entries"] > 0
+    assert g_now["stats"]["news_stats"]["edge_count"] > 0
+    assert any(e["relation"] == "IMPACTS_CHOKEPOINT" for e in g_now["edges"])
+
+    # Filter by edge_type & min_confidence
+    r_g_cp = client.get(
+        "/api/graph",
+        params={
+            "t_v": t_now.isoformat(),
+            "t_k": t_now.isoformat(),
+            "edge_type": "IMPACTS_CHOKEPOINT",
+            "min_confidence": 0.9,
+        },
+    )
+    assert r_g_cp.status_code == 200
+    assert all(e["relation"] == "IMPACTS_CHOKEPOINT" for e in r_g_cp.json()["edges"])
+
+    # Strict T_v past with T_k now -> zero news/event/alert edges (no leakage!)
+    r_g_tv_past = client.get(
+        "/api/graph", params={"t_v": t_past.isoformat(), "t_k": t_now.isoformat()}
+    )
+    assert r_g_tv_past.status_code == 200
+    assert r_g_tv_past.json()["stats"]["news_stats"]["edge_count"] == 0
 
     r_g_past = client.get(
         "/api/graph", params={"t_v": t_past.isoformat(), "t_k": t_past.isoformat()}
@@ -108,6 +133,20 @@ def test_new_api_endpoints_and_bitemporal_tk_gating() -> None:
     assert g_past["nodes"] == []
     assert g_past["edges"] == []
     assert g_past["stats"]["sanctions_summary"]["total_entries"] == 0
+
+    # /api/snapshot populates real cluster/cooc arcs globally at t_now, empty at t_past
+    r_snap_now = client.get(
+        "/api/snapshot",
+        params={"t_v": t_now.isoformat(), "t_k": t_now.isoformat(), "all_events_up_to_tv": "true"},
+    )
+    assert r_snap_now.status_code == 200
+    assert len(r_snap_now.json()["event_links"]) > 0
+    r_snap_past = client.get(
+        "/api/snapshot",
+        params={"t_v": t_past.isoformat(), "t_k": t_past.isoformat(), "all_events_up_to_tv": "true"},
+    )
+    assert r_snap_past.status_code == 200
+    assert r_snap_past.json()["event_links"] == []
 
     # /api/macro strict bitemporal gating (including T_v past with T_k now)
     r_m_now = client.get("/api/macro", params={"t_v": t_now.isoformat(), "t_k": t_now.isoformat()})

@@ -27,6 +27,7 @@ from collectors.celestrak import propagate_satellites_at
 from collectors.core.archive import ZipSafetyError, safe_extract_single_zip_member
 from lake.bronze import BronzeIntegrityError, BronzeNotFoundError, BronzeStore
 from lake.silver import SilverStore
+from pipeline.news_linker import build_bitemporal_news_graph
 from pipeline.spatial import haversine_m
 
 DEFAULT_DSN = "postgresql://neton:neton_local_dev@127.0.0.1:5434/neton_geo"
@@ -265,6 +266,20 @@ def create_app(
             )
             silver_counts = {str(r["dataset"]): int(r["c"]) for r in cur.fetchall()}
 
+            cur.execute(
+                "SELECT dataset, max(max_event_time) AS max_ev, max(ingested_at) AS max_ing "
+                "FROM silver_partitions WHERE row_count > 0 GROUP BY dataset"
+            )
+            latest_by_source: dict[str, str | None] = {}
+            for r in cur.fetchall():
+                latest_by_source[str(r["dataset"])] = _iso(r["max_ev"]) or _iso(r["max_ing"])
+            cur.execute(
+                "SELECT source_id, max(event_time) AS max_ev FROM events "
+                "WHERE record_kind <> 'retract' GROUP BY source_id"
+            )
+            for r in cur.fetchall():
+                latest_by_source[str(r["source_id"])] = _iso(r["max_ev"])
+
             bookmarks: list[dict[str, Any]] = []
             # Real discrete data bookmarks so users land immediately on populated slices.
             cur.execute(
@@ -402,6 +417,7 @@ def create_app(
             "counts": counts,
             "source_counts": ev_src_counts,
             "silver_row_counts": silver_counts,
+            "latest_by_source": latest_by_source,
             "data_bounds": {
                 "min_event_time": _iso(min(ev_times)) if ev_times else None,
                 "max_event_time": _iso(max(ev_times)) if ev_times else None,
@@ -775,6 +791,49 @@ def create_app(
             if len(tracks) > MAX_SNAPSHOT_TRACKS:
                 truncated = True
                 tracks = tracks[:MAX_SNAPSHOT_TRACKS]
+
+            # 7. Populate deterministic Cluster Cooc / Spatiotemporal Arcs (capped at 25 strongest)
+            if len(event_links) < 25:
+                news_res = build_bitemporal_news_graph(
+                    conn, t_v=tv_dt, t_k=tk_dt, aoi_id=aoi_id, min_confidence=0.5, silver=silver
+                )
+                n_by_id = {n["id"]: n for n in news_res.nodes}
+                existing_link_keys = {el["logical_key"] for el in event_links}
+                arc_candidates = [
+                    e
+                    for e in news_res.edges
+                    if e["relation"]
+                    in ("SPATIOTEMPORAL_NEAR", "SAME_STORY_CLUSTER", "CORROBORATES")
+                    and (n_by_id.get(e["source"]) or {}).get("lat") is not None
+                    and (n_by_id.get(e["target"]) or {}).get("lat") is not None
+                ]
+                arc_candidates.sort(key=lambda x: -float(x.get("confidence") or 0.0))
+                for e in arc_candidates:
+                    if len(event_links) >= 25:
+                        break
+                    if e["id"] in existing_link_keys:
+                        continue
+                    sn = n_by_id[e["source"]]
+                    tn = n_by_id[e["target"]]
+                    if sn["lat"] == tn["lat"] and sn["lon"] == tn["lon"]:
+                        continue
+                    existing_link_keys.add(e["id"])
+                    event_links.append(
+                        {
+                            "id": e["id"],
+                            "logical_key": e["id"],
+                            "relation_type": e["relation"],
+                            "score": float(e["confidence"]),
+                            "method_version": e["match_method"],
+                            "src_event_id": str(sn["id"]),
+                            "dst_event_id": str(tn["id"]),
+                            "src_pos": [float(sn["lon"]), float(sn["lat"])],
+                            "dst_pos": [float(tn["lon"]), float(tn["lat"])],
+                            "ingested_at": sn.get("ingested_at") or tk_dt.isoformat(),
+                            "artifact_id": str(e.get("artifact_id") or sn.get("artifact_id") or ""),
+                            "evidence": e.get("evidence") or {},
+                        }
+                    )
 
         elapsed_ms = round((time.perf_counter() - started) * 1000.0, 2)
         return {
@@ -1675,26 +1734,50 @@ def create_app(
                 params,
             )
             rows = cur.fetchall()
-        alerts = [
-            {
-                "id": str(r["id"]),
-                "alert_key": r["alert_key"],
-                "alert_type": r["alert_type"],
-                "severity": r["severity"],
-                "score": float(r["score"]),
-                "title": r["title"],
-                "summary": r["summary"],
-                "aoi_id": r["aoi_id"],
-                "h3_r5": _h3_hex(r["h3_r5"]),
-                "lat": float(r["lat"]) if r["lat"] is not None else None,
-                "lon": float(r["lon"]) if r["lon"] is not None else None,
-                "evidence": r["evidence"],
-                "suppressed_reason": r["suppressed_reason"],
-                "ingested_at": _iso(r["ingested_at"]),
-            }
-            for r in rows
-        ]
-        return {"t_k": tk_dt.isoformat(), "count": len(alerts), "alerts": alerts}
+        alerts = []
+        active_v2_count = 0
+        legacy_v1_count = 0
+        for r in rows:
+            ev = r["evidence"] or {}
+            rv = (
+                "v2"
+                if (
+                    ev.get("rule_version") == "v2"
+                    or ":v2:" in str(r["alert_key"])
+                    or r["alert_type"] == "sanctioned_or_dark_vessel"
+                )
+                else "v1"
+            )
+            if rv == "v2" and not r["suppressed_reason"]:
+                active_v2_count += 1
+            elif rv == "v1":
+                legacy_v1_count += 1
+            alerts.append(
+                {
+                    "id": str(r["id"]),
+                    "alert_key": r["alert_key"],
+                    "alert_type": r["alert_type"],
+                    "severity": r["severity"],
+                    "score": float(r["score"]),
+                    "title": r["title"],
+                    "summary": r["summary"],
+                    "aoi_id": r["aoi_id"],
+                    "h3_r5": _h3_hex(r["h3_r5"]),
+                    "lat": float(r["lat"]) if r["lat"] is not None else None,
+                    "lon": float(r["lon"]) if r["lon"] is not None else None,
+                    "evidence": ev,
+                    "suppressed_reason": r["suppressed_reason"],
+                    "rule_version": rv,
+                    "ingested_at": _iso(r["ingested_at"]),
+                }
+            )
+        return {
+            "t_k": tk_dt.isoformat(),
+            "count": len(alerts),
+            "active_v2_count": active_v2_count,
+            "legacy_v1_count": legacy_v1_count,
+            "alerts": alerts,
+        }
 
     @app.get("/api/layers/extra")
     def get_extra_layers(
@@ -1768,6 +1851,10 @@ def create_app(
                 gpsjam_rows, key=lambda x: float(x.get("interference_score") or 0), reverse=True
             )[:400]
         ]
+        with _connect() as conn:
+            news_res = build_bitemporal_news_graph(
+                conn, t_v=tv_dt, t_k=tk_dt, min_confidence=0.45, silver=None
+            )
         latest_kp = swpc_rows[-1] if swpc_rows else None
         return {
             "t_k": tk_dt.isoformat(),
@@ -1781,6 +1868,7 @@ def create_app(
             if latest_kp
             else None,
             "feed_items": feed,
+            "feed_annotations": news_res.item_annotations,
         }
 
     @app.get("/api/graph")
@@ -1788,7 +1876,9 @@ def create_app(
         t_v: str = Query(..., description="UTC ISO-8601 valid time"),
         t_k: str = Query(..., description="UTC ISO-8601 knowledge cutoff time"),
         aoi_id: str | None = Query(default=None),
-        limit: int = Query(default=250, ge=10, le=600),
+        edge_type: str | None = Query(default=None),
+        min_confidence: float = Query(default=0.45, ge=0.0, le=1.0),
+        limit: int = Query(default=350, ge=10, le=800),
     ) -> dict[str, Any]:
         """Strictly bitemporal cross-domain link analysis graph (T_v, T_k)."""
         tv_dt = _parse_utc_iso(t_v, "t_v")
@@ -2429,16 +2519,59 @@ def create_app(
                         evidence={"jurisdiction": attrs.get("jurisdiction")},
                     )
 
+            # 5. Deterministic News, Event, Advisory & Entity Link Web (strictly T_v/T_k)
+            news_res = build_bitemporal_news_graph(
+                conn,
+                t_v=tv_dt,
+                t_k=tk_dt,
+                aoi_id=aoi_id,
+                min_confidence=min_confidence,
+                silver=silver,
+            )
+            for n in news_res.nodes:
+                if n["id"] not in nodes_by_id and len(nodes_by_id) < limit:
+                    nodes_by_id[n["id"]] = n
+            for e in news_res.edges:
+                if (
+                    e["source"] in nodes_by_id
+                    and e["target"] in nodes_by_id
+                    and e["id"] not in edge_seen
+                ):
+                    edge_seen.add(e["id"])
+                    edges.append(e)
+
+        # Optional filtering by edge_type & min_confidence
+        out_edges = [
+            e
+            for e in edges
+            if (not edge_type or e["relation"] == edge_type)
+            and float(e.get("confidence", e.get("score") or 1.0)) >= min_confidence
+        ]
+        if edge_type:
+            used = {e["source"] for e in out_edges} | {e["target"] for e in out_edges}
+            out_nodes = [n for n in nodes_by_id.values() if n["id"] in used]
+        else:
+            out_nodes = list(nodes_by_id.values())
+
+        by_relation: dict[str, int] = {}
+        for e in out_edges:
+            rel = str(e["relation"])
+            by_relation[rel] = by_relation.get(rel, 0) + 1
+
         return {
             "t_v": tv_dt.isoformat(),
             "t_k": tk_dt.isoformat(),
             "stats": {
-                "node_count": len(nodes_by_id),
-                "edge_count": len(edges),
+                "node_count": len(out_nodes),
+                "edge_count": len(out_edges),
                 "sanctions_summary": sanctions_summary,
+                "news_stats": news_res.stats,
+                "by_relation": dict(sorted(by_relation.items(), key=lambda x: -x[1])),
             },
-            "nodes": list(nodes_by_id.values()),
-            "edges": edges,
+            "clusters": news_res.clusters[:25],
+            "feed_annotations": news_res.item_annotations,
+            "nodes": out_nodes,
+            "edges": out_edges,
         }
 
     @app.get("/api/macro")

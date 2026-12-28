@@ -1,75 +1,69 @@
-/* NETON Design System Tokens — Obsidian Spatial Intelligence Terminal */
+/* NETON Design Tokens — Matte Institutional Graphite / Foundry Blueprint Dark */
 
 :root {
   color-scheme: dark;
 
-  /* Core Void & Frosted Glass Surfaces */
-  --bg-void: #04070d;
-  --bg-deep: #060b14;
-  --surface-panel: rgba(8, 13, 22, 0.8);
-  --surface-elevated: rgba(12, 19, 32, 0.88);
-  --surface-card: rgba(14, 22, 37, 0.72);
-  --surface-hover: rgba(56, 189, 248, 0.08);
-  --surface-active: rgba(56, 189, 248, 0.14);
+  /* Flat Stepped Matte Graphite Surfaces (Zero Glass Soup, Zero Navy Cast) */
+  --bg-canvas: #090b0e;
+  --bg-panel: #0f1216;
+  --bg-elevated: #15191f;
+  --bg-hover: #1b2027;
+  --bg-input: #0b0e12;
+  --bg-active: #1a1f26;
 
-  /* Crisp Hairline Borders */
-  --border-subtle: rgba(148, 178, 214, 0.12);
-  --border-default: rgba(148, 178, 214, 0.18);
-  --border-strong: rgba(148, 178, 214, 0.28);
-  --border-accent: rgba(56, 189, 248, 0.45);
-  --border-critical: rgba(244, 63, 94, 0.5);
+  /* Crisp 1px Structural Hairlines */
+  --border-subtle: #1e2329;
+  --border-default: #24282e;
+  --border-strong: #2f3640;
+  --border-accent: #e4e7eb;
+  --border-critical: #c93b43;
 
   /* Typography */
   --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Text Hierarchy */
-  --text-primary: #e9f1fa;
-  --text-secondary: #a6b9cf;
-  --text-muted: #6c829d;
-  --text-faint: #4b5f78;
+  --text-primary: #e4e7eb;
+  --text-secondary: #9aa3ae;
+  --text-muted: #6b7280;
+  --text-faint: #4b525c;
 
-  /* Tactical Signal Palette (reserved for real signals & semantics) */
-  --accent-cyan: #38bdf8;
-  --accent-cyan-bright: #7dd3fc;
-  --accent-cyan-dim: rgba(56, 189, 248, 0.15);
+  /* Neutral Primary UI Accent (Bone / Steel White — No Electric Blue, No Purple) */
+  --accent-primary: #e4e7eb;
+  --accent-steel: #9aa3ae;
 
-  --signal-air: #10b981;
-  --signal-mil: #fb923c;
-  --signal-sea: #38bdf8;
-  --signal-space: #c084fc;
-  --signal-sar: #f472b6;
-  --signal-cyber: #a78bfa;
-  --signal-earth: #f59e0b;
-  --signal-macro: #2dd4bf;
-  --signal-critical: #f43f5e;
-  --signal-critical-bg: rgba(244, 63, 94, 0.16);
-  --signal-warn: #fbbf24;
-  --signal-warn-bg: rgba(245, 158, 11, 0.15);
-  --signal-ok: #34d399;
-  --signal-ok-bg: rgba(16, 185, 129, 0.14);
+  /* Chromatic Color Strictly Reserved for Semantic Meaning */
+  --sig-critical: #c93b43;
+  --sig-critical-soft: #e06c73;
+  --sig-critical-bg: #1e1214;
 
-  /* Shadows & Blur */
-  --blur-glass: blur(18px) saturate(140%);
-  --shadow-hud: 0 12px 38px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  --shadow-modal: 0 28px 80px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(148, 178, 214, 0.16);
+  --sig-amber: #c78a2e;
+  --sig-amber-soft: #dfb05d;
+  --sig-amber-bg: #1d1810;
+
+  --sig-teal: #4f8a94;
+  --sig-teal-soft: #7ab0b9;
+  --sig-teal-bg: #111b1d;
+
+  --sig-ochre: #b3743a;
+  --sig-silver: #b8c0ca;
+  --sig-olive: #6f9e7e;
+  --sig-olive-bg: #121c15;
+  --sig-slate: #7a838f;
 
   /* Layout Dimensions */
-  --rail-w: 56px;
-  --top-hud-h: 48px;
-  --time-bar-h: 72px;
-  --layer-dock-w: 274px;
-  --inspector-w: 392px;
+  --rail-w: 44px;
+  --top-hud-h: 40px;
+  --time-bar-h: 62px;
+  --layer-dock-w: 268px;
+  --inspector-w: 380px;
 
-  /* Radii */
-  --r-xs: 4px;
-  --r-sm: 6px;
-  --r-md: 10px;
-  --r-lg: 14px;
-  --r-pill: 999px;
+  /* Sharp Institutional Geometry */
+  --r-0: 0px;
+  --r-1: 1px;
+  --r-2: 2px;
 
   /* Motion */
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --t-fast: 140ms;
-  --t-med: 220ms;
+  --t-fast: 100ms;
+  --t-med: 160ms;
 }

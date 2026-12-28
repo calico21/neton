@@ -28,37 +28,41 @@ export function App() {
     <div className="terminal-shell">
       <NavRail />
 
-      <main className="terminal-stage">
+      <div className="terminal-column">
         <TopHud />
 
-        {workspace === "globe" && (
-          <>
-            <GlobeViewport
-              onEmptyClick={(lat, lon) => void loadAreaDossier(lat, lon)}
+        <div className="terminal-body">
+          {workspace === "globe" && (
+            <>
+              <LayerDock onInspectArtifact={(sha) => void inspectArtifact(sha)} />
+              <div className="terminal-center">
+                <GlobeViewport
+                  onEmptyClick={(lat, lon) => void loadAreaDossier(lat, lon)}
+                  onFocusAlert={focusAlertOnGlobe}
+                />
+              </div>
+            </>
+          )}
+
+          {workspace === "graph" && <NetworkWorkspace />}
+
+          {workspace === "signals" && (
+            <SignalsWorkspace
               onFocusAlert={focusAlertOnGlobe}
+              onInspectArtifact={(sha) => void inspectArtifact(sha)}
             />
-            <LayerDock onInspectArtifact={(sha) => void inspectArtifact(sha)} />
-          </>
-        )}
+          )}
 
-        {workspace === "graph" && <NetworkWorkspace />}
+          {workspace === "sources" && <SourcesWorkspace />}
 
-        {workspace === "signals" && (
-          <SignalsWorkspace
-            onFocusAlert={focusAlertOnGlobe}
-            onInspectArtifact={(sha) => void inspectArtifact(sha)}
+          <InspectorPanel
+            onInspectArtifact={(sha, opts) => void inspectArtifact(sha, opts)}
+            onLoadEntityDetail={(id) => void loadEntityDetail(id)}
           />
-        )}
-
-        {workspace === "sources" && <SourcesWorkspace />}
-
-        <InspectorPanel
-          onInspectArtifact={(sha, opts) => void inspectArtifact(sha, opts)}
-          onLoadEntityDetail={(id) => void loadEntityDetail(id)}
-        />
+        </div>
 
         <TimeBar onJumpBookmark={jumpToBookmark} onSyncLive={syncLive} />
-      </main>
+      </div>
 
       <CommandPalette
         onJumpBookmark={jumpToBookmark}
@@ -70,8 +74,8 @@ export function App() {
         <div
           className="hover-tooltip"
           style={{
-            left: Math.min(window.innerWidth - 310, hoverTooltip.x + 14),
-            top: Math.min(window.innerHeight - 100, hoverTooltip.y + 14),
+            left: Math.min(window.innerWidth - 300, hoverTooltip.x + 12),
+            top: Math.min(window.innerHeight - 90, hoverTooltip.y + 12),
           }}
         >
           {hoverTooltip.text}

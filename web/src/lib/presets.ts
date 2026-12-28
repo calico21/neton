@@ -157,67 +157,75 @@ export function haversineKm(lat1: number, lon1: number, lat2: number, lon2: numb
 export function domainColor(domain: string): string {
   switch (domain) {
     case "aviation":
-      return "#10b981";
+      return "#9aa3ae";
     case "maritime":
-      return "#38bdf8";
+      return "#4f8a94";
     case "space":
-      return "#c084fc";
+      return "#b8c0ca";
     case "earth":
-      return "#f59e0b";
+      return "#c78a2e";
     case "infra":
-      return "#fbbf24";
+      return "#b3743a";
     case "geopolitics":
-      return "#fb923c";
+      return "#c93b43";
     case "cyber":
-      return "#a78bfa";
+      return "#9aa3ae";
     case "macro":
-      return "#2dd4bf";
+      return "#6f9e7e";
     default:
-      return "#94a3b8";
+      return "#6b7280";
   }
 }
 
 export function severityColor(sev: string): string {
   switch (sev.toLowerCase()) {
     case "critical":
-      return "#f43f5e";
+      return "#c93b43";
     case "high":
-      return "#fb923c";
+      return "#c78a2e";
     case "medium":
-      return "#fbbf24";
+      return "#b3743a";
     case "low":
-      return "#38bdf8";
+      return "#4f8a94";
     default:
-      return "#6c829d";
+      return "#6b7280";
   }
 }
 
 export function groupColor(group: GraphGroup): string {
   switch (group) {
     case "sanctions":
-      return "#f43f5e";
+      return "#c93b43";
     case "ew":
-      return "#f59e0b";
+      return "#c78a2e";
     case "corporate":
-      return "#2dd4bf";
+      return "#6f9e7e";
     case "seismic_infra":
-      return "#fb923c";
+      return "#b3743a";
     case "clusters":
-      return "#a78bfa";
+      return "#9aa3ae";
+    case "news_web":
+      return "#c9ccd1";
+    case "geo_cooc":
+      return "#4f8a94";
   }
 }
 
 export function groupLabel(group: GraphGroup): string {
   switch (group) {
     case "sanctions":
-      return "Sanctions & Maritime";
+      return "Sanctions";
     case "ew":
-      return "EW & GNSS";
+      return "EW / GNSS";
     case "corporate":
-      return "Corporate & Supply Chain";
+      return "Corporate";
     case "seismic_infra":
-      return "Seismic & Infra";
+      return "Seismic / Infra";
     case "clusters":
-      return "Incident Clusters";
+      return "Clusters";
+    case "news_web":
+      return "News & Event Web";
+    case "geo_cooc":
+      return "Geo Co-occ";
   }
 }

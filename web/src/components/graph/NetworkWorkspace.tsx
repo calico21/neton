@@ -25,9 +25,13 @@ interface SimLink extends SimulationLinkDatum<SimNode> {
   relation: string;
   group: GraphGroup;
   score: number | null;
+  confidence: number;
+  match_method?: string;
 }
 
 const ALL_GROUPS: GraphGroup[] = [
+  "news_web",
+  "geo_cooc",
   "sanctions",
   "corporate",
   "ew",
@@ -35,8 +39,43 @@ const ALL_GROUPS: GraphGroup[] = [
   "clusters",
 ];
 
+type LinkClass = "news_entity" | "story_clusters" | "geo_cooc" | "sanctions" | "corporate";
+
+const LINK_CLASSES: { id: LinkClass; label: string; relations: Set<string>; color: string }[] = [
+  {
+    id: "news_entity",
+    label: "News ↔ Entity",
+    relations: new Set(["MENTIONS_ENTITY", "IMPACTS_CHOKEPOINT", "AFFECTS_COUNTRY", "SUPPLY_CHAIN_EXPOSURE"]),
+    color: "#c9ccd1",
+  },
+  {
+    id: "story_clusters",
+    label: "Story Clusters",
+    relations: new Set(["SAME_STORY_CLUSTER", "CORROBORATES", "same_incident_cluster"]),
+    color: "#9aa3ae",
+  },
+  {
+    id: "geo_cooc",
+    label: "Geo Co-occ",
+    relations: new Set(["SPATIOTEMPORAL_NEAR", "infrastructure_exposure", "EW_INTERFERENCE"]),
+    color: "#4f8a94",
+  },
+  {
+    id: "sanctions",
+    label: "Sanctions",
+    relations: new Set(["SANCTION_MATCH", "TRACK_HIT"]),
+    color: "#c93b43",
+  },
+  {
+    id: "corporate",
+    label: "Corporate",
+    relations: new Set(["TRADED_AS", "FILED", "LEI_AFFILIATE", "DIRECT_PARENT", "ULTIMATE_PARENT", "SUBSIDIARY_OF"]),
+    color: "#6f9e7e",
+  },
+];
+
 function nodeShape(kind: GraphNode["kind"], r: number): string {
-  if (kind === "alert") return `M 0 ${-r} L ${r} 0 L 0 ${r} L ${-r} 0 Z`;
+  if (kind === "alert" || kind === "chokepoint") return `M 0 ${-r} L ${r} 0 L 0 ${r} L ${-r} 0 Z`;
   if (kind === "gpsjam") {
     const pts = Array.from({ length: 6 }, (_, i) => {
       const ang = (Math.PI / 3) * i - Math.PI / 6;
@@ -51,10 +90,13 @@ export function NetworkWorkspace() {
   const graphData = useTerminalStore((s) => s.graphData);
   const selection = useTerminalStore((s) => s.selection);
   const setSelection = useTerminalStore((s) => s.setSelection);
-  const inspectorOpen = useTerminalStore((s) => s.inspectorOpen);
   const setHoverTooltip = useTerminalStore((s) => s.setHoverTooltip);
 
   const [activeGroup, setActiveGroup] = useState<GraphGroup | "all">("all");
+  const [enabledClasses, setEnabledClasses] = useState<Set<LinkClass>>(
+    () => new Set(["news_entity", "story_clusters", "geo_cooc", "sanctions", "corporate"])
+  );
+  const [minConf, setMinConf] = useState(0.45);
   const [searchQ, setSearchQ] = useState("");
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -73,21 +115,51 @@ export function NetworkWorkspace() {
 
   const simNodesRef = useRef<SimNode[]>([]);
   const simLinksRef = useRef<SimLink[]>([]);
-  const svgRef = useRef<SVGSVGElement | null>(null);
+
+  const toggleClass = (id: LinkClass) =>
+    setEnabledClasses((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const allowedRelations = useMemo(() => {
+    const set = new Set<string>();
+    for (const lc of LINK_CLASSES) {
+      if (enabledClasses.has(lc.id)) {
+        for (const r of lc.relations) set.add(r);
+      }
+    }
+    return set;
+  }, [enabledClasses]);
 
   const { filteredNodes, filteredEdges } = useMemo(() => {
     if (!graphData) return { filteredNodes: [] as GraphNode[], filteredEdges: [] as GraphEdge[] };
     const q = searchQ.trim().toLowerCase();
+    const edgesBase = graphData.edges.filter((e) => {
+      if (!allowedRelations.has(e.relation)) return false;
+      const conf = e.confidence ?? e.score ?? 1;
+      if (conf < minConf) return false;
+      return true;
+    });
+    const connectedIds = new Set<string>();
+    for (const e of edgesBase) {
+      connectedIds.add(e.source);
+      connectedIds.add(e.target);
+    }
+
     const nodes = graphData.nodes.filter((n) => {
       if (activeGroup !== "all" && n.group !== activeGroup) return false;
       if (q && !n.label.toLowerCase().includes(q) && !n.sublabel.toLowerCase().includes(q))
         return false;
+      if (enabledClasses.size < LINK_CLASSES.length && !connectedIds.has(n.id)) return false;
       return true;
     });
     const idSet = new Set(nodes.map((n) => n.id));
-    const edges = graphData.edges.filter((e) => idSet.has(e.source) && idSet.has(e.target));
+    const edges = edgesBase.filter((e) => idSet.has(e.source) && idSet.has(e.target));
     return { filteredNodes: nodes, filteredEdges: edges };
-  }, [graphData, activeGroup, searchQ]);
+  }, [graphData, activeGroup, searchQ, allowedRelations, enabledClasses.size, minConf]);
 
   useEffect(() => {
     const w = 1000;
@@ -100,8 +172,8 @@ export function NetworkWorkspace() {
       const idx = Math.max(0, presentGroups.indexOf(g));
       const ang = (idx / presentGroups.length) * Math.PI * 2 - Math.PI / 2;
       return {
-        cx: w / 2 + Math.cos(ang) * 215,
-        cy: h / 2 + Math.sin(ang) * 145,
+        cx: w / 2 + Math.cos(ang) * 230,
+        cy: h / 2 + Math.sin(ang) * 155,
       };
     };
 
@@ -109,8 +181,8 @@ export function NetworkWorkspace() {
       const { cx, cy } = groupTarget(n.group);
       return {
         ...n,
-        x: cx + Math.cos(i * 2.1) * 40,
-        y: cy + Math.sin(i * 2.1) * 40,
+        x: cx + Math.cos(i * 2.1) * 42,
+        y: cy + Math.sin(i * 2.1) * 42,
       };
     });
     const links: SimLink[] = filteredEdges.map((e) => ({
@@ -120,6 +192,8 @@ export function NetworkWorkspace() {
       relation: e.relation,
       group: e.group,
       score: e.score,
+      confidence: e.confidence ?? e.score ?? 1,
+      match_method: e.match_method,
     }));
 
     simNodesRef.current = nodes;
@@ -130,20 +204,16 @@ export function NetworkWorkspace() {
         "link",
         forceLink<SimNode, SimLink>(links)
           .id((d) => d.id)
-          .distance(activeGroup === "all" ? 58 : 88)
+          .distance(activeGroup === "all" ? 56 : 86)
           .strength(0.85)
       )
-      .force("charge", forceManyBody().strength(activeGroup === "all" ? -110 : -190).distanceMax(260))
-      .force("x", forceX<SimNode>((d) => groupTarget(d.group).cx).strength(activeGroup === "all" ? 0.14 : 0.08))
-      .force("y", forceY<SimNode>((d) => groupTarget(d.group).cy).strength(activeGroup === "all" ? 0.16 : 0.09))
+      .force("charge", forceManyBody().strength(activeGroup === "all" ? -95 : -170).distanceMax(250))
+      .force("x", forceX<SimNode>((d) => groupTarget(d.group).cx).strength(activeGroup === "all" ? 0.16 : 0.08))
+      .force("y", forceY<SimNode>((d) => groupTarget(d.group).cy).strength(activeGroup === "all" ? 0.18 : 0.09))
       .force("center", forceCenter(w / 2, h / 2))
-      .force(
-        "collide",
-        forceCollide<SimNode>().radius((d) => (d.kind === "company" || d.kind === "sanction" ? 28 : 20))
-      )
+      .force("collide", forceCollide<SimNode>().radius((d) => (d.kind === "company" || d.kind === "sanction" || d.kind === "chokepoint" ? 26 : 18)))
       .alpha(1);
 
-    // Pre-warm and auto-fit settled bounding box into the canvas with generous padding
     sim.stop();
     for (let i = 0; i < 160; i++) sim.tick();
     if (nodes.length > 0) {
@@ -159,7 +229,7 @@ export function NetworkWorkspace() {
       }
       const bw = Math.max(120, maxX - minX);
       const bh = Math.max(120, maxY - minY);
-      const scale = Math.min(1.18, Math.max(0.45, Math.min((w - 150) / bw, (h - 140) / bh)));
+      const scale = Math.min(1.15, Math.max(0.4, Math.min((w - 150) / bw, (h - 120) / bh)));
       const midX = (minX + maxX) / 2;
       const midY = (minY + maxY) / 2;
       for (const n of nodes) {
@@ -183,19 +253,27 @@ export function NetworkWorkspace() {
       ? `alert:${selection.data.id}`
       : selection?.kind === "sanction"
       ? `sanction:${selection.data.entry_key}`
+      : selection?.kind === "feed_item"
+      ? `feed:${selection.data.logical_key}`
       : null;
 
   const focusId = hoveredId ?? selectedGraphId;
 
-  const neighborSet = useMemo(() => {
-    const set = new Set<string>();
-    if (!focusId) return set;
-    set.add(focusId);
+  // 1-hop & 2-hop neighborhood maps for clean multi-hop path highlighting
+  const { hop1Set, hop2Set } = useMemo(() => {
+    const h1 = new Set<string>();
+    const h2 = new Set<string>();
+    if (!focusId) return { hop1Set: h1, hop2Set: h2 };
+    h1.add(focusId);
     for (const e of filteredEdges) {
-      if (e.source === focusId) set.add(e.target);
-      if (e.target === focusId) set.add(e.source);
+      if (e.source === focusId) h1.add(e.target);
+      if (e.target === focusId) h1.add(e.source);
     }
-    return set;
+    for (const e of filteredEdges) {
+      if (h1.has(e.source) && !h1.has(e.target)) h2.add(e.target);
+      if (h1.has(e.target) && !h1.has(e.source)) h2.add(e.source);
+    }
+    return { hop1Set: h1, hop2Set: h2 };
   }, [focusId, filteredEdges]);
 
   const groupCounts = useMemo(() => {
@@ -208,12 +286,10 @@ export function NetworkWorkspace() {
 
   const sanctionsSummary = graphData?.stats.sanctions_summary;
   const schemaEntries = useMemo(
-    () =>
-      Object.entries(sanctionsSummary?.by_schema_type ?? {}).sort((a, b) => b[1] - a[1]),
+    () => Object.entries(sanctionsSummary?.by_schema_type ?? {}).sort((a, b) => b[1] - a[1]),
     [sanctionsSummary]
   );
 
-  // Trigger render using tick
   void tick;
   const nodes = simNodesRef.current;
   const links = simLinksRef.current;
@@ -258,25 +334,36 @@ export function NetworkWorkspace() {
     }
   };
 
-  const handlePointerUp = () => {
-    draggingRef.current = null;
-  };
-
   return (
-    <div className={`workspace-canvas-page ${inspectorOpen ? "inspector-open" : ""}`}>
-      {/* Top Toolbar + OFAC SDN Summary Bar */}
-      <div className="panel-card glass" style={{ padding: "10px 14px", gap: 8, flexShrink: 0 }}>
+    <div className="workspace-canvas-page">
+      {/* Top Toolbar */}
+      <div
+        style={{
+          padding: "8px 12px",
+          background: "var(--bg-panel)",
+          borderBottom: "1px solid var(--border-default)",
+          display: "flex",
+          flexDirection: "column",
+          gap: 7,
+          flexShrink: 0,
+        }}
+      >
         <div className="panel-header">
-          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <span className="panel-title">
-              <Network size={15} color="#38bdf8" />
+              <Network size={14} color="#9aa3ae" />
               Link Analysis Graph
             </span>
-            <span className="badge badge-cyan">{filteredNodes.length} nodes</span>
-            <span className="badge">{filteredEdges.length} edges</span>
+            <span className="badge">{filteredNodes.length} NODES</span>
+            <span className="badge">{filteredEdges.length} EDGES</span>
+            {graphData?.stats.news_stats && (
+              <span className="badge badge-teal">
+                {graphData.stats.news_stats.cluster_count} STORY CLUSTERS
+              </span>
+            )}
             {sanctionsSummary && (
               <span className="badge badge-critical">
-                <ShieldAlert size={11} />
+                <ShieldAlert size={10} />
                 {sanctionsSummary.total_entries.toLocaleString("en-US")} OFAC SDN (
                 {sanctionsSummary.linked_entities.toLocaleString("en-US")} linked)
               </span>
@@ -284,15 +371,26 @@ export function NetworkWorkspace() {
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <div style={{ position: "relative" }}>
-              <Search
-                size={12}
-                color="#6c829d"
-                style={{ position: "absolute", left: 8, top: 6 }}
+            <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
+              <span className="eyebrow" style={{ fontSize: 8.5 }}>
+                Min Conf {minConf.toFixed(2)}
+              </span>
+              <input
+                type="range"
+                className="range-slider"
+                style={{ width: 68 }}
+                min={45}
+                max={95}
+                step={5}
+                value={Math.round(minConf * 100)}
+                onChange={(e) => setMinConf(Number(e.target.value) / 100)}
               />
+            </div>
+            <div style={{ position: "relative" }}>
+              <Search size={11} color="#6b7280" style={{ position: "absolute", left: 7, top: 5.5 }} />
               <input
                 className="time-input"
-                style={{ width: 175, paddingLeft: 25 }}
+                style={{ width: 156, paddingLeft: 23 }}
                 placeholder="Filter nodes…"
                 value={searchQ}
                 onChange={(e) => setSearchQ(e.target.value)}
@@ -301,18 +399,18 @@ export function NetworkWorkspace() {
             <button
               type="button"
               className="btn btn-xs btn-icon"
+              onClick={() => setZoom((z) => Math.min(2.8, z + 0.2))}
               title="Zoom in"
-              onClick={() => setZoom((z) => Math.min(2.6, z + 0.2))}
             >
-              <Plus size={12} />
+              <Plus size={11} />
             </button>
             <button
               type="button"
               className="btn btn-xs btn-icon"
+              onClick={() => setZoom((z) => Math.max(0.4, z - 0.2))}
               title="Zoom out"
-              onClick={() => setZoom((z) => Math.max(0.45, z - 0.2))}
             >
-              <Minus size={12} />
+              <Minus size={11} />
             </button>
             <button
               type="button"
@@ -323,15 +421,15 @@ export function NetworkWorkspace() {
                 setSeed((s) => s + 1);
               }}
             >
-              <RotateCcw size={11} />
+              <RotateCcw size={10} />
               Reset
             </button>
           </div>
         </div>
 
-        {/* Cluster Filter Pills + OFAC Schema Breakdown */}
+        {/* Cluster Filter Tabs + Link Class Toggles */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-          <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: 3, flexWrap: "wrap" }}>
             <button
               type="button"
               className={`btn btn-xs ${activeGroup === "all" ? "btn-active" : ""}`}
@@ -346,149 +444,151 @@ export function NetworkWorkspace() {
                 className={`btn btn-xs ${activeGroup === g ? "btn-active" : ""}`}
                 onClick={() => setActiveGroup(g)}
               >
-                <span
-                  style={{
-                    width: 7,
-                    height: 7,
-                    borderRadius: "50%",
-                    background: groupColor(g),
-                  }}
-                />
+                <span style={{ width: 6, height: 6, background: groupColor(g) }} />
                 {groupLabel(g)} ({groupCounts[g] ?? 0})
               </button>
             ))}
           </div>
 
-          {schemaEntries.length > 0 && (
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-              <span className="eyebrow" style={{ fontSize: 8.5 }}>SDN:</span>
-              {schemaEntries.slice(0, 5).map(([k, v]) => (
-                <span key={k} className="mono" style={{ fontSize: 9.5, color: "var(--text-muted)" }}>
-                  {k} <strong style={{ color: "#fda4af" }}>{formatCompactNum(v)}</strong>
-                </span>
-              ))}
-            </div>
-          )}
+          <div style={{ display: "flex", gap: 3, flexWrap: "wrap", alignItems: "center" }}>
+            <span className="eyebrow" style={{ fontSize: 8.5, marginRight: 2 }}>Links:</span>
+            {LINK_CLASSES.map((lc) => {
+              const on = enabledClasses.has(lc.id);
+              return (
+                <button
+                  key={lc.id}
+                  type="button"
+                  className={`btn btn-xs ${on ? "btn-active" : ""}`}
+                  style={{ opacity: on ? 1 : 0.45 }}
+                  onClick={() => toggleClass(lc.id)}
+                >
+                  <span style={{ width: 6, height: 2, background: lc.color }} />
+                  {lc.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      {/* Interactive SVG Force Canvas */}
+      {/* Flat Matte SVG Force Canvas */}
       <div
-        className="glass"
         style={{
           flex: 1,
           position: "relative",
-          borderRadius: "var(--r-md)",
           overflow: "hidden",
-          background:
-            "radial-gradient(circle at 50% 48%, rgba(14, 26, 44, 0.72) 0%, rgba(4, 7, 13, 0.96) 75%)",
+          background: "#090b0e",
         }}
       >
         {filteredNodes.length === 0 ? (
           <div className="empty-state" style={{ height: "100%" }}>
-            No graph nodes match the active (T_v, T_k) slice or filter.
+            No graph nodes match the active (T_v, T_k) slice or filters.
           </div>
         ) : (
           <svg
-            ref={svgRef}
             width="100%"
             height="100%"
             viewBox="0 0 1000 620"
             style={{ cursor: "grab", userSelect: "none", display: "block" }}
             onPointerDown={handleSvgPointerDown}
             onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerUp}
+            onPointerUp={() => {
+              draggingRef.current = null;
+            }}
             onPointerLeave={() => {
-              handlePointerUp();
+              draggingRef.current = null;
               setHoveredId(null);
               setHoverTooltip(null);
             }}
             onWheel={(e) => {
               e.preventDefault();
-              const delta = e.deltaY > 0 ? -0.1 : 0.1;
-              setZoom((z) => Math.max(0.45, Math.min(2.6, z + delta)));
+              setZoom((z) => Math.max(0.4, Math.min(2.8, z + (e.deltaY > 0 ? -0.1 : 0.1))));
             }}
           >
             <defs>
-              <pattern id="neton-grid" width="36" height="36" patternUnits="userSpaceOnUse">
+              <pattern id="neton-matte-grid" width="40" height="40" patternUnits="userSpaceOnUse">
                 <path
-                  d="M 36 0 L 0 0 0 36"
+                  d="M 40 0 L 0 0 0 40"
                   fill="none"
-                  stroke="rgba(148,178,214,0.045)"
+                  stroke="#15191f"
                   strokeWidth="1"
                 />
               </pattern>
             </defs>
-            <rect width="1000" height="620" fill="url(#neton-grid)" />
+            <rect width="1000" height="620" fill="url(#neton-matte-grid)" />
 
             <g transform={`translate(${500 + pan.x}, ${310 + pan.y}) scale(${zoom}) translate(-500, -310)`}>
-              {/* Edges */}
               {links.map((lk) => {
                 const s = lk.source as SimNode;
                 const t = lk.target as SimNode;
                 if (typeof s !== "object" || typeof t !== "object") return null;
-                const active =
-                  !focusId || s.id === focusId || t.id === focusId;
+                const isHop1 = !focusId || s.id === focusId || t.id === focusId;
+                const isHop2 =
+                  focusId &&
+                  !isHop1 &&
+                  ((hop1Set.has(s.id) && hop2Set.has(t.id)) ||
+                    (hop1Set.has(t.id) && hop2Set.has(s.id)));
                 const stroke = groupColor(lk.group);
                 const mx = (s.x + t.x) / 2;
-                const my = (s.y + t.y) / 2 - 12;
+                const my = (s.y + t.y) / 2 - 10;
                 return (
-                  <g key={lk.id} opacity={active ? 0.92 : 0.12}>
+                  <g key={lk.id} opacity={isHop1 ? 0.9 : isHop2 ? 0.42 : 0.08}>
                     <path
                       d={`M ${s.x} ${s.y} Q ${mx} ${my} ${t.x} ${t.y}`}
                       fill="none"
                       stroke={stroke}
-                      strokeWidth={active && focusId ? 2 : 1.15}
-                      strokeOpacity={active && focusId ? 0.95 : 0.45}
+                      strokeWidth={isHop1 && focusId ? 1.8 : 1.0}
+                      strokeOpacity={isHop1 && focusId ? 0.92 : 0.42}
+                      strokeDasharray={lk.relation === "SAME_STORY_CLUSTER" ? "3 3" : undefined}
                     />
-                    {focusId && active && (
+                    {focusId && isHop1 && (
                       <text
                         x={mx}
                         y={my + 2}
                         textAnchor="middle"
-                        fontSize="8.2"
+                        fontSize="7.6"
                         fontFamily="JetBrains Mono Variable, ui-monospace, monospace"
-                        fill="#e2e8f0"
-                        stroke="#04070d"
+                        fill="#e4e7eb"
+                        stroke="#090b0e"
                         strokeWidth={3}
                         paintOrder="stroke"
                       >
-                        {lk.relation}
+                        {lk.relation} ({Math.round(lk.confidence * 100)}%)
                       </text>
                     )}
                   </g>
                 );
               })}
 
-              {/* Nodes */}
               {nodes.map((n) => {
                 const col = groupColor(n.group);
                 const isSelected = selectedGraphId === n.id;
-                const isActive = !focusId || neighborSet.has(n.id);
+                const isH1 = !focusId || hop1Set.has(n.id);
+                const isH2 = focusId && !isH1 && hop2Set.has(n.id);
                 const r =
-                  n.kind === "alert"
-                    ? 13
+                  n.kind === "alert" || n.kind === "chokepoint"
+                    ? 11.5
                     : n.kind === "company" || n.kind === "sanction"
-                    ? 14
+                    ? 12
                     : n.kind === "vessel" || n.kind === "event"
-                    ? 11
-                    : 8.5;
+                    ? 9.5
+                    : 7.5;
                 const shapePath = nodeShape(n.kind, r);
                 const showLabel =
-                  activeGroup !== "all" ||
                   n.kind === "company" ||
                   n.kind === "sanction" ||
+                  n.kind === "chokepoint" ||
                   n.kind === "vessel" ||
-                  n.kind === "event" ||
                   (n.kind === "alert" && n.severity === "critical") ||
-                  (focusId && isActive);
+                  (activeGroup !== "all" && filteredNodes.length <= 45) ||
+                  (focusId && isH1);
 
                 return (
                   <g
                     key={n.id}
                     className="graph-node-g"
                     transform={`translate(${n.x}, ${n.y})`}
-                    opacity={isActive ? 1 : 0.16}
+                    opacity={isH1 ? 1 : isH2 ? 0.55 : 0.14}
                     style={{ cursor: "pointer" }}
                     onPointerDown={(e) => handleNodePointerDown(e, n)}
                     onClick={(e) => {
@@ -511,53 +611,50 @@ export function NetworkWorkspace() {
                   >
                     {(isSelected || (n.kind === "alert" && n.severity === "critical")) && (
                       <circle
-                        r={r + 6}
-                        fill={col}
-                        fillOpacity={isSelected ? 0.25 : 0.14}
-                        stroke={col}
-                        strokeOpacity={0.7}
-                        strokeWidth={isSelected ? 1.8 : 1}
+                        r={r + 5}
+                        fill="none"
+                        stroke={isSelected ? "#e4e7eb" : col}
+                        strokeWidth={isSelected ? 1.5 : 1}
                       />
                     )}
 
                     {shapePath ? (
                       <path
                         d={shapePath}
-                        fill={`${col}38`}
-                        stroke={col}
-                        strokeWidth={isSelected ? 2.4 : 1.7}
+                        fill="#0f1216"
+                        stroke={isSelected ? "#e4e7eb" : col}
+                        strokeWidth={isSelected ? 2 : 1.5}
                       />
                     ) : n.kind === "company" || n.kind === "ticker" ? (
                       <rect
                         x={-r}
-                        y={-r * 0.78}
+                        y={-r * 0.72}
                         width={r * 2}
-                        height={r * 1.56}
-                        rx={4}
-                        fill={`${col}32`}
-                        stroke={col}
-                        strokeWidth={isSelected ? 2.4 : 1.7}
+                        height={r * 1.44}
+                        fill="#0f1216"
+                        stroke={isSelected ? "#e4e7eb" : col}
+                        strokeWidth={isSelected ? 2 : 1.5}
                       />
                     ) : (
                       <circle
                         r={r}
-                        fill={`${col}32`}
-                        stroke={col}
-                        strokeWidth={isSelected ? 2.4 : 1.7}
+                        fill="#0f1216"
+                        stroke={isSelected ? "#e4e7eb" : col}
+                        strokeWidth={isSelected ? 2 : 1.4}
                       />
                     )}
 
-                    <circle r={2.2} fill="#f8fafc" />
+                    <circle r={1.8} fill={col} />
 
                     {showLabel && (
                       <text
-                        y={r + 12}
+                        y={r + 11}
                         textAnchor="middle"
-                        fontSize="9"
+                        fontSize="8.4"
                         fontFamily="JetBrains Mono Variable, ui-monospace, monospace"
-                        fill={isSelected ? "#ffffff" : "#dbeafe"}
-                        stroke="#04070d"
-                        strokeWidth={3.5}
+                        fill={isSelected ? "#ffffff" : "#c9ccd1"}
+                        stroke="#090b0e"
+                        strokeWidth={3}
                         paintOrder="stroke"
                         style={{ pointerEvents: "none" }}
                       >
@@ -571,26 +668,60 @@ export function NetworkWorkspace() {
           </svg>
         )}
 
-        {/* Shape Legend Overlay */}
+        {/* Bottom hairline legend + OFAC SDN breakdown */}
         <div
-          className="glass"
           style={{
             position: "absolute",
-            left: 12,
-            bottom: 12,
-            padding: "5px 10px",
-            borderRadius: "var(--r-sm)",
+            left: 10,
+            right: 10,
+            bottom: 10,
             display: "flex",
-            gap: 10,
-            fontSize: 10,
-            color: "var(--text-secondary)",
+            justifyContent: "space-between",
+            alignItems: "center",
+            pointerEvents: "none",
+            gap: 8,
+            flexWrap: "wrap",
           }}
         >
-          <span>◆ Alert</span>
-          <span>⬡ GPSJam</span>
-          <span>▭ Company / Ticker</span>
-          <span>● Entity / Vessel / Filing</span>
-          <span style={{ color: "var(--text-muted)" }}>Drag node · Scroll zoom · Click to inspect</span>
+          <div
+            style={{
+              padding: "3px 8px",
+              background: "rgba(15,18,22,0.92)",
+              border: "1px solid var(--border-default)",
+              fontFamily: "var(--font-mono)",
+              fontSize: 9,
+              color: "var(--text-muted)",
+              display: "flex",
+              gap: 10,
+            }}
+          >
+            <span>◆ Alert / Chokepoint</span>
+            <span>⬡ GPSJam</span>
+            <span>▭ Company / Ticker</span>
+            <span>● Feed / Entity / Vessel</span>
+            <span>1–2 hop highlight</span>
+          </div>
+          {schemaEntries.length > 0 && (
+            <div
+              style={{
+                padding: "3px 8px",
+                background: "rgba(15,18,22,0.92)",
+                border: "1px solid var(--border-default)",
+                fontFamily: "var(--font-mono)",
+                fontSize: 9,
+                color: "var(--text-muted)",
+                display: "flex",
+                gap: 8,
+              }}
+            >
+              <span>SDN:</span>
+              {schemaEntries.slice(0, 5).map(([k, v]) => (
+                <span key={k}>
+                  {k} <strong style={{ color: "var(--sig-critical-soft)" }}>{formatCompactNum(v)}</strong>
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

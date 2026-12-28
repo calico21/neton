@@ -5,8 +5,10 @@ import { useTerminalStore } from "../../store/useTerminalStore";
 export function TopHud() {
   const workspace = useTerminalStore((s) => s.workspace);
   const selectedAoi = useTerminalStore((s) => s.selectedAoi);
+  const activePresetId = useTerminalStore((s) => s.activePresetId);
   const globalScope = useTerminalStore((s) => s.globalScope);
   const setSelectedAoi = useTerminalStore((s) => s.setSelectedAoi);
+  const setActivePresetId = useTerminalStore((s) => s.setActivePresetId);
   const setGlobalScope = useTerminalStore((s) => s.setGlobalScope);
   const setViewState = useTerminalStore((s) => s.setViewState);
   const setWorkspace = useTerminalStore((s) => s.setWorkspace);
@@ -16,6 +18,7 @@ export function TopHud() {
   const orbits = useTerminalStore((s) => s.orbits);
   const extraLayers = useTerminalStore((s) => s.extraLayers);
   const alerts = useTerminalStore((s) => s.alerts);
+  const alertMeta = useTerminalStore((s) => s.alertMeta);
   const health = useTerminalStore((s) => s.health);
   const isFetching = useTerminalStore((s) => s.isFetching);
   const apiError = useTerminalStore((s) => s.apiError);
@@ -29,18 +32,28 @@ export function TopHud() {
   const effectiveTk = lockTk ? tV : tK;
   const maxIngested = health?.data_bounds.max_ingested_at;
   const isLive =
-    !maxIngested || Math.abs(new Date(effectiveTk).getTime() - new Date(maxIngested).getTime()) < 180_000;
+    !maxIngested ||
+    Math.abs(new Date(effectiveTk).getTime() - new Date(maxIngested).getTime()) < 180_000;
 
   const openskyCnt = snapshot?.tracks.filter((t) => t.kind === "aircraft").length ?? 0;
   const milCnt = extraLayers?.adsb_aircraft.filter((a) => a.is_military).length ?? 0;
   const seaCnt = snapshot?.tracks.filter((t) => t.kind === "vessel").length ?? 0;
   const kpVal = extraLayers?.space_weather?.kp_index;
   const kpColor =
-    kpVal === undefined ? "var(--text-muted)" : kpVal >= 5 ? "#f43f5e" : kpVal >= 4 ? "#fbbf24" : "#34d399";
-  const criticalCount = alerts.filter((a) => a.severity === "critical" && !a.suppressed_reason).length;
+    kpVal === undefined
+      ? "var(--text-muted)"
+      : kpVal >= 5
+      ? "var(--sig-critical-soft)"
+      : kpVal >= 4
+      ? "var(--sig-amber-soft)"
+      : "var(--sig-olive)";
+  const criticalCount = alerts.filter(
+    (a) => a.severity === "critical" && !a.suppressed_reason
+  ).length;
+  const activeV2 = alertMeta.activeV2;
 
   return (
-    <header className="top-hud glass">
+    <header className="top-hud">
       <div className="hud-brand-text">
         <div className="hud-brand-title">
           <span className={isLive ? "dot-live" : "dot-replay"} />
@@ -49,25 +62,26 @@ export function TopHud() {
         <div className="hud-brand-sub">
           {workspace === "globe"
             ? globalScope
-              ? "GLOBAL SCOPE"
+              ? "GLOBAL"
               : selectedAoi
             : workspace.toUpperCase()}
         </div>
       </div>
 
       {workspace === "globe" && (
-        <div className="preset-strip" role="group" aria-label="Camera presets">
+        <div className="preset-strip" role="tablist" aria-label="Camera presets">
           {CAMERA_PRESETS.map((p) => {
-            const active = p.global
-              ? globalScope && (p.id === "global" || p.aoi === selectedAoi)
-              : !globalScope && p.aoi === selectedAoi;
+            const active = activePresetId === p.id;
             return (
               <button
                 key={p.id}
                 type="button"
-                className={`btn btn-xs ${active ? "btn-active" : ""}`}
+                role="tab"
+                aria-selected={active}
+                className={`preset-tab ${active ? "active" : ""}`}
                 onClick={() => {
                   setSelectedAoi(p.aoi);
+                  setActivePresetId(p.id);
                   setGlobalScope(p.global);
                   setViewState(p.view);
                 }}
@@ -84,7 +98,7 @@ export function TopHud() {
         className="search-trigger"
         onClick={() => setCommandPaletteOpen(true)}
       >
-        <Search size={13} />
+        <Search size={12} />
         <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
           Search entities, OFAC…
         </span>
@@ -93,7 +107,7 @@ export function TopHud() {
 
       {apiError && (
         <span className="error-strip" title={apiError}>
-          <AlertTriangle size={12} />
+          <AlertTriangle size={11} />
           API
         </span>
       )}
@@ -101,33 +115,33 @@ export function TopHud() {
       {(selection || focusedAlert) && (
         <button type="button" className="btn btn-xs btn-critical" onClick={clearFocus}>
           Clear Focus
-          <X size={12} />
+          <X size={11} />
         </button>
       )}
 
       <div className="telemetry-strip">
-        {isFetching && <Loader2 size={13} className="spin" color="#38bdf8" />}
+        {isFetching && <Loader2 size={12} className="spin" color="#9aa3ae" />}
         <div className="tel-cell">
           <span className="tel-lbl">Air</span>
-          <span className="tel-val" style={{ color: "var(--signal-air)" }}>
+          <span className="tel-val" style={{ color: "var(--text-primary)" }}>
             {openskyCnt}
           </span>
         </div>
         <div className="tel-cell">
           <span className="tel-lbl">Mil</span>
-          <span className="tel-val" style={{ color: "var(--signal-mil)" }}>
+          <span className="tel-val" style={{ color: milCnt > 0 ? "var(--sig-amber-soft)" : "var(--text-muted)" }}>
             {milCnt}
           </span>
         </div>
         <div className="tel-cell">
           <span className="tel-lbl">Sea</span>
-          <span className="tel-val" style={{ color: "var(--signal-sea)" }}>
+          <span className="tel-val" style={{ color: "var(--sig-teal-soft)" }}>
             {seaCnt}
           </span>
         </div>
         <div className="tel-cell hide-md">
           <span className="tel-lbl">Sat</span>
-          <span className="tel-val" style={{ color: "var(--signal-space)" }}>
+          <span className="tel-val" style={{ color: "var(--sig-silver)" }}>
             {orbits.length}
           </span>
         </div>
@@ -141,10 +155,10 @@ export function TopHud() {
           type="button"
           className={`btn btn-xs ${criticalCount > 0 ? "btn-critical" : ""}`}
           onClick={() => setWorkspace("signals")}
-          title="Open Fusion Alerts & Signals Workspace"
+          title={`Active v2 alerts: ${activeV2} (legacy v1 pre-n_obs: ${alertMeta.legacyV1})`}
         >
-          {criticalCount > 0 ? `${criticalCount} Crit · ` : ""}
-          {alerts.length} Alerts
+          {criticalCount > 0 ? `${criticalCount} CRIT · ` : ""}
+          {activeV2} ACTIVE
         </button>
         <div className="tel-cell hide-md">
           <span className="tel-lbl">Query</span>
