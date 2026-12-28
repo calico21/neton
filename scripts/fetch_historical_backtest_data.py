@@ -93,10 +93,14 @@ def _parse_sqldate(raw: str) -> datetime | None:
         return None
 
 
-def build_slice_timestamps(t0_utc: datetime, hours_per_step: int = 6) -> list[datetime]:
-    """Build deterministic 15-min-aligned UTC slice timestamps in [T-7d, T0 + 24h]."""
+def build_slice_timestamps(
+    t0_utc: datetime,
+    hours_per_step: int = 6,
+    lookback_days: int = 14,
+) -> list[datetime]:
+    """Build deterministic 15-min-aligned UTC slice timestamps in [T-lookback_days, T0 + 24h]."""
     t0 = _floor_15m(t0_utc)
-    start = t0 - timedelta(days=7)
+    start = t0 - timedelta(days=lookback_days)
     end = t0 + timedelta(hours=24)
     stamps: set[datetime] = set()
     cur = start
@@ -224,7 +228,7 @@ def _fetch_local_postgres_records(
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Read-only export of local Postgres events/alerts/feed_items for Case #1 (Cuba)."""
     t0 = _parse_utc(case["t0_utc"])
-    start = t0 - timedelta(days=7)
+    start = t0 - timedelta(days=14)
     end = _parse_utc(case["window_end_utc"]) + timedelta(hours=24)
     bbox = [float(x) for x in case["bbox"]]
     ev_records: list[dict[str, Any]] = []
@@ -351,35 +355,56 @@ def fetch_case_cache(
     *,
     dsn: str,
     hours_per_step: int = 6,
+    lookback_days: int = 14,
     max_workers: int = 6,
     force: bool = False,
 ) -> dict[str, Any]:
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     cache_path = CACHE_DIR / f"{case['case_id']}.json"
-    if cache_path.exists() and not force:
-        return json.loads(cache_path.read_text(encoding="utf-8"))  # type: ignore[no-any-return]
 
     t0 = _parse_utc(case["t0_utc"])
     bbox = [float(x) for x in case["bbox"]]
     country_codes = {str(c).upper() for c in case.get("country_codes") or []}
+    stamps = build_slice_timestamps(t0, hours_per_step=hours_per_step, lookback_days=lookback_days)
+
     events_by_id: dict[str, dict[str, Any]] = {}
     phys_records: list[dict[str, Any]] = []
+    cached_stamps: set[str] = set()
     slice_errors: list[str] = []
     slices_ok = 0
     total_scanned_rows = 0
 
-    if case["data_source"] == "local_postgres_and_gdelt":
-        ev_pg, phys_pg = _fetch_local_postgres_records(dsn, case)
-        for r in ev_pg:
+    if cache_path.exists() and not force:
+        existing = json.loads(cache_path.read_text(encoding="utf-8"))
+        for r in existing.get("events") or []:
             events_by_id[r["global_event_id"]] = r
-        phys_records.extend(phys_pg)
+            if r.get("slice_ts"):
+                cached_stamps.add(_floor_15m(_parse_utc(r["slice_ts"])).strftime("%Y%m%d%H%M%S"))
+        phys_records = list(existing.get("physical_records") or [])
+        total_scanned_rows = int(existing.get("total_scanned_gdelt_rows") or 0)
+        # Re-use previously fetched slices when existing cache already covered >= lookback_days
+        if int(existing.get("lookback_days") or 7) >= lookback_days:
+            return existing  # type: ignore[no-any-return]
+        # Otherwise only fetch missing older [T-14d, T-7d) slices
+        cutoff_existing = _floor_15m(t0 - timedelta(days=int(existing.get("lookback_days") or 7)))
+        to_fetch = [
+            ts
+            for ts in stamps
+            if ts < cutoff_existing and ts.strftime("%Y%m%d%H%M%S") not in cached_stamps
+        ]
+        slices_ok = int(existing.get("slices_ok") or 0)
+    else:
+        to_fetch = stamps
+        if case["data_source"] == "local_postgres_and_gdelt":
+            ev_pg, phys_pg = _fetch_local_postgres_records(dsn, case)
+            for r in ev_pg:
+                events_by_id[r["global_event_id"]] = r
+            phys_records.extend(phys_pg)
 
-    # Fetch GDELT 2.0 archive slices for all cases (also fills T-5d..T-1d for Cuba!)
-    stamps = build_slice_timestamps(t0, hours_per_step=hours_per_step)
     with ThreadPoolExecutor(max_workers=max_workers) as pool:
         futs = [
             pool.submit(_download_and_filter_slice, ts, bbox, country_codes)
-            for ts in stamps
+            for ts in to_fetch
         ]
         for fut in as_completed(futs):
             stamp, n_rows, rows, err = fut.result()
@@ -396,9 +421,11 @@ def fetch_case_cache(
         "case_id": case["case_id"],
         "name": case["name"],
         "t0_utc": case["t0_utc"],
+        "lookback_days": lookback_days,
         "fetched_at": datetime.now(UTC).isoformat(),
         "slices_requested": len(stamps),
         "slices_ok": slices_ok,
+        "slices_added_this_run": len(to_fetch),
         "slice_errors_count": len(slice_errors),
         "slice_errors_sample": slice_errors[:5],
         "total_scanned_gdelt_rows": total_scanned_rows,
@@ -416,6 +443,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Fetch historical GDELT 2.0 benchmark slices")
     parser.add_argument("--dsn", default=os.environ.get("NETON_DATABASE_URL", DEFAULT_DSN))
     parser.add_argument("--hours-per-step", type=int, default=6)
+    parser.add_argument("--lookback-days", type=int, default=14)
     parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--case", default=None, help="Optional single case_id filter")
@@ -426,18 +454,23 @@ def main() -> int:
     if args.case:
         cases = [c for c in cases if c["case_id"] == args.case]
 
-    print(f"Fetching {len(cases)} historical cases (step={args.hours_per_step}h, workers={args.workers})...")
+    print(
+        f"Fetching {len(cases)} historical cases "
+        f"(lookback={args.lookback_days}d, step={args.hours_per_step}h, workers={args.workers})..."
+    )
     for c in cases:
         res = fetch_case_cache(
             c,
             dsn=args.dsn,
             hours_per_step=args.hours_per_step,
+            lookback_days=args.lookback_days,
             max_workers=args.workers,
             force=args.force,
         )
+        added = res.get("slices_added_this_run", 0)
         print(
             f"  {c['case_id']:<34} slices={res['slices_ok']:>2}/{res['slices_requested']:<2} "
-            f"events={res['events_count']:>5} phys={res['physical_count']:>3} "
+            f"(+{added:>2}) events={res['events_count']:>5} phys={res['physical_count']:>3} "
             f"errs={res['slice_errors_count']}"
         )
     return 0

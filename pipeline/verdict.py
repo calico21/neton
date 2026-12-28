@@ -33,7 +33,7 @@ import psycopg
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 OLLAMA_URL = "http://127.0.0.1:11434/api/generate"
-OLLAMA_MODEL = "qwen2.5-coder:7b"
+OLLAMA_MODEL = "qwen3.5:9b-q4_K_M"
 GPU_LOCK_PATH = Path("/tmp/neton_gpu.lock")
 
 Category = Literal[
@@ -798,18 +798,17 @@ def call_ollama_verdict(
                 else f"{prompt}\nPREVIOUS_ERROR={last_err[:180]}. Fix JSON schema strictly."
             )
             try:
-                resp = httpx.post(
-                    OLLAMA_URL,
-                    json={
-                        "model": model,
-                        "prompt": cur_prompt,
-                        "format": schema,
-                        "stream": False,
-                        "keep_alive": 0,
-                        "options": {"temperature": 0.0, "num_predict": 260},
-                    },
-                    timeout=timeout_s,
-                )
+                payload: dict[str, Any] = {
+                    "model": model,
+                    "prompt": cur_prompt,
+                    "format": schema,
+                    "stream": False,
+                    "keep_alive": 0,
+                    "options": {"temperature": 0.0, "num_ctx": 4096, "num_predict": 260},
+                }
+                if model.startswith("qwen3"):
+                    payload["think"] = False
+                resp = httpx.post(OLLAMA_URL, json=payload, timeout=timeout_s)
                 resp.raise_for_status()
                 raw_text = str(resp.json().get("response") or "").strip()
                 parsed = VerdictModel.model_validate_json(raw_text)

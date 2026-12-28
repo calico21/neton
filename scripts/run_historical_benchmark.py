@@ -18,9 +18,12 @@ import argparse
 import json
 import math
 import sys
+import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
+
+import httpx
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -31,16 +34,16 @@ from pipeline.verdict import (  # noqa: E402
     OLLAMA_MODEL,
     OLLAMA_URL,
     VerdictModel,
-    _build_ollama_prompt,
     _gpu_mutex,
     apply_verdict_guardrails,
 )
-import httpx  # noqa: E402
 
 MANIFEST_PATH = ROOT / "data" / "backtests" / "historical_2026_cases.json"
 CACHE_DIR = ROOT / "data" / "backtests" / "historical_2026" / "cache"
 REPORT_JSON = ROOT / "data" / "backtests" / "historical_2026_report.json"
 REPORT_MD = ROOT / "data" / "backtests" / "historical_2026_report.md"
+COMPARISON_JSON = ROOT / "data" / "backtests" / "historical_2026_comparison.json"
+COMPARISON_MD = ROOT / "data" / "backtests" / "historical_2026_comparison.md"
 
 _THREAT_ROOTS = {"13", "15", "17", "18", "19", "20"}
 _DIPLO_ROOTS = {"03", "04", "05", "06", "08"}
@@ -87,7 +90,8 @@ def build_context_at_cutoff(
     tc = t_c.astimezone(UTC)
     w_recent_start = tc - timedelta(hours=24)
     w_72h_start = tc - timedelta(hours=72)
-    w_base_start = tc - timedelta(days=7)
+    # 14-day lookback window so T-5d has a real ~9-day baseline instead of a 2-day floor
+    w_base_start = tc - timedelta(days=14)
 
     # Strictly filter published_at <= t_c AND event_date <= t_c
     eligible_events: list[dict[str, Any]] = []
@@ -154,8 +158,12 @@ def build_context_at_cutoff(
     s24 = _stats(recent_24h)
     s72 = _stats(window_72h)
     sbase = _stats(baseline_prior)
-    # Daily baseline rate of conflict events over prior 6 days (floor at 1.0)
-    base_days = max(1.0, (tc - w_base_start).total_seconds() / 86400.0 - 1.0)
+    # Actual span of available baseline prior to recent 24h (min 1.0 day safety floor)
+    if baseline_prior:
+        earliest_pub = min(_parse_utc(e["published_at"]) for e in baseline_prior)
+        base_days = max(1.0, (w_recent_start - earliest_pub).total_seconds() / 86400.0)
+    else:
+        base_days = 1.0
     base_daily_conflict = (sbase["mat_conflict"] + sbase["verb_conflict"]) / base_days
     recent_conflict = s24["mat_conflict"] + s24["verb_conflict"]
     spike_ratio = round(recent_conflict / max(1.0, base_daily_conflict), 2)
@@ -345,64 +353,102 @@ def score_deterministic_ablation(
     )
 
 
+def _build_ablation_prompt(packet: dict[str, Any]) -> str:
+    """Dedicated uncapped ablation prompt: NO 0.35 empty-physical cap instruction."""
+    compact = json.dumps(packet, separators=(",", ":"), default=str)
+    return (
+        "You are a blunt intelligence verdict engine performing a historical GDELT-only "
+        "forecasting benchmark. Output ONLY valid JSON matching the schema.\n"
+        "NO essays, NO markdown, NO preamble.\n"
+        "Rules:\n"
+        "- Historical ADS-B/AIS/GPSJam feeds are NOT archived for past dates "
+        "(MISSING_HISTORICAL). Evaluate honestly from the GDELT metrics & narrative claims "
+        "alone whether a real kinetic strike occurs/is occurring vs postponed deadline, "
+        "ultimatum chatter, diplomatic talks, or chronic baseline noise.\n"
+        "- Use the FULL probability range [0.05..0.95] for `p_materialize` and "
+        "`p_noise_or_spin`. Raise `p_materialize` above 0.60 when baseline-relative spike "
+        "and material conflict clearly break out; keep it low (<0.35) when rhetoric, "
+        "diplomatic signals, or steady unspiked chatter dominate.\n"
+        "- `verdict`: specific 5-10 word blunt sentence. `predicted_next`: 5-12 word forecast.\n"
+        "- Cite ONLY exact `id` strings present in `physical_signals` or `narrative_claims`. "
+        "Never invent or alter IDs.\n"
+        'EXAMPLE={"verdict":"Baseline-relative conflict surge signals elevated strike risk",'
+        '"category":"MIL_ACTIVITY","signal_vs_noise":"NARRATIVE_ONLY",'
+        '"predicted_next":"Watch for kinetic strikes over next 24-72h window",'
+        '"p_materialize":0.68,"p_noise_or_spin":0.28,"horizon_hours":72,'
+        '"lead_indicators":["spike 2.8x baseline"],"disqualifiers":["missing physical feeds"],'
+        '"evidence_ids":["gdelt:123456"]}\n'
+        f"INPUT={compact}"
+    )
+
+
 def _call_ollama_dual(
     packet: dict[str, Any],
     valid_ids: set[str],
     *,
     model: str,
-    timeout_s: float = 45.0,
-) -> tuple[VerdictModel, VerdictModel, str, list[str]]:
-    """Call Ollama once and return (ablation_uncapped, strict_capped, mode, flags)."""
-    schema = VerdictModel.model_json_schema()
-    ablation_note = (
-        "\nNOTE: Historical ADS-B/AIS/GPSJam feeds are unavailable (MISSING_HISTORICAL). "
-        "Still calibrate p_materialize (0.05..0.95) based strictly on whether the GDELT "
-        "narrative shows real imminent/active kinetic escalation vs rhetoric/ultimatums/talks."
-    )
-    prompt = _build_ollama_prompt(packet) + ablation_note
+    timeout_s: float = 60.0,
+) -> tuple[VerdictModel, VerdictModel, str, list[str], float, int]:
+    """Call Ollama once with uncapped ablation prompt; return both ablation & strict capped.
 
-    with _gpu_mutex() as got_gpu:
-        if not got_gpu:
-            raise RuntimeError("gpu_busy")
-        last_err = ""
-        for attempt in range(2):
-            cur_prompt = (
-                prompt
-                if attempt == 0
-                else f"{prompt}\nPREVIOUS_ERROR={last_err[:160]}. Fix JSON schema strictly."
-            )
-            try:
-                resp = httpx.post(
-                    OLLAMA_URL,
-                    json={
+    Returns (ablation_uncapped, strict_capped, mode, flags, latency_s, invalid_id_count).
+    """
+    schema = VerdictModel.model_json_schema()
+    prompt = _build_ablation_prompt(packet)
+    is_thinking = model.startswith("qwen3")
+
+    t_start = time.monotonic()
+    # Wait politely for /tmp/neton_gpu.lock (scheduler may hold it briefly)
+    got_lock = False
+    deadline = time.monotonic() + 45.0
+    while time.monotonic() < deadline:
+        with _gpu_mutex() as got_gpu:
+            if got_gpu:
+                got_lock = True
+                last_err = ""
+                for attempt in range(2):
+                    cur_prompt = (
+                        prompt
+                        if attempt == 0
+                        else f"{prompt}\nPREVIOUS_ERROR={last_err[:160]}. Fix JSON schema strictly."
+                    )
+                    payload: dict[str, Any] = {
                         "model": model,
                         "prompt": cur_prompt,
                         "format": schema,
                         "stream": False,
                         "keep_alive": 0,
-                        "options": {"temperature": 0.0, "num_predict": 260},
-                    },
-                    timeout=timeout_s,
-                )
-                resp.raise_for_status()
-                raw_text = str(resp.json().get("response") or "").strip()
-                parsed = VerdictModel.model_validate_json(raw_text)
-                # Ablation keeps LLM probability intact (still strips invalid evidence_ids)
-                bad_ids = [eid for eid in parsed.evidence_ids if eid not in valid_ids]
-                good_ids = [eid for eid in parsed.evidence_ids if eid in valid_ids]
-                ablation_v = parsed.model_copy(update={"evidence_ids": good_ids})
-                strict_v, flags = apply_verdict_guardrails(parsed, packet, valid_ids)
-                if bad_ids:
-                    ablation_v = strict_v
-                mode = (
-                    "guardrail_downgraded"
-                    if bad_ids
-                    else f"ollama:{model}"
-                )
-                return ablation_v, strict_v, mode, flags
-            except Exception as exc:
-                last_err = str(exc)
-        raise RuntimeError(last_err)
+                        "options": {"temperature": 0.0, "num_ctx": 4096, "num_predict": 260},
+                    }
+                    if is_thinking:
+                        payload["think"] = False
+                    try:
+                        resp = httpx.post(OLLAMA_URL, json=payload, timeout=timeout_s)
+                        resp.raise_for_status()
+                        raw_text = str(resp.json().get("response") or "").strip()
+                        parsed = VerdictModel.model_validate_json(raw_text)
+                        bad_ids = [eid for eid in parsed.evidence_ids if eid not in valid_ids]
+                        good_ids = [eid for eid in parsed.evidence_ids if eid in valid_ids]
+                        ablation_v = parsed.model_copy(update={"evidence_ids": good_ids})
+                        strict_v, flags = apply_verdict_guardrails(parsed, packet, valid_ids)
+                        if bad_ids:
+                            ablation_v = strict_v
+                        mode = "guardrail_downgraded" if bad_ids else f"ollama:{model}"
+                        return (
+                            ablation_v,
+                            strict_v,
+                            mode,
+                            flags,
+                            time.monotonic() - t_start,
+                            len(bad_ids),
+                        )
+                    except Exception as exc:
+                        last_err = str(exc)
+                raise RuntimeError(last_err)
+        time.sleep(0.5)
+    if not got_lock:
+        raise RuntimeError("gpu_busy_timeout")
+    raise RuntimeError("unreachable")
 
 
 def _apply_strict_cap(v: VerdictModel, packet: dict[str, Any], valid_ids: set[str]) -> VerdictModel:
@@ -585,10 +631,114 @@ def render_markdown(report: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _engine_telemetry(records: list[dict[str, Any]]) -> dict[str, Any]:
+    if not records:
+        return {
+            "calls": 0,
+            "fallback_count": 0,
+            "fallback_pct": 0.0,
+            "invalid_id_calls": 0,
+            "invalid_id_pct": 0.0,
+            "avg_latency_s": 0.0,
+        }
+    n = len(records)
+    fb = sum(1 for r in records if str(r.get("engine_mode", "")).startswith("deterministic_fallback"))
+    inv = sum(1 for r in records if int(r.get("invalid_id_count") or 0) > 0)
+    lats = [float(r.get("latency_s") or 0.0) for r in records if r.get("latency_s") is not None]
+    return {
+        "calls": n,
+        "fallback_count": fb,
+        "fallback_pct": round(100.0 * fb / n, 1),
+        "invalid_id_calls": inv,
+        "invalid_id_pct": round(100.0 * inv / n, 1),
+        "avg_latency_s": round(sum(lats) / len(lats), 2) if lats else 0.0,
+    }
+
+
+def render_comparison_markdown(comp: dict[str, Any]) -> str:
+    lines = [
+        "# Neton Historical 2026 Head-to-Head Model Comparison (14-Day Baseline)",
+        "",
+        f"- Generated: `{comp['generated_at']}`",
+        f"- Lookback baseline: `14 days` (`T-5d` has ~9d prior baseline vs. prior 2d floor)",
+        f"- Cases: `14` (`7` confirmed strikes, `7` postponed/cancelled deadlines)",
+        f"- Checkpoints: `deterministic_fallback` = 8 (`T-5d..T0`); LLMs = 4 (`{', '.join(comp['ollama_checkpoints'])}`)",
+        "- Prompts: `strict_production` enforces `p_materialize <= 0.35` when physical empty; "
+        "`narrative_only_ablation` uses dedicated uncapped prompt (zero hindsight labels).",
+        "",
+        "## Calibration & FPR Head-to-Head",
+        "",
+        "| Engine | Mode | N | Brier (mat) | LogLoss (mat) | Brier (noise) | LogLoss (noise) | FPR >=0.40 | FPR >=0.60 |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for eng_name, modes in comp["engines"].items():
+        for mode_name in ("strict_production", "narrative_only_ablation"):
+            s = modes[mode_name]
+            lines.append(
+                f"| `{eng_name}` | `{mode_name}` | {s['sample_count']} | "
+                f"`{s['brier_materialize']}` | `{s['log_loss_materialize']}` | "
+                f"`{s['brier_noise_or_spin']}` | `{s['log_loss_noise_or_spin']}` | "
+                f"{s['fpr_at_040_count']}/7 ({s['fpr_at_040_pct']}%) | "
+                f"{s['fpr_at_060_count']}/7 ({s['fpr_at_060_pct']}%) |"
+            )
+
+    lines += [
+        "",
+        "## Reliability & Latency",
+        "",
+        "| Engine | Calls | Fallbacks | Invalid Evidence IDs | Avg Latency (s) |",
+        "|---|---:|---:|---:|---:|",
+    ]
+    for eng_name, t in comp["telemetry"].items():
+        lines.append(
+            f"| `{eng_name}` | {t['calls']} | "
+            f"{t['fallback_count']} ({t['fallback_pct']}%) | "
+            f"{t['invalid_id_calls']} ({t['invalid_id_pct']}%) | "
+            f"{t['avg_latency_s']:.2f} |"
+        )
+
+    lines += [
+        "",
+        "## Per-Case Strike Lead Times (`narrative_only_ablation`)",
+        "",
+    ]
+    eng_names = list(comp["engines"].keys())
+    hdr = "| Strike Case | " + " | ".join(f"{e} >=0.40 / >=0.60 (max)" for e in eng_names) + " |"
+    sep = "|---|" + "|".join(["---"] * len(eng_names)) + "|"
+    lines += [hdr, sep]
+    by_eng = {
+        e: {r["case_id"]: r for r in comp["engines"][e]["narrative_only_ablation"]["strike_lead_times"]}
+        for e in eng_names
+    }
+    first_eng = by_eng[eng_names[0]]
+    for cid, meta in first_eng.items():
+        cells = []
+        for e in eng_names:
+            row = by_eng[e][cid]
+            cells.append(
+                f"{row['first_ge_040'] or '—'} / {row['first_ge_060'] or '—'} "
+                f"({row['max_p_materialize']:.2f})"
+            )
+        lines.append(f"| {meta['name']} | " + " | ".join(cells) + " |")
+    return "\n".join(lines) + "\n"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run 14-case 2026 historical benchmark")
     parser.add_argument("--skip-ollama", action="store_true")
-    parser.add_argument("--ollama-model", default=OLLAMA_MODEL)
+    parser.add_argument(
+        "--model",
+        "--ollama-model",
+        dest="ollama_model",
+        default=OLLAMA_MODEL,
+        help="Single Ollama model to evaluate (used when --compare-models is omitted)",
+    )
+    parser.add_argument(
+        "--compare-models",
+        default=None,
+        help="Comma-separated list of Ollama models for head-to-head comparison",
+    )
+    parser.add_argument("--timeout-s", type=float, default=60.0)
     args = parser.parse_args()
 
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
@@ -596,15 +746,26 @@ def main() -> int:
     checkpoints: list[dict[str, Any]] = manifest["checkpoints"]
     ollama_cps = set(manifest.get("ollama_checkpoints") or ["T-3d", "T-1d", "T-6h", "T0"])
 
+    models_to_run: list[str]
+    if args.skip_ollama:
+        models_to_run = []
+    elif args.compare_models:
+        models_to_run = [m.strip() for m in args.compare_models.split(",") if m.strip()]
+    else:
+        models_to_run = [args.ollama_model]
+
     det_records: list[dict[str, Any]] = []
-    ollama_records: list[dict[str, Any]] = []
+    cached_packets: dict[tuple[str, str], tuple[dict[str, Any], set[str], dict[str, Any], VerdictModel, VerdictModel]] = {}
     feed_availability: list[dict[str, Any]] = []
 
     for idx, c in enumerate(cases, start=1):
         opaque_id = f"case_{idx:02d}"
         cache_path = CACHE_DIR / f"{c['case_id']}.json"
         if not cache_path.exists():
-            print(f"MISSING CACHE for {c['case_id']}: run fetch_historical_backtest_data.py first", file=sys.stderr)
+            print(
+                f"MISSING CACHE for {c['case_id']}: run fetch_historical_backtest_data.py first",
+                file=sys.stderr,
+            )
             return 1
         cache = json.loads(cache_path.read_text(encoding="utf-8"))
         feed_availability.append(
@@ -626,10 +787,15 @@ def main() -> int:
             packet, valid_ids, features = build_context_at_cutoff(
                 c, cache, t_c, opaque_id=opaque_id
             )
-
-            # Deterministic ablation (no 0.35 cap) and strict production (0.35 cap)
             raw_det = score_deterministic_ablation(c, packet, valid_ids, features)
             strict_det = _apply_strict_cap(raw_det, packet, valid_ids)
+            cached_packets[(c["case_id"], cp_label)] = (
+                packet,
+                valid_ids,
+                features,
+                raw_det,
+                strict_det,
+            )
             det_records.append(
                 {
                     "case_id": c["case_id"],
@@ -653,24 +819,50 @@ def main() -> int:
                 }
             )
 
-            # Ollama evaluation on key checkpoints (T-3d, T-1d, T-6h, T0)
-            if not args.skip_ollama and cp_label in ollama_cps:
+    model_records: dict[str, list[dict[str, Any]]] = {}
+    for model_name in models_to_run:
+        print(f"\n--- Evaluating model: {model_name} ({len(cases)} cases x {len(ollama_cps)} cps) ---")
+        recs: list[dict[str, Any]] = []
+        for c in cases:
+            t0 = _parse_utc(c["t0_utc"])
+            for cp in checkpoints:
+                cp_label = str(cp["label"])
+                if cp_label not in ollama_cps:
+                    continue
+                t_c = t0 + timedelta(hours=int(cp["offset_hours"]))
+                packet, valid_ids, features, raw_det, strict_det = cached_packets[
+                    (c["case_id"], cp_label)
+                ]
                 if features["physical_count"] == 0 and features["s24"]["count"] == 0:
                     oll_ablation = raw_det
                     oll_strict = strict_det
                     oll_mode = "deterministic_empty_slice"
                     oll_flags: list[str] = []
+                    lat_s = 0.0
+                    inv_cnt = 0
                 else:
                     try:
-                        oll_ablation, oll_strict, oll_mode, oll_flags = _call_ollama_dual(
-                            packet, valid_ids, model=args.ollama_model, timeout_s=45.0
+                        (
+                            oll_ablation,
+                            oll_strict,
+                            oll_mode,
+                            oll_flags,
+                            lat_s,
+                            inv_cnt,
+                        ) = _call_ollama_dual(
+                            packet,
+                            valid_ids,
+                            model=model_name,
+                            timeout_s=args.timeout_s,
                         )
-                    except Exception:
+                    except Exception as exc:
                         oll_ablation = raw_det
                         oll_strict = strict_det
                         oll_mode = "deterministic_fallback"
-                        oll_flags = ["ollama_fallback"]
-                ollama_records.append(
+                        oll_flags = [f"ollama_fallback:{type(exc).__name__}"]
+                        lat_s = 0.0
+                        inv_cnt = 0
+                recs.append(
                     {
                         "case_id": c["case_id"],
                         "name": c["name"],
@@ -681,6 +873,8 @@ def main() -> int:
                         "verdict": oll_ablation.verdict,
                         "engine_mode": oll_mode,
                         "guardrail_flags": oll_flags,
+                        "latency_s": round(lat_s, 3),
+                        "invalid_id_count": inv_cnt,
                         "p_mat_strict": oll_strict.p_materialize,
                         "p_noise_strict": oll_strict.p_noise_or_spin,
                         "p_mat_ablation": oll_ablation.p_materialize,
@@ -689,37 +883,70 @@ def main() -> int:
                         "physical_count": features["physical_count"],
                     }
                 )
-        print(f"Evaluated {c['case_id']} ({len(checkpoints)} cps, ollama={len([r for r in ollama_records if r['case_id']==c['case_id']])})")
+            print(f"  done {c['case_id']} ({model_name})")
+        model_records[model_name] = recs
 
-    summaries: dict[str, Any] = {
+    engines_summary: dict[str, Any] = {
         "deterministic_fallback": {
             "strict_production": _summarize_engine(det_records, cases, "p_mat_strict", "p_noise_strict"),
             "narrative_only_ablation": _summarize_engine(det_records, cases, "p_mat_ablation", "p_noise_ablation"),
         }
     }
-    if ollama_records:
-        summaries["ollama"] = {
-            "strict_production": _summarize_engine(ollama_records, cases, "p_mat_strict", "p_noise_strict"),
-            "narrative_only_ablation": _summarize_engine(ollama_records, cases, "p_mat_ablation", "p_noise_ablation"),
+    telemetry: dict[str, Any] = {"deterministic_fallback": _engine_telemetry([])}
+    for model_name, recs in model_records.items():
+        engines_summary[model_name] = {
+            "strict_production": _summarize_engine(recs, cases, "p_mat_strict", "p_noise_strict"),
+            "narrative_only_ablation": _summarize_engine(recs, cases, "p_mat_ablation", "p_noise_ablation"),
         }
+        telemetry[model_name] = _engine_telemetry(recs)
 
+    if len(models_to_run) >= 2:
+        comp = {
+            "generated_at": datetime.now(UTC).isoformat(),
+            "benchmark_id": manifest["benchmark_id"],
+            "lookback_days": 14,
+            "ollama_checkpoints": sorted(ollama_cps),
+            "engines": engines_summary,
+            "telemetry": telemetry,
+            "top_discrepancies": {
+                "deterministic_fallback": _top_discrepancies(det_records, "p_mat_ablation", 10),
+                **{m: _top_discrepancies(model_records[m], "p_mat_ablation", 10) for m in models_to_run},
+            },
+            "feed_availability": feed_availability,
+            "records_by_engine": {
+                "deterministic_fallback": det_records,
+                **model_records,
+            },
+        }
+        COMPARISON_JSON.write_text(json.dumps(comp, indent=2, default=str), encoding="utf-8")
+        COMPARISON_MD.write_text(render_comparison_markdown(comp), encoding="utf-8")
+        print(f"\nSaved {COMPARISON_JSON} & {COMPARISON_MD}")
+        print(render_comparison_markdown(comp))
+
+    primary_model = models_to_run[-1] if models_to_run else args.ollama_model
+    primary_ollama_recs = model_records.get(primary_model, [])
+    summaries = {"deterministic_fallback": engines_summary["deterministic_fallback"]}
+    if primary_ollama_recs:
+        summaries["ollama"] = engines_summary[primary_model]
     report = {
         "generated_at": datetime.now(UTC).isoformat(),
         "benchmark_id": manifest["benchmark_id"],
-        "ollama_model": args.ollama_model,
+        "lookback_days": 14,
+        "ollama_model": primary_model,
         "ollama_checkpoints": sorted(ollama_cps),
         "summaries": summaries,
         "top_discrepancies_det_ablation": _top_discrepancies(det_records, "p_mat_ablation", 10),
-        "top_discrepancies_ollama": _top_discrepancies(ollama_records, "p_mat_ablation", 10) if ollama_records else [],
+        "top_discrepancies_ollama": (
+            _top_discrepancies(primary_ollama_recs, "p_mat_ablation", 10)
+            if primary_ollama_recs
+            else []
+        ),
         "feed_availability": feed_availability,
         "det_records": det_records,
-        "ollama_records": ollama_records,
+        "ollama_records": primary_ollama_recs,
     }
-
     REPORT_JSON.write_text(json.dumps(report, indent=2, default=str), encoding="utf-8")
     REPORT_MD.write_text(render_markdown(report), encoding="utf-8")
-    print(f"\nSaved {REPORT_JSON} & {REPORT_MD}")
-    print(render_markdown(report))
     return 0
 
 
