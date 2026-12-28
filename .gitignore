@@ -10,6 +10,7 @@ __pycache__/
 data/bronze/*
 data/silver/*
 data/sar/*
+data/backtests/historical_2026/cache/*
 !data/bronze/.gitkeep
 !data/silver/.gitkeep
 !data/sar/.gitkeep
