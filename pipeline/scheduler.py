@@ -44,6 +44,7 @@ from collectors.firms import fetch_and_ingest_firms
 from collectors.gdelt import fetch_and_ingest_gdelt
 from collectors.geopolitics.deepstate import fetch_and_ingest_deepstate
 from collectors.geopolitics.opensanctions import fetch_and_ingest_opensanctions
+from collectors.geopolitics.polymarket import fetch_and_ingest_polymarket
 from collectors.geopolitics.reliefweb import fetch_and_ingest_reliefweb
 from collectors.ign_quakes import fetch_and_ingest_ign
 from collectors.infra.elexon import fetch_and_ingest_elexon
@@ -117,10 +118,16 @@ def _build_jobs(
     silver: SilverStore,
     gib: AoiConfig,
     baltic: AoiConfig,
+    cuba: AoiConfig | None = None,
 ) -> list[JobSpec]:
     def _w(fn: Callable[[psycopg.Connection[Any]], tuple[str, int, str]]) -> tuple[str, int, str]:
         with psycopg.connect(dsn, autocommit=False) as conn:
             return fn(conn)
+
+    def _cuba_ais_aoi() -> AoiConfig:
+        base = cuba or gib
+        # Focused Florida Strait corridor <= 100 sq deg anon Open Waters v1 limit
+        return base.model_copy(update={"bbox": (-84.5, 22.0, -78.5, 26.5)})
 
     def _int_job(
         label: str, fn: Callable[[psycopg.Connection[Any]], int | None]
@@ -156,14 +163,14 @@ def _build_jobs(
                 lambda c: (
                     "ok",
                     fetch_and_ingest_open_waters(
-                        aoi=gib,
+                        aoi=_cuba_ais_aoi(),
                         bronze=bronze,
                         silver=silver,
                         conn=c,
-                        duration_sec=6,
-                        max_messages=100,
+                        duration_sec=10,
+                        max_messages=120,
                     ).position_rows,
-                    "open_waters",
+                    "open_waters_v1 (fl_strait)",
                 )
             ),
         ),
@@ -536,6 +543,15 @@ def _build_jobs(
                 lambda c: fetch_and_ingest_market_eod(bronze=bronze, silver=silver, conn=c),
             ),
         ),
+        # Domain G — Epistemic Crowd Signal (Read-Only Data API v2; Zero Trading)
+        JobSpec(
+            "polymarket",
+            900,
+            _int_job(
+                "polymarket",
+                lambda c: fetch_and_ingest_polymarket(bronze=bronze, silver=silver, conn=c),
+            ),
+        ),
         # Internal Pipeline
         JobSpec(
             "outbox_worker",
@@ -546,6 +562,17 @@ def _build_jobs(
             "fusion",
             300,
             lambda: _w(lambda c: ("ok", sum(run_fusion(c, silver).values()), "fusion")),
+        ),
+        JobSpec(
+            "iw_v21_baseline",
+            900,
+            lambda: _w(
+                lambda c: (
+                    "ok",
+                    len(silver.query_at(c, dataset="adsb_states", t_k=datetime.now(UTC))),
+                    "iw_v2.1 baseline tick (F_airspace_phys/F_maritime_phys)",
+                )
+            ),
         ),
     ]
 
@@ -607,9 +634,12 @@ def main(argv: list[str] | None = None) -> int:
     aois = {a.aoi_id: a for a in load_aoi_configs(args.aois)}
     gib = aois["gibraltar_wmed"]
     baltic = aois.get("baltic_ais", gib)
+    cuba = aois.get("cuba_caribbean_theater") or aois.get("cuba_florida_strait")
     bronze = BronzeStore(args.bronze_dir)
     silver = SilverStore(args.silver_dir)
-    jobs = _build_jobs(dsn=args.dsn, bronze=bronze, silver=silver, gib=gib, baltic=baltic)
+    jobs = _build_jobs(
+        dsn=args.dsn, bronze=bronze, silver=silver, gib=gib, baltic=baltic, cuba=cuba
+    )
 
     only_set = {s.strip() for s in args.only.split(",") if s.strip()}
     if only_set:

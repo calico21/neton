@@ -176,11 +176,11 @@ def evaluate_narrative_v2(
             baseline_std=max(h_sd, 0.25),
         )[-1]
 
-        # Confirmation: high kinetic active-ops burst across independent clusters
+        # v2.1 confirmation: strictly require active_hits >= 1 (no strike_n>=40 escape hatch!)
         if (
             strike_n >= min_kinetic_confirm
             and n_eff >= min_n_eff_confirm
-            and (active_hits >= 1 or strike_n >= 40)
+            and active_hits >= 1
             and mz >= mod_z_thresh
         ):
             llr = min(3.8, 1.8 + 0.22 * min(n_eff, 10))

@@ -20,6 +20,10 @@ DEFAULT_FAMILY_SPECS: dict[str, tuple[bool, float]] = {
 }
 
 
+# v2.1: F_macro_ctx is context-only and MUST NOT count as an escalation family for L2/L3.
+CONTEXT_ONLY_FAMILIES: frozenset[str] = frozenset({"F_macro_ctx"})
+
+
 @dataclass(frozen=True, slots=True)
 class FusedSnapshot:
     ts: datetime
@@ -28,6 +32,7 @@ class FusedSnapshot:
     posterior_prob: float
     family_llrs: dict[str, float]
     active_families: tuple[str, ...]
+    escalation_families: tuple[str, ...]
     physical_families: tuple[str, ...]
     confirmation_llr: float
 
@@ -72,7 +77,8 @@ def fuse_signals_at(
 
     total_llr = round(sum(family_llrs.values()), 4)
     active_fams = tuple(sorted(k for k, v in family_llrs.items() if v > 0.0))
-    phys_fams = tuple(sorted(k for k in active_fams if not specs.get(k, (True, 2.0))[0]))
+    esc_fams = tuple(sorted(k for k in active_fams if k not in CONTEXT_ONLY_FAMILIES))
+    phys_fams = tuple(sorted(k for k in esc_fams if not specs.get(k, (True, 2.0))[0]))
     prob = round(sigmoid(prior_logit + total_llr), 6)
     return FusedSnapshot(
         ts=te,
@@ -81,6 +87,7 @@ def fuse_signals_at(
         posterior_prob=prob,
         family_llrs=family_llrs,
         active_families=active_fams,
+        escalation_families=esc_fams,
         physical_families=phys_fams,
         confirmation_llr=round(conf_llr, 4),
     )

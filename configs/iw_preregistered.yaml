@@ -1,6 +1,6 @@
 # Strict pre-registered I&W parameters (FROZEN BEFORE multi-event scoring).
 # Zero post-hoc threshold tuning permitted!
-version: "2.0.0-preregistered"
+version: "2.1.0-preregistered"
 
 prior_logit_per_theater_hour: -6.9078  # p0 = 0.001 (~1 surprise onset per 1000 theater-hours)
 
@@ -70,6 +70,7 @@ families:
     llr_cap: 2.8
   F_macro_ctx:
     epistemic: true
+    context_only: true   # v2.1: cannot promote L1 -> L2 alongside F_narrative
     llr_cap: 0.8
 
 # Ordered L0 -> L4 state machine with Schmitt-trigger hysteresis (tau_up > tau_down)

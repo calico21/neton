@@ -17,7 +17,7 @@ from lake.silver import SilverStore
 SOURCE_ID = "ioda_ripestat"
 RIPESTAT_URL = "https://stat.ripe.net/data/country-routing-stats/data.json"
 MONITORED_COUNTRIES: tuple[str, ...] = (
-    "ES", "MA", "PT", "GI", "UA", "TW", "IR", "EG",
+    "ES", "MA", "PT", "GI", "UA", "TW", "IR", "SY", "EG",
     "CU", "VE", "MX", "DO", "HT", "JM", "BS",
 )
 

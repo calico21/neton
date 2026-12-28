@@ -110,18 +110,18 @@ def run_state_machine(
             if not in_campaign:
                 last_l4_ts = te
         elif (
-            len(snap.active_families) >= 3
+            len(snap.escalation_families) >= 3
             and (not c.l3_require_physical or len(snap.physical_families) >= 1)
             and snap.total_llr >= c.tau_up_l3
         ):
             if cur_rank < 3:
                 target = "L3_HIGH"
                 horizon = "continuation" if in_campaign else "precursor"
-        elif len(snap_l2.active_families) >= 2 and snap_l2.total_llr >= c.tau_up_l2:
+        elif len(snap_l2.escalation_families) >= 2 and snap_l2.total_llr >= c.tau_up_l2:
             if cur_rank < 2:
                 target = "L2_ELEVATED"
                 horizon = "continuation" if in_campaign else "precursor"
-        elif len(snap_l2.active_families) >= 1 and snap_l2.total_llr >= c.tau_up_l1:
+        elif len(snap_l2.escalation_families) >= 1 and snap_l2.total_llr >= c.tau_up_l1:
             if cur_rank < 1:
                 target = "L1_WATCH"
                 horizon = "continuation" if in_campaign else "precursor"
