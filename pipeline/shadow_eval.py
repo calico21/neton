@@ -7,13 +7,18 @@ Strictly research & shadow tracking only:
   mutating live Postgres tables (`events`, `fusion_alerts`, `verdicts`).
 - Enforces `t_k + latency_minutes` fill timing (zero contemporaneous fill / lookahead).
 - Suppresses Sharpe/Sortino with `INSUFFICIENT_SAMPLE` when `n_resolved < 30`.
+- v4 institutional upgrades: episode cooldown deduplication, `futures_roll_bps`,
+  `SUPPLY_SHOCK_SPREAD` Leontief hedged basket book, fractional Kelly sizing, and
+  closed-loop rolling BSS source reliability updates.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import math
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -25,6 +30,8 @@ import pyarrow.parquet as pq
 
 from pipeline.signals.connectors._common import USER_AGENT, as_utc
 
+logger = logging.getLogger(__name__)
+
 DEFAULT_WATCHLIST_PATH = Path("data/configs/shadow_watchlist.json")
 DEFAULT_SHADOW_DIR = Path("data/shadow_eval")
 YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
@@ -34,10 +41,24 @@ def load_watchlist(path: Path = DEFAULT_WATCHLIST_PATH) -> dict[str, Any]:
     return dict(json.loads(path.read_text(encoding="utf-8")))
 
 
-def round_trip_cost_bps(assumptions: dict[str, Any]) -> float:
-    return float(assumptions.get("spread_bps", 8.0)) + float(
-        assumptions.get("fee_bps", 5.0)
-    ) + float(assumptions.get("slippage_bps", 7.0))
+def round_trip_cost_bps(
+    assumptions: dict[str, Any],
+    *,
+    futures_roll_bps: float = 0.0,
+) -> float:
+    """Compute total round-trip execution friction in basis points.
+
+    Defaults ``futures_roll_bps=0.0`` to preserve Phase 4 parity (20.0 bps baseline).
+    """
+    roll = float(futures_roll_bps)
+    if roll == 0.0 and "futures_roll_bps" in assumptions:
+        roll = float(assumptions.get("futures_roll_bps") or 0.0)
+    return (
+        float(assumptions.get("spread_bps", 8.0))
+        + float(assumptions.get("fee_bps", 5.0))
+        + float(assumptions.get("slippage_bps", 7.0))
+        + roll
+    )
 
 
 def check_fade_bluff_eligibility(
@@ -76,6 +97,297 @@ def check_buildup_long_eligibility(snapshot: dict[str, Any]) -> tuple[bool, str]
     if n_dom < 2:
         return False, "FEWER_THAN_2_PHYSICAL_DOMAINS"
     return True, "ELIGIBLE"
+
+
+def check_supply_shock_spread_eligibility(
+    snapshot: dict[str, Any],
+    leontief_delta_x: Mapping[str, float] | None,
+) -> tuple[bool, str]:
+    """Check eligibility for the segregated `SUPPLY_SHOCK_SPREAD` relative-value book.
+
+    Requires physical confirmation (never `INSUFFICIENT_PHYSICAL_DATA`), at least 2
+    active physical voting domains, and non-trivial two-sided or differentiated
+    Leontief ``delta_x`` impact dispersion across graph nodes.
+    """
+    if str(snapshot.get("data_coverage_tag") or "") == "INSUFFICIENT_PHYSICAL_DATA":
+        return False, "BLOCKED_INSUFFICIENT_PHYSICAL_DATA"
+    if int(snapshot.get("voting_domains_active") or 0) < 2:
+        return False, "FEWER_THAN_2_PHYSICAL_DOMAINS"
+    if not leontief_delta_x:
+        return False, "EMPTY_LEONTIEF_DELTA_X"
+    vals = [float(v) for v in leontief_delta_x.values() if math.isfinite(float(v))]
+    if len(vals) < 2:
+        return False, "INSUFFICIENT_BASKET_DISPERSION"
+    spread = max(vals) - min(vals)
+    if spread < 0.05:
+        return False, "LEONTIEF_SPREAD_BELOW_THRESHOLD"
+    return True, "ELIGIBLE"
+
+
+def fractional_kelly_size(
+    p_win: float,
+    win_loss_ratio: float,
+    *,
+    fraction: float = 0.25,
+    max_size: float = 0.10,
+) -> float:
+    """Compute bounded fractional Kelly position fraction ``f* >= 0``.
+
+    Classic binary Kelly: ``f_full = p - (1 - p) / b`` where ``b = win_loss_ratio``.
+    Scaled by ``fraction`` (default ``0.25`` quarter-Kelly) and capped at ``max_size``.
+    """
+    if not (math.isfinite(p_win) and math.isfinite(win_loss_ratio)):
+        return 0.0
+    if win_loss_ratio <= 0.0 or fraction <= 0.0 or max_size <= 0.0:
+        return 0.0
+    p = min(1.0, max(0.0, float(p_win)))
+    q = 1.0 - p
+    full_kelly = p - (q / float(win_loss_ratio))
+    if full_kelly <= 0.0:
+        return 0.0
+    return round(min(float(max_size), full_kelly * float(fraction)), 6)
+
+
+def build_leontief_spread_basket(
+    delta_x: Mapping[str, float],
+    *,
+    top_k: int = 3,
+    kelly_fraction: float = 0.25,
+    realized_vol: float = 0.20,
+    target_vol: float = 0.10,
+) -> dict[str, Any]:
+    """Construct a hedged market-neutral long/short basket from Leontief ``delta_x``.
+
+    - Longs receive positive exposure ranked by highest ``delta_x``.
+    - Shorts receive negative exposure ranked by lowest ``delta_x`` (or inverse
+      tail nodes when all impacts are strictly non-negative).
+    - Gross scale is capped by fractional Kelly (``kelly_fraction``) multiplied by
+      inverse volatility scaling ``min(1.0, target_vol / realized_vol)``.
+    - Guarantees net exposure sums to ``0.0`` (market-neutral relative value).
+    """
+    if top_k < 1:
+        raise ValueError(f"top_k must be >= 1, got {top_k}")
+    clean = [
+        (str(k), float(v))
+        for k, v in delta_x.items()
+        if math.isfinite(float(v)) and abs(float(v)) > 1e-12
+    ]
+    if len(clean) < 2:
+        return {
+            "status": "INSUFFICIENT_NODES",
+            "long_legs": {},
+            "short_legs": {},
+            "weights": {},
+            "gross_exposure": 0.0,
+            "net_exposure": 0.0,
+            "vol_scale": 0.0,
+            "kelly_fraction": float(kelly_fraction),
+        }
+
+    # Sort descending by delta_x; break ties deterministically by entity_id.
+    ranked = sorted(clean, key=lambda kv: (-kv[1], kv[0]))
+    k_eff = min(top_k, len(ranked) // 2)
+    if k_eff < 1:
+        k_eff = 1
+    long_candidates = ranked[:k_eff]
+    short_candidates = ranked[-k_eff:]
+
+    # Ensure strictly disjoint legs.
+    long_ids = {eid for eid, _ in long_candidates}
+    short_candidates = [(eid, v) for eid, v in short_candidates if eid not in long_ids]
+    if not long_candidates or not short_candidates:
+        return {
+            "status": "NO_DISJOINT_LEGS",
+            "long_legs": {},
+            "short_legs": {},
+            "weights": {},
+            "gross_exposure": 0.0,
+            "net_exposure": 0.0,
+            "vol_scale": 0.0,
+            "kelly_fraction": float(kelly_fraction),
+        }
+
+    long_raw = [max(abs(v), 1e-9) for _, v in long_candidates]
+    short_raw = [max(abs(v), 1e-9) for _, v in short_candidates]
+    long_sum = sum(long_raw)
+    short_sum = sum(short_raw)
+
+    # Vol targeting cap: scale down in high-vol regimes, never lever above 1.0.
+    safe_rvol = max(float(realized_vol), 1e-6)
+    vol_scale = min(1.0, max(0.0, float(target_vol)) / safe_rvol)
+    # Fractional Kelly budget (bounded half-gross per side <= 0.5 * kelly_fraction * vol_scale).
+    side_budget = max(0.0, float(kelly_fraction)) * vol_scale * 0.5
+
+    long_legs: dict[str, float] = {
+        eid: round(side_budget * (mag / long_sum), 6)
+        for (eid, _), mag in zip(long_candidates, long_raw, strict=True)
+    }
+    short_legs: dict[str, float] = {
+        eid: round(-side_budget * (mag / short_sum), 6)
+        for (eid, _), mag in zip(short_candidates, short_raw, strict=True)
+    }
+
+    # Exact rounding reconciliation so net exposure == 0.000000.
+    net_diff = round(sum(long_legs.values()) + sum(short_legs.values()), 6)
+    if abs(net_diff) > 0.0:
+        first_short = next(iter(short_legs))
+        short_legs[first_short] = round(short_legs[first_short] - net_diff, 6)
+
+    weights: dict[str, float] = {**long_legs, **short_legs}
+    gross = round(sum(abs(w) for w in weights.values()), 6)
+    net = round(sum(weights.values()), 6)
+    return {
+        "status": "OK",
+        "long_legs": long_legs,
+        "short_legs": short_legs,
+        "weights": weights,
+        "gross_exposure": gross,
+        "net_exposure": net,
+        "vol_scale": round(vol_scale, 6),
+        "kelly_fraction": float(kelly_fraction),
+    }
+
+
+def _parse_iso_utc(raw: Any) -> datetime | None:
+    if raw is None:
+        return None
+    if isinstance(raw, datetime):
+        return as_utc(raw)
+    try:
+        return as_utc(datetime.fromisoformat(str(raw).replace("Z", "+00:00")))
+    except ValueError:
+        return None
+
+
+def deduplicate_episodes(
+    snapshots: Sequence[dict[str, Any]],
+    *,
+    cooldown_hours: float = 72.0,
+) -> list[dict[str, Any]]:
+    """Collapse repeated scheduler ticks into distinct episodes via cooldown window.
+
+    Sorts snapshots chronologically by ``t_k`` (then ``snapshot_id`` for determinism)
+    and suppresses duplicate records for the same ``(aoi_id, book_or_escalation_level)``
+    within ``cooldown_hours``. Every kept record receives a deterministic ``episode_id``.
+    """
+    if cooldown_hours < 0.0:
+        raise ValueError(f"cooldown_hours must be >= 0, got {cooldown_hours}")
+
+    sortable: list[tuple[datetime, str, dict[str, Any]]] = []
+    fallback_dt = datetime.min.replace(tzinfo=UTC)
+    for snap in snapshots:
+        tk = _parse_iso_utc(snap.get("t_k")) or _parse_iso_utc(snap.get("t_v")) or fallback_dt
+        sid = str(snap.get("snapshot_id") or "")
+        sortable.append((tk, sid, dict(snap)))
+    sortable.sort(key=lambda item: (item[0], item[1]))
+
+    cooldown = timedelta(hours=float(cooldown_hours))
+    last_seen: dict[tuple[str, str], datetime] = {}
+    kept: list[dict[str, Any]] = []
+
+    for tk, _sid, snap in sortable:
+        aoi = str(snap.get("aoi_id") or "")
+        state_key = str(snap.get("book") or snap.get("escalation_level") or "")
+        dedupe_key = (aoi, state_key)
+        prev = last_seen.get(dedupe_key)
+        if prev is not None and (tk - prev) < cooldown:
+            continue
+        last_seen[dedupe_key] = tk
+        ep_hash = hashlib.sha256(
+            f"{aoi}|{state_key}|{tk.isoformat()}".encode()
+        ).hexdigest()[:16]
+        snap["episode_id"] = f"ep_{ep_hash}"
+        kept.append(snap)
+    return kept
+
+
+def update_source_reliability_history(
+    resolved_records: Sequence[dict[str, Any]],
+    *,
+    dsn: str | None = None,
+    window_days: int = 90,
+) -> list[dict[str, Any]]:
+    """Compute rolling Brier Skill Score -> reliability weight ``R_s in [0, 1]``.
+
+    Maps BSS relative to climatology/base rate (default ``ref_prob=0.5`` if absent):
+        ``R_s = clip(0.5 + 0.5 * bss, 0.0, 1.0)``
+    so a model equal to the reference scores ``0.5`` (zero fusion weight under the
+    ``R_s <= 0.50`` gate), strictly informative sources score ``> 0.5``, and degraded
+    sources score ``< 0.5``. Optionally appends rows to ``v4_source_reliability_history``.
+    """
+    now_utc = datetime.now(UTC)
+    cutoff = now_utc - timedelta(days=max(1, int(window_days)))
+
+    by_source: dict[str, list[tuple[float, float, float]]] = {}
+    for rec in resolved_records:
+        sid = str(rec.get("source_id") or "").strip()
+        if not sid:
+            continue
+        y_raw = rec.get("outcome_label")
+        p_raw = rec.get("p_pred")
+        if y_raw is None or p_raw is None:
+            continue
+        ev_dt = _parse_iso_utc(rec.get("resolved_at")) or _parse_iso_utc(rec.get("t_k"))
+        if ev_dt is not None and ev_dt < cutoff:
+            continue
+        yv = float(y_raw)
+        pv = min(1.0, max(0.0, float(p_raw)))
+        ref_raw = rec.get("ref_prob")
+        rv = min(1.0, max(0.0, float(ref_raw))) if ref_raw is not None else 0.5
+        by_source.setdefault(sid, []).append((yv, pv, rv))
+
+    updates: list[dict[str, Any]] = []
+    for sid in sorted(by_source):
+        triples = by_source[sid]
+        n = len(triples)
+        brier = sum((p - y) ** 2 for y, p, _ in triples) / n
+        brier_ref = sum((r - y) ** 2 for y, _, r in triples) / n
+        bss: float | None = None
+        if brier_ref > 1e-12:
+            bss = 1.0 - (brier / brier_ref)
+            r_s = min(1.0, max(0.0, 0.5 + 0.5 * bss))
+        else:
+            r_s = 0.5
+        updates.append(
+            {
+                "source_id": sid,
+                "evaluated_at": now_utc.isoformat(),
+                "n_resolved": n,
+                "brier_score": round(brier, 6),
+                "brier_skill": round(bss, 6) if bss is not None else None,
+                "reliability_r_s": round(r_s, 6),
+                "window_days": int(window_days),
+                "notes": (
+                    "ACTIVE"
+                    if r_s > 0.50
+                    else "GATED_ZERO_WEIGHT_R_S_LE_0_50"
+                ),
+            }
+        )
+
+    if dsn and updates:
+        try:
+            import psycopg
+
+            with psycopg.connect(dsn, autocommit=True) as conn, conn.cursor() as cur:
+                for u in updates:
+                    cur.execute(
+                        """
+                        INSERT INTO v4_source_reliability_history (
+                            source_id, evaluated_at, n_resolved, brier_score,
+                            brier_skill, reliability_r_s, window_days, notes
+                        ) VALUES (
+                            %(source_id)s, %(evaluated_at)s, %(n_resolved)s,
+                            %(brier_score)s, %(brier_skill)s, %(reliability_r_s)s,
+                            %(window_days)s, %(notes)s
+                        )
+                        """,
+                        u,
+                    )
+        except Exception as exc:
+            logger.warning("Could not insert v4_source_reliability_history: %s", exc)
+
+    return updates
 
 
 def select_delayed_fill_bar(

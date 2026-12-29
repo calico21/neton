@@ -26,6 +26,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response, StreamingResponse
 from psycopg.rows import dict_row
 
+from api.routes_v4 import create_v4_router
 from collectors.celestrak import propagate_satellites_at
 from collectors.core.archive import ZipSafetyError, safe_extract_single_zip_member
 from lake.bronze import BronzeIntegrityError, BronzeNotFoundError, BronzeStore
@@ -224,7 +225,7 @@ def create_app(
         CORSMiddleware,
         allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],
         allow_credentials=False,
-        allow_methods=["GET", "OPTIONS"],
+        allow_methods=["GET", "POST", "OPTIONS"],
         allow_headers=["*"],
     )
 
@@ -3904,6 +3905,8 @@ def create_app(
             media_type="text/event-stream",
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
+
+    app.include_router(create_v4_router(dsn=db_dsn))
 
     return app
 

@@ -13,6 +13,9 @@ data/shadow_eval/*
 data/sar/*
 data/signal_cache/*
 data/backtests/historical_2026/cache/*
+data/corpus_2020_2026/cache/
+data/corpus_2020_2026/*.parquet
+data/backtests/experiment_registry.parquet
 !data/bronze/.gitkeep
 !data/silver/.gitkeep
 !data/sar/.gitkeep

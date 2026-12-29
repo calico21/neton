@@ -6,6 +6,7 @@ import {
   Layers,
   ListFilter,
   Network,
+  Radar,
   Search,
   X,
 } from "lucide-react";
@@ -71,6 +72,7 @@ export function TopHud() {
     { id: "graph", label: "Graph (2)", icon: Network },
     { id: "signals", label: "Signals (3)", icon: Activity },
     { id: "sources", label: "Sources (4)", icon: Database },
+    { id: "omniscience", label: "Omniscience v4 (5)", icon: Radar },
   ];
 
   return (

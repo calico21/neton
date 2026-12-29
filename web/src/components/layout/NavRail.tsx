@@ -3,6 +3,7 @@ import {
   Database,
   Globe2,
   Network,
+  Radar,
   Search,
 } from "lucide-react";
 import { useTerminalStore } from "../../store/useTerminalStore";
@@ -42,6 +43,12 @@ export function NavRail() {
       label: "Source Registry",
       shortcut: "4",
       icon: Database,
+    },
+    {
+      id: "omniscience",
+      label: "Omniscience v4",
+      shortcut: "5",
+      icon: Radar,
     },
   ];
 

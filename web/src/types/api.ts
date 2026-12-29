@@ -1,4 +1,4 @@
-export type WorkspaceMode = "globe" | "graph" | "signals" | "sources";
+export type WorkspaceMode = "globe" | "graph" | "signals" | "sources" | "omniscience";
 export type BasemapMode = "dark" | "satellite" | "offline";
 
 export interface Bookmark {

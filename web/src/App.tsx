@@ -11,6 +11,7 @@ import { TopHud } from "./components/layout/TopHud";
 import { CommandPalette } from "./components/search/CommandPalette";
 import { SignalsWorkspace } from "./components/signals/SignalsWorkspace";
 import { SourcesWorkspace } from "./components/sources/SourcesWorkspace";
+import { OmniscienceWorkspace } from "./components/omniscience/OmniscienceWorkspace";
 import { CubaTheaterDrawer } from "./components/theater/CubaTheaterDrawer";
 import { GlobalWatchlistDrawer } from "./components/theater/GlobalWatchlistDrawer";
 import { useNetonData } from "./hooks/useNetonData";
@@ -141,6 +142,8 @@ export function App() {
         )}
 
         {workspace === "sources" && <SourcesWorkspace />}
+
+        {workspace === "omniscience" && <OmniscienceWorkspace />}
 
         <InspectorPanel
           onInspectArtifact={handleInspectArtifact}

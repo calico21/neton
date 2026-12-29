@@ -1,19 +1,31 @@
 #!/usr/bin/env python3
 """Initialize or update the immutable `shadow_eval` paper-trading & market-edge ledger.
 
-Strictly read-only against Postgres (`verdicts` table) — zero writes to live DB tables.
+Strictly read-only against live Postgres tables (`verdicts`) — zero mutations to
+`events`, `fusion_alerts`, `verdicts`, `artifacts`, or `entities`.
 Writes immutable Parquet ledgers and summary report under `data/shadow_eval/`.
+Optional closed-loop append-only insert into `v4_source_reliability_history` when
+resolved trade outcomes exist.
+
+Upgraded for Neton v4:
+- Episode cooldown deduplication (`cooldown_hours=72.0`)
+- Three segregated shadow books: `FADE_BLUFF`, `BUILDUP_LONG`, `SUPPLY_SHOCK_SPREAD`
+- Includes `futures_roll_bps` in round-trip cost assumptions
+- Enforces `t_k + 15m` fill lag and `INSUFFICIENT_SAMPLE` guard
+- Updates `v4_source_reliability_history` from resolved records when present
 """
 
 from __future__ import annotations
 
 import json
+import os
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import psycopg
+import pyarrow.parquet as pq
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -23,20 +35,36 @@ from pipeline.shadow_eval import (  # noqa: E402
     DEFAULT_SHADOW_DIR,
     DEFAULT_WATCHLIST_PATH,
     append_parquet_immutable,
+    build_leontief_spread_basket,
     check_buildup_long_eligibility,
     check_fade_bluff_eligibility,
+    check_supply_shock_spread_eligibility,
     compute_shadow_summary_stats,
+    deduplicate_episodes,
     fetch_watchlist_bars,
+    fractional_kelly_size,
     load_watchlist,
     make_snapshot_id,
     round_trip_cost_bps,
     select_delayed_fill_bar,
+    update_source_reliability_history,
 )
 
 DEFAULT_DSN = "postgresql://neton:neton_local_dev@127.0.0.1:5434/neton_geo"
+DEFAULT_COOLDOWN_HOURS = 72.0
+DEFAULT_FUTURES_ROLL_BPS = 5.0
+
+_AOI_SCENARIO_MAP: dict[str, str] = {
+    "strait_of_hormuz": "hormuz_disruption_14d",
+    "hormuz_gulf": "hormuz_disruption_14d",
+    "taiwan_strait": "taiwan_blockade_30d",
+    "bab_el_mandeb": "red_sea_cable_reroute",
+    "suez_canal": "red_sea_cable_reroute",
+    "red_sea_suez": "red_sea_cable_reroute",
+}
 
 
-def _load_latest_verdicts(dsn: str, limit: int = 25) -> list[dict[str, Any]]:
+def _load_latest_verdicts(dsn: str, limit: int = 50) -> list[dict[str, Any]]:
     try:
         with psycopg.connect(dsn, autocommit=True) as conn, conn.cursor() as cur:
             cur.execute(
@@ -110,40 +138,92 @@ def _load_latest_verdicts(dsn: str, limit: int = 25) -> list[dict[str, Any]]:
     return out
 
 
+def _compute_leontief_delta_x_for_snapshot(
+    snapshot: dict[str, Any],
+) -> dict[str, float] | None:
+    """Compute real deterministic Leontief delta_x for a snapshot AOI when mapped."""
+    raw_aoi = str(snapshot.get("aoi_id") or "").lower()
+    scenario_id: str | None = None
+    for key, sid in _AOI_SCENARIO_MAP.items():
+        if key in raw_aoi:
+            scenario_id = sid
+            break
+    if scenario_id is None:
+        return None
+    try:
+        import tempfile
+
+        from pipeline.bronze import BronzeV4Store
+        from pipeline.graph.repository import InMemoryGraphRepository
+        from pipeline.graph.seed_vertical_slice_1 import (
+            SEED_INGESTED_AT,
+            seed_into_repo,
+        )
+        from pipeline.graph.what_if_branch import run_what_if_scenario
+
+        with tempfile.TemporaryDirectory(prefix="neton_shadow_bronze_") as tmp_dir:
+            repo = InMemoryGraphRepository()
+            store = BronzeV4Store(root=Path(tmp_dir))
+            seed_into_repo(repo, bronze_store=store)
+            res = run_what_if_scenario(
+                repo,
+                scenario_id,
+                t_v=SEED_INGESTED_AT,
+                t_k=SEED_INGESTED_AT,
+                persist=False,
+            )
+        delta_raw = res.get("delta_x")
+        if isinstance(delta_raw, dict):
+            return {str(k): float(v) for k, v in delta_raw.items()}
+    except Exception:
+        return None
+    return None
+
+
 def main() -> int:
+    dsn = os.environ.get("NETON_DATABASE_URL") or os.environ.get("DATABASE_URL") or DEFAULT_DSN
     shadow_dir = ROOT / DEFAULT_SHADOW_DIR
     watchlist = load_watchlist(ROOT / DEFAULT_WATCHLIST_PATH)
     assumptions = dict(watchlist.get("execution_assumptions") or {})
-    cost_bps = round_trip_cost_bps(assumptions)
+    futures_roll_bps = float(assumptions.get("futures_roll_bps", DEFAULT_FUTURES_ROLL_BPS))
+    cost_bps = round_trip_cost_bps(assumptions, futures_roll_bps=futures_roll_bps)
     latency_min = int(assumptions.get("latency_minutes", 15))
     max_loss_pct = float(assumptions.get("max_loss_per_event_pct", 2.0))
     min_res = int(assumptions.get("min_resolved_for_stats", 30))
+    cooldown_hours = float(assumptions.get("episode_cooldown_hours", DEFAULT_COOLDOWN_HOURS))
 
-    snapshots = _load_latest_verdicts(DEFAULT_DSN)
+    raw_snapshots = _load_latest_verdicts(dsn)
     added_snaps = append_parquet_immutable(
-        shadow_dir / "verdict_snapshots.parquet", snapshots, dedupe_key="snapshot_id"
+        shadow_dir / "verdict_snapshots.parquet",
+        raw_snapshots,
+        dedupe_key="snapshot_id",
     )
+    episodes = deduplicate_episodes(raw_snapshots, cooldown_hours=cooldown_hours)
+    suppressed_dupes = max(0, len(raw_snapshots) - len(episodes))
 
     bars, bar_status = fetch_watchlist_bars(watchlist)
-    # Deduplicate bar entries via composite key
     for b in bars:
         b["bar_id"] = f"{b['symbol']}|{b['bar_time']}"
     added_bars = append_parquet_immutable(
         shadow_dir / "market_bars.parquet", bars, dedupe_key="bar_id"
     )
 
-    # Evaluate segregated books (FADE_BLUFF vs BUILDUP_LONG)
     fade_trades: list[dict[str, Any]] = []
     buildup_trades: list[dict[str, Any]] = []
+    spread_trades: list[dict[str, Any]] = []
     brent_bars = [b for b in bars if b.get("symbol") == "BZ=F" and b.get("status") == "OK"]
-    for s in snapshots:
+
+    for s in episodes:
         tk_dt = datetime.fromisoformat(str(s["t_k"]).replace("Z", "+00:00"))
         fill_bar = select_delayed_fill_bar(brent_bars, t_k=tk_dt, latency_minutes=latency_min)
+        p_mat = float(s.get("p_materialize") or 0.0)
+        kelly_sz = fractional_kelly_size(p_mat, 1.5, fraction=0.25, max_size=0.10)
+
         fade_ok, _ = check_fade_bluff_eligibility(s, assumptions)
         if fade_ok:
             fade_trades.append(
                 {
-                    "trade_id": f"FADE:{s['snapshot_id']}",
+                    "trade_id": f"FADE:{s['episode_id']}",
                     "book": "FADE_BLUFF",
                     "aoi_id": s["aoi_id"],
                     "symbol": "BZ=F",
@@ -151,7 +231,8 @@ def main() -> int:
                     "fill_time": fill_bar["bar_time"] if fill_bar else None,
                     "entry_price": fill_bar["close"] if fill_bar else None,
                     "direction": -1,
-                    "p_materialize": s["p_materialize"],
+                    "size_frac": kelly_sz,
+                    "p_materialize": p_mat,
                     "polymarket_implied_p": s["polymarket_implied_p"],
                     "max_loss_pct": max_loss_pct,
                     "cost_bps": cost_bps,
@@ -160,11 +241,12 @@ def main() -> int:
                     "outcome_label": None,
                 }
             )
+
         long_ok, _ = check_buildup_long_eligibility(s)
         if long_ok:
             buildup_trades.append(
                 {
-                    "trade_id": f"LONG:{s['snapshot_id']}",
+                    "trade_id": f"LONG:{s['episode_id']}",
                     "book": "BUILDUP_LONG",
                     "aoi_id": s["aoi_id"],
                     "symbol": "BZ=F",
@@ -172,7 +254,8 @@ def main() -> int:
                     "fill_time": fill_bar["bar_time"] if fill_bar else None,
                     "entry_price": fill_bar["close"] if fill_bar else None,
                     "direction": 1,
-                    "p_materialize": s["p_materialize"],
+                    "size_frac": kelly_sz,
+                    "p_materialize": p_mat,
                     "polymarket_implied_p": s["polymarket_implied_p"],
                     "max_loss_pct": max_loss_pct,
                     "cost_bps": cost_bps,
@@ -182,18 +265,66 @@ def main() -> int:
                 }
             )
 
-    all_new_trades = fade_trades + buildup_trades
+        delta_x = _compute_leontief_delta_x_for_snapshot(s)
+        spread_ok, _ = check_supply_shock_spread_eligibility(s, delta_x)
+        if spread_ok and delta_x is not None:
+            basket = build_leontief_spread_basket(
+                delta_x,
+                top_k=3,
+                kelly_fraction=0.25,
+                realized_vol=0.20,
+                target_vol=0.10,
+            )
+            spread_trades.append(
+                {
+                    "trade_id": f"SPREAD:{s['episode_id']}",
+                    "book": "SUPPLY_SHOCK_SPREAD",
+                    "aoi_id": s["aoi_id"],
+                    "symbol": json.dumps(basket["weights"], sort_keys=True),
+                    "t_k": s["t_k"],
+                    "fill_time": fill_bar["bar_time"] if fill_bar else None,
+                    "entry_price": fill_bar["close"] if fill_bar else None,
+                    "direction": 0,  # Market-neutral relative-value basket
+                    "size_frac": basket["gross_exposure"],
+                    "p_materialize": p_mat,
+                    "polymarket_implied_p": s["polymarket_implied_p"],
+                    "max_loss_pct": max_loss_pct,
+                    "cost_bps": cost_bps,
+                    "status": "PENDING_OPEN",
+                    "net_return": None,
+                    "outcome_label": None,
+                }
+            )
+
+    all_new_trades = fade_trades + buildup_trades + spread_trades
     added_trades = append_parquet_immutable(
         shadow_dir / "shadow_trades.parquet", all_new_trades, dedupe_key="trade_id"
     )
-
-    # Read full trade ledger for honest stats
-    import pyarrow.parquet as pq
 
     trades_path = shadow_dir / "shadow_trades.parquet"
     all_trades = pq.read_table(trades_path).to_pylist() if trades_path.exists() else []
     snaps_path = shadow_dir / "verdict_snapshots.parquet"
     total_snaps = len(pq.read_table(snaps_path).to_pylist()) if snaps_path.exists() else 0
+
+    # Closed-loop reliability update when resolved records exist
+    resolved_for_rel = [
+        {
+            "source_id": str(t.get("book") or "shadow_eval"),
+            "outcome_label": t.get("outcome_label"),
+            "p_pred": t.get("p_materialize"),
+            "ref_prob": t.get("polymarket_implied_p") or 0.5,
+            "t_k": t.get("t_k"),
+        }
+        for t in all_trades
+        if str(t.get("status") or "") == "RESOLVED"
+        and t.get("outcome_label") is not None
+        and t.get("p_materialize") is not None
+    ]
+    rel_updates = update_source_reliability_history(
+        resolved_for_rel,
+        dsn=dsn if resolved_for_rel else None,
+        window_days=90,
+    )
 
     fade_stats = compute_shadow_summary_stats(
         [t for t in all_trades if t.get("book") == "FADE_BLUFF"],
@@ -203,12 +334,17 @@ def main() -> int:
         [t for t in all_trades if t.get("book") == "BUILDUP_LONG"],
         min_resolved_for_stats=min_res,
     )
+    spread_stats = compute_shadow_summary_stats(
+        [t for t in all_trades if t.get("book") == "SUPPLY_SHOCK_SPREAD"],
+        min_resolved_for_stats=min_res,
+    )
     reachable = sum(1 for v in bar_status.values() if v == "OK")
     unavailable = sum(1 for v in bar_status.values() if v != "OK")
 
     books: dict[str, dict[str, Any]] = {
         "FADE_BLUFF": fade_stats,
         "BUILDUP_LONG": buildup_stats,
+        "SUPPLY_SHOCK_SPREAD": spread_stats,
     }
     report: dict[str, Any] = {
         "generated_at": datetime.now(UTC).isoformat(),
@@ -218,24 +354,26 @@ def main() -> int:
             "spread_bps": float(assumptions.get("spread_bps", 8.0)),
             "fee_bps": float(assumptions.get("fee_bps", 5.0)),
             "slippage_bps": float(assumptions.get("slippage_bps", 7.0)),
+            "futures_roll_bps": futures_roll_bps,
             "total_cost_bps": cost_bps,
             "max_loss_per_event_pct": max_loss_pct,
             "safety_margin_prob": float(assumptions.get("safety_margin_prob", 0.04)),
+            "episode_cooldown_hours": cooldown_hours,
         },
         "watchlist_status": bar_status,
         "watchlist_reachable": reachable,
         "watchlist_unavailable": unavailable,
         "verdict_snapshots_total": total_snaps,
         "verdict_snapshots_added": added_snaps,
+        "episodes_kept": len(episodes),
+        "episodes_suppressed_cooldown": suppressed_dupes,
         "market_bars_added": added_bars,
         "shadow_trades_added": added_trades,
+        "reliability_updates_count": len(rel_updates),
         "books": books,
         "sample_status": (
             "MATURE"
-            if (
-                fade_stats["sample_status"] == "MATURE"
-                and buildup_stats["sample_status"] == "MATURE"
-            )
+            if all(bs["sample_status"] == "MATURE" for bs in books.values())
             else "INSUFFICIENT_SAMPLE"
         ),
     }
@@ -248,14 +386,17 @@ def main() -> int:
     fe_bps = assumptions.get("fee_bps", 5.0)
     sl_bps = assumptions.get("slippage_bps", 7.0)
     md = [
-        "# Neton `shadow_eval` Paper Ledger Report",
+        "# Neton v4 `shadow_eval` Paper Ledger Report",
         "",
         f"- Generated UTC: `{report['generated_at']}` | Mode: `READ_ONLY_PAPER_LEDGER`",
         f"- Execution Assumptions: latency=`{latency_min}m`, spread=`{sp_bps}bps`, "
-        f"fee=`{fe_bps}bps`, slippage=`{sl_bps}bps` "
-        f"(total=`{cost_bps}bps`), max_loss_cap=`{max_loss_pct}%`",
+        f"fee=`{fe_bps}bps`, slippage=`{sl_bps}bps`, roll=`{futures_roll_bps}bps` "
+        f"(total=`{cost_bps}bps`), max_loss_cap=`{max_loss_pct}%`, "
+        f"cooldown=`{cooldown_hours}h`",
         f"- Watchlist Proxies: `{reachable}` reachable / `{unavailable}` `UNAVAILABLE`",
-        f"- Immutable Verdict Snapshots: `{total_snaps}` (`+{added_snaps}` added)",
+        f"- Immutable Verdict Snapshots: `{total_snaps}` (`+{added_snaps}` added) | "
+        f"Episodes kept: `{len(episodes)}` (`{suppressed_dupes}` suppressed)",
+        f"- Source Reliability Updates: `{len(rel_updates)}`",
         "",
         "## Segregated Shadow Books",
         "",
