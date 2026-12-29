@@ -1,0 +1,269 @@
+{
+  "audited_at_utc": "2026-12-29T23:01:38.150592+00:00",
+  "status": "OK",
+  "sensor_availability": {
+    "VIIRS_NOAA20_SP": {
+      "min_date": "2018-04-01",
+      "max_date": "2026-09-30"
+    },
+    "VIIRS_NOAA20_NRT": {
+      "min_date": "2026-10-01",
+      "max_date": "2026-12-29"
+    },
+    "VIIRS_SNPP_SP": {
+      "min_date": "2012-01-20",
+      "max_date": "2026-09-30"
+    },
+    "VIIRS_SNPP_NRT": {
+      "min_date": "2026-10-01",
+      "max_date": "2026-11-02"
+    }
+  },
+  "comparison_mode": "adjacent_boundary_5d",
+  "sp_window_start_5d": "2026-09-26",
+  "nrt_window_start_5d": "2026-10-01",
+  "pooled_viirs_noaa20_sp_vs_nrt": {
+    "status": "OK",
+    "sp_n": 555,
+    "nrt_n": 749,
+    "pre_alignment": {
+      "sp_mean_frp": 6.9614,
+      "nrt_mean_frp": 6.2075,
+      "mean_ratio_nrt_to_sp": 0.8917,
+      "sp_p50_frp": 3.1,
+      "nrt_p50_frp": 3.07,
+      "p50_ratio_nrt_to_sp": 0.9903,
+      "sp_p95_frp": 19.07,
+      "nrt_p95_frp": 17.69,
+      "p95_ratio_nrt_to_sp": 0.9276,
+      "ks_stat": 0.07327,
+      "ks_p_value": 0.06119986015806146,
+      "drift_significant_p05": false
+    },
+    "post_quantile_align": {
+      "aligned_mean_frp": 6.9683,
+      "mean_ratio_aligned_to_sp": 1.001,
+      "aligned_p50_frp": 3.1,
+      "p50_ratio_aligned_to_sp": 1.0,
+      "aligned_p95_frp": 19.07,
+      "p95_ratio_aligned_to_sp": 1.0,
+      "ks_stat": 0.00884,
+      "ks_p_value": 1.0,
+      "drift_significant_p05": false
+    }
+  },
+  "per_theater_viirs_noaa20_sp_vs_nrt": {
+    "hormuz": {
+      "bbox": "53.0,25.0,59.0,28.5",
+      "sp_start_5d": "2026-09-26",
+      "nrt_start_5d": "2026-10-01",
+      "status": "OK",
+      "sp_n": 151,
+      "nrt_n": 122,
+      "pre_alignment": {
+        "sp_mean_frp": 5.0743,
+        "nrt_mean_frp": 4.6103,
+        "mean_ratio_nrt_to_sp": 0.9086,
+        "sp_p50_frp": 2.96,
+        "nrt_p50_frp": 2.28,
+        "p50_ratio_nrt_to_sp": 0.7703,
+        "sp_p95_frp": 17.855,
+        "nrt_p95_frp": 13.52,
+        "p95_ratio_nrt_to_sp": 0.7572,
+        "ks_stat": 0.17235,
+        "ks_p_value": 0.031038395875816152,
+        "drift_significant_p05": true
+      },
+      "post_quantile_align": {
+        "aligned_mean_frp": 5.2061,
+        "mean_ratio_aligned_to_sp": 1.026,
+        "aligned_p50_frp": 2.9846,
+        "p50_ratio_aligned_to_sp": 1.0083,
+        "aligned_p95_frp": 18.1538,
+        "p95_ratio_aligned_to_sp": 1.0167,
+        "ks_stat": 0.02866,
+        "ks_p_value": 0.9999999007035202,
+        "drift_significant_p05": false
+      }
+    },
+    "red_sea": {
+      "bbox": "41.0,11.5,45.5,16.5",
+      "sp_start_5d": "2026-09-26",
+      "nrt_start_5d": "2026-10-01",
+      "status": "OK",
+      "sp_n": 29,
+      "nrt_n": 20,
+      "pre_alignment": {
+        "sp_mean_frp": 11.7714,
+        "nrt_mean_frp": 5.2345,
+        "mean_ratio_nrt_to_sp": 0.4447,
+        "sp_p50_frp": 3.81,
+        "nrt_p50_frp": 2.77,
+        "p50_ratio_nrt_to_sp": 0.727,
+        "sp_p95_frp": 50.332,
+        "nrt_p95_frp": 15.7785,
+        "p95_ratio_nrt_to_sp": 0.3135,
+        "ks_stat": 0.26034,
+        "ks_p_value": 0.32933296761562514,
+        "drift_significant_p05": false
+      },
+      "post_quantile_align": {
+        "aligned_mean_frp": 12.8664,
+        "mean_ratio_aligned_to_sp": 1.093,
+        "aligned_p50_frp": 4.096,
+        "p50_ratio_aligned_to_sp": 1.0751,
+        "aligned_p95_frp": 51.0529,
+        "p95_ratio_aligned_to_sp": 1.0143,
+        "ks_stat": 0.17241,
+        "ks_p_value": 0.801537438570907,
+        "drift_significant_p05": false
+      }
+    },
+    "black_sea": {
+      "bbox": "28.0,41.0,42.0,47.0",
+      "sp_start_5d": "2026-09-26",
+      "nrt_start_5d": "2026-10-01",
+      "status": "OK",
+      "sp_n": 275,
+      "nrt_n": 509,
+      "pre_alignment": {
+        "sp_mean_frp": 9.0152,
+        "nrt_mean_frp": 7.4662,
+        "mean_ratio_nrt_to_sp": 0.8282,
+        "sp_p50_frp": 4.16,
+        "nrt_p50_frp": 3.85,
+        "p50_ratio_nrt_to_sp": 0.9255,
+        "sp_p95_frp": 18.894,
+        "nrt_p95_frp": 20.8,
+        "p95_ratio_nrt_to_sp": 1.1009,
+        "ks_stat": 0.12947,
+        "ks_p_value": 0.004465570088912241,
+        "drift_significant_p05": true
+      },
+      "post_quantile_align": {
+        "aligned_mean_frp": 9.0667,
+        "mean_ratio_aligned_to_sp": 1.0057,
+        "aligned_p50_frp": 4.16,
+        "p50_ratio_aligned_to_sp": 1.0,
+        "aligned_p95_frp": 19.0345,
+        "p95_ratio_aligned_to_sp": 1.0074,
+        "ks_stat": 0.01107,
+        "ks_p_value": 1.0,
+        "drift_significant_p05": false
+      }
+    },
+    "taiwan_strait": {
+      "bbox": "117.5,21.5,123.0,26.5",
+      "sp_start_5d": "2026-09-26",
+      "nrt_start_5d": "2026-10-01",
+      "status": "OK",
+      "sp_n": 44,
+      "nrt_n": 37,
+      "pre_alignment": {
+        "sp_mean_frp": 3.8698,
+        "nrt_mean_frp": 2.2289,
+        "mean_ratio_nrt_to_sp": 0.576,
+        "sp_p50_frp": 2.465,
+        "nrt_p50_frp": 1.78,
+        "p50_ratio_nrt_to_sp": 0.7221,
+        "sp_p95_frp": 10.71,
+        "nrt_p95_frp": 5.008,
+        "p95_ratio_nrt_to_sp": 0.4676,
+        "ks_stat": 0.27518,
+        "ks_p_value": 0.07529609229500711,
+        "drift_significant_p05": false
+      },
+      "post_quantile_align": {
+        "aligned_mean_frp": 4.0402,
+        "mean_ratio_aligned_to_sp": 1.044,
+        "aligned_p50_frp": 2.5305,
+        "p50_ratio_aligned_to_sp": 1.0266,
+        "aligned_p95_frp": 11.5985,
+        "p95_ratio_aligned_to_sp": 1.083,
+        "ks_stat": 0.10197,
+        "ks_p_value": 0.9644787302688365,
+        "drift_significant_p05": false
+      }
+    },
+    "baltic": {
+      "bbox": "16.0,54.0,30.0,61.0",
+      "sp_start_5d": "2026-09-26",
+      "nrt_start_5d": "2026-10-01",
+      "status": "OK",
+      "sp_n": 49,
+      "nrt_n": 44,
+      "pre_alignment": {
+        "sp_mean_frp": 1.6929,
+        "nrt_mean_frp": 1.3886,
+        "mean_ratio_nrt_to_sp": 0.8203,
+        "sp_p50_frp": 1.37,
+        "nrt_p50_frp": 1.22,
+        "p50_ratio_nrt_to_sp": 0.8905,
+        "sp_p95_frp": 4.312,
+        "nrt_p95_frp": 2.8555,
+        "p95_ratio_nrt_to_sp": 0.6622,
+        "ks_stat": 0.13126,
+        "ks_p_value": 0.7535712982878302,
+        "drift_significant_p05": false
+      },
+      "post_quantile_align": {
+        "aligned_mean_frp": 1.7422,
+        "mean_ratio_aligned_to_sp": 1.0292,
+        "aligned_p50_frp": 1.4318,
+        "p50_ratio_aligned_to_sp": 1.0451,
+        "aligned_p95_frp": 4.5032,
+        "p95_ratio_aligned_to_sp": 1.0443,
+        "ks_stat": 0.05334,
+        "ks_p_value": 0.9999938057597934,
+        "drift_significant_p05": false
+      }
+    },
+    "caribbean": {
+      "bbox": "-85.5,19.0,-73.5,24.5",
+      "sp_start_5d": "2026-09-26",
+      "nrt_start_5d": "2026-10-01",
+      "status": "INSUFFICIENT_SAMPLE",
+      "sp_n": 7,
+      "nrt_n": 17
+    }
+  },
+  "cached_corpus_audit": {
+    "n_files": 88,
+    "sources": {
+      "nasa_firms_viirs_snpp_sp": 87,
+      "nasa_firms_viirs_noaa20_nrt": 1
+    },
+    "statuses": {
+      "OBSERVED": 88
+    },
+    "per_source_daily_agg": {
+      "nasa_firms_viirs_noaa20_nrt": {
+        "n_files": 1,
+        "n_daily_obs": 15,
+        "daily_frp_mean": 150.087,
+        "daily_frp_p50": 75.92,
+        "daily_frp_p95": 419.614,
+        "daily_count_mean": 27.867
+      },
+      "nasa_firms_viirs_snpp_sp": {
+        "n_files": 87,
+        "n_daily_obs": 2523,
+        "daily_frp_mean": 1090.971,
+        "daily_frp_p50": 204.71,
+        "daily_frp_p95": 4486.097,
+        "daily_count_mean": 164.106
+      }
+    }
+  },
+  "quantile_align_function": "pipeline.v5_ultra.cv_utils.quantile_align_nrt_to_sp",
+  "gfw_v3": {
+    "status": "AUTH_REQUIRED",
+    "http": 401,
+    "note": "Previously probed HTTP 401; recorded honestly with zero bypass attempted."
+  },
+  "notes": [
+    "VIIRS_NOAA20_SP and VIIRS_NOAA20_NRT have zero same-day overlap; adjacent 5d seam windows are compared.",
+    "FIRMS_MAP_KEY is loaded strictly from .env and never printed, logged, or persisted.",
+    "Adjacent-window seasonal/activity shifts can contribute alongside SP vs NRT processing drift."
+  ]
+}

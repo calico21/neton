@@ -1,0 +1,124 @@
+{
+  "generated_at_utc": "2026-12-29T23:01:38.160932+00:00",
+  "output_parquet": "/home/alexr/Neton/data/v5_ultra/physical_shocks_2019_2026.parquet",
+  "output_firms_audit": "/home/alexr/Neton/data/v5_ultra/firms_drift_audit.json",
+  "total_events": 2051,
+  "events_pre_2026": 1994,
+  "events_2026": 57,
+  "events_with_wgs84_coords": 1604,
+  "counts_by_source": {
+    "asam_maritime_attack": 1414,
+    "federal_register_bis_ofac": 94,
+    "portwatch_disruption_db": 132,
+    "portwatch_structural_drop": 14,
+    "primary_onset_date_only": 5,
+    "primary_onset_exact_utc": 39,
+    "sec_8k_material_event": 191,
+    "sec_8k_supply_shock": 162
+  },
+  "counts_by_year": {
+    "2018": 2,
+    "2019": 216,
+    "2020": 400,
+    "2021": 340,
+    "2022": 321,
+    "2023": 334,
+    "2024": 291,
+    "2025": 90,
+    "2026": 57
+  },
+  "portwatch_structural_drops_input_present": true,
+  "sec_edgar_company_breakdown": {
+    "NVDA": {
+      "cik": "0001045810",
+      "sector": "semis",
+      "n_8k_in_window": 84,
+      "n_6k_in_window": 0,
+      "n_sec_8k_supply_shock": 21,
+      "n_sec_8k_material_event": 30,
+      "note": null
+    },
+    "TSM": {
+      "cik": "0001046179",
+      "sector": "semis",
+      "n_8k_in_window": 0,
+      "n_6k_in_window": 423,
+      "n_sec_8k_supply_shock": 0,
+      "n_sec_8k_material_event": 0,
+      "note": "Foreign private issuer files Form 6-K (no 8-K Item codes)"
+    },
+    "ASML": {
+      "cik": "0000937966",
+      "sector": "semis",
+      "n_8k_in_window": 0,
+      "n_6k_in_window": 66,
+      "n_sec_8k_supply_shock": 0,
+      "n_sec_8k_material_event": 0,
+      "note": "Foreign private issuer files Form 6-K (no 8-K Item codes)"
+    },
+    "AMD": {
+      "cik": "0000002488",
+      "sector": "semis",
+      "n_8k_in_window": 101,
+      "n_6k_in_window": 0,
+      "n_sec_8k_supply_shock": 0,
+      "n_sec_8k_material_event": 64,
+      "note": null
+    },
+    "MU": {
+      "cik": "0000723125",
+      "sector": "semis",
+      "n_8k_in_window": 106,
+      "n_6k_in_window": 0,
+      "n_sec_8k_supply_shock": 26,
+      "n_sec_8k_material_event": 51,
+      "note": null
+    },
+    "XOM": {
+      "cik": "0000034088",
+      "sector": "energy",
+      "n_8k_in_window": 119,
+      "n_6k_in_window": 0,
+      "n_sec_8k_supply_shock": 54,
+      "n_sec_8k_material_event": 39,
+      "note": null
+    },
+    "CVX": {
+      "cik": "0000093410",
+      "sector": "energy",
+      "n_8k_in_window": 106,
+      "n_6k_in_window": 0,
+      "n_sec_8k_supply_shock": 61,
+      "n_sec_8k_material_event": 7,
+      "note": null
+    },
+    "SHEL": {
+      "cik": "0001306965",
+      "sector": "energy",
+      "n_8k_in_window": 0,
+      "n_6k_in_window": 437,
+      "n_sec_8k_supply_shock": 0,
+      "n_sec_8k_material_event": 0,
+      "note": "Foreign private issuer files Form 6-K (no 8-K Item codes)"
+    }
+  },
+  "gfw_v3": {
+    "status": "AUTH_REQUIRED",
+    "http": 401,
+    "note": "Previously probed HTTP 401; recorded honestly with zero bypass attempted."
+  },
+  "firms_pooled_audit_status": "OK",
+  "firms_comparison_mode": "adjacent_boundary_5d",
+  "firms_pooled_pre_ks": 0.07327,
+  "firms_pooled_post_ks": 0.00884,
+  "bitemporal_lag_notes": {
+    "primary_onset_exact_utc": "event_time_utc == published_t_k_utc (exact UTC onset)",
+    "primary_onset_date_only": "published_t_k_utc gated to 23:59:59Z of onset date",
+    "asam_maritime_attack": "published_t_k_utc gated to next UTC day 00:00:00Z",
+    "portwatch_disruption_db": "published_t_k_utc gated via portwatch_publication_t_k_utc (Tuesday 14:00 UTC)",
+    "portwatch_structural_drop": "causal trailing-only z <= -3.0, >= 3d, 21d cooldown; Tuesday 14:00 UTC lag",
+    "federal_register_bis_ofac": "published_t_k_utc gated to publication_date 13:45:00Z (08:45 EST)",
+    "sec_8k_supply_shock": "exact SEC acceptanceDateTime UTC (EFTS supply/disruption keyword match)",
+    "sec_8k_material_event": "exact SEC acceptanceDateTime UTC (Item 1.01/2.02/7.01/8.01, non-keyword match)"
+  }
+}

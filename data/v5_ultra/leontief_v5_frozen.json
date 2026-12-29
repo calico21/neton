@@ -1,0 +1,4578 @@
+{
+  "schema_version": "leontief-v5-ultra-1.0.0",
+  "graph_hash": "aa8b67323a1de837a523e3cf5fe25dbc5f0c74c2a6f8629b5690786249edaa35",
+  "provenance_audit": {
+    "frozen_before_returns": true,
+    "consulted_historical_returns": false,
+    "generic_related_to_edges": 0,
+    "sources": [
+      "EIA World Oil Transit Chokepoints",
+      "IMF PortWatch Maritime Chokepoints & Ports",
+      "UNCTAD Review of Maritime Transport",
+      "Public semiconductor foundry/equipment/packaging disclosures",
+      "U.S. DOC BIS Export Administration Regulations (public rules)",
+      "OPEC / IEA public spare-capacity & refining structure"
+    ],
+    "formula": "W_eff[dst, src] = signed_weight * (1 + 0.5*(1 - sigma)) / (1 + B_dst); delta_x = (I - gamma_eff * W_eff)^(-1) s_0"
+  },
+  "summary": {
+    "node_count": 60,
+    "edge_count": 223,
+    "rx_node_count": 60,
+    "rx_edge_count": 223,
+    "node_type_counts": {
+      "corporate": 15,
+      "etf": 20,
+      "maritime_chokepoint": 9,
+      "regulatory_regime": 3,
+      "strategic_port": 3,
+      "supply_bottleneck": 10
+    },
+    "channel_counts": {
+      "input_cost": 26,
+      "liquidity_funding": 8,
+      "regulatory_access": 19,
+      "revenue_demand": 61,
+      "risk_off_hedge": 19,
+      "supply_volume": 90
+    },
+    "etf_count": 20,
+    "etf_symbols": [
+      "USO",
+      "BNO",
+      "UNG",
+      "UGA",
+      "XLE",
+      "XOP",
+      "OIH",
+      "ITA",
+      "JETS",
+      "BDRY",
+      "BOAT",
+      "SMH",
+      "SOXX",
+      "GLD",
+      "SLV",
+      "TLT",
+      "IEF",
+      "UUP",
+      "SPY",
+      "QQQ"
+    ]
+  },
+  "spectral_stats": {
+    "spectral_radius_unscaled": 0.46563195,
+    "gamma_requested": 0.72,
+    "gamma_effective": 0.72,
+    "spectral_radius_effective": 0.335255,
+    "max_rho_cap": 0.9,
+    "spectral_clamped": false
+  },
+  "nodes": [
+    {
+      "entity_id": "BDRY",
+      "node_type": "etf",
+      "name": "Breakwave Dry Bulk Shipping ETF",
+      "lat": 40.7069,
+      "lon": -74.0113,
+      "h3_res4": 595215156498137087,
+      "ticker_or_id": "BDRY",
+      "slack_buffer_B": 0.18
+    },
+    {
+      "entity_id": "BNO",
+      "node_type": "etf",
+      "name": "United States Brent Oil Fund",
+      "lat": 51.5155,
+      "lon": -0.0922,
+      "h3_res4": 594920100834836479,
+      "ticker_or_id": "BNO",
+      "slack_buffer_B": 0.22
+    },
+    {
+      "entity_id": "BN_CONTAINER_FLEET",
+      "node_type": "supply_bottleneck",
+      "name": "Global Container Liner Fleet",
+      "lat": 22.3193,
+      "lon": 114.1694,
+      "h3_res4": 595620618590748671,
+      "ticker_or_id": "UNCTAD:TEU_FLEET",
+      "slack_buffer_B": 0.22
+    },
+    {
+      "entity_id": "BN_COWOS_PKG",
+      "node_type": "supply_bottleneck",
+      "name": "CoWoS Advanced Packaging",
+      "lat": 24.7736,
+      "lon": 121.008,
+      "h3_res4": 595805568472449023,
+      "ticker_or_id": "SEMI:COWOS_PKG",
+      "slack_buffer_B": 0.08
+    },
+    {
+      "entity_id": "BN_DRY_BULK",
+      "node_type": "supply_bottleneck",
+      "name": "Global Dry Bulk Fleet",
+      "lat": 31.2304,
+      "lon": 121.4737,
+      "h3_res4": 595330115592781823,
+      "ticker_or_id": "IMO:DRY_BULK",
+      "slack_buffer_B": 0.25
+    },
+    {
+      "entity_id": "BN_EUV_LITHO",
+      "node_type": "supply_bottleneck",
+      "name": "EUV Lithography Equipment",
+      "lat": 51.4216,
+      "lon": 5.405,
+      "h3_res4": 595031830114074623,
+      "ticker_or_id": "HS:848620_EUV",
+      "slack_buffer_B": 0.05
+    },
+    {
+      "entity_id": "BN_GRAIN_EXPORT",
+      "node_type": "supply_bottleneck",
+      "name": "Black Sea Grain & Fertilizer Corridor",
+      "lat": 46.4825,
+      "lon": 30.7233,
+      "h3_res4": 595009367435116543,
+      "ticker_or_id": "FAO:GRAIN_BLACKSEA",
+      "slack_buffer_B": 0.2
+    },
+    {
+      "entity_id": "BN_HBM_MEM",
+      "node_type": "supply_bottleneck",
+      "name": "HBM High-Bandwidth Memory",
+      "lat": 37.2431,
+      "lon": 127.077,
+      "h3_res4": 595334986085695487,
+      "ticker_or_id": "SEMI:HBM_DRAM",
+      "slack_buffer_B": 0.1
+    },
+    {
+      "entity_id": "BN_LNG_LIQ",
+      "node_type": "supply_bottleneck",
+      "name": "LNG Liquefaction & Export Trains",
+      "lat": 25.92,
+      "lon": 51.53,
+      "h3_res4": 595942483439910911,
+      "ticker_or_id": "EIA:LNG_LIQ",
+      "slack_buffer_B": 0.14
+    },
+    {
+      "entity_id": "BN_REFINERY_CRACK",
+      "node_type": "supply_bottleneck",
+      "name": "Complex Refining & Crack Spreads",
+      "lat": 29.7355,
+      "lon": -95.272,
+      "h3_res4": 595678849757347839,
+      "ticker_or_id": "EIA:REFINERY_UTIL",
+      "slack_buffer_B": 0.16
+    },
+    {
+      "entity_id": "BN_SUBSEA_CABLE",
+      "node_type": "supply_bottleneck",
+      "name": "Subsea Fiber-Optic Cables",
+      "lat": 11.8251,
+      "lon": 42.5903,
+      "h3_res4": 595932338727157759,
+      "ticker_or_id": "TELEGEO:SUBSEA_CABLE",
+      "slack_buffer_B": 0.18
+    },
+    {
+      "entity_id": "BN_VLCC_TANKER",
+      "node_type": "supply_bottleneck",
+      "name": "VLCC Crude Tanker Fleet",
+      "lat": 29.3759,
+      "lon": 47.9774,
+      "h3_res4": 595259360301547519,
+      "ticker_or_id": "IMO:VLCC_FLEET",
+      "slack_buffer_B": 0.16
+    },
+    {
+      "entity_id": "BOAT",
+      "node_type": "etf",
+      "name": "SonicShares Global Shipping ETF",
+      "lat": 40.7069,
+      "lon": -74.0113,
+      "h3_res4": 595215156498137087,
+      "ticker_or_id": "BOAT",
+      "slack_buffer_B": 0.22
+    },
+    {
+      "entity_id": "CHOKE_BAB_EL_MANDEB",
+      "node_type": "maritime_chokepoint",
+      "name": "Bab el-Mandeb Strait",
+      "lat": 12.5833,
+      "lon": 43.3333,
+      "h3_res4": 595934469030936575,
+      "ticker_or_id": "IMF:choke_bab_el_mandeb",
+      "slack_buffer_B": 0.2
+    },
+    {
+      "entity_id": "CHOKE_BOSPORUS",
+      "node_type": "maritime_chokepoint",
+      "name": "Bosporus & Turkish Straits",
+      "lat": 41.12,
+      "lon": 29.07,
+      "h3_res4": 595016737598996479,
+      "ticker_or_id": "IMF:choke_bosporus",
+      "slack_buffer_B": 0.15
+    },
+    {
+      "entity_id": "CHOKE_DANISH_STRAITS",
+      "node_type": "maritime_chokepoint",
+      "name": "Danish Straits",
+      "lat": 55.5,
+      "lon": 10.95,
+      "h3_res4": 595020826407862271,
+      "ticker_or_id": "IMF:choke_danish_straits",
+      "slack_buffer_B": 0.28
+    },
+    {
+      "entity_id": "CHOKE_GIBRALTAR",
+      "node_type": "maritime_chokepoint",
+      "name": "Strait of Gibraltar",
+      "lat": 35.98,
+      "lon": -5.58,
+      "h3_res4": 595479700713766911,
+      "ticker_or_id": "IMF:choke_gibraltar",
+      "slack_buffer_B": 0.35
+    },
+    {
+      "entity_id": "CHOKE_HORMUZ",
+      "node_type": "maritime_chokepoint",
+      "name": "Strait of Hormuz",
+      "lat": 26.5667,
+      "lon": 56.25,
+      "h3_res4": 595655150127808511,
+      "ticker_or_id": "IMF:choke_hormuz",
+      "slack_buffer_B": 0.1
+    },
+    {
+      "entity_id": "CHOKE_MALACCA",
+      "node_type": "maritime_chokepoint",
+      "name": "Strait of Malacca",
+      "lat": 2.5,
+      "lon": 101.2,
+      "h3_res4": 596252356740382719,
+      "ticker_or_id": "IMF:choke_malacca",
+      "slack_buffer_B": 0.18
+    },
+    {
+      "entity_id": "CHOKE_PANAMA",
+      "node_type": "maritime_chokepoint",
+      "name": "Panama Canal",
+      "lat": 9.08,
+      "lon": -79.68,
+      "h3_res4": 596280901093031935,
+      "ticker_or_id": "IMF:choke_panama",
+      "slack_buffer_B": 0.22
+    },
+    {
+      "entity_id": "CHOKE_SUEZ",
+      "node_type": "maritime_chokepoint",
+      "name": "Suez Canal",
+      "lat": 30.455,
+      "lon": 32.349,
+      "h3_res4": 595572480597295103,
+      "ticker_or_id": "IMF:choke_suez",
+      "slack_buffer_B": 0.25
+    },
+    {
+      "entity_id": "CHOKE_TAIWAN_STRAIT",
+      "node_type": "maritime_chokepoint",
+      "name": "Taiwan Strait",
+      "lat": 24.5,
+      "lon": 119.5,
+      "h3_res4": 595806032328916991,
+      "ticker_or_id": "IMF:choke_taiwan_strait",
+      "slack_buffer_B": 0.08
+    },
+    {
+      "entity_id": "CORP_AMD",
+      "node_type": "corporate",
+      "name": "Advanced Micro Devices",
+      "lat": 37.3827,
+      "lon": -121.969,
+      "h3_res4": 595182446027210751,
+      "ticker_or_id": "AMD",
+      "slack_buffer_B": 0.22
+    },
+    {
+      "entity_id": "CORP_ASML",
+      "node_type": "corporate",
+      "name": "ASML Holding NV",
+      "lat": 51.4216,
+      "lon": 5.405,
+      "h3_res4": 595031830114074623,
+      "ticker_or_id": "ASML",
+      "slack_buffer_B": 0.15
+    },
+    {
+      "entity_id": "CORP_AVGO",
+      "node_type": "corporate",
+      "name": "Broadcom Inc",
+      "lat": 37.3944,
+      "lon": -122.1489,
+      "h3_res4": 595182446027210751,
+      "ticker_or_id": "AVGO",
+      "slack_buffer_B": 0.22
+    },
+    {
+      "entity_id": "CORP_CVX",
+      "node_type": "corporate",
+      "name": "Chevron Corporation",
+      "lat": 29.7568,
+      "lon": -95.3677,
+      "h3_res4": 595678892707020799,
+      "ticker_or_id": "CVX",
+      "slack_buffer_B": 0.32
+    },
+    {
+      "entity_id": "CORP_DAL",
+      "node_type": "corporate",
+      "name": "Delta Air Lines",
+      "lat": 33.6579,
+      "lon": -84.422,
+      "h3_res4": 595684733862543359,
+      "ticker_or_id": "DAL",
+      "slack_buffer_B": 0.26
+    },
+    {
+      "entity_id": "CORP_INTC",
+      "node_type": "corporate",
+      "name": "Intel Corporation",
+      "lat": 37.3875,
+      "lon": -121.9636,
+      "h3_res4": 595182446027210751,
+      "ticker_or_id": "INTC",
+      "slack_buffer_B": 0.28
+    },
+    {
+      "entity_id": "CORP_LMT",
+      "node_type": "corporate",
+      "name": "Lockheed Martin Corporation",
+      "lat": 39.0298,
+      "lon": -77.1471,
+      "h3_res4": 595225593268666367,
+      "ticker_or_id": "LMT",
+      "slack_buffer_B": 0.3
+    },
+    {
+      "entity_id": "CORP_MAERSK",
+      "node_type": "corporate",
+      "name": "A.P. Moller - Maersk",
+      "lat": 55.687,
+      "lon": 12.598,
+      "h3_res4": 595020895127339007,
+      "ticker_or_id": "MAERSK-B.CO",
+      "slack_buffer_B": 0.24
+    },
+    {
+      "entity_id": "CORP_MU",
+      "node_type": "corporate",
+      "name": "Micron Technology",
+      "lat": 43.5292,
+      "lon": -116.1436,
+      "h3_res4": 595187917815545855,
+      "ticker_or_id": "MU",
+      "slack_buffer_B": 0.2
+    },
+    {
+      "entity_id": "CORP_NVDA",
+      "node_type": "corporate",
+      "name": "NVIDIA Corporation",
+      "lat": 37.3708,
+      "lon": -121.9647,
+      "h3_res4": 595182446027210751,
+      "ticker_or_id": "NVDA",
+      "slack_buffer_B": 0.18
+    },
+    {
+      "entity_id": "CORP_RTX",
+      "node_type": "corporate",
+      "name": "RTX Corporation",
+      "lat": 38.8951,
+      "lon": -77.0715,
+      "h3_res4": 595225593268666367,
+      "ticker_or_id": "RTX",
+      "slack_buffer_B": 0.3
+    },
+    {
+      "entity_id": "CORP_SHEL",
+      "node_type": "corporate",
+      "name": "Shell plc",
+      "lat": 51.5033,
+      "lon": -0.114,
+      "h3_res4": 594920100834836479,
+      "ticker_or_id": "SHEL",
+      "slack_buffer_B": 0.32
+    },
+    {
+      "entity_id": "CORP_TSM",
+      "node_type": "corporate",
+      "name": "Taiwan Semiconductor Manufacturing",
+      "lat": 24.7736,
+      "lon": 121.008,
+      "h3_res4": 595805568472449023,
+      "ticker_or_id": "TSM",
+      "slack_buffer_B": 0.12
+    },
+    {
+      "entity_id": "CORP_UAL",
+      "node_type": "corporate",
+      "name": "United Airlines Holdings",
+      "lat": 41.8789,
+      "lon": -87.636,
+      "h3_res4": 595150585959809023,
+      "ticker_or_id": "UAL",
+      "slack_buffer_B": 0.26
+    },
+    {
+      "entity_id": "CORP_XOM",
+      "node_type": "corporate",
+      "name": "Exxon Mobil Corporation",
+      "lat": 30.0972,
+      "lon": -95.448,
+      "h3_res4": 595678858347282431,
+      "ticker_or_id": "XOM",
+      "slack_buffer_B": 0.3
+    },
+    {
+      "entity_id": "GLD",
+      "node_type": "etf",
+      "name": "SPDR Gold Shares",
+      "lat": 51.5155,
+      "lon": -0.0922,
+      "h3_res4": 594920100834836479,
+      "ticker_or_id": "GLD",
+      "slack_buffer_B": 0.45
+    },
+    {
+      "entity_id": "IEF",
+      "node_type": "etf",
+      "name": "iShares 7-10 Year Treasury Bond",
+      "lat": 38.8977,
+      "lon": -77.0329,
+      "h3_res4": 595225593268666367,
+      "ticker_or_id": "IEF",
+      "slack_buffer_B": 0.55
+    },
+    {
+      "entity_id": "ITA",
+      "node_type": "etf",
+      "name": "iShares U.S. Aerospace & Defense",
+      "lat": 38.8719,
+      "lon": -77.0563,
+      "h3_res4": 595225593268666367,
+      "ticker_or_id": "ITA",
+      "slack_buffer_B": 0.35
+    },
+    {
+      "entity_id": "JETS",
+      "node_type": "etf",
+      "name": "U.S. Global Jets ETF",
+      "lat": 29.4241,
+      "lon": -98.4936,
+      "h3_res4": 595752517036408831,
+      "ticker_or_id": "JETS",
+      "slack_buffer_B": 0.28
+    },
+    {
+      "entity_id": "OIH",
+      "node_type": "etf",
+      "name": "VanEck Oil Services ETF",
+      "lat": 29.7604,
+      "lon": -95.3698,
+      "h3_res4": 595678892707020799,
+      "ticker_or_id": "OIH",
+      "slack_buffer_B": 0.26
+    },
+    {
+      "entity_id": "PORT_KAOHSIUNG",
+      "node_type": "strategic_port",
+      "name": "Port of Kaohsiung",
+      "lat": 22.6163,
+      "lon": 120.283,
+      "h3_res4": 595806736703553535,
+      "ticker_or_id": "UNLOCODE:TWKHH",
+      "slack_buffer_B": 0.15
+    },
+    {
+      "entity_id": "PORT_ROTTERDAM",
+      "node_type": "strategic_port",
+      "name": "Port of Rotterdam",
+      "lat": 51.9244,
+      "lon": 4.4777,
+      "h3_res4": 594922359987634175,
+      "ticker_or_id": "UNLOCODE:NLRTM",
+      "slack_buffer_B": 0.3
+    },
+    {
+      "entity_id": "PORT_SINGAPORE",
+      "node_type": "strategic_port",
+      "name": "Port of Singapore",
+      "lat": 1.2644,
+      "lon": 103.822,
+      "h3_res4": 596254220756189183,
+      "ticker_or_id": "UNLOCODE:SGSIN",
+      "slack_buffer_B": 0.28
+    },
+    {
+      "entity_id": "QQQ",
+      "node_type": "etf",
+      "name": "Invesco QQQ Trust",
+      "lat": 40.7564,
+      "lon": -73.9865,
+      "h3_res4": 595215130728333311,
+      "ticker_or_id": "QQQ",
+      "slack_buffer_B": 0.52
+    },
+    {
+      "entity_id": "REG_OPEC_SPARECAP",
+      "node_type": "regulatory_regime",
+      "name": "OPEC+ Spare Production Buffer",
+      "lat": 48.2082,
+      "lon": 16.3738,
+      "h3_res4": 595004411042856959,
+      "ticker_or_id": "OPEC:SPARE_CAP",
+      "slack_buffer_B": 0.28
+    },
+    {
+      "entity_id": "REG_SANCTIONS_ENERGY",
+      "node_type": "regulatory_regime",
+      "name": "G7/EU Energy Sanctions & Price Cap",
+      "lat": 50.8466,
+      "lon": 4.3528,
+      "h3_res4": 595031804344270847,
+      "ticker_or_id": "G7:ENERGY_SANCTIONS",
+      "slack_buffer_B": 0.2
+    },
+    {
+      "entity_id": "REG_US_BIS",
+      "node_type": "regulatory_regime",
+      "name": "U.S. BIS Semiconductor Export Controls",
+      "lat": 38.8936,
+      "lon": -77.0329,
+      "h3_res4": 595225593268666367,
+      "ticker_or_id": "DOC:BIS_EAR",
+      "slack_buffer_B": 0.12
+    },
+    {
+      "entity_id": "SLV",
+      "node_type": "etf",
+      "name": "iShares Silver Trust",
+      "lat": 51.5155,
+      "lon": -0.0922,
+      "h3_res4": 594920100834836479,
+      "ticker_or_id": "SLV",
+      "slack_buffer_B": 0.38
+    },
+    {
+      "entity_id": "SMH",
+      "node_type": "etf",
+      "name": "VanEck Semiconductor ETF",
+      "lat": 37.3861,
+      "lon": -122.0839,
+      "h3_res4": 595182446027210751,
+      "ticker_or_id": "SMH",
+      "slack_buffer_B": 0.26
+    },
+    {
+      "entity_id": "SOXX",
+      "node_type": "etf",
+      "name": "iShares Semiconductor ETF",
+      "lat": 37.3861,
+      "lon": -122.0839,
+      "h3_res4": 595182446027210751,
+      "ticker_or_id": "SOXX",
+      "slack_buffer_B": 0.28
+    },
+    {
+      "entity_id": "SPY",
+      "node_type": "etf",
+      "name": "SPDR S&P 500 ETF Trust",
+      "lat": 40.7069,
+      "lon": -74.0113,
+      "h3_res4": 595215156498137087,
+      "ticker_or_id": "SPY",
+      "slack_buffer_B": 0.6
+    },
+    {
+      "entity_id": "TLT",
+      "node_type": "etf",
+      "name": "iShares 20+ Year Treasury Bond",
+      "lat": 38.8977,
+      "lon": -77.0329,
+      "h3_res4": 595225593268666367,
+      "ticker_or_id": "TLT",
+      "slack_buffer_B": 0.5
+    },
+    {
+      "entity_id": "UGA",
+      "node_type": "etf",
+      "name": "United States Gasoline Fund",
+      "lat": 40.7069,
+      "lon": -74.0113,
+      "h3_res4": 595215156498137087,
+      "ticker_or_id": "UGA",
+      "slack_buffer_B": 0.24
+    },
+    {
+      "entity_id": "UNG",
+      "node_type": "etf",
+      "name": "United States Natural Gas Fund",
+      "lat": 29.9144,
+      "lon": -92.1047,
+      "h3_res4": 595676109568212991,
+      "ticker_or_id": "UNG",
+      "slack_buffer_B": 0.24
+    },
+    {
+      "entity_id": "USO",
+      "node_type": "etf",
+      "name": "United States Oil Fund",
+      "lat": 35.9848,
+      "lon": -96.7669,
+      "h3_res4": 595159794369691647,
+      "ticker_or_id": "USO",
+      "slack_buffer_B": 0.22
+    },
+    {
+      "entity_id": "UUP",
+      "node_type": "etf",
+      "name": "Invesco DB US Dollar Index",
+      "lat": 38.8936,
+      "lon": -77.0147,
+      "h3_res4": 595225593268666367,
+      "ticker_or_id": "UUP",
+      "slack_buffer_B": 0.5
+    },
+    {
+      "entity_id": "XLE",
+      "node_type": "etf",
+      "name": "Energy Select Sector SPDR",
+      "lat": 29.7604,
+      "lon": -95.3698,
+      "h3_res4": 595678892707020799,
+      "ticker_or_id": "XLE",
+      "slack_buffer_B": 0.35
+    },
+    {
+      "entity_id": "XOP",
+      "node_type": "etf",
+      "name": "SPDR S&P Oil & Gas E&P",
+      "lat": 31.9973,
+      "lon": -102.0779,
+      "h3_res4": 595751357395238911,
+      "ticker_or_id": "XOP",
+      "slack_buffer_B": 0.28
+    }
+  ],
+  "edges": [
+    {
+      "src": "BNO",
+      "dst": "CORP_CVX",
+      "channel": "revenue_demand",
+      "weight": 0.28,
+      "substitutability_sigma": 0.32,
+      "slack_buffer_B": 0.32,
+      "effective_weight": 0.28424242,
+      "rationale": "Chevron's Brent-linked international production drives upstream cash flow."
+    },
+    {
+      "src": "BNO",
+      "dst": "CORP_SHEL",
+      "channel": "revenue_demand",
+      "weight": 0.32,
+      "substitutability_sigma": 0.3,
+      "slack_buffer_B": 0.32,
+      "effective_weight": 0.32727273,
+      "rationale": "Shell's upstream/integrated realization tracks global Brent closely."
+    },
+    {
+      "src": "BNO",
+      "dst": "CORP_XOM",
+      "channel": "revenue_demand",
+      "weight": 0.26,
+      "substitutability_sigma": 0.34,
+      "slack_buffer_B": 0.3,
+      "effective_weight": 0.266,
+      "rationale": "Exxon's global liquids realizations move with Brent crude prices."
+    },
+    {
+      "src": "BNO",
+      "dst": "OIH",
+      "channel": "revenue_demand",
+      "weight": 0.24,
+      "substitutability_sigma": 0.34,
+      "slack_buffer_B": 0.26,
+      "effective_weight": 0.25333333,
+      "rationale": "Higher Brent sustains upstream capex and oilfield-service rig demand."
+    },
+    {
+      "src": "BNO",
+      "dst": "XLE",
+      "channel": "revenue_demand",
+      "weight": 0.24,
+      "substitutability_sigma": 0.35,
+      "slack_buffer_B": 0.35,
+      "effective_weight": 0.23555556,
+      "rationale": "Global crude oil repricing lifts U.S. energy sector earnings expectations."
+    },
+    {
+      "src": "BNO",
+      "dst": "XOP",
+      "channel": "revenue_demand",
+      "weight": 0.28,
+      "substitutability_sigma": 0.32,
+      "slack_buffer_B": 0.28,
+      "effective_weight": 0.293125,
+      "rationale": "Exploration & production equity beta is leveraged to crude realizations."
+    },
+    {
+      "src": "BN_CONTAINER_FLEET",
+      "dst": "BOAT",
+      "channel": "supply_volume",
+      "weight": 0.42,
+      "substitutability_sigma": 0.22,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.47852459,
+      "rationale": "Container liner earnings represent a core weight in global shipping ETF."
+    },
+    {
+      "src": "BN_CONTAINER_FLEET",
+      "dst": "CORP_MAERSK",
+      "channel": "supply_volume",
+      "weight": 0.48,
+      "substitutability_sigma": 0.2,
+      "slack_buffer_B": 0.24,
+      "effective_weight": 0.54193548,
+      "rationale": "Tight global TEU capacity lifts contract and spot liner freight rates."
+    },
+    {
+      "src": "BN_COWOS_PKG",
+      "dst": "BN_HBM_MEM",
+      "channel": "supply_volume",
+      "weight": 0.24,
+      "substitutability_sigma": 0.16,
+      "slack_buffer_B": 0.1,
+      "effective_weight": 0.30981818,
+      "rationale": "CoWoS bottlenecks disrupt synchronization and pull-through of HBM stacks."
+    },
+    {
+      "src": "BN_COWOS_PKG",
+      "dst": "CORP_AMD",
+      "channel": "supply_volume",
+      "weight": -0.42,
+      "substitutability_sigma": 0.12,
+      "slack_buffer_B": 0.22,
+      "effective_weight": -0.4957377,
+      "rationale": "AMD Instinct AI accelerators compete for scarce CoWoS packaging slots."
+    },
+    {
+      "src": "BN_COWOS_PKG",
+      "dst": "CORP_AVGO",
+      "channel": "supply_volume",
+      "weight": -0.34,
+      "substitutability_sigma": 0.15,
+      "slack_buffer_B": 0.22,
+      "effective_weight": -0.39713115,
+      "rationale": "Custom hyperscaler AI ASICs rely critically on CoWoS-S/L packaging."
+    },
+    {
+      "src": "BN_COWOS_PKG",
+      "dst": "CORP_NVDA",
+      "channel": "supply_volume",
+      "weight": -0.52,
+      "substitutability_sigma": 0.08,
+      "slack_buffer_B": 0.18,
+      "effective_weight": -0.64338983,
+      "rationale": "AI GPU output is directly gated by TSMC CoWoS interposer capacity."
+    },
+    {
+      "src": "BN_DRY_BULK",
+      "dst": "BDRY",
+      "channel": "supply_volume",
+      "weight": 0.58,
+      "substitutability_sigma": 0.16,
+      "slack_buffer_B": 0.18,
+      "effective_weight": 0.6979661,
+      "rationale": "Capesize/Panamax/Supramax fleet tightness directly drives BDRY freight futures."
+    },
+    {
+      "src": "BN_DRY_BULK",
+      "dst": "BOAT",
+      "channel": "supply_volume",
+      "weight": 0.22,
+      "substitutability_sigma": 0.3,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.24344262,
+      "rationale": "Dry-bulk charter-rate surges lift diversified maritime equities."
+    },
+    {
+      "src": "BN_EUV_LITHO",
+      "dst": "BN_COWOS_PKG",
+      "channel": "supply_volume",
+      "weight": 0.26,
+      "substitutability_sigma": 0.12,
+      "slack_buffer_B": 0.08,
+      "effective_weight": 0.34666667,
+      "rationale": "Front-end EUV constraints propagate downstream to leading-edge packaging."
+    },
+    {
+      "src": "BN_EUV_LITHO",
+      "dst": "CORP_ASML",
+      "channel": "supply_volume",
+      "weight": -0.26,
+      "substitutability_sigma": 0.08,
+      "slack_buffer_B": 0.15,
+      "effective_weight": -0.33008696,
+      "rationale": "EUV optic/export bottlenecks delay ASML revenue recognition & shipments."
+    },
+    {
+      "src": "BN_EUV_LITHO",
+      "dst": "CORP_INTC",
+      "channel": "supply_volume",
+      "weight": -0.3,
+      "substitutability_sigma": 0.1,
+      "slack_buffer_B": 0.28,
+      "effective_weight": -0.33984375,
+      "rationale": "Intel Foundry node roadmap requires timely high-NA EUV tool availability."
+    },
+    {
+      "src": "BN_EUV_LITHO",
+      "dst": "CORP_MU",
+      "channel": "supply_volume",
+      "weight": -0.22,
+      "substitutability_sigma": 0.18,
+      "slack_buffer_B": 0.2,
+      "effective_weight": -0.2585,
+      "rationale": "Advanced DRAM nodes depend on EUV lithography supply continuity."
+    },
+    {
+      "src": "BN_EUV_LITHO",
+      "dst": "CORP_TSM",
+      "channel": "supply_volume",
+      "weight": -0.38,
+      "substitutability_sigma": 0.06,
+      "slack_buffer_B": 0.12,
+      "effective_weight": -0.49875,
+      "rationale": "Leading-edge N3/N2 wafer capacity depends solely on EUV tool deliveries."
+    },
+    {
+      "src": "BN_GRAIN_EXPORT",
+      "dst": "BDRY",
+      "channel": "supply_volume",
+      "weight": 0.26,
+      "substitutability_sigma": 0.3,
+      "slack_buffer_B": 0.18,
+      "effective_weight": 0.29745763,
+      "rationale": "Longer-haul agricultural cargoes raise Panamax and Supramax freight rates."
+    },
+    {
+      "src": "BN_GRAIN_EXPORT",
+      "dst": "BN_DRY_BULK",
+      "channel": "supply_volume",
+      "weight": 0.34,
+      "substitutability_sigma": 0.28,
+      "slack_buffer_B": 0.25,
+      "effective_weight": 0.36992,
+      "rationale": "Grain origin substitution (Black Sea -> Americas/Australia) adds ton-miles."
+    },
+    {
+      "src": "BN_GRAIN_EXPORT",
+      "dst": "GLD",
+      "channel": "risk_off_hedge",
+      "weight": 0.12,
+      "substitutability_sigma": 0.48,
+      "slack_buffer_B": 0.45,
+      "effective_weight": 0.10427586,
+      "rationale": "Food-inflation shock adds incremental inflation-hedge demand for gold."
+    },
+    {
+      "src": "BN_GRAIN_EXPORT",
+      "dst": "SPY",
+      "channel": "input_cost",
+      "weight": -0.08,
+      "substitutability_sigma": 0.55,
+      "slack_buffer_B": 0.6,
+      "effective_weight": -0.06125,
+      "rationale": "Food-price inflation reduces discretionary consumer purchasing power."
+    },
+    {
+      "src": "BN_HBM_MEM",
+      "dst": "CORP_AMD",
+      "channel": "supply_volume",
+      "weight": -0.32,
+      "substitutability_sigma": 0.15,
+      "slack_buffer_B": 0.22,
+      "effective_weight": -0.37377049,
+      "rationale": "Memory-bandwidth-intensive MI300+ accelerators stall on HBM shortages."
+    },
+    {
+      "src": "BN_HBM_MEM",
+      "dst": "CORP_MU",
+      "channel": "supply_volume",
+      "weight": -0.18,
+      "substitutability_sigma": 0.2,
+      "slack_buffer_B": 0.2,
+      "effective_weight": -0.21,
+      "rationale": "HBM supply chain stress disrupts packaging/material yield vs price benefit."
+    },
+    {
+      "src": "BN_HBM_MEM",
+      "dst": "CORP_NVDA",
+      "channel": "supply_volume",
+      "weight": -0.38,
+      "substitutability_sigma": 0.12,
+      "slack_buffer_B": 0.18,
+      "effective_weight": -0.46372881,
+      "rationale": "Every flagship AI accelerator requires multi-stack HBM3e/HBM4 memory."
+    },
+    {
+      "src": "BN_LNG_LIQ",
+      "dst": "CORP_SHEL",
+      "channel": "revenue_demand",
+      "weight": 0.22,
+      "substitutability_sigma": 0.3,
+      "slack_buffer_B": 0.32,
+      "effective_weight": 0.225,
+      "rationale": "Shell is a dominant global LNG trader profiting from cargo scarcity spreads."
+    },
+    {
+      "src": "BN_LNG_LIQ",
+      "dst": "CORP_XOM",
+      "channel": "revenue_demand",
+      "weight": 0.12,
+      "substitutability_sigma": 0.38,
+      "slack_buffer_B": 0.3,
+      "effective_weight": 0.12092308,
+      "rationale": "Exxon's global LNG portfolio benefits from wide TTF/JKM-Henry Hub spreads."
+    },
+    {
+      "src": "BN_LNG_LIQ",
+      "dst": "UNG",
+      "channel": "supply_volume",
+      "weight": 0.26,
+      "substitutability_sigma": 0.34,
+      "slack_buffer_B": 0.24,
+      "effective_weight": 0.27887097,
+      "rationale": "Global liquefaction bottlenecks tighten marginal natural gas balances."
+    },
+    {
+      "src": "BN_REFINERY_CRACK",
+      "dst": "CORP_CVX",
+      "channel": "revenue_demand",
+      "weight": 0.18,
+      "substitutability_sigma": 0.34,
+      "slack_buffer_B": 0.32,
+      "effective_weight": 0.18136364,
+      "rationale": "Refining segment earnings expand on tight diesel/gasoline margins."
+    },
+    {
+      "src": "BN_REFINERY_CRACK",
+      "dst": "CORP_DAL",
+      "channel": "input_cost",
+      "weight": -0.26,
+      "substitutability_sigma": 0.26,
+      "slack_buffer_B": 0.26,
+      "effective_weight": -0.28269841,
+      "rationale": "Jet fuel crack spreads move tightly with distillate refining tightness."
+    },
+    {
+      "src": "BN_REFINERY_CRACK",
+      "dst": "CORP_UAL",
+      "channel": "input_cost",
+      "weight": -0.28,
+      "substitutability_sigma": 0.24,
+      "slack_buffer_B": 0.26,
+      "effective_weight": -0.30666667,
+      "rationale": "Elevated jet-crack costs squeeze unhedged international airline margins."
+    },
+    {
+      "src": "BN_REFINERY_CRACK",
+      "dst": "CORP_XOM",
+      "channel": "revenue_demand",
+      "weight": 0.2,
+      "substitutability_sigma": 0.32,
+      "slack_buffer_B": 0.3,
+      "effective_weight": 0.20615385,
+      "rationale": "Large U.S. Gulf complex refineries capture wide middle-distillate cracks."
+    },
+    {
+      "src": "BN_REFINERY_CRACK",
+      "dst": "UGA",
+      "channel": "supply_volume",
+      "weight": 0.44,
+      "substitutability_sigma": 0.22,
+      "slack_buffer_B": 0.24,
+      "effective_weight": 0.49322581,
+      "rationale": "Refinery utilization bottlenecks push gasoline crack spreads directly higher."
+    },
+    {
+      "src": "BN_SUBSEA_CABLE",
+      "dst": "CORP_AVGO",
+      "channel": "input_cost",
+      "weight": -0.14,
+      "substitutability_sigma": 0.35,
+      "slack_buffer_B": 0.22,
+      "effective_weight": -0.15204918,
+      "rationale": "Intercontinental optical/switching buildouts face repair-ship delays."
+    },
+    {
+      "src": "BN_SUBSEA_CABLE",
+      "dst": "QQQ",
+      "channel": "supply_volume",
+      "weight": -0.14,
+      "substitutability_sigma": 0.38,
+      "slack_buffer_B": 0.52,
+      "effective_weight": -0.12065789,
+      "rationale": "Hyperscaler cloud traffic & latency depend on redundant subsea fiber links."
+    },
+    {
+      "src": "BN_SUBSEA_CABLE",
+      "dst": "SPY",
+      "channel": "liquidity_funding",
+      "weight": -0.08,
+      "substitutability_sigma": 0.5,
+      "slack_buffer_B": 0.6,
+      "effective_weight": -0.0625,
+      "rationale": "Cross-border settlement and enterprise comms suffer minor disruption drag."
+    },
+    {
+      "src": "BN_VLCC_TANKER",
+      "dst": "BNO",
+      "channel": "input_cost",
+      "weight": 0.22,
+      "substitutability_sigma": 0.3,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.24344262,
+      "rationale": "Higher VLCC freight rates expand landed crude cost differentials."
+    },
+    {
+      "src": "BN_VLCC_TANKER",
+      "dst": "BOAT",
+      "channel": "supply_volume",
+      "weight": 0.4,
+      "substitutability_sigma": 0.2,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.45901639,
+      "rationale": "Tight VLCC supply drives sharp crude tanker charter-rate appreciation."
+    },
+    {
+      "src": "BN_VLCC_TANKER",
+      "dst": "CORP_SHEL",
+      "channel": "revenue_demand",
+      "weight": 0.12,
+      "substitutability_sigma": 0.38,
+      "slack_buffer_B": 0.32,
+      "effective_weight": 0.11909091,
+      "rationale": "Integrated energy trading desks capture arbitrage volatility on tight tonnage."
+    },
+    {
+      "src": "BN_VLCC_TANKER",
+      "dst": "USO",
+      "channel": "input_cost",
+      "weight": 0.16,
+      "substitutability_sigma": 0.35,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.17377049,
+      "rationale": "Global tanker scarcity feeds marginal barrel-delivery cost into WTI."
+    },
+    {
+      "src": "CHOKE_BAB_EL_MANDEB",
+      "dst": "BNO",
+      "channel": "input_cost",
+      "weight": 0.18,
+      "substitutability_sigma": 0.32,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.19770492,
+      "rationale": "Freight and war-risk insurance premia add to delivered Brent prices."
+    },
+    {
+      "src": "CHOKE_BAB_EL_MANDEB",
+      "dst": "BN_CONTAINER_FLEET",
+      "channel": "supply_volume",
+      "weight": 0.55,
+      "substitutability_sigma": 0.2,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.63114754,
+      "rationale": "Cape of Good Hope rerouting adds 10-14 days per voyage, absorbing TEU fleet."
+    },
+    {
+      "src": "CHOKE_BAB_EL_MANDEB",
+      "dst": "BN_DRY_BULK",
+      "channel": "supply_volume",
+      "weight": 0.28,
+      "substitutability_sigma": 0.32,
+      "slack_buffer_B": 0.25,
+      "effective_weight": 0.30016,
+      "rationale": "Grain and dry bulk diversions expand vessel-days and tighten charter supply."
+    },
+    {
+      "src": "CHOKE_BAB_EL_MANDEB",
+      "dst": "BN_LNG_LIQ",
+      "channel": "supply_volume",
+      "weight": 0.24,
+      "substitutability_sigma": 0.3,
+      "slack_buffer_B": 0.14,
+      "effective_weight": 0.28421053,
+      "rationale": "Qatari LNG voyages to Europe lengthen via Cape detour, tightening carriers."
+    },
+    {
+      "src": "CHOKE_BAB_EL_MANDEB",
+      "dst": "BN_SUBSEA_CABLE",
+      "channel": "supply_volume",
+      "weight": 0.36,
+      "substitutability_sigma": 0.18,
+      "slack_buffer_B": 0.18,
+      "effective_weight": 0.43016949,
+      "rationale": "High density of Europe-Asia cables runs through narrow Red Sea seabed."
+    },
+    {
+      "src": "CHOKE_BAB_EL_MANDEB",
+      "dst": "BN_VLCC_TANKER",
+      "channel": "supply_volume",
+      "weight": 0.34,
+      "substitutability_sigma": 0.28,
+      "slack_buffer_B": 0.16,
+      "effective_weight": 0.39862069,
+      "rationale": "Product and crude tankers rerouting around Africa lift global ton-miles."
+    },
+    {
+      "src": "CHOKE_BAB_EL_MANDEB",
+      "dst": "CHOKE_SUEZ",
+      "channel": "supply_volume",
+      "weight": 0.66,
+      "substitutability_sigma": 0.15,
+      "slack_buffer_B": 0.25,
+      "effective_weight": 0.7524,
+      "rationale": "Southern Red Sea threat collapses Suez Canal northbound/southbound transits."
+    },
+    {
+      "src": "CHOKE_BAB_EL_MANDEB",
+      "dst": "CORP_LMT",
+      "channel": "revenue_demand",
+      "weight": 0.14,
+      "substitutability_sigma": 0.35,
+      "slack_buffer_B": 0.3,
+      "effective_weight": 0.14269231,
+      "rationale": "Maritime escort operations increase naval defense munitions replenishment."
+    },
+    {
+      "src": "CHOKE_BAB_EL_MANDEB",
+      "dst": "CORP_RTX",
+      "channel": "revenue_demand",
+      "weight": 0.16,
+      "substitutability_sigma": 0.35,
+      "slack_buffer_B": 0.3,
+      "effective_weight": 0.16307692,
+      "rationale": "SM-2/SM-6 air-defense expenditure rises in Red Sea maritime interdiction."
+    },
+    {
+      "src": "CHOKE_BAB_EL_MANDEB",
+      "dst": "GLD",
+      "channel": "risk_off_hedge",
+      "weight": 0.14,
+      "substitutability_sigma": 0.45,
+      "slack_buffer_B": 0.45,
+      "effective_weight": 0.12310345,
+      "rationale": "Regional escalation and freight-inflation risk lift gold hedge allocation."
+    },
+    {
+      "src": "CHOKE_BAB_EL_MANDEB",
+      "dst": "SPY",
+      "channel": "input_cost",
+      "weight": -0.11,
+      "substitutability_sigma": 0.5,
+      "slack_buffer_B": 0.6,
+      "effective_weight": -0.0859375,
+      "rationale": "Import delays and higher logistics costs modestly pressure margins."
+    },
+    {
+      "src": "CHOKE_BAB_EL_MANDEB",
+      "dst": "UUP",
+      "channel": "liquidity_funding",
+      "weight": 0.1,
+      "substitutability_sigma": 0.5,
+      "slack_buffer_B": 0.5,
+      "effective_weight": 0.08333333,
+      "rationale": "Modest safe-haven USD demand from European trade-route disruption."
+    },
+    {
+      "src": "CHOKE_BOSPORUS",
+      "dst": "BNO",
+      "channel": "supply_volume",
+      "weight": 0.28,
+      "substitutability_sigma": 0.28,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.31213115,
+      "rationale": "Black Sea Kazakh/Russian crude disruption removes prompt European barrels."
+    },
+    {
+      "src": "CHOKE_BOSPORUS",
+      "dst": "BN_DRY_BULK",
+      "channel": "supply_volume",
+      "weight": 0.38,
+      "substitutability_sigma": 0.25,
+      "slack_buffer_B": 0.25,
+      "effective_weight": 0.418,
+      "rationale": "Black Sea grain/ore disruptions displace dry-bulk demand to Atlantic origins."
+    },
+    {
+      "src": "CHOKE_BOSPORUS",
+      "dst": "BN_GRAIN_EXPORT",
+      "channel": "supply_volume",
+      "weight": 0.64,
+      "substitutability_sigma": 0.18,
+      "slack_buffer_B": 0.2,
+      "effective_weight": 0.752,
+      "rationale": "Turkish Straits are the sole maritime outlet for Black Sea grain/fertilizer."
+    },
+    {
+      "src": "CHOKE_BOSPORUS",
+      "dst": "BN_VLCC_TANKER",
+      "channel": "supply_volume",
+      "weight": 0.36,
+      "substitutability_sigma": 0.26,
+      "slack_buffer_B": 0.16,
+      "effective_weight": 0.42517241,
+      "rationale": "CPC/Novorossiysk crude delays tighten Suezmax/Aframax and VLCC pool."
+    },
+    {
+      "src": "CHOKE_BOSPORUS",
+      "dst": "CORP_LMT",
+      "channel": "revenue_demand",
+      "weight": 0.18,
+      "substitutability_sigma": 0.32,
+      "slack_buffer_B": 0.3,
+      "effective_weight": 0.18553846,
+      "rationale": "Eastern European conflict elevates NATO defense-system orders."
+    },
+    {
+      "src": "CHOKE_BOSPORUS",
+      "dst": "CORP_RTX",
+      "channel": "revenue_demand",
+      "weight": 0.17,
+      "substitutability_sigma": 0.32,
+      "slack_buffer_B": 0.3,
+      "effective_weight": 0.17523077,
+      "rationale": "Air-defense and artillery munitions demand expands during Black Sea crises."
+    },
+    {
+      "src": "CHOKE_BOSPORUS",
+      "dst": "GLD",
+      "channel": "risk_off_hedge",
+      "weight": 0.16,
+      "substitutability_sigma": 0.45,
+      "slack_buffer_B": 0.45,
+      "effective_weight": 0.14068966,
+      "rationale": "War-risk and food/energy inflation lift gold defensive demand."
+    },
+    {
+      "src": "CHOKE_BOSPORUS",
+      "dst": "REG_SANCTIONS_ENERGY",
+      "channel": "regulatory_access",
+      "weight": 0.34,
+      "substitutability_sigma": 0.25,
+      "slack_buffer_B": 0.2,
+      "effective_weight": 0.38958333,
+      "rationale": "Black Sea conflict intensifies energy sanctions and insurance enforcement."
+    },
+    {
+      "src": "CHOKE_BOSPORUS",
+      "dst": "SPY",
+      "channel": "input_cost",
+      "weight": -0.13,
+      "substitutability_sigma": 0.5,
+      "slack_buffer_B": 0.6,
+      "effective_weight": -0.1015625,
+      "rationale": "Commodity/food inflation and geopolitical risk compress equity multiples."
+    },
+    {
+      "src": "CHOKE_BOSPORUS",
+      "dst": "UNG",
+      "channel": "supply_volume",
+      "weight": 0.18,
+      "substitutability_sigma": 0.4,
+      "slack_buffer_B": 0.24,
+      "effective_weight": 0.18870968,
+      "rationale": "European gas-supply risk boosts demand for substitute U.S. LNG exports."
+    },
+    {
+      "src": "CHOKE_BOSPORUS",
+      "dst": "USO",
+      "channel": "supply_volume",
+      "weight": 0.22,
+      "substitutability_sigma": 0.32,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.24163934,
+      "rationale": "Global crude balancing transmits Black Sea shortfall to WTI pricing."
+    },
+    {
+      "src": "CHOKE_BOSPORUS",
+      "dst": "UUP",
+      "channel": "liquidity_funding",
+      "weight": 0.12,
+      "substitutability_sigma": 0.48,
+      "slack_buffer_B": 0.5,
+      "effective_weight": 0.1008,
+      "rationale": "European growth drag and conflict risk favor USD liquidity."
+    },
+    {
+      "src": "CHOKE_DANISH_STRAITS",
+      "dst": "BNO",
+      "channel": "supply_volume",
+      "weight": 0.18,
+      "substitutability_sigma": 0.35,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.1954918,
+      "rationale": "Baltic crude export friction tightens northwest European benchmark supply."
+    },
+    {
+      "src": "CHOKE_DANISH_STRAITS",
+      "dst": "BN_GRAIN_EXPORT",
+      "channel": "supply_volume",
+      "weight": 0.26,
+      "substitutability_sigma": 0.35,
+      "slack_buffer_B": 0.2,
+      "effective_weight": 0.28708333,
+      "rationale": "Baltic fertilizer/grain cargoes face tighter northern European exit capacity."
+    },
+    {
+      "src": "CHOKE_DANISH_STRAITS",
+      "dst": "BN_VLCC_TANKER",
+      "channel": "supply_volume",
+      "weight": 0.32,
+      "substitutability_sigma": 0.3,
+      "slack_buffer_B": 0.16,
+      "effective_weight": 0.37241379,
+      "rationale": "Baltic crude export exit restrictions redirect tanker routing & shadow fleet."
+    },
+    {
+      "src": "CHOKE_DANISH_STRAITS",
+      "dst": "REG_SANCTIONS_ENERGY",
+      "channel": "regulatory_access",
+      "weight": 0.28,
+      "substitutability_sigma": 0.3,
+      "slack_buffer_B": 0.2,
+      "effective_weight": 0.315,
+      "rationale": "Baltic maritime inspections enforce G7/EU oil price-cap compliance."
+    },
+    {
+      "src": "CHOKE_GIBRALTAR",
+      "dst": "BN_CONTAINER_FLEET",
+      "channel": "supply_volume",
+      "weight": 0.24,
+      "substitutability_sigma": 0.4,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.2557377,
+      "rationale": "Western Mediterranean gateway congestion slows Transatlantic-Med loops."
+    },
+    {
+      "src": "CHOKE_GIBRALTAR",
+      "dst": "BN_LNG_LIQ",
+      "channel": "supply_volume",
+      "weight": 0.16,
+      "substitutability_sigma": 0.42,
+      "slack_buffer_B": 0.14,
+      "effective_weight": 0.18105263,
+      "rationale": "Mediterranean LNG import terminals rely on Gibraltar transit access."
+    },
+    {
+      "src": "CHOKE_GIBRALTAR",
+      "dst": "PORT_ROTTERDAM",
+      "channel": "supply_volume",
+      "weight": 0.2,
+      "substitutability_sigma": 0.42,
+      "slack_buffer_B": 0.3,
+      "effective_weight": 0.19846154,
+      "rationale": "Med-North Europe feeder disruption shifts cargo burden onto Rotterdam."
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "BNO",
+      "channel": "supply_volume",
+      "weight": 0.52,
+      "substitutability_sigma": 0.18,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.60098361,
+      "rationale": "Seaborne Brent benchmark reacts directly to Persian Gulf supply outages."
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "BN_LNG_LIQ",
+      "channel": "supply_volume",
+      "weight": 0.54,
+      "substitutability_sigma": 0.12,
+      "slack_buffer_B": 0.14,
+      "effective_weight": 0.68210526,
+      "rationale": "Qatar/UAE Ras Laffan LNG cargoes transit Hormuz with minimal pipeline bypass."
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "BN_REFINERY_CRACK",
+      "channel": "supply_volume",
+      "weight": 0.42,
+      "substitutability_sigma": 0.22,
+      "slack_buffer_B": 0.16,
+      "effective_weight": 0.50327586,
+      "rationale": "Middle East middle-distillate and crude feedstock losses widen crack spreads."
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "BN_VLCC_TANKER",
+      "channel": "supply_volume",
+      "weight": 0.58,
+      "substitutability_sigma": 0.15,
+      "slack_buffer_B": 0.16,
+      "effective_weight": 0.7125,
+      "rationale": "Gulf crude export stranding & floating-storage absorption tighten VLCC supply."
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "CORP_DAL",
+      "channel": "input_cost",
+      "weight": -0.28,
+      "substitutability_sigma": 0.28,
+      "slack_buffer_B": 0.26,
+      "effective_weight": -0.30222222,
+      "rationale": "Jet fuel is a top airline operating cost with limited short-run hedge cover."
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "CORP_LMT",
+      "channel": "revenue_demand",
+      "weight": 0.2,
+      "substitutability_sigma": 0.3,
+      "slack_buffer_B": 0.3,
+      "effective_weight": 0.20769231,
+      "rationale": "Gulf escalation lifts missile-defense and naval-aviation procurement demand."
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "CORP_RTX",
+      "channel": "revenue_demand",
+      "weight": 0.22,
+      "substitutability_sigma": 0.3,
+      "slack_buffer_B": 0.3,
+      "effective_weight": 0.22846154,
+      "rationale": "Interceptor and radar replenishment orders rise during Gulf hostilities."
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "CORP_UAL",
+      "channel": "input_cost",
+      "weight": -0.3,
+      "substitutability_sigma": 0.26,
+      "slack_buffer_B": 0.26,
+      "effective_weight": -0.32619048,
+      "rationale": "Long-haul international routes face jet-fuel spikes and Middle East detours."
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "GLD",
+      "channel": "risk_off_hedge",
+      "weight": 0.22,
+      "substitutability_sigma": 0.4,
+      "slack_buffer_B": 0.45,
+      "effective_weight": 0.19724138,
+      "rationale": "Geopolitical conflict and oil-inflation fears drive gold safe-haven demand."
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "IEF",
+      "channel": "risk_off_hedge",
+      "weight": 0.1,
+      "substitutability_sigma": 0.5,
+      "slack_buffer_B": 0.55,
+      "effective_weight": 0.08064516,
+      "rationale": "Intermediate Treasuries absorb defensive rotation on Gulf risk spikes."
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "PORT_SINGAPORE",
+      "channel": "supply_volume",
+      "weight": 0.26,
+      "substitutability_sigma": 0.35,
+      "slack_buffer_B": 0.28,
+      "effective_weight": 0.26914062,
+      "rationale": "Eastbound Gulf crude and bunker fuel flows concentrate through Singapore."
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "QQQ",
+      "channel": "input_cost",
+      "weight": -0.18,
+      "substitutability_sigma": 0.48,
+      "slack_buffer_B": 0.52,
+      "effective_weight": -0.14921053,
+      "rationale": "Stagflation risk raises discount rates on long-duration growth equities."
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "REG_OPEC_SPARECAP",
+      "channel": "regulatory_access",
+      "weight": 0.35,
+      "substitutability_sigma": 0.15,
+      "slack_buffer_B": 0.28,
+      "effective_weight": 0.38964844,
+      "rationale": "Gulf spare capacity is largely stranded behind Hormuz during strait closure."
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "SLV",
+      "channel": "risk_off_hedge",
+      "weight": 0.14,
+      "substitutability_sigma": 0.45,
+      "slack_buffer_B": 0.38,
+      "effective_weight": 0.12934783,
+      "rationale": "Precious-metal hedge demand spills into silver during oil-shock escalation."
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "SMH",
+      "channel": "input_cost",
+      "weight": -0.16,
+      "substitutability_sigma": 0.4,
+      "slack_buffer_B": 0.26,
+      "effective_weight": -0.16507937,
+      "rationale": "Elevated energy costs and macro slowdown weaken global semiconductor demand."
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "SPY",
+      "channel": "input_cost",
+      "weight": -0.22,
+      "substitutability_sigma": 0.45,
+      "slack_buffer_B": 0.6,
+      "effective_weight": -0.1753125,
+      "rationale": "Energy-tax shock and margin compression weigh on broad equity earnings."
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "TLT",
+      "channel": "risk_off_hedge",
+      "weight": 0.09,
+      "substitutability_sigma": 0.5,
+      "slack_buffer_B": 0.5,
+      "effective_weight": 0.075,
+      "rationale": "Flight-to-safety Treasury bid partially offsets oil-driven inflation risk."
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "UGA",
+      "channel": "input_cost",
+      "weight": 0.24,
+      "substitutability_sigma": 0.25,
+      "slack_buffer_B": 0.24,
+      "effective_weight": 0.26612903,
+      "rationale": "Crude and product tightness lifts RBOB gasoline wholesale prices."
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "UNG",
+      "channel": "supply_volume",
+      "weight": 0.16,
+      "substitutability_sigma": 0.45,
+      "slack_buffer_B": 0.24,
+      "effective_weight": 0.16451613,
+      "rationale": "Global LNG tightness raises marginal demand for U.S. Henry Hub exports."
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "USO",
+      "channel": "supply_volume",
+      "weight": 0.46,
+      "substitutability_sigma": 0.24,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.52032787,
+      "rationale": "Global crude fungibility transmits Gulf supply shock directly into WTI."
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "UUP",
+      "channel": "liquidity_funding",
+      "weight": 0.16,
+      "substitutability_sigma": 0.45,
+      "slack_buffer_B": 0.5,
+      "effective_weight": 0.136,
+      "rationale": "USD appreciates via safe-haven liquidity demand and energy terms-of-trade."
+    },
+    {
+      "src": "CHOKE_MALACCA",
+      "dst": "BN_CONTAINER_FLEET",
+      "channel": "supply_volume",
+      "weight": 0.42,
+      "substitutability_sigma": 0.24,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.47508197,
+      "rationale": "Sunda/Lombok detour lengthens Asia-Europe and Middle East liner voyages."
+    },
+    {
+      "src": "CHOKE_MALACCA",
+      "dst": "BN_DRY_BULK",
+      "channel": "supply_volume",
+      "weight": 0.3,
+      "substitutability_sigma": 0.3,
+      "slack_buffer_B": 0.25,
+      "effective_weight": 0.324,
+      "rationale": "Iron-ore and coal routes to East Asia face congestion and detour delays."
+    },
+    {
+      "src": "CHOKE_MALACCA",
+      "dst": "BN_LNG_LIQ",
+      "channel": "supply_volume",
+      "weight": 0.22,
+      "substitutability_sigma": 0.3,
+      "slack_buffer_B": 0.14,
+      "effective_weight": 0.26052632,
+      "rationale": "North Asian LNG deliveries depend heavily on Malacca transit efficiency."
+    },
+    {
+      "src": "CHOKE_MALACCA",
+      "dst": "BN_REFINERY_CRACK",
+      "channel": "supply_volume",
+      "weight": 0.26,
+      "substitutability_sigma": 0.28,
+      "slack_buffer_B": 0.16,
+      "effective_weight": 0.30482759,
+      "rationale": "Asian crude feedstock delays tighten Singapore and regional crack spreads."
+    },
+    {
+      "src": "CHOKE_MALACCA",
+      "dst": "BN_VLCC_TANKER",
+      "channel": "supply_volume",
+      "weight": 0.36,
+      "substitutability_sigma": 0.25,
+      "slack_buffer_B": 0.16,
+      "effective_weight": 0.42672414,
+      "rationale": "East Asian crude imports divert south, absorbing VLCC fleet capacity."
+    },
+    {
+      "src": "CHOKE_MALACCA",
+      "dst": "CORP_TSM",
+      "channel": "input_cost",
+      "weight": -0.14,
+      "substitutability_sigma": 0.35,
+      "slack_buffer_B": 0.12,
+      "effective_weight": -0.165625,
+      "rationale": "Raw chemical/energy shipping delays disrupt East Asian fab logistics."
+    },
+    {
+      "src": "CHOKE_MALACCA",
+      "dst": "GLD",
+      "channel": "risk_off_hedge",
+      "weight": 0.14,
+      "substitutability_sigma": 0.45,
+      "slack_buffer_B": 0.45,
+      "effective_weight": 0.12310345,
+      "rationale": "Indo-Pacific chokepoint crisis elevates global geopolitical risk premium."
+    },
+    {
+      "src": "CHOKE_MALACCA",
+      "dst": "PORT_SINGAPORE",
+      "channel": "supply_volume",
+      "weight": 0.62,
+      "substitutability_sigma": 0.2,
+      "slack_buffer_B": 0.28,
+      "effective_weight": 0.678125,
+      "rationale": "Malacca transit bottleneck directly impairs Singapore transshipment hub."
+    },
+    {
+      "src": "CHOKE_MALACCA",
+      "dst": "SMH",
+      "channel": "supply_volume",
+      "weight": -0.15,
+      "substitutability_sigma": 0.35,
+      "slack_buffer_B": 0.26,
+      "effective_weight": -0.1577381,
+      "rationale": "Disrupted Asian electronics assembly trade weighs on semiconductor flows."
+    },
+    {
+      "src": "CHOKE_MALACCA",
+      "dst": "SPY",
+      "channel": "input_cost",
+      "weight": -0.14,
+      "substitutability_sigma": 0.48,
+      "slack_buffer_B": 0.6,
+      "effective_weight": -0.11025,
+      "rationale": "Disruption to ~30% of global seaborne trade drags global industrial output."
+    },
+    {
+      "src": "CHOKE_PANAMA",
+      "dst": "BDRY",
+      "channel": "supply_volume",
+      "weight": 0.3,
+      "substitutability_sigma": 0.28,
+      "slack_buffer_B": 0.18,
+      "effective_weight": 0.34576271,
+      "rationale": "Panamax/Supramax bulk queues and detours directly lift dry-bulk spot rates."
+    },
+    {
+      "src": "CHOKE_PANAMA",
+      "dst": "BNO",
+      "channel": "input_cost",
+      "weight": 0.1,
+      "substitutability_sigma": 0.42,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.1057377,
+      "rationale": "Higher maritime product-freight spreads lift delivered Atlantic/Pacific crude."
+    },
+    {
+      "src": "CHOKE_PANAMA",
+      "dst": "BN_CONTAINER_FLEET",
+      "channel": "supply_volume",
+      "weight": 0.38,
+      "substitutability_sigma": 0.3,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.4204918,
+      "rationale": "Draft limits restrict Neo-Panamax loads, diverting cargo via Suez/US rail."
+    },
+    {
+      "src": "CHOKE_PANAMA",
+      "dst": "BN_DRY_BULK",
+      "channel": "supply_volume",
+      "weight": 0.4,
+      "substitutability_sigma": 0.28,
+      "slack_buffer_B": 0.25,
+      "effective_weight": 0.4352,
+      "rationale": "U.S. Gulf grain shipments reroute around Magellan or Suez, absorbing bulkers."
+    },
+    {
+      "src": "CHOKE_PANAMA",
+      "dst": "BN_LNG_LIQ",
+      "channel": "supply_volume",
+      "weight": 0.3,
+      "substitutability_sigma": 0.32,
+      "slack_buffer_B": 0.14,
+      "effective_weight": 0.35263158,
+      "rationale": "U.S. Gulf Coast LNG carriers detour to Asia, increasing voyage ton-miles."
+    },
+    {
+      "src": "CHOKE_PANAMA",
+      "dst": "BN_REFINERY_CRACK",
+      "channel": "supply_volume",
+      "weight": 0.18,
+      "substitutability_sigma": 0.38,
+      "slack_buffer_B": 0.16,
+      "effective_weight": 0.20327586,
+      "rationale": "Delayed U.S. Gulf refined-product flows tighten Pacific basin diesel supply."
+    },
+    {
+      "src": "CHOKE_PANAMA",
+      "dst": "BOAT",
+      "channel": "supply_volume",
+      "weight": 0.26,
+      "substitutability_sigma": 0.3,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.28770492,
+      "rationale": "Auction premia and longer canal detours raise maritime shipping earnings."
+    },
+    {
+      "src": "CHOKE_PANAMA",
+      "dst": "GLD",
+      "channel": "risk_off_hedge",
+      "weight": 0.07,
+      "substitutability_sigma": 0.55,
+      "slack_buffer_B": 0.45,
+      "effective_weight": 0.05913793,
+      "rationale": "Trade-friction inflation risk modestly supports precious-metal allocation."
+    },
+    {
+      "src": "CHOKE_PANAMA",
+      "dst": "SPY",
+      "channel": "input_cost",
+      "weight": -0.09,
+      "substitutability_sigma": 0.55,
+      "slack_buffer_B": 0.6,
+      "effective_weight": -0.06890625,
+      "rationale": "North-South American freight delays mildly lift retail/industrial input costs."
+    },
+    {
+      "src": "CHOKE_PANAMA",
+      "dst": "UGA",
+      "channel": "input_cost",
+      "weight": 0.12,
+      "substitutability_sigma": 0.4,
+      "slack_buffer_B": 0.24,
+      "effective_weight": 0.12580645,
+      "rationale": "U.S. East/West Coast product arbitrage costs rise on canal bottlenecks."
+    },
+    {
+      "src": "CHOKE_PANAMA",
+      "dst": "UNG",
+      "channel": "supply_volume",
+      "weight": -0.08,
+      "substitutability_sigma": 0.52,
+      "slack_buffer_B": 0.24,
+      "effective_weight": -0.08,
+      "rationale": "U.S. LNG export queueing can slightly back up domestic Henry Hub inventory."
+    },
+    {
+      "src": "CHOKE_SUEZ",
+      "dst": "BNO",
+      "channel": "supply_volume",
+      "weight": 0.15,
+      "substitutability_sigma": 0.34,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.16352459,
+      "rationale": "Longer voyages tighten Atlantic-basin prompt crude and product availability."
+    },
+    {
+      "src": "CHOKE_SUEZ",
+      "dst": "BN_CONTAINER_FLEET",
+      "channel": "supply_volume",
+      "weight": 0.4,
+      "substitutability_sigma": 0.24,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.45245902,
+      "rationale": "Suez closure forces global liner schedule lengthening and equipment scarcity."
+    },
+    {
+      "src": "CHOKE_SUEZ",
+      "dst": "BN_LNG_LIQ",
+      "channel": "supply_volume",
+      "weight": 0.2,
+      "substitutability_sigma": 0.32,
+      "slack_buffer_B": 0.14,
+      "effective_weight": 0.23508772,
+      "rationale": "Extended transit times increase LNG floating inventory tied up at sea."
+    },
+    {
+      "src": "CHOKE_SUEZ",
+      "dst": "BN_REFINERY_CRACK",
+      "channel": "supply_volume",
+      "weight": 0.22,
+      "substitutability_sigma": 0.3,
+      "slack_buffer_B": 0.16,
+      "effective_weight": 0.25603448,
+      "rationale": "Delayed East-of-Suez diesel and jet arrivals tighten European product stocks."
+    },
+    {
+      "src": "CHOKE_SUEZ",
+      "dst": "CHOKE_GIBRALTAR",
+      "channel": "supply_volume",
+      "weight": 0.25,
+      "substitutability_sigma": 0.4,
+      "slack_buffer_B": 0.35,
+      "effective_weight": 0.24074074,
+      "rationale": "Diverted Mediterranean traffic reallocates calls across Gibraltar Atlantic lane."
+    },
+    {
+      "src": "CHOKE_SUEZ",
+      "dst": "PORT_ROTTERDAM",
+      "channel": "supply_volume",
+      "weight": 0.44,
+      "substitutability_sigma": 0.28,
+      "slack_buffer_B": 0.3,
+      "effective_weight": 0.46030769,
+      "rationale": "Asia-Europe vessel bunching and arrival delays congest Rotterdam terminals."
+    },
+    {
+      "src": "CHOKE_SUEZ",
+      "dst": "UNG",
+      "channel": "supply_volume",
+      "weight": 0.09,
+      "substitutability_sigma": 0.48,
+      "slack_buffer_B": 0.24,
+      "effective_weight": 0.09145161,
+      "rationale": "European gas replacement pulls incremental Atlantic LNG cargoes."
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "BNO",
+      "channel": "risk_off_hedge",
+      "weight": 0.12,
+      "substitutability_sigma": 0.4,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.12786885,
+      "rationale": "Asian maritime war-risk insurance adds a modest energy risk premium."
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "BN_CONTAINER_FLEET",
+      "channel": "supply_volume",
+      "weight": 0.46,
+      "substitutability_sigma": 0.18,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.53163934,
+      "rationale": "Nearly half of global container fleet transits Taiwan Strait trade lanes."
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "BN_COWOS_PKG",
+      "channel": "supply_volume",
+      "weight": 0.66,
+      "substitutability_sigma": 0.06,
+      "slack_buffer_B": 0.08,
+      "effective_weight": 0.89833333,
+      "rationale": "Global CoWoS advanced packaging capacity is concentrated in Taiwan."
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "BN_HBM_MEM",
+      "channel": "supply_volume",
+      "weight": 0.34,
+      "substitutability_sigma": 0.14,
+      "slack_buffer_B": 0.1,
+      "effective_weight": 0.442,
+      "rationale": "Adjacent East Asian shipping/air-freight risk tightens Korean HBM logistics."
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "BN_SUBSEA_CABLE",
+      "channel": "supply_volume",
+      "weight": 0.42,
+      "substitutability_sigma": 0.15,
+      "slack_buffer_B": 0.18,
+      "effective_weight": 0.50720339,
+      "rationale": "Dense trans-Pacific subsea cable corridors traverse the Taiwan Strait."
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "CHOKE_MALACCA",
+      "channel": "supply_volume",
+      "weight": 0.22,
+      "substitutability_sigma": 0.3,
+      "slack_buffer_B": 0.18,
+      "effective_weight": 0.25169492,
+      "rationale": "East Asian conflict reroutes tanker and liner traffic across Malacca."
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "CORP_DAL",
+      "channel": "input_cost",
+      "weight": -0.2,
+      "substitutability_sigma": 0.32,
+      "slack_buffer_B": 0.26,
+      "effective_weight": -0.21269841,
+      "rationale": "Trans-Pacific airspace closures and higher fuel prices hurt long-haul carriers."
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "CORP_LMT",
+      "channel": "revenue_demand",
+      "weight": 0.3,
+      "substitutability_sigma": 0.22,
+      "slack_buffer_B": 0.3,
+      "effective_weight": 0.32076923,
+      "rationale": "Indo-Pacific crisis drives multi-year air, missile, and naval procurement."
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "CORP_RTX",
+      "channel": "revenue_demand",
+      "weight": 0.28,
+      "substitutability_sigma": 0.22,
+      "slack_buffer_B": 0.3,
+      "effective_weight": 0.29938462,
+      "rationale": "Missile-defense and sensor orders surge in a Taiwan Strait contingency."
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "CORP_TSM",
+      "channel": "supply_volume",
+      "weight": -0.7,
+      "substitutability_sigma": 0.06,
+      "slack_buffer_B": 0.12,
+      "effective_weight": -0.91875,
+      "rationale": "Overwhelming concentration of leading-edge wafer fabs lies inside Taiwan."
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "CORP_UAL",
+      "channel": "input_cost",
+      "weight": -0.26,
+      "substitutability_sigma": 0.28,
+      "slack_buffer_B": 0.26,
+      "effective_weight": -0.28063492,
+      "rationale": "United has the largest U.S. airline trans-Pacific route exposure."
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "GLD",
+      "channel": "risk_off_hedge",
+      "weight": 0.32,
+      "substitutability_sigma": 0.35,
+      "slack_buffer_B": 0.45,
+      "effective_weight": 0.29241379,
+      "rationale": "Major-power conflict shock triggers sharp flight into monetary gold."
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "IEF",
+      "channel": "risk_off_hedge",
+      "weight": 0.22,
+      "substitutability_sigma": 0.45,
+      "slack_buffer_B": 0.55,
+      "effective_weight": 0.18096774,
+      "rationale": "Intermediate Treasuries absorb institutional de-risking flows."
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "PORT_KAOHSIUNG",
+      "channel": "supply_volume",
+      "weight": 0.72,
+      "substitutability_sigma": 0.08,
+      "slack_buffer_B": 0.15,
+      "effective_weight": 0.91408696,
+      "rationale": "Taiwan's primary deep-water export port shuts down under strait blockade."
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "QQQ",
+      "channel": "revenue_demand",
+      "weight": -0.34,
+      "substitutability_sigma": 0.28,
+      "slack_buffer_B": 0.52,
+      "effective_weight": -0.30421053,
+      "rationale": "Megacap tech earnings depend critically on Taiwan semiconductor hardware."
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "SLV",
+      "channel": "risk_off_hedge",
+      "weight": 0.16,
+      "substitutability_sigma": 0.42,
+      "slack_buffer_B": 0.38,
+      "effective_weight": 0.14956522,
+      "rationale": "Safe-haven demand lifts silver despite electronics-volume headwinds."
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "SPY",
+      "channel": "risk_off_hedge",
+      "weight": -0.28,
+      "substitutability_sigma": 0.38,
+      "slack_buffer_B": 0.6,
+      "effective_weight": -0.22925,
+      "rationale": "Systemic tech and global-trade shock reprices broad equity risk premia."
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "TLT",
+      "channel": "risk_off_hedge",
+      "weight": 0.24,
+      "substitutability_sigma": 0.42,
+      "slack_buffer_B": 0.5,
+      "effective_weight": 0.2064,
+      "rationale": "Global growth shock and risk-off panic push capital into long Treasuries."
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "UUP",
+      "channel": "liquidity_funding",
+      "weight": 0.26,
+      "substitutability_sigma": 0.4,
+      "slack_buffer_B": 0.5,
+      "effective_weight": 0.22533333,
+      "rationale": "Acute global USD funding scramble strengthens the dollar index."
+    },
+    {
+      "src": "CORP_AMD",
+      "dst": "SMH",
+      "channel": "revenue_demand",
+      "weight": 0.14,
+      "substitutability_sigma": 0.26,
+      "slack_buffer_B": 0.26,
+      "effective_weight": 0.15222222,
+      "rationale": "AMD is a top-ten CPU/GPU constituent in SMH."
+    },
+    {
+      "src": "CORP_AMD",
+      "dst": "SOXX",
+      "channel": "revenue_demand",
+      "weight": 0.16,
+      "substitutability_sigma": 0.25,
+      "slack_buffer_B": 0.28,
+      "effective_weight": 0.171875,
+      "rationale": "AMD represents a core capped weight in SOXX."
+    },
+    {
+      "src": "CORP_ASML",
+      "dst": "BN_EUV_LITHO",
+      "channel": "supply_volume",
+      "weight": -0.24,
+      "substitutability_sigma": 0.06,
+      "slack_buffer_B": 0.05,
+      "effective_weight": -0.336,
+      "rationale": "ASML delivery interruptions worsen sole-source EUV lithography scarcity."
+    },
+    {
+      "src": "CORP_ASML",
+      "dst": "SMH",
+      "channel": "revenue_demand",
+      "weight": 0.16,
+      "substitutability_sigma": 0.22,
+      "slack_buffer_B": 0.26,
+      "effective_weight": 0.17650794,
+      "rationale": "ASML is a flagship wafer-fab equipment constituent of SMH."
+    },
+    {
+      "src": "CORP_ASML",
+      "dst": "SOXX",
+      "channel": "revenue_demand",
+      "weight": 0.12,
+      "substitutability_sigma": 0.28,
+      "slack_buffer_B": 0.28,
+      "effective_weight": 0.1275,
+      "rationale": "ASML capital-equipment orders signal broader SOXX fab-cycle health."
+    },
+    {
+      "src": "CORP_AVGO",
+      "dst": "QQQ",
+      "channel": "revenue_demand",
+      "weight": 0.12,
+      "substitutability_sigma": 0.35,
+      "slack_buffer_B": 0.52,
+      "effective_weight": 0.10460526,
+      "rationale": "Broadcom contributes meaningfully to Nasdaq-100 technology weight."
+    },
+    {
+      "src": "CORP_AVGO",
+      "dst": "SMH",
+      "channel": "revenue_demand",
+      "weight": 0.16,
+      "substitutability_sigma": 0.25,
+      "slack_buffer_B": 0.26,
+      "effective_weight": 0.17460317,
+      "rationale": "Broadcom is a top-three networking/ASIC holding in SMH."
+    },
+    {
+      "src": "CORP_AVGO",
+      "dst": "SOXX",
+      "channel": "revenue_demand",
+      "weight": 0.18,
+      "substitutability_sigma": 0.24,
+      "slack_buffer_B": 0.28,
+      "effective_weight": 0.1940625,
+      "rationale": "Broadcom is a major top-five constituent in SOXX."
+    },
+    {
+      "src": "CORP_CVX",
+      "dst": "OIH",
+      "channel": "revenue_demand",
+      "weight": 0.12,
+      "substitutability_sigma": 0.38,
+      "slack_buffer_B": 0.26,
+      "effective_weight": 0.1247619,
+      "rationale": "Chevron upstream drilling spend supports oilfield-service backlogs."
+    },
+    {
+      "src": "CORP_CVX",
+      "dst": "XLE",
+      "channel": "revenue_demand",
+      "weight": 0.26,
+      "substitutability_sigma": 0.25,
+      "slack_buffer_B": 0.35,
+      "effective_weight": 0.26481481,
+      "rationale": "Chevron is the second-largest constituent inside XLE (~16%)."
+    },
+    {
+      "src": "CORP_DAL",
+      "dst": "JETS",
+      "channel": "revenue_demand",
+      "weight": 0.28,
+      "substitutability_sigma": 0.22,
+      "slack_buffer_B": 0.28,
+      "effective_weight": 0.3040625,
+      "rationale": "Delta is a top-tier anchor constituent inside the JETS ETF."
+    },
+    {
+      "src": "CORP_INTC",
+      "dst": "SMH",
+      "channel": "revenue_demand",
+      "weight": 0.09,
+      "substitutability_sigma": 0.32,
+      "slack_buffer_B": 0.26,
+      "effective_weight": 0.09571429,
+      "rationale": "Intel remains an index constituent in global semiconductor ETFs."
+    },
+    {
+      "src": "CORP_INTC",
+      "dst": "SOXX",
+      "channel": "revenue_demand",
+      "weight": 0.12,
+      "substitutability_sigma": 0.3,
+      "slack_buffer_B": 0.28,
+      "effective_weight": 0.1265625,
+      "rationale": "Intel holds direct weight in the U.S.-tilted SOXX benchmark."
+    },
+    {
+      "src": "CORP_LMT",
+      "dst": "ITA",
+      "channel": "revenue_demand",
+      "weight": 0.28,
+      "substitutability_sigma": 0.22,
+      "slack_buffer_B": 0.35,
+      "effective_weight": 0.2882963,
+      "rationale": "Lockheed Martin is a top-weight prime contractor inside ITA."
+    },
+    {
+      "src": "CORP_MAERSK",
+      "dst": "BOAT",
+      "channel": "revenue_demand",
+      "weight": 0.28,
+      "substitutability_sigma": 0.24,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.31672131,
+      "rationale": "Maersk is a bellwether holding and rate-cycle proxy for BOAT."
+    },
+    {
+      "src": "CORP_MU",
+      "dst": "CORP_NVDA",
+      "channel": "supply_volume",
+      "weight": 0.18,
+      "substitutability_sigma": 0.24,
+      "slack_buffer_B": 0.18,
+      "effective_weight": 0.21050847,
+      "rationale": "Qualified HBM supply from Micron supports NVIDIA accelerator ramps."
+    },
+    {
+      "src": "CORP_MU",
+      "dst": "SMH",
+      "channel": "revenue_demand",
+      "weight": 0.1,
+      "substitutability_sigma": 0.3,
+      "slack_buffer_B": 0.26,
+      "effective_weight": 0.10714286,
+      "rationale": "Micron reflects DRAM/HBM cycle contribution inside SMH."
+    },
+    {
+      "src": "CORP_MU",
+      "dst": "SOXX",
+      "channel": "revenue_demand",
+      "weight": 0.14,
+      "substitutability_sigma": 0.28,
+      "slack_buffer_B": 0.28,
+      "effective_weight": 0.14875,
+      "rationale": "Micron is a core U.S. memory constituent inside SOXX."
+    },
+    {
+      "src": "CORP_NVDA",
+      "dst": "QQQ",
+      "channel": "revenue_demand",
+      "weight": 0.16,
+      "substitutability_sigma": 0.3,
+      "slack_buffer_B": 0.52,
+      "effective_weight": 0.14210526,
+      "rationale": "Megacap AI leadership gives NVIDIA substantial Nasdaq-100 index impact."
+    },
+    {
+      "src": "CORP_NVDA",
+      "dst": "SMH",
+      "channel": "revenue_demand",
+      "weight": 0.28,
+      "substitutability_sigma": 0.16,
+      "slack_buffer_B": 0.26,
+      "effective_weight": 0.31555556,
+      "rationale": "NVIDIA holds the largest constituent weight in the SMH ETF."
+    },
+    {
+      "src": "CORP_NVDA",
+      "dst": "SOXX",
+      "channel": "revenue_demand",
+      "weight": 0.22,
+      "substitutability_sigma": 0.2,
+      "slack_buffer_B": 0.28,
+      "effective_weight": 0.240625,
+      "rationale": "NVIDIA is a core benchmark weight inside SOXX."
+    },
+    {
+      "src": "CORP_RTX",
+      "dst": "ITA",
+      "channel": "revenue_demand",
+      "weight": 0.32,
+      "substitutability_sigma": 0.2,
+      "slack_buffer_B": 0.35,
+      "effective_weight": 0.33185185,
+      "rationale": "RTX holds one of the largest aerospace/defense weights inside ITA."
+    },
+    {
+      "src": "CORP_SHEL",
+      "dst": "XLE",
+      "channel": "revenue_demand",
+      "weight": 0.1,
+      "substitutability_sigma": 0.4,
+      "slack_buffer_B": 0.35,
+      "effective_weight": 0.0962963,
+      "rationale": "Global integrated-major sentiment transmits across Shell and XLE."
+    },
+    {
+      "src": "CORP_TSM",
+      "dst": "BN_COWOS_PKG",
+      "channel": "supply_volume",
+      "weight": -0.22,
+      "substitutability_sigma": 0.1,
+      "slack_buffer_B": 0.08,
+      "effective_weight": -0.29537037,
+      "rationale": "TSMC fab outages tighten global CoWoS packaging availability further."
+    },
+    {
+      "src": "CORP_TSM",
+      "dst": "CORP_AMD",
+      "channel": "supply_volume",
+      "weight": 0.4,
+      "substitutability_sigma": 0.12,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.47213115,
+      "rationale": "AMD Ryzen/EPYC/Instinct compute dies rely predominantly on TSMC fabs."
+    },
+    {
+      "src": "CORP_TSM",
+      "dst": "CORP_ASML",
+      "channel": "revenue_demand",
+      "weight": 0.24,
+      "substitutability_sigma": 0.18,
+      "slack_buffer_B": 0.15,
+      "effective_weight": 0.29426087,
+      "rationale": "TSMC is ASML's largest single EUV lithography customer by capex."
+    },
+    {
+      "src": "CORP_TSM",
+      "dst": "CORP_AVGO",
+      "channel": "supply_volume",
+      "weight": 0.34,
+      "substitutability_sigma": 0.16,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.3957377,
+      "rationale": "Broadcom custom AI ASICs and high-speed switches depend on TSMC wafers."
+    },
+    {
+      "src": "CORP_TSM",
+      "dst": "CORP_INTC",
+      "channel": "revenue_demand",
+      "weight": -0.08,
+      "substitutability_sigma": 0.4,
+      "slack_buffer_B": 0.28,
+      "effective_weight": -0.08125,
+      "rationale": "Modest domestic foundry substitution offset when offshore fabs are disrupted."
+    },
+    {
+      "src": "CORP_TSM",
+      "dst": "CORP_MU",
+      "channel": "revenue_demand",
+      "weight": 0.16,
+      "substitutability_sigma": 0.3,
+      "slack_buffer_B": 0.2,
+      "effective_weight": 0.18,
+      "rationale": "HBM demand co-moves with TSMC advanced AI accelerator wafer output."
+    },
+    {
+      "src": "CORP_TSM",
+      "dst": "CORP_NVDA",
+      "channel": "supply_volume",
+      "weight": 0.44,
+      "substitutability_sigma": 0.08,
+      "slack_buffer_B": 0.18,
+      "effective_weight": 0.54440678,
+      "rationale": "NVIDIA flagship GPUs are manufactured exclusively at TSMC leading nodes."
+    },
+    {
+      "src": "CORP_TSM",
+      "dst": "SMH",
+      "channel": "revenue_demand",
+      "weight": 0.24,
+      "substitutability_sigma": 0.15,
+      "slack_buffer_B": 0.26,
+      "effective_weight": 0.27142857,
+      "rationale": "TSM is a top-weight holding and structural bellwether for SMH."
+    },
+    {
+      "src": "CORP_TSM",
+      "dst": "SOXX",
+      "channel": "revenue_demand",
+      "weight": 0.18,
+      "substitutability_sigma": 0.2,
+      "slack_buffer_B": 0.28,
+      "effective_weight": 0.196875,
+      "rationale": "TSM ADR and foundry revenue ripple across SOXX constituents."
+    },
+    {
+      "src": "CORP_UAL",
+      "dst": "JETS",
+      "channel": "revenue_demand",
+      "weight": 0.28,
+      "substitutability_sigma": 0.22,
+      "slack_buffer_B": 0.28,
+      "effective_weight": 0.3040625,
+      "rationale": "United Airlines is a top-tier anchor constituent inside the JETS ETF."
+    },
+    {
+      "src": "CORP_XOM",
+      "dst": "OIH",
+      "channel": "revenue_demand",
+      "weight": 0.14,
+      "substitutability_sigma": 0.38,
+      "slack_buffer_B": 0.26,
+      "effective_weight": 0.14555556,
+      "rationale": "Major upstream cash flows fund oilfield-service capital budgets."
+    },
+    {
+      "src": "CORP_XOM",
+      "dst": "XLE",
+      "channel": "revenue_demand",
+      "weight": 0.32,
+      "substitutability_sigma": 0.22,
+      "slack_buffer_B": 0.35,
+      "effective_weight": 0.32948148,
+      "rationale": "Exxon Mobil is the largest single weight inside XLE (~22%)."
+    },
+    {
+      "src": "GLD",
+      "dst": "SLV",
+      "channel": "risk_off_hedge",
+      "weight": 0.26,
+      "substitutability_sigma": 0.35,
+      "slack_buffer_B": 0.38,
+      "effective_weight": 0.24963768,
+      "rationale": "Monetary safe-haven flows in gold spill proportionally into silver."
+    },
+    {
+      "src": "PORT_KAOHSIUNG",
+      "dst": "BN_COWOS_PKG",
+      "channel": "supply_volume",
+      "weight": 0.28,
+      "substitutability_sigma": 0.18,
+      "slack_buffer_B": 0.08,
+      "effective_weight": 0.36555556,
+      "rationale": "Kaohsiung logistics halts impede inter-fab substrate and packaging transfers."
+    },
+    {
+      "src": "PORT_KAOHSIUNG",
+      "dst": "BOAT",
+      "channel": "supply_volume",
+      "weight": 0.16,
+      "substitutability_sigma": 0.32,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.1757377,
+      "rationale": "Taiwan export-port closure displaces vessel schedules and lifts Asia rates."
+    },
+    {
+      "src": "PORT_KAOHSIUNG",
+      "dst": "CORP_TSM",
+      "channel": "supply_volume",
+      "weight": -0.32,
+      "substitutability_sigma": 0.2,
+      "slack_buffer_B": 0.12,
+      "effective_weight": -0.4,
+      "rationale": "Port outage delays specialty chemicals, wafers, and equipment shipments."
+    },
+    {
+      "src": "PORT_ROTTERDAM",
+      "dst": "BN_CONTAINER_FLEET",
+      "channel": "supply_volume",
+      "weight": 0.28,
+      "substitutability_sigma": 0.35,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.30409836,
+      "rationale": "European hub congestion slows container turnaround and chassis availability."
+    },
+    {
+      "src": "PORT_ROTTERDAM",
+      "dst": "BN_REFINERY_CRACK",
+      "channel": "supply_volume",
+      "weight": 0.24,
+      "substitutability_sigma": 0.32,
+      "slack_buffer_B": 0.16,
+      "effective_weight": 0.27724138,
+      "rationale": "ARA refining/storage disruption tightens northwest European distillate cracks."
+    },
+    {
+      "src": "PORT_ROTTERDAM",
+      "dst": "CORP_MAERSK",
+      "channel": "input_cost",
+      "weight": 0.14,
+      "substitutability_sigma": 0.35,
+      "slack_buffer_B": 0.24,
+      "effective_weight": 0.14959677,
+      "rationale": "Tight port capacity lifts congestion surcharges and spot liner freight rates."
+    },
+    {
+      "src": "PORT_SINGAPORE",
+      "dst": "BN_CONTAINER_FLEET",
+      "channel": "supply_volume",
+      "weight": 0.36,
+      "substitutability_sigma": 0.28,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.40131148,
+      "rationale": "Singapore anchorage queues lock up feeder and mainline container vessels."
+    },
+    {
+      "src": "PORT_SINGAPORE",
+      "dst": "BN_REFINERY_CRACK",
+      "channel": "supply_volume",
+      "weight": 0.28,
+      "substitutability_sigma": 0.3,
+      "slack_buffer_B": 0.16,
+      "effective_weight": 0.32586207,
+      "rationale": "Global bunkering and Asian refining hub disruptions tighten fuel oil/diesel."
+    },
+    {
+      "src": "PORT_SINGAPORE",
+      "dst": "BOAT",
+      "channel": "input_cost",
+      "weight": 0.18,
+      "substitutability_sigma": 0.32,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.19770492,
+      "rationale": "Port congestion and bunker-fuel premia elevate global shipping freight rates."
+    },
+    {
+      "src": "QQQ",
+      "dst": "SPY",
+      "channel": "revenue_demand",
+      "weight": 0.26,
+      "substitutability_sigma": 0.35,
+      "slack_buffer_B": 0.6,
+      "effective_weight": 0.2153125,
+      "rationale": "Megacap tech represents roughly one-third of S&P 500 market cap."
+    },
+    {
+      "src": "REG_OPEC_SPARECAP",
+      "dst": "BNO",
+      "channel": "supply_volume",
+      "weight": 0.36,
+      "substitutability_sigma": 0.25,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.4057377,
+      "rationale": "Shrinking OPEC+ spare production buffer reduces shock-absorption capacity."
+    },
+    {
+      "src": "REG_OPEC_SPARECAP",
+      "dst": "CORP_CVX",
+      "channel": "revenue_demand",
+      "weight": 0.18,
+      "substitutability_sigma": 0.35,
+      "slack_buffer_B": 0.32,
+      "effective_weight": 0.18068182,
+      "rationale": "Tight global crude balance expands Permian/upstream cash flows for Chevron."
+    },
+    {
+      "src": "REG_OPEC_SPARECAP",
+      "dst": "CORP_XOM",
+      "channel": "revenue_demand",
+      "weight": 0.18,
+      "substitutability_sigma": 0.35,
+      "slack_buffer_B": 0.3,
+      "effective_weight": 0.18346154,
+      "rationale": "Non-OPEC integrated majors capture margin upside when spare cap tightens."
+    },
+    {
+      "src": "REG_OPEC_SPARECAP",
+      "dst": "USO",
+      "channel": "supply_volume",
+      "weight": 0.32,
+      "substitutability_sigma": 0.28,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.35672131,
+      "rationale": "Tighter global spare capacity raises upside oil-price convexity for WTI."
+    },
+    {
+      "src": "REG_SANCTIONS_ENERGY",
+      "dst": "BNO",
+      "channel": "regulatory_access",
+      "weight": 0.26,
+      "substitutability_sigma": 0.3,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.28770492,
+      "rationale": "Sanctioned crude redirection increases Atlantic Brent benchmark tightness."
+    },
+    {
+      "src": "REG_SANCTIONS_ENERGY",
+      "dst": "BN_VLCC_TANKER",
+      "channel": "regulatory_access",
+      "weight": 0.32,
+      "substitutability_sigma": 0.28,
+      "slack_buffer_B": 0.16,
+      "effective_weight": 0.37517241,
+      "rationale": "Sanctions split global fleet into compliant vs shadow tankers, tightening pool."
+    },
+    {
+      "src": "REG_SANCTIONS_ENERGY",
+      "dst": "UNG",
+      "channel": "regulatory_access",
+      "weight": 0.16,
+      "substitutability_sigma": 0.4,
+      "slack_buffer_B": 0.24,
+      "effective_weight": 0.16774194,
+      "rationale": "Russian pipeline/LNG sanctions lift global demand for U.S. gas cargoes."
+    },
+    {
+      "src": "REG_SANCTIONS_ENERGY",
+      "dst": "USO",
+      "channel": "regulatory_access",
+      "weight": 0.22,
+      "substitutability_sigma": 0.34,
+      "slack_buffer_B": 0.22,
+      "effective_weight": 0.23983607,
+      "rationale": "Higher non-sanctioned barrel demand lifts U.S. WTI benchmark."
+    },
+    {
+      "src": "REG_US_BIS",
+      "dst": "BN_COWOS_PKG",
+      "channel": "regulatory_access",
+      "weight": 0.3,
+      "substitutability_sigma": 0.12,
+      "slack_buffer_B": 0.08,
+      "effective_weight": 0.4,
+      "rationale": "AI chip export caps restrict packaged-accelerator delivery destinations."
+    },
+    {
+      "src": "REG_US_BIS",
+      "dst": "BN_EUV_LITHO",
+      "channel": "regulatory_access",
+      "weight": 0.62,
+      "substitutability_sigma": 0.05,
+      "slack_buffer_B": 0.05,
+      "effective_weight": 0.87095238,
+      "rationale": "U.S. BIS FDPR/EAR rules restrict advanced EUV/DUV tool shipments to China."
+    },
+    {
+      "src": "REG_US_BIS",
+      "dst": "BN_HBM_MEM",
+      "channel": "regulatory_access",
+      "weight": 0.34,
+      "substitutability_sigma": 0.14,
+      "slack_buffer_B": 0.1,
+      "effective_weight": 0.442,
+      "rationale": "BIS rules extend export licensing limits to advanced HBM memory stacks."
+    },
+    {
+      "src": "REG_US_BIS",
+      "dst": "CORP_AMD",
+      "channel": "regulatory_access",
+      "weight": -0.28,
+      "substitutability_sigma": 0.22,
+      "slack_buffer_B": 0.22,
+      "effective_weight": -0.31901639,
+      "rationale": "Accelerator export curbs reduce China AI GPU market access for AMD."
+    },
+    {
+      "src": "REG_US_BIS",
+      "dst": "CORP_ASML",
+      "channel": "regulatory_access",
+      "weight": -0.38,
+      "substitutability_sigma": 0.12,
+      "slack_buffer_B": 0.15,
+      "effective_weight": -0.47582609,
+      "rationale": "Tool export curbs directly reduce ASML's addressable China foundry sales."
+    },
+    {
+      "src": "REG_US_BIS",
+      "dst": "CORP_AVGO",
+      "channel": "regulatory_access",
+      "weight": -0.22,
+      "substitutability_sigma": 0.26,
+      "slack_buffer_B": 0.22,
+      "effective_weight": -0.24704918,
+      "rationale": "Export controls constrain custom ASIC/networking sales to restricted entities."
+    },
+    {
+      "src": "REG_US_BIS",
+      "dst": "CORP_INTC",
+      "channel": "regulatory_access",
+      "weight": -0.16,
+      "substitutability_sigma": 0.28,
+      "slack_buffer_B": 0.28,
+      "effective_weight": -0.17,
+      "rationale": "Export license revocations impair Intel CPU/accelerator shipments to China."
+    },
+    {
+      "src": "REG_US_BIS",
+      "dst": "CORP_LMT",
+      "channel": "regulatory_access",
+      "weight": 0.09,
+      "substitutability_sigma": 0.4,
+      "slack_buffer_B": 0.3,
+      "effective_weight": 0.09,
+      "rationale": "Strategic tech-decoupling policy reinforces domestic defense-tech spend."
+    },
+    {
+      "src": "REG_US_BIS",
+      "dst": "CORP_MU",
+      "channel": "regulatory_access",
+      "weight": -0.2,
+      "substitutability_sigma": 0.24,
+      "slack_buffer_B": 0.2,
+      "effective_weight": -0.23,
+      "rationale": "Memory export restrictions & retaliatory reviews cut China DRAM revenue."
+    },
+    {
+      "src": "REG_US_BIS",
+      "dst": "CORP_NVDA",
+      "channel": "regulatory_access",
+      "weight": -0.34,
+      "substitutability_sigma": 0.18,
+      "slack_buffer_B": 0.18,
+      "effective_weight": -0.40627119,
+      "rationale": "Advanced AI GPU licensing caps curtail high-margin China datacenter revenue."
+    },
+    {
+      "src": "REG_US_BIS",
+      "dst": "GLD",
+      "channel": "risk_off_hedge",
+      "weight": 0.08,
+      "substitutability_sigma": 0.5,
+      "slack_buffer_B": 0.45,
+      "effective_weight": 0.06896552,
+      "rationale": "Trade/export-control escalation reinforces sovereign gold diversification."
+    },
+    {
+      "src": "REG_US_BIS",
+      "dst": "IEF",
+      "channel": "risk_off_hedge",
+      "weight": 0.06,
+      "substitutability_sigma": 0.55,
+      "slack_buffer_B": 0.55,
+      "effective_weight": 0.04741935,
+      "rationale": "Intermediate Treasuries benefit modestly from growth-sector de-risking."
+    },
+    {
+      "src": "REG_US_BIS",
+      "dst": "QQQ",
+      "channel": "regulatory_access",
+      "weight": -0.16,
+      "substitutability_sigma": 0.35,
+      "slack_buffer_B": 0.52,
+      "effective_weight": -0.13947368,
+      "rationale": "Tech index bears direct valuation pressure from export-control tightening."
+    },
+    {
+      "src": "REG_US_BIS",
+      "dst": "SPY",
+      "channel": "regulatory_access",
+      "weight": -0.08,
+      "substitutability_sigma": 0.5,
+      "slack_buffer_B": 0.6,
+      "effective_weight": -0.0625,
+      "rationale": "Large-cap tech weight transmits semiconductor restriction drag into S&P 500."
+    },
+    {
+      "src": "REG_US_BIS",
+      "dst": "TLT",
+      "channel": "risk_off_hedge",
+      "weight": 0.06,
+      "substitutability_sigma": 0.55,
+      "slack_buffer_B": 0.5,
+      "effective_weight": 0.049,
+      "rationale": "Risk-off tech rotation creates mild bid for long-duration Treasuries."
+    },
+    {
+      "src": "REG_US_BIS",
+      "dst": "UUP",
+      "channel": "liquidity_funding",
+      "weight": 0.07,
+      "substitutability_sigma": 0.52,
+      "slack_buffer_B": 0.5,
+      "effective_weight": 0.05786667,
+      "rationale": "Tariff/export-restriction posture slightly supports USD vs trade peers."
+    },
+    {
+      "src": "SMH",
+      "dst": "QQQ",
+      "channel": "revenue_demand",
+      "weight": 0.22,
+      "substitutability_sigma": 0.3,
+      "slack_buffer_B": 0.52,
+      "effective_weight": 0.19539474,
+      "rationale": "Semiconductor cycle drives substantial earnings weight inside Nasdaq-100."
+    },
+    {
+      "src": "SOXX",
+      "dst": "SPY",
+      "channel": "revenue_demand",
+      "weight": 0.12,
+      "substitutability_sigma": 0.45,
+      "slack_buffer_B": 0.6,
+      "effective_weight": 0.095625,
+      "rationale": "Semiconductor supply constraints ripple into broad S&P 500 tech/auto."
+    },
+    {
+      "src": "TLT",
+      "dst": "IEF",
+      "channel": "liquidity_funding",
+      "weight": 0.22,
+      "substitutability_sigma": 0.45,
+      "slack_buffer_B": 0.55,
+      "effective_weight": 0.18096774,
+      "rationale": "Duration curve co-movement links long-end and belly Treasury ETFs."
+    },
+    {
+      "src": "UGA",
+      "dst": "XLE",
+      "channel": "revenue_demand",
+      "weight": 0.12,
+      "substitutability_sigma": 0.4,
+      "slack_buffer_B": 0.35,
+      "effective_weight": 0.11555556,
+      "rationale": "Integrated majors capture downstream margins when gasoline prices rally."
+    },
+    {
+      "src": "UNG",
+      "dst": "XOP",
+      "channel": "revenue_demand",
+      "weight": 0.14,
+      "substitutability_sigma": 0.4,
+      "slack_buffer_B": 0.28,
+      "effective_weight": 0.1421875,
+      "rationale": "Gas-weighted U.S. E&Ps represent a meaningful share of XOP holdings."
+    },
+    {
+      "src": "USO",
+      "dst": "CORP_CVX",
+      "channel": "revenue_demand",
+      "weight": 0.22,
+      "substitutability_sigma": 0.36,
+      "slack_buffer_B": 0.32,
+      "effective_weight": 0.22,
+      "rationale": "Chevron Permian/U.S. liquids earnings track front-month WTI."
+    },
+    {
+      "src": "USO",
+      "dst": "CORP_DAL",
+      "channel": "input_cost",
+      "weight": -0.18,
+      "substitutability_sigma": 0.34,
+      "slack_buffer_B": 0.26,
+      "effective_weight": -0.19,
+      "rationale": "Crude input price passes directly into airline jet-fuel cost curves."
+    },
+    {
+      "src": "USO",
+      "dst": "CORP_UAL",
+      "channel": "input_cost",
+      "weight": -0.18,
+      "substitutability_sigma": 0.34,
+      "slack_buffer_B": 0.26,
+      "effective_weight": -0.19,
+      "rationale": "Higher crude elevates fuel expense across United's global fleet."
+    },
+    {
+      "src": "USO",
+      "dst": "CORP_XOM",
+      "channel": "revenue_demand",
+      "weight": 0.22,
+      "substitutability_sigma": 0.36,
+      "slack_buffer_B": 0.3,
+      "effective_weight": 0.22338462,
+      "rationale": "Permian WTI realizations flow directly into Exxon upstream revenue."
+    },
+    {
+      "src": "USO",
+      "dst": "OIH",
+      "channel": "revenue_demand",
+      "weight": 0.28,
+      "substitutability_sigma": 0.32,
+      "slack_buffer_B": 0.26,
+      "effective_weight": 0.29777778,
+      "rationale": "WTI incentives drive North American completion and drilling activity."
+    },
+    {
+      "src": "USO",
+      "dst": "XLE",
+      "channel": "revenue_demand",
+      "weight": 0.24,
+      "substitutability_sigma": 0.35,
+      "slack_buffer_B": 0.35,
+      "effective_weight": 0.23555556,
+      "rationale": "WTI crude price changes drive large-cap U.S. energy sector multiples."
+    },
+    {
+      "src": "USO",
+      "dst": "XOP",
+      "channel": "revenue_demand",
+      "weight": 0.32,
+      "substitutability_sigma": 0.3,
+      "slack_buffer_B": 0.28,
+      "effective_weight": 0.3375,
+      "rationale": "U.S. shale E&Ps exhibit high operating leverage to WTI crude."
+    },
+    {
+      "src": "UUP",
+      "dst": "SLV",
+      "channel": "liquidity_funding",
+      "weight": -0.08,
+      "substitutability_sigma": 0.55,
+      "slack_buffer_B": 0.38,
+      "effective_weight": -0.07101449,
+      "rationale": "Stronger USD creates modest currency-denomination headwind for silver."
+    }
+  ],
+  "scenarios": {
+    "hormuz_shock": {
+      "initial_shocks": {
+        "CHOKE_HORMUZ": 1.0
+      },
+      "channels": [
+        "supply_volume",
+        "input_cost",
+        "revenue_demand",
+        "regulatory_access",
+        "liquidity_funding",
+        "risk_off_hedge"
+      ],
+      "delta_x": {
+        "BDRY": 0.0,
+        "BNO": 0.60458264,
+        "BN_CONTAINER_FLEET": 0.05599198,
+        "BN_COWOS_PKG": 0.0,
+        "BN_DRY_BULK": 0.0,
+        "BN_EUV_LITHO": 0.0,
+        "BN_GRAIN_EXPORT": 0.0,
+        "BN_HBM_MEM": 0.0,
+        "BN_LNG_LIQ": 0.49111579,
+        "BN_REFINERY_CRACK": 0.40782371,
+        "BN_SUBSEA_CABLE": 0.0,
+        "BN_VLCC_TANKER": 0.513,
+        "BOAT": 0.22140007,
+        "CHOKE_BAB_EL_MANDEB": 0.0,
+        "CHOKE_BOSPORUS": 0.0,
+        "CHOKE_DANISH_STRAITS": 0.0,
+        "CHOKE_GIBRALTAR": 0.0,
+        "CHOKE_HORMUZ": 1.0,
+        "CHOKE_MALACCA": 0.0,
+        "CHOKE_PANAMA": 0.0,
+        "CHOKE_SUEZ": 0.0,
+        "CHOKE_TAIWAN_STRAIT": 0.0,
+        "CORP_AMD": 0.0,
+        "CORP_ASML": 0.0,
+        "CORP_AVGO": 0.0,
+        "CORP_CVX": 0.29440421,
+        "CORP_DAL": -0.37049736,
+        "CORP_INTC": 0.0,
+        "CORP_LMT": 0.14953846,
+        "CORP_MAERSK": 0.02184771,
+        "CORP_MU": 0.0,
+        "CORP_NVDA": 0.0,
+        "CORP_RTX": 0.16449231,
+        "CORP_SHEL": 0.26600983,
+        "CORP_TSM": 0.0,
+        "CORP_UAL": -0.39479237,
+        "CORP_XOM": 0.33830778,
+        "GLD": 0.14201379,
+        "IEF": 0.06510054,
+        "ITA": 0.07034289,
+        "JETS": -0.16754105,
+        "OIH": 0.28170813,
+        "PORT_KAOHSIUNG": 0.0,
+        "PORT_ROTTERDAM": 0.0,
+        "PORT_SINGAPORE": 0.19378125,
+        "QQQ": -0.1241529,
+        "REG_OPEC_SPARECAP": 0.28054687,
+        "REG_SANCTIONS_ENERGY": 0.0,
+        "REG_US_BIS": 0.0,
+        "SLV": 0.11364918,
+        "SMH": -0.11885714,
+        "SOXX": 0.0,
+        "SPY": -0.1454718,
+        "TLT": 0.054,
+        "UGA": 0.33644031,
+        "UNG": 0.21706133,
+        "USO": 0.51087541,
+        "UUP": 0.09792,
+        "XLE": 0.37200556,
+        "XOP": 0.27396155
+      },
+      "etf_delta_x": {
+        "USO": 0.51087541,
+        "BNO": 0.60458264,
+        "UNG": 0.21706133,
+        "UGA": 0.33644031,
+        "XLE": 0.37200556,
+        "XOP": 0.27396155,
+        "OIH": 0.28170813,
+        "ITA": 0.07034289,
+        "JETS": -0.16754105,
+        "BDRY": 0.0,
+        "BOAT": 0.22140007,
+        "SMH": -0.11885714,
+        "SOXX": 0.0,
+        "GLD": 0.14201379,
+        "SLV": 0.11364918,
+        "TLT": 0.054,
+        "IEF": 0.06510054,
+        "UUP": 0.09792,
+        "SPY": -0.1454718,
+        "QQQ": -0.1241529
+      },
+      "spectral_radius_unscaled": 0.46563195,
+      "gamma_requested": 0.72,
+      "gamma_effective": 0.72,
+      "spectral_radius_effective": 0.335255,
+      "spectral_clamped": false,
+      "neumann_iterations": 5,
+      "neumann_vs_exact_max_diff": 1.11e-16,
+      "top_paths": [
+        {
+          "source": "CHOKE_HORMUZ",
+          "target": "BN_VLCC_TANKER",
+          "depth": 1,
+          "total_contribution": 0.513,
+          "hops": [
+            {
+              "src": "CHOKE_HORMUZ",
+              "dst": "BN_VLCC_TANKER",
+              "channel": "supply_volume",
+              "weight": 0.58,
+              "substitutability_sigma": 0.15,
+              "slack_buffer_B": 0.16,
+              "effective_weight": 0.7125,
+              "contribution": 0.513,
+              "rationale": "Gulf crude export stranding & floating-storage absorption tighten VLCC supply."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_HORMUZ",
+          "target": "BN_LNG_LIQ",
+          "depth": 1,
+          "total_contribution": 0.49111579,
+          "hops": [
+            {
+              "src": "CHOKE_HORMUZ",
+              "dst": "BN_LNG_LIQ",
+              "channel": "supply_volume",
+              "weight": 0.54,
+              "substitutability_sigma": 0.12,
+              "slack_buffer_B": 0.14,
+              "effective_weight": 0.68210526,
+              "contribution": 0.49111579,
+              "rationale": "Qatar/UAE Ras Laffan LNG cargoes transit Hormuz with minimal pipeline bypass."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_HORMUZ",
+          "target": "BNO",
+          "depth": 1,
+          "total_contribution": 0.4327082,
+          "hops": [
+            {
+              "src": "CHOKE_HORMUZ",
+              "dst": "BNO",
+              "channel": "supply_volume",
+              "weight": 0.52,
+              "substitutability_sigma": 0.18,
+              "slack_buffer_B": 0.22,
+              "effective_weight": 0.60098361,
+              "contribution": 0.4327082,
+              "rationale": "Seaborne Brent benchmark reacts directly to Persian Gulf supply outages."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_HORMUZ",
+          "target": "USO",
+          "depth": 1,
+          "total_contribution": 0.37463607,
+          "hops": [
+            {
+              "src": "CHOKE_HORMUZ",
+              "dst": "USO",
+              "channel": "supply_volume",
+              "weight": 0.46,
+              "substitutability_sigma": 0.24,
+              "slack_buffer_B": 0.22,
+              "effective_weight": 0.52032787,
+              "contribution": 0.37463607,
+              "rationale": "Global crude fungibility transmits Gulf supply shock directly into WTI."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_HORMUZ",
+          "target": "BN_REFINERY_CRACK",
+          "depth": 1,
+          "total_contribution": 0.36235862,
+          "hops": [
+            {
+              "src": "CHOKE_HORMUZ",
+              "dst": "BN_REFINERY_CRACK",
+              "channel": "supply_volume",
+              "weight": 0.42,
+              "substitutability_sigma": 0.22,
+              "slack_buffer_B": 0.16,
+              "effective_weight": 0.50327586,
+              "contribution": 0.36235862,
+              "rationale": "Middle East middle-distillate and crude feedstock losses widen crack spreads."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_HORMUZ",
+          "target": "REG_OPEC_SPARECAP",
+          "depth": 1,
+          "total_contribution": 0.28054687,
+          "hops": [
+            {
+              "src": "CHOKE_HORMUZ",
+              "dst": "REG_OPEC_SPARECAP",
+              "channel": "regulatory_access",
+              "weight": 0.35,
+              "substitutability_sigma": 0.15,
+              "slack_buffer_B": 0.28,
+              "effective_weight": 0.38964844,
+              "contribution": 0.28054687,
+              "rationale": "Gulf spare capacity is largely stranded behind Hormuz during strait closure."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_HORMUZ",
+          "target": "CORP_UAL",
+          "depth": 1,
+          "total_contribution": -0.23485714,
+          "hops": [
+            {
+              "src": "CHOKE_HORMUZ",
+              "dst": "CORP_UAL",
+              "channel": "input_cost",
+              "weight": -0.3,
+              "substitutability_sigma": 0.26,
+              "slack_buffer_B": 0.26,
+              "effective_weight": -0.32619048,
+              "contribution": -0.23485714,
+              "rationale": "Long-haul international routes face jet-fuel spikes and Middle East detours."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_HORMUZ",
+          "target": "CORP_DAL",
+          "depth": 1,
+          "total_contribution": -0.2176,
+          "hops": [
+            {
+              "src": "CHOKE_HORMUZ",
+              "dst": "CORP_DAL",
+              "channel": "input_cost",
+              "weight": -0.28,
+              "substitutability_sigma": 0.28,
+              "slack_buffer_B": 0.26,
+              "effective_weight": -0.30222222,
+              "contribution": -0.2176,
+              "rationale": "Jet fuel is a top airline operating cost with limited short-run hedge cover."
+            }
+          ]
+        }
+      ],
+      "graph_hash": "aa8b67323a1de837a523e3cf5fe25dbc5f0c74c2a6f8629b5690786249edaa35",
+      "source_node": "CHOKE_HORMUZ",
+      "magnitude": 1.0,
+      "description": "Strait of Hormuz closure disrupting Gulf crude, LNG, and tanker transits."
+    },
+    "red_sea_shock": {
+      "initial_shocks": {
+        "CHOKE_BAB_EL_MANDEB": 1.0
+      },
+      "channels": [
+        "supply_volume",
+        "input_cost",
+        "revenue_demand",
+        "regulatory_access",
+        "liquidity_funding",
+        "risk_off_hedge"
+      ],
+      "delta_x": {
+        "BDRY": 0.10860558,
+        "BNO": 0.25643554,
+        "BN_CONTAINER_FLEET": 0.69044333,
+        "BN_COWOS_PKG": 0.0,
+        "BN_DRY_BULK": 0.2161152,
+        "BN_EUV_LITHO": 0.0,
+        "BN_GRAIN_EXPORT": 0.0,
+        "BN_HBM_MEM": 0.0,
+        "BN_LNG_LIQ": 0.30856671,
+        "BN_REFINERY_CRACK": 0.1383818,
+        "BN_SUBSEA_CABLE": 0.30972203,
+        "BN_VLCC_TANKER": 0.2870069,
+        "BOAT": 0.4367923,
+        "CHOKE_BAB_EL_MANDEB": 1.0,
+        "CHOKE_BOSPORUS": 0.0,
+        "CHOKE_DANISH_STRAITS": 0.0,
+        "CHOKE_GIBRALTAR": 0.09389952,
+        "CHOKE_HORMUZ": 0.0,
+        "CHOKE_MALACCA": 0.0,
+        "CHOKE_PANAMA": 0.0,
+        "CHOKE_SUEZ": 0.541728,
+        "CHOKE_TAIWAN_STRAIT": 0.0,
+        "CORP_AMD": 0.0,
+        "CORP_ASML": 0.0,
+        "CORP_AVGO": -0.03390695,
+        "CORP_CVX": 0.0762388,
+        "CORP_DAL": -0.03307895,
+        "CORP_INTC": 0.0,
+        "CORP_LMT": 0.10273846,
+        "CORP_MAERSK": 0.29018996,
+        "CORP_MU": 0.0,
+        "CORP_NVDA": 0.0,
+        "CORP_RTX": 0.11741538,
+        "CORP_SHEL": 0.13502288,
+        "CORP_TSM": 0.0,
+        "CORP_UAL": -0.03546703,
+        "CORP_XOM": 0.10229336,
+        "GLD": 0.08863448,
+        "IEF": 0.0,
+        "ITA": 0.04938021,
+        "JETS": -0.01500643,
+        "OIH": 0.07204146,
+        "PORT_KAOHSIUNG": 0.0,
+        "PORT_ROTTERDAM": 0.19295785,
+        "PORT_SINGAPORE": 0.0,
+        "QQQ": -0.0300601,
+        "REG_OPEC_SPARECAP": 0.0,
+        "REG_SANCTIONS_ENERGY": 0.0,
+        "REG_US_BIS": 0.0,
+        "SLV": 0.01286326,
+        "SMH": -0.00426259,
+        "SOXX": -0.00473765,
+        "SPY": -0.08079875,
+        "TLT": 0.0,
+        "UGA": 0.0491425,
+        "UNG": 0.09762638,
+        "USO": 0.0359088,
+        "UUP": 0.06,
+        "XLE": 0.10183475,
+        "XOP": 0.07284106
+      },
+      "etf_delta_x": {
+        "USO": 0.0359088,
+        "BNO": 0.25643554,
+        "UNG": 0.09762638,
+        "UGA": 0.0491425,
+        "XLE": 0.10183475,
+        "XOP": 0.07284106,
+        "OIH": 0.07204146,
+        "ITA": 0.04938021,
+        "JETS": -0.01500643,
+        "BDRY": 0.10860558,
+        "BOAT": 0.4367923,
+        "SMH": -0.00426259,
+        "SOXX": -0.00473765,
+        "GLD": 0.08863448,
+        "SLV": 0.01286326,
+        "TLT": 0.0,
+        "IEF": 0.0,
+        "UUP": 0.06,
+        "SPY": -0.08079875,
+        "QQQ": -0.0300601
+      },
+      "spectral_radius_unscaled": 0.46563195,
+      "gamma_requested": 0.72,
+      "gamma_effective": 0.72,
+      "spectral_radius_effective": 0.335255,
+      "spectral_clamped": false,
+      "neumann_iterations": 7,
+      "neumann_vs_exact_max_diff": 5.551e-17,
+      "top_paths": [
+        {
+          "source": "CHOKE_BAB_EL_MANDEB",
+          "target": "CHOKE_SUEZ",
+          "depth": 1,
+          "total_contribution": 0.541728,
+          "hops": [
+            {
+              "src": "CHOKE_BAB_EL_MANDEB",
+              "dst": "CHOKE_SUEZ",
+              "channel": "supply_volume",
+              "weight": 0.66,
+              "substitutability_sigma": 0.15,
+              "slack_buffer_B": 0.25,
+              "effective_weight": 0.7524,
+              "contribution": 0.541728,
+              "rationale": "Southern Red Sea threat collapses Suez Canal northbound/southbound transits."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_BAB_EL_MANDEB",
+          "target": "BN_CONTAINER_FLEET",
+          "depth": 1,
+          "total_contribution": 0.45442623,
+          "hops": [
+            {
+              "src": "CHOKE_BAB_EL_MANDEB",
+              "dst": "BN_CONTAINER_FLEET",
+              "channel": "supply_volume",
+              "weight": 0.55,
+              "substitutability_sigma": 0.2,
+              "slack_buffer_B": 0.22,
+              "effective_weight": 0.63114754,
+              "contribution": 0.45442623,
+              "rationale": "Cape of Good Hope rerouting adds 10-14 days per voyage, absorbing TEU fleet."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_BAB_EL_MANDEB",
+          "target": "BN_SUBSEA_CABLE",
+          "depth": 1,
+          "total_contribution": 0.30972203,
+          "hops": [
+            {
+              "src": "CHOKE_BAB_EL_MANDEB",
+              "dst": "BN_SUBSEA_CABLE",
+              "channel": "supply_volume",
+              "weight": 0.36,
+              "substitutability_sigma": 0.18,
+              "slack_buffer_B": 0.18,
+              "effective_weight": 0.43016949,
+              "contribution": 0.30972203,
+              "rationale": "High density of Europe-Asia cables runs through narrow Red Sea seabed."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_BAB_EL_MANDEB",
+          "target": "BN_VLCC_TANKER",
+          "depth": 1,
+          "total_contribution": 0.2870069,
+          "hops": [
+            {
+              "src": "CHOKE_BAB_EL_MANDEB",
+              "dst": "BN_VLCC_TANKER",
+              "channel": "supply_volume",
+              "weight": 0.34,
+              "substitutability_sigma": 0.28,
+              "slack_buffer_B": 0.16,
+              "effective_weight": 0.39862069,
+              "contribution": 0.2870069,
+              "rationale": "Product and crude tankers rerouting around Africa lift global ton-miles."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_BAB_EL_MANDEB",
+          "target": "BN_DRY_BULK",
+          "depth": 1,
+          "total_contribution": 0.2161152,
+          "hops": [
+            {
+              "src": "CHOKE_BAB_EL_MANDEB",
+              "dst": "BN_DRY_BULK",
+              "channel": "supply_volume",
+              "weight": 0.28,
+              "substitutability_sigma": 0.32,
+              "slack_buffer_B": 0.25,
+              "effective_weight": 0.30016,
+              "contribution": 0.2161152,
+              "rationale": "Grain and dry bulk diversions expand vessel-days and tighten charter supply."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_BAB_EL_MANDEB",
+          "target": "BN_LNG_LIQ",
+          "depth": 1,
+          "total_contribution": 0.20463158,
+          "hops": [
+            {
+              "src": "CHOKE_BAB_EL_MANDEB",
+              "dst": "BN_LNG_LIQ",
+              "channel": "supply_volume",
+              "weight": 0.24,
+              "substitutability_sigma": 0.3,
+              "slack_buffer_B": 0.14,
+              "effective_weight": 0.28421053,
+              "contribution": 0.20463158,
+              "rationale": "Qatari LNG voyages to Europe lengthen via Cape detour, tightening carriers."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_BAB_EL_MANDEB",
+          "target": "PORT_ROTTERDAM",
+          "depth": 2,
+          "total_contribution": 0.17954033,
+          "hops": [
+            {
+              "src": "CHOKE_BAB_EL_MANDEB",
+              "dst": "CHOKE_SUEZ",
+              "channel": "supply_volume",
+              "weight": 0.66,
+              "substitutability_sigma": 0.15,
+              "slack_buffer_B": 0.25,
+              "effective_weight": 0.7524,
+              "contribution": 0.541728,
+              "rationale": "Southern Red Sea threat collapses Suez Canal northbound/southbound transits."
+            },
+            {
+              "src": "CHOKE_SUEZ",
+              "dst": "PORT_ROTTERDAM",
+              "channel": "supply_volume",
+              "weight": 0.44,
+              "substitutability_sigma": 0.28,
+              "slack_buffer_B": 0.3,
+              "effective_weight": 0.46030769,
+              "contribution": 0.17954033,
+              "rationale": "Asia-Europe vessel bunching and arrival delays congest Rotterdam terminals."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_BAB_EL_MANDEB",
+          "target": "CORP_MAERSK",
+          "depth": 2,
+          "total_contribution": 0.17731418,
+          "hops": [
+            {
+              "src": "CHOKE_BAB_EL_MANDEB",
+              "dst": "BN_CONTAINER_FLEET",
+              "channel": "supply_volume",
+              "weight": 0.55,
+              "substitutability_sigma": 0.2,
+              "slack_buffer_B": 0.22,
+              "effective_weight": 0.63114754,
+              "contribution": 0.45442623,
+              "rationale": "Cape of Good Hope rerouting adds 10-14 days per voyage, absorbing TEU fleet."
+            },
+            {
+              "src": "BN_CONTAINER_FLEET",
+              "dst": "CORP_MAERSK",
+              "channel": "supply_volume",
+              "weight": 0.48,
+              "substitutability_sigma": 0.2,
+              "slack_buffer_B": 0.24,
+              "effective_weight": 0.54193548,
+              "contribution": 0.17731418,
+              "rationale": "Tight global TEU capacity lifts contract and spot liner freight rates."
+            }
+          ]
+        }
+      ],
+      "graph_hash": "aa8b67323a1de837a523e3cf5fe25dbc5f0c74c2a6f8629b5690786249edaa35",
+      "source_node": "CHOKE_BAB_EL_MANDEB",
+      "magnitude": 1.0,
+      "description": "Bab el-Mandeb disruption forcing Cape of Good Hope maritime rerouting."
+    },
+    "taiwan_shock": {
+      "initial_shocks": {
+        "CHOKE_TAIWAN_STRAIT": 1.0
+      },
+      "channels": [
+        "supply_volume",
+        "input_cost",
+        "revenue_demand",
+        "regulatory_access",
+        "liquidity_funding",
+        "risk_off_hedge"
+      ],
+      "delta_x": {
+        "BDRY": 0.02124473,
+        "BNO": 0.10182481,
+        "BN_CONTAINER_FLEET": 0.47033441,
+        "BN_COWOS_PKG": 1.02138535,
+        "BN_DRY_BULK": 0.04227508,
+        "BN_EUV_LITHO": 0.04840176,
+        "BN_GRAIN_EXPORT": 0.0,
+        "BN_HBM_MEM": 0.5460795,
+        "BN_LNG_LIQ": 0.03399312,
+        "BN_REFINERY_CRACK": 0.06053292,
+        "BN_SUBSEA_CABLE": 0.36518644,
+        "BN_VLCC_TANKER": 0.05567839,
+        "BOAT": 0.32557979,
+        "CHOKE_BAB_EL_MANDEB": 0.0,
+        "CHOKE_BOSPORUS": 0.0,
+        "CHOKE_DANISH_STRAITS": 0.0,
+        "CHOKE_GIBRALTAR": 0.0,
+        "CHOKE_HORMUZ": 0.0,
+        "CHOKE_MALACCA": 0.18122034,
+        "CHOKE_PANAMA": 0.0,
+        "CHOKE_SUEZ": 0.0,
+        "CHOKE_TAIWAN_STRAIT": 1.0,
+        "CORP_AMD": -0.8140764,
+        "CORP_ASML": -0.20007342,
+        "CORP_AVGO": -0.58562734,
+        "CORP_CVX": 0.02984685,
+        "CORP_DAL": -0.16641688,
+        "CORP_INTC": 0.04022384,
+        "CORP_LMT": 0.23095385,
+        "CORP_MAERSK": 0.18352145,
+        "CORP_MU": -0.20692451,
+        "CORP_NVDA": -1.03570783,
+        "CORP_RTX": 0.21555692,
+        "CORP_SHEL": 0.03427468,
+        "CORP_TSM": -0.89003667,
+        "CORP_UAL": -0.21637579,
+        "CORP_XOM": 0.03256645,
+        "GLD": 0.2266003,
+        "IEF": 0.14965992,
+        "ITA": 0.09944359,
+        "JETS": -0.08380288,
+        "OIH": 0.02616046,
+        "PORT_KAOHSIUNG": 0.65814261,
+        "PORT_ROTTERDAM": 0.0,
+        "PORT_SINGAPORE": 0.08848083,
+        "QQQ": -0.4896461,
+        "REG_OPEC_SPARECAP": 0.0,
+        "REG_SANCTIONS_ENERGY": 0.0,
+        "REG_US_BIS": 0.0,
+        "SLV": 0.1401205,
+        "SMH": -0.63129459,
+        "SOXX": -0.52503077,
+        "SPY": -0.30793442,
+        "TLT": 0.148608,
+        "UGA": 0.02149661,
+        "UNG": 0.00682538,
+        "USO": 0.00696619,
+        "UUP": 0.16224,
+        "XLE": 0.03603228,
+        "XOP": 0.02388166
+      },
+      "etf_delta_x": {
+        "USO": 0.00696619,
+        "BNO": 0.10182481,
+        "UNG": 0.00682538,
+        "UGA": 0.02149661,
+        "XLE": 0.03603228,
+        "XOP": 0.02388166,
+        "OIH": 0.02616046,
+        "ITA": 0.09944359,
+        "JETS": -0.08380288,
+        "BDRY": 0.02124473,
+        "BOAT": 0.32557979,
+        "SMH": -0.63129459,
+        "SOXX": -0.52503077,
+        "GLD": 0.2266003,
+        "SLV": 0.1401205,
+        "TLT": 0.148608,
+        "IEF": 0.14965992,
+        "UUP": 0.16224,
+        "SPY": -0.30793442,
+        "QQQ": -0.4896461
+      },
+      "spectral_radius_unscaled": 0.46563195,
+      "gamma_requested": 0.72,
+      "gamma_effective": 0.72,
+      "spectral_radius_effective": 0.335255,
+      "spectral_clamped": false,
+      "neumann_iterations": 24,
+      "neumann_vs_exact_max_diff": 9.736e-12,
+      "top_paths": [
+        {
+          "source": "CHOKE_TAIWAN_STRAIT",
+          "target": "CORP_TSM",
+          "depth": 1,
+          "total_contribution": -0.6615,
+          "hops": [
+            {
+              "src": "CHOKE_TAIWAN_STRAIT",
+              "dst": "CORP_TSM",
+              "channel": "supply_volume",
+              "weight": -0.7,
+              "substitutability_sigma": 0.06,
+              "slack_buffer_B": 0.12,
+              "effective_weight": -0.91875,
+              "contribution": -0.6615,
+              "rationale": "Overwhelming concentration of leading-edge wafer fabs lies inside Taiwan."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_TAIWAN_STRAIT",
+          "target": "PORT_KAOHSIUNG",
+          "depth": 1,
+          "total_contribution": 0.65814261,
+          "hops": [
+            {
+              "src": "CHOKE_TAIWAN_STRAIT",
+              "dst": "PORT_KAOHSIUNG",
+              "channel": "supply_volume",
+              "weight": 0.72,
+              "substitutability_sigma": 0.08,
+              "slack_buffer_B": 0.15,
+              "effective_weight": 0.91408696,
+              "contribution": 0.65814261,
+              "rationale": "Taiwan's primary deep-water export port shuts down under strait blockade."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_TAIWAN_STRAIT",
+          "target": "BN_COWOS_PKG",
+          "depth": 1,
+          "total_contribution": 0.6468,
+          "hops": [
+            {
+              "src": "CHOKE_TAIWAN_STRAIT",
+              "dst": "BN_COWOS_PKG",
+              "channel": "supply_volume",
+              "weight": 0.66,
+              "substitutability_sigma": 0.06,
+              "slack_buffer_B": 0.08,
+              "effective_weight": 0.89833333,
+              "contribution": 0.6468,
+              "rationale": "Global CoWoS advanced packaging capacity is concentrated in Taiwan."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_TAIWAN_STRAIT",
+          "target": "BN_CONTAINER_FLEET",
+          "depth": 1,
+          "total_contribution": 0.38278033,
+          "hops": [
+            {
+              "src": "CHOKE_TAIWAN_STRAIT",
+              "dst": "BN_CONTAINER_FLEET",
+              "channel": "supply_volume",
+              "weight": 0.46,
+              "substitutability_sigma": 0.18,
+              "slack_buffer_B": 0.22,
+              "effective_weight": 0.53163934,
+              "contribution": 0.38278033,
+              "rationale": "Nearly half of global container fleet transits Taiwan Strait trade lanes."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_TAIWAN_STRAIT",
+          "target": "BN_SUBSEA_CABLE",
+          "depth": 1,
+          "total_contribution": 0.36518644,
+          "hops": [
+            {
+              "src": "CHOKE_TAIWAN_STRAIT",
+              "dst": "BN_SUBSEA_CABLE",
+              "channel": "supply_volume",
+              "weight": 0.42,
+              "substitutability_sigma": 0.15,
+              "slack_buffer_B": 0.18,
+              "effective_weight": 0.50720339,
+              "contribution": 0.36518644,
+              "rationale": "Dense trans-Pacific subsea cable corridors traverse the Taiwan Strait."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_TAIWAN_STRAIT",
+          "target": "BN_HBM_MEM",
+          "depth": 1,
+          "total_contribution": 0.31824,
+          "hops": [
+            {
+              "src": "CHOKE_TAIWAN_STRAIT",
+              "dst": "BN_HBM_MEM",
+              "channel": "supply_volume",
+              "weight": 0.34,
+              "substitutability_sigma": 0.14,
+              "slack_buffer_B": 0.1,
+              "effective_weight": 0.442,
+              "contribution": 0.31824,
+              "rationale": "Adjacent East Asian shipping/air-freight risk tightens Korean HBM logistics."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_TAIWAN_STRAIT",
+          "target": "CORP_NVDA",
+          "depth": 2,
+          "total_contribution": -0.29962407,
+          "hops": [
+            {
+              "src": "CHOKE_TAIWAN_STRAIT",
+              "dst": "BN_COWOS_PKG",
+              "channel": "supply_volume",
+              "weight": 0.66,
+              "substitutability_sigma": 0.06,
+              "slack_buffer_B": 0.08,
+              "effective_weight": 0.89833333,
+              "contribution": 0.6468,
+              "rationale": "Global CoWoS advanced packaging capacity is concentrated in Taiwan."
+            },
+            {
+              "src": "BN_COWOS_PKG",
+              "dst": "CORP_NVDA",
+              "channel": "supply_volume",
+              "weight": -0.52,
+              "substitutability_sigma": 0.08,
+              "slack_buffer_B": 0.18,
+              "effective_weight": -0.64338983,
+              "contribution": -0.29962407,
+              "rationale": "AI GPU output is directly gated by TSMC CoWoS interposer capacity."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_TAIWAN_STRAIT",
+          "target": "CORP_NVDA",
+          "depth": 2,
+          "total_contribution": -0.25929006,
+          "hops": [
+            {
+              "src": "CHOKE_TAIWAN_STRAIT",
+              "dst": "CORP_TSM",
+              "channel": "supply_volume",
+              "weight": -0.7,
+              "substitutability_sigma": 0.06,
+              "slack_buffer_B": 0.12,
+              "effective_weight": -0.91875,
+              "contribution": -0.6615,
+              "rationale": "Overwhelming concentration of leading-edge wafer fabs lies inside Taiwan."
+            },
+            {
+              "src": "CORP_TSM",
+              "dst": "CORP_NVDA",
+              "channel": "supply_volume",
+              "weight": 0.44,
+              "substitutability_sigma": 0.08,
+              "slack_buffer_B": 0.18,
+              "effective_weight": 0.54440678,
+              "contribution": -0.25929006,
+              "rationale": "NVIDIA flagship GPUs are manufactured exclusively at TSMC leading nodes."
+            }
+          ]
+        }
+      ],
+      "graph_hash": "aa8b67323a1de837a523e3cf5fe25dbc5f0c74c2a6f8629b5690786249edaa35",
+      "source_node": "CHOKE_TAIWAN_STRAIT",
+      "magnitude": 1.0,
+      "description": "Taiwan Strait blockade halting Kaohsiung flows and leading-edge fabs."
+    },
+    "panama_shock": {
+      "initial_shocks": {
+        "CHOKE_PANAMA": 1.0
+      },
+      "channels": [
+        "supply_volume",
+        "input_cost",
+        "revenue_demand",
+        "regulatory_access",
+        "liquidity_funding",
+        "risk_off_hedge"
+      ],
+      "delta_x": {
+        "BDRY": 0.40641567,
+        "BNO": 0.07613115,
+        "BN_CONTAINER_FLEET": 0.3027541,
+        "BN_COWOS_PKG": 0.0,
+        "BN_DRY_BULK": 0.313344,
+        "BN_EUV_LITHO": 0.0,
+        "BN_GRAIN_EXPORT": 0.0,
+        "BN_HBM_MEM": 0.0,
+        "BN_LNG_LIQ": 0.25389474,
+        "BN_REFINERY_CRACK": 0.14635862,
+        "BN_SUBSEA_CABLE": 0.0,
+        "BN_VLCC_TANKER": 0.0,
+        "BOAT": 0.39331917,
+        "CHOKE_BAB_EL_MANDEB": 0.0,
+        "CHOKE_BOSPORUS": 0.0,
+        "CHOKE_DANISH_STRAITS": 0.0,
+        "CHOKE_GIBRALTAR": 0.0,
+        "CHOKE_HORMUZ": 0.0,
+        "CHOKE_MALACCA": 0.0,
+        "CHOKE_PANAMA": 1.0,
+        "CHOKE_SUEZ": 0.0,
+        "CHOKE_TAIWAN_STRAIT": 0.0,
+        "CORP_AMD": 0.0,
+        "CORP_ASML": 0.0,
+        "CORP_AVGO": 0.0,
+        "CORP_CVX": 0.03469236,
+        "CORP_DAL": -0.02979025,
+        "CORP_INTC": 0.0,
+        "CORP_LMT": 0.0,
+        "CORP_MAERSK": 0.1181327,
+        "CORP_MU": 0.0,
+        "CORP_NVDA": 0.0,
+        "CORP_RTX": 0.0,
+        "CORP_SHEL": 0.05907021,
+        "CORP_TSM": 0.0,
+        "CORP_UAL": -0.03231598,
+        "CORP_XOM": 0.05841001,
+        "GLD": 0.04257931,
+        "IEF": 0.0,
+        "ITA": 0.0,
+        "JETS": -0.01359661,
+        "OIH": 0.02312406,
+        "PORT_KAOHSIUNG": 0.0,
+        "PORT_ROTTERDAM": 0.0,
+        "PORT_SINGAPORE": 0.0,
+        "QQQ": 0.0,
+        "REG_OPEC_SPARECAP": 0.0,
+        "REG_SANCTIONS_ENERGY": 0.0,
+        "REG_US_BIS": 0.0,
+        "SLV": 0.00765317,
+        "SMH": 0.0,
+        "SOXX": 0.0,
+        "SPY": -0.0496125,
+        "TLT": 0.0,
+        "UGA": 0.1425559,
+        "UNG": -0.00662121,
+        "USO": 0.0,
+        "UUP": 0.0,
+        "XLE": 0.04933912,
+        "XOP": 0.01538963
+      },
+      "etf_delta_x": {
+        "USO": 0.0,
+        "BNO": 0.07613115,
+        "UNG": -0.00662121,
+        "UGA": 0.1425559,
+        "XLE": 0.04933912,
+        "XOP": 0.01538963,
+        "OIH": 0.02312406,
+        "ITA": 0.0,
+        "JETS": -0.01359661,
+        "BDRY": 0.40641567,
+        "BOAT": 0.39331917,
+        "SMH": 0.0,
+        "SOXX": 0.0,
+        "GLD": 0.04257931,
+        "SLV": 0.00765317,
+        "TLT": 0.0,
+        "IEF": 0.0,
+        "UUP": 0.0,
+        "SPY": -0.0496125,
+        "QQQ": 0.0
+      },
+      "spectral_radius_unscaled": 0.46563195,
+      "gamma_requested": 0.72,
+      "gamma_effective": 0.72,
+      "spectral_radius_effective": 0.335255,
+      "spectral_clamped": false,
+      "neumann_iterations": 4,
+      "neumann_vs_exact_max_diff": 0.0,
+      "top_paths": [
+        {
+          "source": "CHOKE_PANAMA",
+          "target": "BN_DRY_BULK",
+          "depth": 1,
+          "total_contribution": 0.313344,
+          "hops": [
+            {
+              "src": "CHOKE_PANAMA",
+              "dst": "BN_DRY_BULK",
+              "channel": "supply_volume",
+              "weight": 0.4,
+              "substitutability_sigma": 0.28,
+              "slack_buffer_B": 0.25,
+              "effective_weight": 0.4352,
+              "contribution": 0.313344,
+              "rationale": "U.S. Gulf grain shipments reroute around Magellan or Suez, absorbing bulkers."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_PANAMA",
+          "target": "BN_CONTAINER_FLEET",
+          "depth": 1,
+          "total_contribution": 0.3027541,
+          "hops": [
+            {
+              "src": "CHOKE_PANAMA",
+              "dst": "BN_CONTAINER_FLEET",
+              "channel": "supply_volume",
+              "weight": 0.38,
+              "substitutability_sigma": 0.3,
+              "slack_buffer_B": 0.22,
+              "effective_weight": 0.4204918,
+              "contribution": 0.3027541,
+              "rationale": "Draft limits restrict Neo-Panamax loads, diverting cargo via Suez/US rail."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_PANAMA",
+          "target": "BN_LNG_LIQ",
+          "depth": 1,
+          "total_contribution": 0.25389474,
+          "hops": [
+            {
+              "src": "CHOKE_PANAMA",
+              "dst": "BN_LNG_LIQ",
+              "channel": "supply_volume",
+              "weight": 0.3,
+              "substitutability_sigma": 0.32,
+              "slack_buffer_B": 0.14,
+              "effective_weight": 0.35263158,
+              "contribution": 0.25389474,
+              "rationale": "U.S. Gulf Coast LNG carriers detour to Asia, increasing voyage ton-miles."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_PANAMA",
+          "target": "BDRY",
+          "depth": 1,
+          "total_contribution": 0.24894915,
+          "hops": [
+            {
+              "src": "CHOKE_PANAMA",
+              "dst": "BDRY",
+              "channel": "supply_volume",
+              "weight": 0.3,
+              "substitutability_sigma": 0.28,
+              "slack_buffer_B": 0.18,
+              "effective_weight": 0.34576271,
+              "contribution": 0.24894915,
+              "rationale": "Panamax/Supramax bulk queues and detours directly lift dry-bulk spot rates."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_PANAMA",
+          "target": "BOAT",
+          "depth": 1,
+          "total_contribution": 0.20714754,
+          "hops": [
+            {
+              "src": "CHOKE_PANAMA",
+              "dst": "BOAT",
+              "channel": "supply_volume",
+              "weight": 0.26,
+              "substitutability_sigma": 0.3,
+              "slack_buffer_B": 0.22,
+              "effective_weight": 0.28770492,
+              "contribution": 0.20714754,
+              "rationale": "Auction premia and longer canal detours raise maritime shipping earnings."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_PANAMA",
+          "target": "BDRY",
+          "depth": 2,
+          "total_contribution": 0.15746651,
+          "hops": [
+            {
+              "src": "CHOKE_PANAMA",
+              "dst": "BN_DRY_BULK",
+              "channel": "supply_volume",
+              "weight": 0.4,
+              "substitutability_sigma": 0.28,
+              "slack_buffer_B": 0.25,
+              "effective_weight": 0.4352,
+              "contribution": 0.313344,
+              "rationale": "U.S. Gulf grain shipments reroute around Magellan or Suez, absorbing bulkers."
+            },
+            {
+              "src": "BN_DRY_BULK",
+              "dst": "BDRY",
+              "channel": "supply_volume",
+              "weight": 0.58,
+              "substitutability_sigma": 0.16,
+              "slack_buffer_B": 0.18,
+              "effective_weight": 0.6979661,
+              "contribution": 0.15746651,
+              "rationale": "Capesize/Panamax/Supramax fleet tightness directly drives BDRY freight futures."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_PANAMA",
+          "target": "BN_REFINERY_CRACK",
+          "depth": 1,
+          "total_contribution": 0.14635862,
+          "hops": [
+            {
+              "src": "CHOKE_PANAMA",
+              "dst": "BN_REFINERY_CRACK",
+              "channel": "supply_volume",
+              "weight": 0.18,
+              "substitutability_sigma": 0.38,
+              "slack_buffer_B": 0.16,
+              "effective_weight": 0.20327586,
+              "contribution": 0.14635862,
+              "rationale": "Delayed U.S. Gulf refined-product flows tighten Pacific basin diesel supply."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_PANAMA",
+          "target": "CORP_MAERSK",
+          "depth": 2,
+          "total_contribution": 0.1181327,
+          "hops": [
+            {
+              "src": "CHOKE_PANAMA",
+              "dst": "BN_CONTAINER_FLEET",
+              "channel": "supply_volume",
+              "weight": 0.38,
+              "substitutability_sigma": 0.3,
+              "slack_buffer_B": 0.22,
+              "effective_weight": 0.4204918,
+              "contribution": 0.3027541,
+              "rationale": "Draft limits restrict Neo-Panamax loads, diverting cargo via Suez/US rail."
+            },
+            {
+              "src": "BN_CONTAINER_FLEET",
+              "dst": "CORP_MAERSK",
+              "channel": "supply_volume",
+              "weight": 0.48,
+              "substitutability_sigma": 0.2,
+              "slack_buffer_B": 0.24,
+              "effective_weight": 0.54193548,
+              "contribution": 0.1181327,
+              "rationale": "Tight global TEU capacity lifts contract and spot liner freight rates."
+            }
+          ]
+        }
+      ],
+      "graph_hash": "aa8b67323a1de837a523e3cf5fe25dbc5f0c74c2a6f8629b5690786249edaa35",
+      "source_node": "CHOKE_PANAMA",
+      "magnitude": 1.0,
+      "description": "Panama Canal drought/transit curtailment shifting global LNG/bulk/liner routes."
+    },
+    "bis_euv_shock": {
+      "initial_shocks": {
+        "REG_US_BIS": 1.0
+      },
+      "channels": [
+        "supply_volume",
+        "input_cost",
+        "revenue_demand",
+        "regulatory_access",
+        "liquidity_funding",
+        "risk_off_hedge"
+      ],
+      "delta_x": {
+        "BDRY": 0.0,
+        "BNO": 0.0,
+        "BN_CONTAINER_FLEET": 0.0,
+        "BN_COWOS_PKG": 0.53843498,
+        "BN_DRY_BULK": 0.0,
+        "BN_EUV_LITHO": 0.76827945,
+        "BN_GRAIN_EXPORT": 0.0,
+        "BN_HBM_MEM": 0.4383482,
+        "BN_LNG_LIQ": 0.0,
+        "BN_REFINERY_CRACK": 0.0,
+        "BN_SUBSEA_CABLE": 0.0,
+        "BN_VLCC_TANKER": 0.0,
+        "BOAT": 0.0,
+        "CHOKE_BAB_EL_MANDEB": 0.0,
+        "CHOKE_BOSPORUS": 0.0,
+        "CHOKE_DANISH_STRAITS": 0.0,
+        "CHOKE_GIBRALTAR": 0.0,
+        "CHOKE_HORMUZ": 0.0,
+        "CHOKE_MALACCA": 0.0,
+        "CHOKE_PANAMA": 0.0,
+        "CHOKE_SUEZ": 0.0,
+        "CHOKE_TAIWAN_STRAIT": 0.0,
+        "CORP_AMD": -0.6336262,
+        "CORP_ASML": -0.58363811,
+        "CORP_AVGO": -0.41044192,
+        "CORP_CVX": 0.0,
+        "CORP_DAL": 0.0,
+        "CORP_INTC": -0.29424886,
+        "CORP_LMT": 0.0648,
+        "CORP_MAERSK": 0.0,
+        "CORP_MU": -0.41062565,
+        "CORP_NVDA": -0.85867601,
+        "CORP_RTX": 0.0,
+        "CORP_SHEL": 0.0,
+        "CORP_TSM": -0.27588915,
+        "CORP_UAL": 0.0,
+        "CORP_XOM": 0.0,
+        "GLD": 0.04965517,
+        "IEF": 0.03873881,
+        "ITA": 0.01345075,
+        "JETS": 0.0,
+        "OIH": 0.0,
+        "PORT_KAOHSIUNG": 0.0,
+        "PORT_ROTTERDAM": 0.0,
+        "PORT_SINGAPORE": 0.0,
+        "QQQ": -0.28899441,
+        "REG_OPEC_SPARECAP": 0.0,
+        "REG_SANCTIONS_ENERGY": 0.0,
+        "REG_US_BIS": 1.0,
+        "SLV": 0.00679468,
+        "SMH": -0.49617851,
+        "SOXX": -0.44800256,
+        "SPY": -0.12064633,
+        "TLT": 0.03528,
+        "UGA": 0.0,
+        "UNG": 0.0,
+        "USO": 0.0,
+        "UUP": 0.041664,
+        "XLE": 0.0,
+        "XOP": 0.0
+      },
+      "etf_delta_x": {
+        "USO": 0.0,
+        "BNO": 0.0,
+        "UNG": 0.0,
+        "UGA": 0.0,
+        "XLE": 0.0,
+        "XOP": 0.0,
+        "OIH": 0.0,
+        "ITA": 0.01345075,
+        "JETS": 0.0,
+        "BDRY": 0.0,
+        "BOAT": 0.0,
+        "SMH": -0.49617851,
+        "SOXX": -0.44800256,
+        "GLD": 0.04965517,
+        "SLV": 0.00679468,
+        "TLT": 0.03528,
+        "IEF": 0.03873881,
+        "UUP": 0.041664,
+        "SPY": -0.12064633,
+        "QQQ": -0.28899441
+      },
+      "spectral_radius_unscaled": 0.46563195,
+      "gamma_requested": 0.72,
+      "gamma_effective": 0.72,
+      "spectral_radius_effective": 0.335255,
+      "spectral_clamped": false,
+      "neumann_iterations": 24,
+      "neumann_vs_exact_max_diff": 1.445e-11,
+      "top_paths": [
+        {
+          "source": "REG_US_BIS",
+          "target": "BN_EUV_LITHO",
+          "depth": 1,
+          "total_contribution": 0.62708571,
+          "hops": [
+            {
+              "src": "REG_US_BIS",
+              "dst": "BN_EUV_LITHO",
+              "channel": "regulatory_access",
+              "weight": 0.62,
+              "substitutability_sigma": 0.05,
+              "slack_buffer_B": 0.05,
+              "effective_weight": 0.87095238,
+              "contribution": 0.62708571,
+              "rationale": "U.S. BIS FDPR/EAR rules restrict advanced EUV/DUV tool shipments to China."
+            }
+          ]
+        },
+        {
+          "source": "REG_US_BIS",
+          "target": "CORP_ASML",
+          "depth": 1,
+          "total_contribution": -0.34259478,
+          "hops": [
+            {
+              "src": "REG_US_BIS",
+              "dst": "CORP_ASML",
+              "channel": "regulatory_access",
+              "weight": -0.38,
+              "substitutability_sigma": 0.12,
+              "slack_buffer_B": 0.15,
+              "effective_weight": -0.47582609,
+              "contribution": -0.34259478,
+              "rationale": "Tool export curbs directly reduce ASML's addressable China foundry sales."
+            }
+          ]
+        },
+        {
+          "source": "REG_US_BIS",
+          "target": "BN_HBM_MEM",
+          "depth": 1,
+          "total_contribution": 0.31824,
+          "hops": [
+            {
+              "src": "REG_US_BIS",
+              "dst": "BN_HBM_MEM",
+              "channel": "regulatory_access",
+              "weight": 0.34,
+              "substitutability_sigma": 0.14,
+              "slack_buffer_B": 0.1,
+              "effective_weight": 0.442,
+              "contribution": 0.31824,
+              "rationale": "BIS rules extend export licensing limits to advanced HBM memory stacks."
+            }
+          ]
+        },
+        {
+          "source": "REG_US_BIS",
+          "target": "CORP_NVDA",
+          "depth": 1,
+          "total_contribution": -0.29251525,
+          "hops": [
+            {
+              "src": "REG_US_BIS",
+              "dst": "CORP_NVDA",
+              "channel": "regulatory_access",
+              "weight": -0.34,
+              "substitutability_sigma": 0.18,
+              "slack_buffer_B": 0.18,
+              "effective_weight": -0.40627119,
+              "contribution": -0.29251525,
+              "rationale": "Advanced AI GPU licensing caps curtail high-margin China datacenter revenue."
+            }
+          ]
+        },
+        {
+          "source": "REG_US_BIS",
+          "target": "BN_COWOS_PKG",
+          "depth": 1,
+          "total_contribution": 0.288,
+          "hops": [
+            {
+              "src": "REG_US_BIS",
+              "dst": "BN_COWOS_PKG",
+              "channel": "regulatory_access",
+              "weight": 0.3,
+              "substitutability_sigma": 0.12,
+              "slack_buffer_B": 0.08,
+              "effective_weight": 0.4,
+              "contribution": 0.288,
+              "rationale": "AI chip export caps restrict packaged-accelerator delivery destinations."
+            }
+          ]
+        },
+        {
+          "source": "REG_US_BIS",
+          "target": "CORP_AMD",
+          "depth": 1,
+          "total_contribution": -0.2296918,
+          "hops": [
+            {
+              "src": "REG_US_BIS",
+              "dst": "CORP_AMD",
+              "channel": "regulatory_access",
+              "weight": -0.28,
+              "substitutability_sigma": 0.22,
+              "slack_buffer_B": 0.22,
+              "effective_weight": -0.31901639,
+              "contribution": -0.2296918,
+              "rationale": "Accelerator export curbs reduce China AI GPU market access for AMD."
+            }
+          ]
+        },
+        {
+          "source": "REG_US_BIS",
+          "target": "CORP_TSM",
+          "depth": 2,
+          "total_contribution": -0.22518648,
+          "hops": [
+            {
+              "src": "REG_US_BIS",
+              "dst": "BN_EUV_LITHO",
+              "channel": "regulatory_access",
+              "weight": 0.62,
+              "substitutability_sigma": 0.05,
+              "slack_buffer_B": 0.05,
+              "effective_weight": 0.87095238,
+              "contribution": 0.62708571,
+              "rationale": "U.S. BIS FDPR/EAR rules restrict advanced EUV/DUV tool shipments to China."
+            },
+            {
+              "src": "BN_EUV_LITHO",
+              "dst": "CORP_TSM",
+              "channel": "supply_volume",
+              "weight": -0.38,
+              "substitutability_sigma": 0.06,
+              "slack_buffer_B": 0.12,
+              "effective_weight": -0.49875,
+              "contribution": -0.22518648,
+              "rationale": "Leading-edge N3/N2 wafer capacity depends solely on EUV tool deliveries."
+            }
+          ]
+        },
+        {
+          "source": "REG_US_BIS",
+          "target": "CORP_AVGO",
+          "depth": 1,
+          "total_contribution": -0.17787541,
+          "hops": [
+            {
+              "src": "REG_US_BIS",
+              "dst": "CORP_AVGO",
+              "channel": "regulatory_access",
+              "weight": -0.22,
+              "substitutability_sigma": 0.26,
+              "slack_buffer_B": 0.22,
+              "effective_weight": -0.24704918,
+              "contribution": -0.17787541,
+              "rationale": "Export controls constrain custom ASIC/networking sales to restricted entities."
+            }
+          ]
+        }
+      ],
+      "graph_hash": "aa8b67323a1de837a523e3cf5fe25dbc5f0c74c2a6f8629b5690786249edaa35",
+      "source_node": "REG_US_BIS",
+      "magnitude": 1.0,
+      "description": "U.S. BIS export-control tightening on EUV lithography and advanced AI silicon."
+    },
+    "black_sea_shock": {
+      "initial_shocks": {
+        "CHOKE_BOSPORUS": 1.0
+      },
+      "channels": [
+        "supply_volume",
+        "input_cost",
+        "revenue_demand",
+        "regulatory_access",
+        "liquidity_funding",
+        "risk_off_hedge"
+      ],
+      "delta_x": {
+        "BDRY": 0.33967291,
+        "BNO": 0.34977718,
+        "BN_CONTAINER_FLEET": 0.0,
+        "BN_COWOS_PKG": 0.0,
+        "BN_DRY_BULK": 0.44516843,
+        "BN_EUV_LITHO": 0.0,
+        "BN_GRAIN_EXPORT": 0.54144,
+        "BN_HBM_MEM": 0.0,
+        "BN_LNG_LIQ": 0.0,
+        "BN_REFINERY_CRACK": 0.0,
+        "BN_SUBSEA_CABLE": 0.0,
+        "BN_VLCC_TANKER": 0.38189396,
+        "BOAT": 0.20424136,
+        "CHOKE_BAB_EL_MANDEB": 0.0,
+        "CHOKE_BOSPORUS": 1.0,
+        "CHOKE_DANISH_STRAITS": 0.0,
+        "CHOKE_GIBRALTAR": 0.0,
+        "CHOKE_HORMUZ": 0.0,
+        "CHOKE_MALACCA": 0.0,
+        "CHOKE_PANAMA": 0.0,
+        "CHOKE_SUEZ": 0.0,
+        "CHOKE_TAIWAN_STRAIT": 0.0,
+        "CORP_AMD": 0.0,
+        "CORP_ASML": 0.0,
+        "CORP_AVGO": 0.0,
+        "CORP_CVX": 0.11438288,
+        "CORP_DAL": -0.03696311,
+        "CORP_INTC": 0.0,
+        "CORP_LMT": 0.13358769,
+        "CORP_MAERSK": 0.0,
+        "CORP_MU": 0.0,
+        "CORP_NVDA": 0.0,
+        "CORP_RTX": 0.12616615,
+        "CORP_SHEL": 0.11516589,
+        "CORP_TSM": 0.0,
+        "CORP_UAL": -0.03696311,
+        "CORP_XOM": 0.11044717,
+        "GLD": 0.14194712,
+        "IEF": 0.0,
+        "ITA": 0.05787454,
+        "JETS": -0.0161843,
+        "OIH": 0.14357956,
+        "PORT_KAOHSIUNG": 0.0,
+        "PORT_ROTTERDAM": 0.0,
+        "PORT_SINGAPORE": 0.0,
+        "QQQ": 0.0,
+        "REG_OPEC_SPARECAP": 0.0,
+        "REG_SANCTIONS_ENERGY": 0.2805,
+        "REG_US_BIS": 0.0,
+        "SLV": 0.02180261,
+        "SMH": 0.0,
+        "SOXX": 0.0,
+        "SPY": -0.0970025,
+        "TLT": 0.0,
+        "UGA": 0.0,
+        "UNG": 0.16974813,
+        "USO": 0.27019819,
+        "UUP": 0.072576,
+        "XLE": 0.16114268,
+        "XOP": 0.1568566
+      },
+      "etf_delta_x": {
+        "USO": 0.27019819,
+        "BNO": 0.34977718,
+        "UNG": 0.16974813,
+        "UGA": 0.0,
+        "XLE": 0.16114268,
+        "XOP": 0.1568566,
+        "OIH": 0.14357956,
+        "ITA": 0.05787454,
+        "JETS": -0.0161843,
+        "BDRY": 0.33967291,
+        "BOAT": 0.20424136,
+        "SMH": 0.0,
+        "SOXX": 0.0,
+        "GLD": 0.14194712,
+        "SLV": 0.02180261,
+        "TLT": 0.0,
+        "IEF": 0.0,
+        "UUP": 0.072576,
+        "SPY": -0.0970025,
+        "QQQ": 0.0
+      },
+      "spectral_radius_unscaled": 0.46563195,
+      "gamma_requested": 0.72,
+      "gamma_effective": 0.72,
+      "spectral_radius_effective": 0.335255,
+      "spectral_clamped": false,
+      "neumann_iterations": 6,
+      "neumann_vs_exact_max_diff": 5.551e-17,
+      "top_paths": [
+        {
+          "source": "CHOKE_BOSPORUS",
+          "target": "BN_GRAIN_EXPORT",
+          "depth": 1,
+          "total_contribution": 0.54144,
+          "hops": [
+            {
+              "src": "CHOKE_BOSPORUS",
+              "dst": "BN_GRAIN_EXPORT",
+              "channel": "supply_volume",
+              "weight": 0.64,
+              "substitutability_sigma": 0.18,
+              "slack_buffer_B": 0.2,
+              "effective_weight": 0.752,
+              "contribution": 0.54144,
+              "rationale": "Turkish Straits are the sole maritime outlet for Black Sea grain/fertilizer."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_BOSPORUS",
+          "target": "BN_VLCC_TANKER",
+          "depth": 1,
+          "total_contribution": 0.30612414,
+          "hops": [
+            {
+              "src": "CHOKE_BOSPORUS",
+              "dst": "BN_VLCC_TANKER",
+              "channel": "supply_volume",
+              "weight": 0.36,
+              "substitutability_sigma": 0.26,
+              "slack_buffer_B": 0.16,
+              "effective_weight": 0.42517241,
+              "contribution": 0.30612414,
+              "rationale": "CPC/Novorossiysk crude delays tighten Suezmax/Aframax and VLCC pool."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_BOSPORUS",
+          "target": "BN_DRY_BULK",
+          "depth": 1,
+          "total_contribution": 0.30096,
+          "hops": [
+            {
+              "src": "CHOKE_BOSPORUS",
+              "dst": "BN_DRY_BULK",
+              "channel": "supply_volume",
+              "weight": 0.38,
+              "substitutability_sigma": 0.25,
+              "slack_buffer_B": 0.25,
+              "effective_weight": 0.418,
+              "contribution": 0.30096,
+              "rationale": "Black Sea grain/ore disruptions displace dry-bulk demand to Atlantic origins."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_BOSPORUS",
+          "target": "REG_SANCTIONS_ENERGY",
+          "depth": 1,
+          "total_contribution": 0.2805,
+          "hops": [
+            {
+              "src": "CHOKE_BOSPORUS",
+              "dst": "REG_SANCTIONS_ENERGY",
+              "channel": "regulatory_access",
+              "weight": 0.34,
+              "substitutability_sigma": 0.25,
+              "slack_buffer_B": 0.2,
+              "effective_weight": 0.38958333,
+              "contribution": 0.2805,
+              "rationale": "Black Sea conflict intensifies energy sanctions and insurance enforcement."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_BOSPORUS",
+          "target": "BNO",
+          "depth": 1,
+          "total_contribution": 0.22473443,
+          "hops": [
+            {
+              "src": "CHOKE_BOSPORUS",
+              "dst": "BNO",
+              "channel": "supply_volume",
+              "weight": 0.28,
+              "substitutability_sigma": 0.28,
+              "slack_buffer_B": 0.22,
+              "effective_weight": 0.31213115,
+              "contribution": 0.22473443,
+              "rationale": "Black Sea Kazakh/Russian crude disruption removes prompt European barrels."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_BOSPORUS",
+          "target": "USO",
+          "depth": 1,
+          "total_contribution": 0.17398033,
+          "hops": [
+            {
+              "src": "CHOKE_BOSPORUS",
+              "dst": "USO",
+              "channel": "supply_volume",
+              "weight": 0.22,
+              "substitutability_sigma": 0.32,
+              "slack_buffer_B": 0.22,
+              "effective_weight": 0.24163934,
+              "contribution": 0.17398033,
+              "rationale": "Global crude balancing transmits Black Sea shortfall to WTI pricing."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_BOSPORUS",
+          "target": "BDRY",
+          "depth": 2,
+          "total_contribution": 0.15124311,
+          "hops": [
+            {
+              "src": "CHOKE_BOSPORUS",
+              "dst": "BN_DRY_BULK",
+              "channel": "supply_volume",
+              "weight": 0.38,
+              "substitutability_sigma": 0.25,
+              "slack_buffer_B": 0.25,
+              "effective_weight": 0.418,
+              "contribution": 0.30096,
+              "rationale": "Black Sea grain/ore disruptions displace dry-bulk demand to Atlantic origins."
+            },
+            {
+              "src": "BN_DRY_BULK",
+              "dst": "BDRY",
+              "channel": "supply_volume",
+              "weight": 0.58,
+              "substitutability_sigma": 0.16,
+              "slack_buffer_B": 0.18,
+              "effective_weight": 0.6979661,
+              "contribution": 0.15124311,
+              "rationale": "Capesize/Panamax/Supramax fleet tightness directly drives BDRY freight futures."
+            }
+          ]
+        },
+        {
+          "source": "CHOKE_BOSPORUS",
+          "target": "BN_DRY_BULK",
+          "depth": 2,
+          "total_contribution": 0.14420843,
+          "hops": [
+            {
+              "src": "CHOKE_BOSPORUS",
+              "dst": "BN_GRAIN_EXPORT",
+              "channel": "supply_volume",
+              "weight": 0.64,
+              "substitutability_sigma": 0.18,
+              "slack_buffer_B": 0.2,
+              "effective_weight": 0.752,
+              "contribution": 0.54144,
+              "rationale": "Turkish Straits are the sole maritime outlet for Black Sea grain/fertilizer."
+            },
+            {
+              "src": "BN_GRAIN_EXPORT",
+              "dst": "BN_DRY_BULK",
+              "channel": "supply_volume",
+              "weight": 0.34,
+              "substitutability_sigma": 0.28,
+              "slack_buffer_B": 0.25,
+              "effective_weight": 0.36992,
+              "contribution": 0.14420843,
+              "rationale": "Grain origin substitution (Black Sea -> Americas/Australia) adds ton-miles."
+            }
+          ]
+        }
+      ],
+      "graph_hash": "aa8b67323a1de837a523e3cf5fe25dbc5f0c74c2a6f8629b5690786249edaa35",
+      "source_node": "CHOKE_BOSPORUS",
+      "magnitude": 1.0,
+      "description": "Bosporus/Black Sea disruption constraining oil, grain, and fertilizer exports."
+    }
+  }
+}

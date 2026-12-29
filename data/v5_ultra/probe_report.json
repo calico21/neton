@@ -1,0 +1,455 @@
+{
+  "probed_at_utc": "2026-12-29T18:16:08.460703+00:00",
+  "portwatch": {
+    "status": "OK",
+    "base_url": "https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services",
+    "layers": {
+      "Daily_Chokepoints_Data": {
+        "url": "https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Chokepoints_Data/FeatureServer/0/query",
+        "http": 200,
+        "max_record_count": 10000,
+        "count": 81704,
+        "fields": [
+          "date",
+          "year",
+          "month",
+          "day",
+          "portid",
+          "portname",
+          "n_container",
+          "n_dry_bulk",
+          "n_general_cargo",
+          "n_roro",
+          "n_tanker",
+          "n_cargo",
+          "n_total",
+          "capacity_container",
+          "capacity_dry_bulk",
+          "capacity_general_cargo",
+          "capacity_roro",
+          "capacity_tanker",
+          "capacity_cargo",
+          "capacity",
+          "ObjectId"
+        ],
+        "quota_note": null
+      },
+      "Daily_Ports_Data": {
+        "url": "https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Ports_Data/FeatureServer/0/query",
+        "http": 200,
+        "max_record_count": 1000,
+        "count": 6039036,
+        "fields": [
+          "date",
+          "year",
+          "month",
+          "day",
+          "portid",
+          "portname",
+          "country",
+          "ISO3",
+          "portcalls_container",
+          "portcalls_dry_bulk",
+          "portcalls_general_cargo",
+          "portcalls_roro",
+          "portcalls_tanker",
+          "portcalls_cargo",
+          "portcalls",
+          "import_container",
+          "import_dry_bulk",
+          "import_general_cargo",
+          "import_roro",
+          "import_tanker",
+          "import_cargo",
+          "import",
+          "export_container",
+          "export_dry_bulk",
+          "export_general_cargo",
+          "export_roro",
+          "export_tanker",
+          "export_cargo",
+          "export",
+          "ObjectId"
+        ],
+        "quota_note": null
+      },
+      "PortWatch_chokepoints_database": {
+        "url": "https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/PortWatch_chokepoints_database/FeatureServer/0/query",
+        "http": 200,
+        "max_record_count": 1000,
+        "count": 28,
+        "fields": [
+          "portid",
+          "portname",
+          "country",
+          "ISO3",
+          "continent",
+          "fullname",
+          "lat",
+          "lon",
+          "vessel_count_total",
+          "vessel_count_container",
+          "vessel_count_dry_bulk",
+          "vessel_count_general_cargo",
+          "vessel_count_RoRo",
+          "vessel_count_tanker",
+          "industry_top1",
+          "industry_top2",
+          "industry_top3",
+          "share_country_maritime_import",
+          "share_country_maritime_export",
+          "LOCODE",
+          "pageid",
+          "countrynoaccents",
+          "ObjectId"
+        ],
+        "quota_note": null
+      },
+      "portwatch_disruptions_database": {
+        "url": "https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/portwatch_disruptions_database/FeatureServer/0/query",
+        "http": 200,
+        "max_record_count": 2000,
+        "count": 132,
+        "fields": [
+          "eventid",
+          "eventtype",
+          "eventname",
+          "htmlname",
+          "htmldescription",
+          "alertlevel",
+          "country",
+          "fromdate",
+          "year",
+          "todate",
+          "severitytext",
+          "lat",
+          "long",
+          "editdate",
+          "affectedports",
+          "n_affectedports",
+          "affectedpopulation",
+          "pageid",
+          "ObjectId",
+          "Shape__Area",
+          "Shape__Length"
+        ],
+        "quota_note": null
+      }
+    }
+  },
+  "cftc_cot": {
+    "status": "OK",
+    "archives": {
+      "disagg_2019": {
+        "url": "https://www.cftc.gov/files/dea/history/fut_disagg_txt_2019.zip",
+        "http": 200,
+        "content_length": "1981332"
+      },
+      "tff_2019": {
+        "url": "https://www.cftc.gov/files/dea/history/fut_fin_txt_2019.zip",
+        "http": 200,
+        "content_length": "454803"
+      },
+      "disagg_2020": {
+        "url": "https://www.cftc.gov/files/dea/history/fut_disagg_txt_2020.zip",
+        "http": 200,
+        "content_length": "1930322"
+      },
+      "tff_2020": {
+        "url": "https://www.cftc.gov/files/dea/history/fut_fin_txt_2020.zip",
+        "http": 200,
+        "content_length": "430721"
+      },
+      "disagg_2021": {
+        "url": "https://www.cftc.gov/files/dea/history/fut_disagg_txt_2021.zip",
+        "http": 200,
+        "content_length": "1943806"
+      },
+      "tff_2021": {
+        "url": "https://www.cftc.gov/files/dea/history/fut_fin_txt_2021.zip",
+        "http": 200,
+        "content_length": "466549"
+      },
+      "disagg_2022": {
+        "url": "https://www.cftc.gov/files/dea/history/fut_disagg_txt_2022.zip",
+        "http": 200,
+        "content_length": "2049193"
+      },
+      "tff_2022": {
+        "url": "https://www.cftc.gov/files/dea/history/fut_fin_txt_2022.zip",
+        "http": 200,
+        "content_length": "494559"
+      },
+      "disagg_2023": {
+        "url": "https://www.cftc.gov/files/dea/history/fut_disagg_txt_2023.zip",
+        "http": 200,
+        "content_length": "2202972"
+      },
+      "tff_2023": {
+        "url": "https://www.cftc.gov/files/dea/history/fut_fin_txt_2023.zip",
+        "http": 200,
+        "content_length": "506931"
+      },
+      "disagg_2024": {
+        "url": "https://www.cftc.gov/files/dea/history/fut_disagg_txt_2024.zip",
+        "http": 200,
+        "content_length": "2381296"
+      },
+      "tff_2024": {
+        "url": "https://www.cftc.gov/files/dea/history/fut_fin_txt_2024.zip",
+        "http": 200,
+        "content_length": "563591"
+      },
+      "disagg_2025": {
+        "url": "https://www.cftc.gov/files/dea/history/fut_disagg_txt_2025.zip",
+        "http": 200,
+        "content_length": "2420076"
+      },
+      "tff_2025": {
+        "url": "https://www.cftc.gov/files/dea/history/fut_fin_txt_2025.zip",
+        "http": 200,
+        "content_length": "627068"
+      },
+      "disagg_2026": {
+        "url": "https://www.cftc.gov/files/dea/history/fut_disagg_txt_2026.zip",
+        "http": 200,
+        "content_length": "2508875"
+      },
+      "tff_2026": {
+        "url": "https://www.cftc.gov/files/dea/history/fut_fin_txt_2026.zip",
+        "http": 200,
+        "content_length": "753605"
+      }
+    },
+    "ok_count": 16
+  },
+  "yahoo_23": {
+    "status": "OK",
+    "symbols": {
+      "USO": {
+        "http": 200,
+        "n_bars": 2009,
+        "first_date": "2019-01-02",
+        "last_date": "2026-12-29",
+        "late_inception": false
+      },
+      "BNO": {
+        "http": 200,
+        "n_bars": 2009,
+        "first_date": "2019-01-02",
+        "last_date": "2026-12-29",
+        "late_inception": false
+      },
+      "UNG": {
+        "http": 200,
+        "n_bars": 2009,
+        "first_date": "2019-01-02",
+        "last_date": "2026-12-29",
+        "late_inception": false
+      },
+      "UGA": {
+        "http": 200,
+        "n_bars": 2009,
+        "first_date": "2019-01-02",
+        "last_date": "2026-12-29",
+        "late_inception": false
+      },
+      "XLE": {
+        "http": 200,
+        "n_bars": 2009,
+        "first_date": "2019-01-02",
+        "last_date": "2026-12-29",
+        "late_inception": false
+      },
+      "XOP": {
+        "http": 200,
+        "n_bars": 2009,
+        "first_date": "2019-01-02",
+        "last_date": "2026-12-29",
+        "late_inception": false
+      },
+      "OIH": {
+        "http": 200,
+        "n_bars": 2009,
+        "first_date": "2019-01-02",
+        "last_date": "2026-12-29",
+        "late_inception": false
+      },
+      "ITA": {
+        "http": 200,
+        "n_bars": 2009,
+        "first_date": "2019-01-02",
+        "last_date": "2026-12-29",
+        "late_inception": false
+      },
+      "JETS": {
+        "http": 200,
+        "n_bars": 2009,
+        "first_date": "2019-01-02",
+        "last_date": "2026-12-29",
+        "late_inception": false
+      },
+      "BDRY": {
+        "http": 200,
+        "n_bars": 2009,
+        "first_date": "2019-01-02",
+        "last_date": "2026-12-29",
+        "late_inception": false
+      },
+      "BOAT": {
+        "http": 200,
+        "n_bars": 1357,
+        "first_date": "2021-08-04",
+        "last_date": "2026-12-29",
+        "late_inception": true
+      },
+      "SMH": {
+        "http": 200,
+        "n_bars": 2009,
+        "first_date": "2019-01-02",
+        "last_date": "2026-12-29",
+        "late_inception": false
+      },
+      "SOXX": {
+        "http": 200,
+        "n_bars": 2009,
+        "first_date": "2019-01-02",
+        "last_date": "2026-12-29",
+        "late_inception": false
+      },
+      "GLD": {
+        "http": 200,
+        "n_bars": 2009,
+        "first_date": "2019-01-02",
+        "last_date": "2026-12-29",
+        "late_inception": false
+      },
+      "SLV": {
+        "http": 200,
+        "n_bars": 2009,
+        "first_date": "2019-01-02",
+        "last_date": "2026-12-29",
+        "late_inception": false
+      },
+      "TLT": {
+        "http": 200,
+        "n_bars": 2009,
+        "first_date": "2019-01-02",
+        "last_date": "2026-12-29",
+        "late_inception": false
+      },
+      "IEF": {
+        "http": 200,
+        "n_bars": 2009,
+        "first_date": "2019-01-02",
+        "last_date": "2026-12-29",
+        "late_inception": false
+      },
+      "UUP": {
+        "http": 200,
+        "n_bars": 2009,
+        "first_date": "2019-01-02",
+        "last_date": "2026-12-29",
+        "late_inception": false
+      },
+      "SPY": {
+        "http": 200,
+        "n_bars": 2009,
+        "first_date": "2019-01-02",
+        "last_date": "2026-12-29",
+        "late_inception": false
+      },
+      "QQQ": {
+        "http": 200,
+        "n_bars": 2009,
+        "first_date": "2019-01-02",
+        "last_date": "2026-12-29",
+        "late_inception": false
+      },
+      "^VIX": {
+        "http": 200,
+        "n_bars": 2085,
+        "first_date": "2019-01-02",
+        "last_date": "2026-12-29",
+        "late_inception": false
+      },
+      "^OVX": {
+        "http": 200,
+        "n_bars": 2009,
+        "first_date": "2019-01-02",
+        "last_date": "2026-12-29",
+        "late_inception": false
+      },
+      "^TNX": {
+        "http": 200,
+        "n_bars": 2009,
+        "first_date": "2019-01-02",
+        "last_date": "2026-12-29",
+        "late_inception": false
+      }
+    },
+    "n_ok": 23
+  },
+  "macro_and_security": {
+    "alfred_BAMLH0A0HYM2": {
+      "status": "OK",
+      "http": 200,
+      "n_lines": 792,
+      "tail": "2026-12-28,3.52"
+    },
+    "alfred_T10Y2Y": {
+      "status": "OK",
+      "http": 200,
+      "n_lines": 13196,
+      "tail": "2026-12-28,0.19"
+    },
+    "alfred_DGS2": {
+      "status": "OK",
+      "http": 200,
+      "n_lines": 13194,
+      "tail": "2026-12-24,4.85"
+    },
+    "eia_v2": {
+      "status": "AUTH_REQUIRED",
+      "http": 403,
+      "body_len": 163
+    },
+    "gie_agsi": {
+      "status": "AUTH_REQUIRED",
+      "http": 200,
+      "body_len": 124
+    },
+    "gfw_v3": {
+      "status": "AUTH_REQUIRED",
+      "http": 401,
+      "body_len": 25
+    },
+    "nga_msi_api": {
+      "status": "UNAVAILABLE",
+      "http": 503,
+      "body_len": 27136
+    },
+    "esri_asam_v1": {
+      "status": "OK",
+      "http": 200,
+      "body_len": 182,
+      "count": 9182
+    }
+  },
+  "firms_sp_vs_nrt": {
+    "status": "OK",
+    "http_statuses": {
+      "SP_2025_10": 200,
+      "NRT_2026_12": 200
+    },
+    "sp_n": 793,
+    "nrt_n": 922,
+    "sp_mean_frp": 6.314,
+    "nrt_mean_frp": 6.398,
+    "sp_p95_frp": 17.71,
+    "nrt_p95_frp": 21.284,
+    "ks_stat": 0.1913,
+    "ks_p_value": 3.940674135573928e-14,
+    "drift_significant": true
+  }
+}

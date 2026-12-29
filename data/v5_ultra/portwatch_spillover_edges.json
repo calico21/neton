@@ -1,0 +1,926 @@
+{
+  "schema_version": "v5_ultra.portwatch_spillover.v1",
+  "generated_at_utc": "2026-12-29T23:16:49.870078+00:00",
+  "n_edges": 54,
+  "n_chokepoint_nodes": 28,
+  "n_resolved_ports": 19,
+  "edges": [
+    {
+      "source": "Bab el-Mandeb Strait",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint4",
+      "target": "Suez Canal",
+      "target_kind": "chokepoint",
+      "target_portid": "chokepoint1",
+      "lag_days_min": 4,
+      "lag_days_max": 7,
+      "lag_days_mid": 5.5,
+      "corridor_role": "red_sea_northbound",
+      "vessel_classes": [
+        "container",
+        "tanker",
+        "dry_bulk"
+      ],
+      "rationale": "Typical 14-18 kt transit from Bab el-Mandeb to Suez (~1,350 nm)."
+    },
+    {
+      "source": "Suez Canal",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint1",
+      "target": "Bab el-Mandeb Strait",
+      "target_kind": "chokepoint",
+      "target_portid": "chokepoint4",
+      "lag_days_min": 4,
+      "lag_days_max": 7,
+      "lag_days_mid": 5.5,
+      "corridor_role": "red_sea_southbound",
+      "vessel_classes": [
+        "container",
+        "tanker",
+        "dry_bulk"
+      ],
+      "rationale": "Southbound Red Sea transit from Suez to Bab el-Mandeb."
+    },
+    {
+      "source": "Suez Canal",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint1",
+      "target": "Port Said",
+      "target_kind": "port",
+      "target_portid": "port192",
+      "lag_days_min": 1,
+      "lag_days_max": 2,
+      "lag_days_mid": 1.5,
+      "corridor_role": "suez_med_exit",
+      "vessel_classes": [
+        "container",
+        "tanker",
+        "dry_bulk"
+      ],
+      "rationale": "Immediate northern Suez Canal gateway port."
+    },
+    {
+      "source": "Suez Canal",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint1",
+      "target": "Strait of Gibraltar",
+      "target_kind": "chokepoint",
+      "target_portid": null,
+      "lag_days_min": 6,
+      "lag_days_max": 9,
+      "lag_days_mid": 7.5,
+      "corridor_role": "med_westbound",
+      "vessel_classes": [
+        "container",
+        "tanker",
+        "dry_bulk"
+      ],
+      "rationale": "East-to-west Mediterranean transit (~1,920 nm)."
+    },
+    {
+      "source": "Strait of Gibraltar",
+      "source_kind": "chokepoint",
+      "source_portid": null,
+      "target": "Suez Canal",
+      "target_kind": "chokepoint",
+      "target_portid": "chokepoint1",
+      "lag_days_min": 6,
+      "lag_days_max": 9,
+      "lag_days_mid": 7.5,
+      "corridor_role": "med_eastbound",
+      "vessel_classes": [
+        "container",
+        "tanker",
+        "dry_bulk"
+      ],
+      "rationale": "West-to-east Mediterranean transit toward Suez."
+    },
+    {
+      "source": "Suez Canal",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint1",
+      "target": "Rotterdam",
+      "target_kind": "port",
+      "target_portid": "port1114",
+      "lag_days_min": 10,
+      "lag_days_max": 14,
+      "lag_days_mid": 12.0,
+      "corridor_role": "asia_europe_westbound",
+      "vessel_classes": [
+        "container",
+        "tanker"
+      ],
+      "rationale": "Suez-to-NW-Europe mainline sailing (~3,300 nm)."
+    },
+    {
+      "source": "Suez Canal",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint1",
+      "target": "Algeciras",
+      "target_kind": "port",
+      "target_portid": "port31",
+      "lag_days_min": 6,
+      "lag_days_max": 9,
+      "lag_days_mid": 7.5,
+      "corridor_role": "med_transshipment",
+      "vessel_classes": [
+        "container"
+      ],
+      "rationale": "Western Med transshipment hub downstream of Suez."
+    },
+    {
+      "source": "Suez Canal",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint1",
+      "target": "Valencia",
+      "target_kind": "port",
+      "target_portid": "port1348",
+      "lag_days_min": 5,
+      "lag_days_max": 8,
+      "lag_days_mid": 6.5,
+      "corridor_role": "med_container_westbound",
+      "vessel_classes": [
+        "container"
+      ],
+      "rationale": "Iberian Med container discharge after Suez transit."
+    },
+    {
+      "source": "Strait of Gibraltar",
+      "source_kind": "chokepoint",
+      "source_portid": null,
+      "target": "Rotterdam",
+      "target_kind": "port",
+      "target_portid": "port1114",
+      "lag_days_min": 4,
+      "lag_days_max": 6,
+      "lag_days_mid": 5.0,
+      "corridor_role": "atlantic_europe_northbound",
+      "vessel_classes": [
+        "container",
+        "tanker",
+        "dry_bulk"
+      ],
+      "rationale": "Gibraltar to Rhine-Scheldt port range (~1,350 nm)."
+    },
+    {
+      "source": "Strait of Gibraltar",
+      "source_kind": "chokepoint",
+      "source_portid": null,
+      "target": "Antwerp",
+      "target_kind": "port",
+      "target_portid": "port57",
+      "lag_days_min": 4,
+      "lag_days_max": 6,
+      "lag_days_mid": 5.0,
+      "corridor_role": "atlantic_europe_northbound",
+      "vessel_classes": [
+        "container",
+        "tanker"
+      ],
+      "rationale": "Gibraltar to Antwerp petrochemical/container hub."
+    },
+    {
+      "source": "Strait of Gibraltar",
+      "source_kind": "chokepoint",
+      "source_portid": null,
+      "target": "Hamburg",
+      "target_kind": "port",
+      "target_portid": "port446",
+      "lag_days_min": 5,
+      "lag_days_max": 7,
+      "lag_days_mid": 6.0,
+      "corridor_role": "north_sea_container",
+      "vessel_classes": [
+        "container"
+      ],
+      "rationale": "Gibraltar to Elbe gateway (~1,650 nm)."
+    },
+    {
+      "source": "Bab el-Mandeb Strait",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint4",
+      "target": "Cape of Good Hope",
+      "target_kind": "chokepoint",
+      "target_portid": "chokepoint7",
+      "lag_days_min": 10,
+      "lag_days_max": 14,
+      "lag_days_mid": 12.0,
+      "corridor_role": "red_sea_diversion",
+      "vessel_classes": [
+        "container",
+        "tanker",
+        "dry_bulk"
+      ],
+      "rationale": "Rerouting lag when vessels divert from Red Sea around southern Africa."
+    },
+    {
+      "source": "Cape of Good Hope",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint7",
+      "target": "Strait of Gibraltar",
+      "target_kind": "chokepoint",
+      "target_portid": null,
+      "lag_days_min": 14,
+      "lag_days_max": 18,
+      "lag_days_mid": 16.0,
+      "corridor_role": "cape_europe_northbound",
+      "vessel_classes": [
+        "container",
+        "tanker"
+      ],
+      "rationale": "Extended Atlantic passage following Cape diversion."
+    },
+    {
+      "source": "Cape of Good Hope",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint7",
+      "target": "Rotterdam",
+      "target_kind": "port",
+      "target_portid": "port1114",
+      "lag_days_min": 17,
+      "lag_days_max": 22,
+      "lag_days_mid": 19.5,
+      "corridor_role": "cape_europe_northbound",
+      "vessel_classes": [
+        "container",
+        "tanker"
+      ],
+      "rationale": "Full Cape-to-NW-Europe arrival delay relative to Suez routing."
+    },
+    {
+      "source": "Cape of Good Hope",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint7",
+      "target": "Malacca Strait",
+      "target_kind": "chokepoint",
+      "target_portid": "chokepoint5",
+      "lag_days_min": 14,
+      "lag_days_max": 19,
+      "lag_days_mid": 16.5,
+      "corridor_role": "cape_asia_eastbound",
+      "vessel_classes": [
+        "container",
+        "tanker",
+        "dry_bulk"
+      ],
+      "rationale": "Indian Ocean eastbound sailing from Cape to Malacca."
+    },
+    {
+      "source": "Strait of Hormuz",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint6",
+      "target": "Fujairah",
+      "target_kind": "port",
+      "target_portid": "port362",
+      "lag_days_min": 1,
+      "lag_days_max": 2,
+      "lag_days_mid": 1.5,
+      "corridor_role": "gulf_bunker_bypass",
+      "vessel_classes": [
+        "tanker"
+      ],
+      "rationale": "Adjacent Gulf of Oman crude storage & bunkering terminal."
+    },
+    {
+      "source": "Strait of Hormuz",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint6",
+      "target": "Ras Tanura",
+      "target_kind": "port",
+      "target_portid": "port1091",
+      "lag_days_min": 1,
+      "lag_days_max": 2,
+      "lag_days_mid": 1.5,
+      "corridor_role": "gulf_crude_loading",
+      "vessel_classes": [
+        "tanker"
+      ],
+      "rationale": "Primary Saudi crude export terminal inside the Gulf."
+    },
+    {
+      "source": "Strait of Hormuz",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint6",
+      "target": "Jebel Ali",
+      "target_kind": "port",
+      "target_portid": "port744",
+      "lag_days_min": 1,
+      "lag_days_max": 2,
+      "lag_days_mid": 1.5,
+      "corridor_role": "gulf_container_hub",
+      "vessel_classes": [
+        "container",
+        "general_cargo"
+      ],
+      "rationale": "Premier Middle East container hub inside Hormuz."
+    },
+    {
+      "source": "Strait of Hormuz",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint6",
+      "target": "Malacca Strait",
+      "target_kind": "chokepoint",
+      "target_portid": "chokepoint5",
+      "lag_days_min": 10,
+      "lag_days_max": 14,
+      "lag_days_mid": 12.0,
+      "corridor_role": "gulf_asia_crude",
+      "vessel_classes": [
+        "tanker",
+        "lng"
+      ],
+      "rationale": "VLCC voyage across Arabian Sea and Bay of Bengal (~3,400 nm)."
+    },
+    {
+      "source": "Strait of Hormuz",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint6",
+      "target": "Singapore",
+      "target_kind": "port",
+      "target_portid": "port1201",
+      "lag_days_min": 10,
+      "lag_days_max": 14,
+      "lag_days_mid": 12.0,
+      "corridor_role": "gulf_singapore_crude",
+      "vessel_classes": [
+        "tanker"
+      ],
+      "rationale": "Crude/refined products feed to Jurong refining hub."
+    },
+    {
+      "source": "Strait of Hormuz",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint6",
+      "target": "Bab el-Mandeb Strait",
+      "target_kind": "chokepoint",
+      "target_portid": "chokepoint4",
+      "lag_days_min": 4,
+      "lag_days_max": 6,
+      "lag_days_mid": 5.0,
+      "corridor_role": "gulf_red_sea_westbound",
+      "vessel_classes": [
+        "tanker",
+        "container"
+      ],
+      "rationale": "Westbound Arabian Sea corridor toward Red Sea/Europe."
+    },
+    {
+      "source": "Malacca Strait",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint5",
+      "target": "Strait of Hormuz",
+      "target_kind": "chokepoint",
+      "target_portid": "chokepoint6",
+      "lag_days_min": 10,
+      "lag_days_max": 14,
+      "lag_days_mid": 12.0,
+      "corridor_role": "ballast_return_cycle",
+      "vessel_classes": [
+        "tanker"
+      ],
+      "rationale": "East Asia ballast tanker return cycle to Persian Gulf."
+    },
+    {
+      "source": "Malacca Strait",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint5",
+      "target": "Singapore",
+      "target_kind": "port",
+      "target_portid": "port1201",
+      "lag_days_min": 1,
+      "lag_days_max": 2,
+      "lag_days_mid": 1.5,
+      "corridor_role": "malacca_hub",
+      "vessel_classes": [
+        "container",
+        "tanker",
+        "dry_bulk"
+      ],
+      "rationale": "Direct choke-to-hub anchorage flow at Singapore Strait."
+    },
+    {
+      "source": "Malacca Strait",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint5",
+      "target": "Tanjung Pelepas",
+      "target_kind": "port",
+      "target_portid": "port1269",
+      "lag_days_min": 1,
+      "lag_days_max": 2,
+      "lag_days_mid": 1.5,
+      "corridor_role": "malacca_transshipment",
+      "vessel_classes": [
+        "container"
+      ],
+      "rationale": "Johor side transshipment complement to Singapore."
+    },
+    {
+      "source": "Malacca Strait",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint5",
+      "target": "Hong Kong",
+      "target_kind": "port",
+      "target_portid": "port474",
+      "lag_days_min": 4,
+      "lag_days_max": 6,
+      "lag_days_mid": 5.0,
+      "corridor_role": "south_china_sea_northbound",
+      "vessel_classes": [
+        "container",
+        "tanker"
+      ],
+      "rationale": "South China Sea trunk route (~1,450 nm)."
+    },
+    {
+      "source": "Malacca Strait",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint5",
+      "target": "Kaohsiung",
+      "target_kind": "port",
+      "target_portid": "port541",
+      "lag_days_min": 4,
+      "lag_days_max": 7,
+      "lag_days_mid": 5.5,
+      "corridor_role": "east_asia_semi_supply",
+      "vessel_classes": [
+        "container",
+        "tanker"
+      ],
+      "rationale": "Taiwan Strait semiconductor/energy supply lag (~1,600 nm)."
+    },
+    {
+      "source": "Malacca Strait",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint5",
+      "target": "Shanghai",
+      "target_kind": "port",
+      "target_portid": "port1188",
+      "lag_days_min": 6,
+      "lag_days_max": 9,
+      "lag_days_mid": 7.5,
+      "corridor_role": "east_asia_container",
+      "vessel_classes": [
+        "container",
+        "dry_bulk",
+        "tanker"
+      ],
+      "rationale": "Malacca to Yangtze Delta (~2,200 nm)."
+    },
+    {
+      "source": "Malacca Strait",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint5",
+      "target": "Ningbo",
+      "target_kind": "port",
+      "target_portid": "port824",
+      "lag_days_min": 6,
+      "lag_days_max": 9,
+      "lag_days_mid": 7.5,
+      "corridor_role": "east_asia_bulk_container",
+      "vessel_classes": [
+        "container",
+        "dry_bulk",
+        "tanker"
+      ],
+      "rationale": "Malacca to Ningbo-Zhoushan (~2,150 nm)."
+    },
+    {
+      "source": "Malacca Strait",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint5",
+      "target": "Qingdao",
+      "target_kind": "port",
+      "target_portid": null,
+      "lag_days_min": 7,
+      "lag_days_max": 10,
+      "lag_days_mid": 8.5,
+      "corridor_role": "bohai_crude_iron_ore",
+      "vessel_classes": [
+        "tanker",
+        "dry_bulk",
+        "container"
+      ],
+      "rationale": "Yellow Sea crude & dry bulk discharge."
+    },
+    {
+      "source": "Malacca Strait",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint5",
+      "target": "Busan",
+      "target_kind": "port",
+      "target_portid": "port1065",
+      "lag_days_min": 6,
+      "lag_days_max": 9,
+      "lag_days_mid": 7.5,
+      "corridor_role": "northeast_asia_hub",
+      "vessel_classes": [
+        "container",
+        "tanker"
+      ],
+      "rationale": "Malacca to Korean peninsula hub (~2,500 nm)."
+    },
+    {
+      "source": "Malacca Strait",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint5",
+      "target": "Yokohama",
+      "target_kind": "port",
+      "target_portid": "port1417",
+      "lag_days_min": 7,
+      "lag_days_max": 10,
+      "lag_days_mid": 8.5,
+      "corridor_role": "japan_energy_container",
+      "vessel_classes": [
+        "container",
+        "tanker"
+      ],
+      "rationale": "Malacca to Tokyo Bay energy/manufacturing gateway."
+    },
+    {
+      "source": "Taiwan Strait",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint11",
+      "target": "Kaohsiung",
+      "target_kind": "port",
+      "target_portid": "port541",
+      "lag_days_min": 1,
+      "lag_days_max": 2,
+      "lag_days_mid": 1.5,
+      "corridor_role": "taiwan_strait_direct",
+      "vessel_classes": [
+        "container",
+        "tanker"
+      ],
+      "rationale": "Direct passage serving Taiwan's largest container port."
+    },
+    {
+      "source": "Taiwan Strait",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint11",
+      "target": "Shanghai",
+      "target_kind": "port",
+      "target_portid": "port1188",
+      "lag_days_min": 2,
+      "lag_days_max": 4,
+      "lag_days_mid": 3.0,
+      "corridor_role": "east_china_sea_northbound",
+      "vessel_classes": [
+        "container",
+        "general_cargo"
+      ],
+      "rationale": "Northbound coastal feeder & mainline transit."
+    },
+    {
+      "source": "Taiwan Strait",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint11",
+      "target": "Ningbo",
+      "target_kind": "port",
+      "target_portid": "port824",
+      "lag_days_min": 2,
+      "lag_days_max": 3,
+      "lag_days_mid": 2.5,
+      "corridor_role": "east_china_sea_northbound",
+      "vessel_classes": [
+        "container",
+        "dry_bulk"
+      ],
+      "rationale": "Short East China Sea leg to Ningbo-Zhoushan."
+    },
+    {
+      "source": "Taiwan Strait",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint11",
+      "target": "Busan",
+      "target_kind": "port",
+      "target_portid": "port1065",
+      "lag_days_min": 3,
+      "lag_days_max": 5,
+      "lag_days_mid": 4.0,
+      "corridor_role": "korea_strait_connector",
+      "vessel_classes": [
+        "container"
+      ],
+      "rationale": "Taiwan Strait to Busan transshipment leg."
+    },
+    {
+      "source": "Korea Strait",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint12",
+      "target": "Busan",
+      "target_kind": "port",
+      "target_portid": "port1065",
+      "lag_days_min": 1,
+      "lag_days_max": 2,
+      "lag_days_mid": 1.5,
+      "corridor_role": "korea_strait_direct",
+      "vessel_classes": [
+        "container",
+        "tanker"
+      ],
+      "rationale": "Immediate maritime corridor into Busan."
+    },
+    {
+      "source": "Korea Strait",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint12",
+      "target": "Yokohama",
+      "target_kind": "port",
+      "target_portid": "port1417",
+      "lag_days_min": 2,
+      "lag_days_max": 4,
+      "lag_days_mid": 3.0,
+      "corridor_role": "east_asia_industrial",
+      "vessel_classes": [
+        "container",
+        "roro"
+      ],
+      "rationale": "Korea-Japan automotive/industrial loop."
+    },
+    {
+      "source": "Panama Canal",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint2",
+      "target": "Houston",
+      "target_kind": "port",
+      "target_portid": null,
+      "lag_days_min": 5,
+      "lag_days_max": 8,
+      "lag_days_mid": 6.5,
+      "corridor_role": "gulf_coast_energy_chem",
+      "vessel_classes": [
+        "tanker",
+        "container",
+        "dry_bulk"
+      ],
+      "rationale": "Caribbean/Gulf transit to Houston Ship Channel (~1,550 nm)."
+    },
+    {
+      "source": "Houston",
+      "source_kind": "port",
+      "source_portid": null,
+      "target": "Panama Canal",
+      "target_kind": "chokepoint",
+      "target_portid": "chokepoint2",
+      "lag_days_min": 5,
+      "lag_days_max": 8,
+      "lag_days_mid": 6.5,
+      "corridor_role": "us_gulf_exports_pacific",
+      "vessel_classes": [
+        "tanker",
+        "dry_bulk"
+      ],
+      "rationale": "US Gulf LNG/LPG/grain exports destined for Pacific."
+    },
+    {
+      "source": "Panama Canal",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint2",
+      "target": "Los Angeles",
+      "target_kind": "port",
+      "target_portid": null,
+      "lag_days_min": 7,
+      "lag_days_max": 10,
+      "lag_days_mid": 8.5,
+      "corridor_role": "pacific_americas_northbound",
+      "vessel_classes": [
+        "container",
+        "roro"
+      ],
+      "rationale": "Pacific coast sailing from Balboa to San Pedro Bay (~2,900 nm)."
+    },
+    {
+      "source": "Panama Canal",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint2",
+      "target": "Long Beach",
+      "target_kind": "port",
+      "target_portid": null,
+      "lag_days_min": 7,
+      "lag_days_max": 10,
+      "lag_days_mid": 8.5,
+      "corridor_role": "pacific_americas_northbound",
+      "vessel_classes": [
+        "container"
+      ],
+      "rationale": "Twin San Pedro Bay container gateway lag."
+    },
+    {
+      "source": "Panama Canal",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint2",
+      "target": "Santos",
+      "target_kind": "port",
+      "target_portid": "port1160",
+      "lag_days_min": 12,
+      "lag_days_max": 16,
+      "lag_days_mid": 14.0,
+      "corridor_role": "americas_southbound",
+      "vessel_classes": [
+        "dry_bulk",
+        "container"
+      ],
+      "rationale": "Atlantic South America ag-bulk/container link."
+    },
+    {
+      "source": "Bosporus Strait",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint3",
+      "target": "Suez Canal",
+      "target_kind": "chokepoint",
+      "target_portid": "chokepoint1",
+      "lag_days_min": 3,
+      "lag_days_max": 5,
+      "lag_days_mid": 4.0,
+      "corridor_role": "black_sea_suez_grain_oil",
+      "vessel_classes": [
+        "dry_bulk",
+        "tanker"
+      ],
+      "rationale": "Aegean/Eastern Med transit from Istanbul to Suez (~800 nm)."
+    },
+    {
+      "source": "Bosporus Strait",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint3",
+      "target": "Port Said",
+      "target_kind": "port",
+      "target_portid": "port192",
+      "lag_days_min": 3,
+      "lag_days_max": 5,
+      "lag_days_mid": 4.0,
+      "corridor_role": "black_sea_med_grain",
+      "vessel_classes": [
+        "dry_bulk",
+        "tanker"
+      ],
+      "rationale": "Black Sea grain/crude arrivals into Egypt/Eastern Med."
+    },
+    {
+      "source": "Bosporus Strait",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint3",
+      "target": "Strait of Gibraltar",
+      "target_kind": "chokepoint",
+      "target_portid": null,
+      "lag_days_min": 6,
+      "lag_days_max": 9,
+      "lag_days_mid": 7.5,
+      "corridor_role": "black_sea_atlantic",
+      "vessel_classes": [
+        "tanker",
+        "dry_bulk"
+      ],
+      "rationale": "Full Mediterranean westbound leg from Bosporus."
+    },
+    {
+      "source": "Bosporus Strait",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint3",
+      "target": "Rotterdam",
+      "target_kind": "port",
+      "target_portid": "port1114",
+      "lag_days_min": 10,
+      "lag_days_max": 14,
+      "lag_days_mid": 12.0,
+      "corridor_role": "black_sea_europe_products",
+      "vessel_classes": [
+        "tanker",
+        "dry_bulk"
+      ],
+      "rationale": "Black Sea refined products & grain to NW Europe."
+    },
+    {
+      "source": "Dover Strait",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint9",
+      "target": "Rotterdam",
+      "target_kind": "port",
+      "target_portid": "port1114",
+      "lag_days_min": 1,
+      "lag_days_max": 2,
+      "lag_days_mid": 1.5,
+      "corridor_role": "english_channel_entry",
+      "vessel_classes": [
+        "container",
+        "tanker",
+        "roro"
+      ],
+      "rationale": "Immediate North Sea approach to Rotterdam."
+    },
+    {
+      "source": "Dover Strait",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint9",
+      "target": "Antwerp",
+      "target_kind": "port",
+      "target_portid": "port57",
+      "lag_days_min": 1,
+      "lag_days_max": 2,
+      "lag_days_mid": 1.5,
+      "corridor_role": "english_channel_entry",
+      "vessel_classes": [
+        "container",
+        "tanker"
+      ],
+      "rationale": "Immediate Scheldt approach to Antwerp."
+    },
+    {
+      "source": "Dover Strait",
+      "source_kind": "chokepoint",
+      "source_portid": "chokepoint9",
+      "target": "Hamburg",
+      "target_kind": "port",
+      "target_portid": "port446",
+      "lag_days_min": 2,
+      "lag_days_max": 3,
+      "lag_days_mid": 2.5,
+      "corridor_role": "north_sea_eastbound",
+      "vessel_classes": [
+        "container"
+      ],
+      "rationale": "Channel transit east to Elbe."
+    },
+    {
+      "source": "Shanghai",
+      "source_kind": "port",
+      "source_portid": "port1188",
+      "target": "Los Angeles",
+      "target_kind": "port",
+      "target_portid": null,
+      "lag_days_min": 12,
+      "lag_days_max": 18,
+      "lag_days_mid": 15.0,
+      "corridor_role": "transpacific_eastbound",
+      "vessel_classes": [
+        "container"
+      ],
+      "rationale": "Mainline Asia-USWC container cycle (~5,700 nm)."
+    },
+    {
+      "source": "Busan",
+      "source_kind": "port",
+      "source_portid": "port1065",
+      "target": "Long Beach",
+      "target_kind": "port",
+      "target_portid": null,
+      "lag_days_min": 11,
+      "lag_days_max": 16,
+      "lag_days_mid": 13.5,
+      "corridor_role": "transpacific_eastbound",
+      "vessel_classes": [
+        "container"
+      ],
+      "rationale": "Northeast Asia express container sailing to USWC."
+    },
+    {
+      "source": "Shanghai",
+      "source_kind": "port",
+      "source_portid": "port1188",
+      "target": "Panama Canal",
+      "target_kind": "chokepoint",
+      "target_portid": "chokepoint2",
+      "lag_days_min": 21,
+      "lag_days_max": 27,
+      "lag_days_mid": 24.0,
+      "corridor_role": "transpacific_all_water",
+      "vessel_classes": [
+        "container"
+      ],
+      "rationale": "All-water Asia-USEC transit reaching Panama Canal."
+    },
+    {
+      "source": "Tianjin",
+      "source_kind": "port",
+      "source_portid": null,
+      "target": "Shanghai",
+      "target_kind": "port",
+      "target_portid": "port1188",
+      "lag_days_min": 2,
+      "lag_days_max": 4,
+      "lag_days_mid": 3.0,
+      "corridor_role": "china_coastal_cycle",
+      "vessel_classes": [
+        "container",
+        "dry_bulk"
+      ],
+      "rationale": "Bohai Bay to Yangtze feeder & industrial flow."
+    },
+    {
+      "source": "Santos",
+      "source_kind": "port",
+      "source_portid": "port1160",
+      "target": "Malacca Strait",
+      "target_kind": "chokepoint",
+      "target_portid": "chokepoint5",
+      "lag_days_min": 28,
+      "lag_days_max": 35,
+      "lag_days_mid": 31.5,
+      "corridor_role": "global_ag_bulk_cycle",
+      "vessel_classes": [
+        "dry_bulk"
+      ],
+      "rationale": "South Atlantic soybean/iron-ore voyage to East Asia via Cape."
+    }
+  ]
+}
