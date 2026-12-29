@@ -272,10 +272,9 @@ def test_air_sub_signals_collapse_to_single_vote_anti_double_counting() -> None:
 
 
 def test_planned_domains_emit_zero_votes_and_zero_readings() -> None:
-    """Reserved slots (`ENERGY_THERMAL`, `LAND_LOGISTICS`, `INSTITUTIONAL`) stay empty."""
+    """Planned slots stay empty; `ENERGY_THERMAL` & `SAR_OPTICAL` stay at max_votes=1."""
     planned = {d.domain for d in list_planned_domains()}
     assert planned == {
-        DomainId.ENERGY_THERMAL,
         DomainId.LAND_LOGISTICS,
         DomainId.INSTITUTIONAL,
     }
@@ -284,13 +283,17 @@ def test_planned_domains_emit_zero_votes_and_zero_readings() -> None:
             assert dspec.enabled is False
             assert dspec.max_votes == 0
             assert dspec.can_trigger_high_alert is False
+        elif dspec.domain in (DomainId.ENERGY_THERMAL, DomainId.SAR_OPTICAL):
+            assert dspec.max_votes == 1
+        elif dspec.domain == DomainId.ENVIRONMENTAL_GATE:
+            assert dspec.max_votes == 0
 
     # Even if an erroneous reading were passed for a planned domain, aggregator drops it
     agg = aggregate_signals(
         [
             SignalReading(
-                connector_id="fake_energy",
-                domain=DomainId.ENERGY_THERMAL,
+                connector_id="fake_land",
+                domain=DomainId.LAND_LOGISTICS,
                 sub_signal="should_drop",
                 cadence=Cadence.FAST_2_12H,
                 role=SignalRole.PRIMARY_VOTE,

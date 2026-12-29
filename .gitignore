@@ -9,6 +9,7 @@ __pycache__/
 .env
 data/bronze/*
 data/silver/*
+data/shadow_eval/*
 data/sar/*
 data/signal_cache/*
 data/backtests/historical_2026/cache/*

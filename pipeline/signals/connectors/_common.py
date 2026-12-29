@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import time
 from datetime import UTC, datetime
 from pathlib import Path
@@ -11,7 +12,53 @@ from typing import Any
 
 SIGNAL_CACHE_DIR = Path("data/signal_cache")
 DEFAULT_SILVER_DIR = Path("data/silver")
+DEFAULT_WARMUP_DIR = Path("data/silver/warmup")
 USER_AGENT = "NetonResearch/1.0 (+read-only open-source monitoring)"
+BACKFILL_MODE_WARMUP = "RETROSPECTIVE_WARMUP"
+
+
+def load_dotenv_if_present(env_path: Path = Path(".env")) -> int:
+    """Load key=value pairs from `.env` via `os.environ.setdefault` without logging values."""
+    if not env_path.exists():
+        return 0
+    loaded = 0
+    for line in env_path.read_text(encoding="utf-8").splitlines():
+        s = line.strip()
+        if not s or s.startswith("#") or "=" not in s:
+            continue
+        k, v = s.split("=", 1)
+        key = k.strip()
+        val = v.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = val
+            loaded += 1
+    return loaded
+
+
+def write_warmup_parquet(
+    rows: list[dict[str, Any]],
+    *,
+    dataset: str,
+    warmup_dir: Path = DEFAULT_WARMUP_DIR,
+    filename: str = "warmup.parquet",
+) -> Path | None:
+    """Write rows to an isolated `RETROSPECTIVE_WARMUP` Parquet file under `data/silver/warmup/`."""
+    if not rows:
+        return None
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    out_dir = warmup_dir / dataset
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_path = out_dir / filename
+    norm_rows = []
+    for r in rows:
+        nr = dict(r)
+        nr["backfill_mode"] = BACKFILL_MODE_WARMUP
+        norm_rows.append(nr)
+    table = pa.Table.from_pylist(norm_rows)
+    pq.write_table(table, out_path)
+    return out_path
 
 # In-process circuit breaker state: connector_name -> (consecutive_failures, open_until_mono)
 _CIRCUIT_STATE: dict[str, tuple[int, float]] = {}

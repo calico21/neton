@@ -605,7 +605,7 @@ def main() -> int:
         )
     md += [
         "",
-        "## Per-Case Delta (`v3 0f2ef5e` raw LLM vs. `v3.1 bounded_delta`)",
+        "## Per-Case Delta — Arm: `qwen_bounded_delta (±0.12)` on `hybrid_country_asn_mad`",
         "",
         "| Case | Lbl | Old Peak `p` | New Peak `p` | Δ | Tag | Old SD | New SD |",
         "|---|---:|---:|---:|---:|---|---|---|",
@@ -614,6 +614,26 @@ def main() -> int:
         md.append(
             f"| `{pc['case_id']}` | {pc['label']} | `{pc['old_peak_p']}` | `{pc['new_peak_p']}` | "
             f"`{pc['delta']:+.3f}` | `{pc['display_tag']}` | {pc['old_sd']} | {pc['new_sd']} |"
+        )
+    # Also emit explicit per-case table for `country_mean_std (v3.1)` to prevent arm confusion
+    md += [
+        "",
+        "## Per-Case Delta — Arm: `country_mean_std (v3.1)` vs. `v3_0f2ef5e_det (ref)`",
+        "",
+        "| Case | Lbl | Old Det Peak `p` | New `country_mean_std` Peak `p` | Δ | Tag | SD v3.1 |",
+        "|---|---:|---:|---:|---:|---|---|",
+    ]
+    for c in cases:
+        cid = c["case_id"]
+        old_d = [r for r in v3_det if r["case_id"] == cid]
+        new_c = [r for r in arms["country_mean_std (v3.1)"] if r["case_id"] == cid]
+        old_pk = max(float(x["p_materialize"]) for x in old_d)
+        new_pk = max(float(x["p_materialize"]) for x in new_c)
+        new_tag = max(new_c, key=lambda x: float(x["p_materialize"]))["display_tag"]
+        new_sd = any("STAND_DOWN_CHAIN" in (x.get("motifs") or []) for x in new_c)
+        md.append(
+            f"| `{cid}` | {int(c['label'])} | `{old_pk}` | `{new_pk}` | "
+            f"`{new_pk - old_pk:+.3f}` | `{new_tag}` | {new_sd} |"
         )
     OUT_MD.write_text("\n".join(md) + "\n")
     print("\n".join(md))

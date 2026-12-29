@@ -32,6 +32,15 @@ DEFAULT_OUTPUT_MD = Path("data/backtests/latest.md")
 _EPS = 1e-6
 
 
+def filter_live_records(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Strictly exclude `RETROSPECTIVE_WARMUP` records from live forward `t_k` scoring."""
+    return [
+        r
+        for r in records
+        if str(r.get("backfill_mode") or "LIVE").upper() != "RETROSPECTIVE_WARMUP"
+    ]
+
+
 def _clip_prob(p: float) -> float:
     return max(_EPS, min(1.0 - _EPS, float(p)))
 

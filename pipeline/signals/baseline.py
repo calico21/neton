@@ -119,10 +119,15 @@ def select_baseline_mode(
     *,
     warmup_threshold_days: float = 3.0,
     hour_of_week_min_days: float = HOUR_OF_WEEK_MIN_DAYS,
+    from_backfill: bool = False,
 ) -> BaselineMode:
-    """Select baseline mode strictly from observed baseline depth."""
+    """Select baseline mode strictly from observed baseline depth (tags backfill warmup)."""
     if baseline_days >= hour_of_week_min_days:
-        return BaselineMode.HOUR_OF_WEEK
+        return (
+            BaselineMode.HOUR_OF_WEEK_BACKFILL
+            if from_backfill
+            else BaselineMode.HOUR_OF_WEEK
+        )
     if baseline_days < warmup_threshold_days:
         return BaselineMode.WARMUP_SHRINK
     return BaselineMode.FLAT_14D

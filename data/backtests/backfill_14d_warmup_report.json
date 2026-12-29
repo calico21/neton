@@ -1,0 +1,250 @@
+{
+  "generated_at": "2026-12-29T15:33:55.098773+00:00",
+  "window_start": "2026-12-15T15:32:43.482784+00:00",
+  "window_end": "2026-12-29T15:32:43.482784+00:00",
+  "backfill_mode": "RETROSPECTIVE_WARMUP",
+  "sources": {
+    "ioda_v2": {
+      "total_rows": 13349,
+      "by_country": {
+        "CU": {
+          "status": "OK",
+          "rows": 1611
+        },
+        "IR": {
+          "status": "OK",
+          "rows": 1677
+        },
+        "SY": {
+          "status": "OK",
+          "rows": 1676
+        },
+        "VE": {
+          "status": "OK",
+          "rows": 1677
+        },
+        "IL": {
+          "status": "OK",
+          "rows": 1677
+        },
+        "LB": {
+          "status": "OK",
+          "rows": 1677
+        },
+        "RU": {
+          "status": "OK",
+          "rows": 1677
+        },
+        "UA": {
+          "status": "OK",
+          "rows": 1677
+        }
+      },
+      "parquet_path": "data/silver/warmup/ioda_v2/ioda_14d.parquet",
+      "backfill_mode": "RETROSPECTIVE_WARMUP"
+    },
+    "ripestat_bgp": {
+      "total_rows": 1451,
+      "by_country": {
+        "CU": 15,
+        "IR": 313,
+        "SY": 21,
+        "VE": 146,
+        "IL": 223,
+        "LB": 86,
+        "RU": 328,
+        "UA": 319
+      },
+      "parquet_path": "data/silver/warmup/ripestat_bgp/ripestat_14d.parquet",
+      "backfill_mode": "RETROSPECTIVE_WARMUP"
+    },
+    "polymarket": {
+      "total_rows": 34,
+      "price_points_ok": 0,
+      "missing_historical_markets": 34,
+      "by_query": {
+        "Iran strike": {
+          "status": "OK",
+          "markets": 5,
+          "points": 0
+        },
+        "Cuba": {
+          "status": "OK",
+          "markets": 7,
+          "points": 0
+        },
+        "Venezuela": {
+          "status": "OK",
+          "markets": 7,
+          "points": 0
+        },
+        "Hormuz": {
+          "status": "OK",
+          "markets": 8,
+          "points": 0
+        },
+        "Israel": {
+          "status": "OK",
+          "markets": 7,
+          "points": 0
+        }
+      },
+      "parquet_path": "data/silver/warmup/polymarket_clob/polymarket_14d.parquet",
+      "note": "Read-only sensor; L2 orderbook depth skipped (forward-only).",
+      "backfill_mode": "RETROSPECTIVE_WARMUP"
+    },
+    "gpsjam_h3": {
+      "total_rows": 11464,
+      "available_dates": [
+        "2026-12-15(782)",
+        "2026-12-16(794)",
+        "2026-12-17(852)",
+        "2026-12-18(846)",
+        "2026-12-19(959)",
+        "2026-12-20(754)",
+        "2026-12-21(816)",
+        "2026-12-22(813)",
+        "2026-12-23(835)",
+        "2026-12-24(783)",
+        "2026-12-25(780)",
+        "2026-12-26(773)",
+        "2026-12-27(873)",
+        "2026-12-28(804)"
+      ],
+      "storm_gated_dates": [],
+      "unavailable_dates": [
+        {
+          "date": "2026-12-29",
+          "reason": "HTTP_404"
+        }
+      ],
+      "parquet_path": "data/silver/warmup/gpsjam_h3/gpsjam_14d.parquet",
+      "backfill_mode": "RETROSPECTIVE_WARMUP"
+    },
+    "nasa_firms": {
+      "status": "OK",
+      "source": "VIIRS_NOAA20_NRT",
+      "aois_queried": 9,
+      "total_rows": 84,
+      "by_aoi": {
+        "gibraltar_wmed": {
+          "status": "OK",
+          "rows": 0
+        },
+        "baltic_ais": {
+          "status": "OK",
+          "rows": 1
+        },
+        "hormuz_gulf": {
+          "status": "OK",
+          "rows": 0
+        },
+        "suez_red_sea": {
+          "status": "OK",
+          "rows": 30
+        },
+        "taiwan_strait": {
+          "status": "OK",
+          "rows": 0
+        },
+        "black_sea_east_med": {
+          "status": "OK",
+          "rows": 42
+        },
+        "eu_core": {
+          "status": "OK",
+          "rows": 0
+        },
+        "cuba_florida_strait": {
+          "status": "OK",
+          "rows": 5
+        },
+        "cuba_caribbean_theater": {
+          "status": "OK",
+          "rows": 6
+        }
+      },
+      "parquet_path": "data/silver/warmup/nasa_firms/firms_viirs_noaa20_nrt_5d.parquet",
+      "backfill_mode": "RETROSPECTIVE_WARMUP"
+    },
+    "nasa_eonet": {
+      "status": "OK",
+      "open_events": 30
+    },
+    "nasa_donki_gst": {
+      "status": "OK",
+      "storms": 1,
+      "max_kp": 5.67
+    },
+    "cdse_sentinel1": {
+      "status": "OK",
+      "aois_queried": 4,
+      "total_scenes": 85,
+      "total_stat_rows": 34,
+      "by_aoi": {
+        "gibraltar_wmed": {
+          "stac_status": "OK",
+          "stat_status": "OK",
+          "scenes": 22,
+          "stat_rows": 9,
+          "matched_orbits": [
+            "ascending:147",
+            "descending:154",
+            "descending:81"
+          ]
+        },
+        "baltic_ais": {
+          "stac_status": "OK",
+          "stat_status": "OK",
+          "scenes": 30,
+          "stat_rows": 6,
+          "matched_orbits": [
+            "ascending:131",
+            "ascending:87",
+            "descending:153",
+            "descending:51"
+          ]
+        },
+        "hormuz_gulf": {
+          "stac_status": "OK",
+          "stat_status": "OK",
+          "scenes": 26,
+          "stat_rows": 14,
+          "matched_orbits": [
+            "ascending:130",
+            "ascending:57",
+            "descending:166",
+            "descending:93"
+          ]
+        },
+        "suez_red_sea": {
+          "stac_status": "OK",
+          "stat_status": "OK",
+          "scenes": 7,
+          "stat_rows": 5,
+          "matched_orbits": [
+            "ascending:14",
+            "descending:123",
+            "descending:50"
+          ]
+        }
+      },
+      "parquet_path": "data/silver/warmup/cdse_sentinel1/s1_matched_orbit_warmup.parquet",
+      "backfill_mode": "RETROSPECTIVE_WARMUP"
+    },
+    "cdse_sentinel5p_no2": {
+      "status": "OK",
+      "stat_rows": 0,
+      "backfill_mode": "RETROSPECTIVE_WARMUP"
+    },
+    "adsb_lol_history": {
+      "status": "SKIPPED_NO_FLAG",
+      "free_gb": 783.64,
+      "note": "Run with --include-adsb to fetch 1-day-at-a-time (~3.5GB/day, raw deleted immediately)."
+    },
+    "ais_global": {
+      "status": "FORWARD_ONLY",
+      "note": "Global AIS historical backfill intentionally disabled (Digitraffic covers Baltic/Finland only)."
+    }
+  }
+}

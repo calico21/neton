@@ -117,12 +117,15 @@ DOMAIN_REGISTRY: tuple[DomainSpec, ...] = (
         domain=DomainId.ENERGY_THERMAL,
         display_name="Energy & Thermal",
         badge="ENG",
-        category="planned",
-        max_votes=0,
+        category="voting",
+        max_votes=1,
         can_trigger_high_alert=False,
-        enabled=False,
-        description="Env-gated NASA FIRMS VIIRS thermal anomalies & energy/gas flows.",
-        planned_sources=("nasa_firms", "entsog", "gie_agsi_alsi", "elexon_bmrs"),
+        enabled=True,
+        description=(
+            "NASA FIRMS VIIRS thermal anomalies & optional CDSE Sentinel-5P NO2 "
+            "(EONET natural-hazard scrubbed; capped at max_votes=1)."
+        ),
+        planned_sources=("entsog", "gie_agsi_alsi", "elexon_bmrs"),
     ),
     DomainSpec(
         domain=DomainId.LAND_LOGISTICS,
@@ -508,19 +511,19 @@ CONNECTOR_REGISTRY: tuple[ConnectorSpec, ...] = (
         silver_dataset=None,
         module_name="gates",
     ),
-    # --- Optional / Auth-Gated Domain Hooks (disabled in voting) ---
+    # --- Optional / Auth-Gated Domain Hooks ---
     ConnectorSpec(
         connector_id="nasa_firms",
         domain=DomainId.ENERGY_THERMAL,
         role=SignalRole.PRIMARY_VOTE,
         cadence=Cadence.FAST_2_12H,
         is_optional=True,
-        enabled=False,
+        enabled=True,
         min_baseline_days=7.0,
         scheduler_job="nasa_firms",
         circuit_breaker_threshold=3,
         ui_badge="FIRMS",
-        data_source="NASA FIRMS VIIRS (FIRMS_MAP_KEY required)",
+        data_source="NASA FIRMS VIIRS (FIRMS_MAP_KEY via .env)",
         label="NASA FIRMS Thermal Hotspots",
         silver_dataset=None,
         env_vars=("FIRMS_MAP_KEY",),

@@ -65,3 +65,15 @@ pipeline/signals/
 5. Confirm UI renders dynamically via `GET /api/sources`.
 
 > **Rule:** Never edit `verdict.py` or `TargetDossierCard.tsx` for a new connector unless changing domain voting policy.
+
+## v3.2 Frozen Calibration Snapshot (Forward Live Maturation)
+
+- **Baseline commit audited:** `45ea473` (`v3.1`), report: `data/backtests/historical_2026_v3_2_report.{md,json}`.
+- **Status:** **FROZEN** — do NOT tune domain weights or LLM prompts against `n=14` historical cases.
+- **Frozen guardrails:**
+  - `voting_domains_active == 0` -> `p_materialize <= 0.35` (strict `strict_production` cap).
+  - `voting_domains_active == 1` -> `p_materialize <= 0.55`; proportional physical floor `0.18 + 0.24 * clamp(domain_score, 0, 1)` (replaces rigid `0.40` wall; `0/14` cases pinned at `0.40`).
+  - `voting_domains_active >= 2` -> `CONFIRMED_PHYSICAL` allowed (`>= 0.60`).
+  - `ripestat_bgp` churn materiality gate -> `min_prefix_drop_pct = 0.25%` (or `asn_drop_pct >= 1.5%`) when `churn_z >= 3.0`.
+  - LLM engine -> `qwen3.5:9b-q4_K_M`, `/tmp/neton_gpu.lock`, `keep_alive: 0`, `num_ctx: 4096`, `"think": false`, `num_predict: 320`, `temperature: 0.0`.
+- **Feature fragility note (`n=14`):** Only `KinAcc` (`ROC-AUC = 0.8776`) cleared chance on `n=14`; `Pfx%` (`0.50`), `Deesc24h` (`0.5714`), `ClustR` (`0.551`), `LocActΔ` (`0.4286`), `Wiki24h` (`0.4388`), `ASN%` (`0.4082`), and raw `critical_asn` (`0.3673`) are fragile/near-chance/inverted. Re-evaluate only after accumulating forward `shadow_eval` samples (`n >= 30` minimum, `n >= 100+` recommended).

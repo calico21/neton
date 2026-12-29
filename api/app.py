@@ -3845,6 +3845,13 @@ def create_app(
         _viewport_cache[key] = (now_mono, aircraft, now_iso)
         return {"aircraft": aircraft, "fetched_at": now_iso, "cached": False}
 
+    @app.get("/api/shadow/summary")
+    def get_shadow_summary() -> dict[str, Any]:
+        """Read-only summary of the immutable `shadow_eval` paper-trading ledger."""
+        from pipeline.shadow_eval import read_shadow_summary
+
+        return read_shadow_summary()
+
     @app.get("/api/stream")
     async def stream_updates() -> StreamingResponse:
         """Read-only SSE stream pushing compact deltas when live data updates."""

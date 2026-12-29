@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "description": "Read-only delayed/public liquid market proxies for Neton shadow_eval paper ledger (zero live orders).",
+  "execution_assumptions": {
+    "latency_minutes": 15,
+    "spread_bps": 8.0,
+    "fee_bps": 5.0,
+    "slippage_bps": 7.0,
+    "safety_margin_prob": 0.04,
+    "max_loss_per_event_pct": 2.0,
+    "rhetoric_min_fade_bluff": 0.45,
+    "anti_echo_entropy_max_fade_bluff": 0.65,
+    "min_resolved_for_stats": 30,
+    "recommended_signals_note": "Approximately 100+ independent signals recommended before trusting Sharpe/Sortino/BSS estimates."
+  },
+  "symbols": [
+    {"symbol": "BZ=F", "label": "Brent Crude Proxy", "bucket": "energy"},
+    {"symbol": "CL=F", "label": "WTI Crude Proxy", "bucket": "energy"},
+    {"symbol": "NG=F", "label": "Natural Gas Proxy", "bucket": "energy"},
+    {"symbol": "TTF=F", "label": "Dutch TTF Gas Proxy", "bucket": "energy"},
+    {"symbol": "^VIX", "label": "CBOE Volatility Index", "bucket": "volatility"},
+    {"symbol": "^OVX", "label": "Crude Oil Volatility Index", "bucket": "volatility"},
+    {"symbol": "GC=F", "label": "Gold Futures Proxy", "bucket": "safe_haven"},
+    {"symbol": "ITA", "label": "US Aerospace & Defense ETF", "bucket": "defense"},
+    {"symbol": "BDRY", "label": "Dry Bulk Shipping ETF", "bucket": "shipping"},
+    {"symbol": "JETS", "label": "Global Airlines ETF", "bucket": "airlines"}
+  ]
+}

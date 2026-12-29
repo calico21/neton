@@ -229,6 +229,7 @@ def score_bgp_microstructure(
     recent_hours: int = 24,
     baseline_days: int = 14,
     use_median_mad: bool = False,
+    min_prefix_drop_pct: float = 0.25,
 ) -> dict[str, Any]:
     """Detect prefix withdrawals, ASN drops & routing churn strictly <= `t_c`."""
     tc = as_utc(t_c)
@@ -302,11 +303,21 @@ def score_bgp_microstructure(
         prefix_drop_pct = round(max(0.0, (b_v4_ref - r_v4_min) / max(1.0, b_v4_ref)) * 100.0, 2)
     else:
         v4_drop_z = compute_z_score(b_v4_mean - r_v4_min, 0.0, b_v4_std, min_std=10.0)
-    bgp_anomaly = prefix_drop_pct >= 2.5 or asn_drop_pct >= 3.0 or churn_z >= 3.0
+    churn_material = churn_z >= 3.0 and (
+        min_prefix_drop_pct <= 0.0
+        or prefix_drop_pct >= min_prefix_drop_pct
+        or asn_drop_pct >= 1.5
+    )
+    bgp_anomaly = prefix_drop_pct >= 2.5 or asn_drop_pct >= 3.0 or churn_material
+    churn_score = (
+        max(0.0, churn_z) / 5.0
+        if churn_material or (churn_z >= 2.5 and min_prefix_drop_pct <= 0.0)
+        else 0.0
+    )
     raw_score = max(
         prefix_drop_pct / 12.0,
         asn_drop_pct / 10.0,
-        max(0.0, churn_z) / 5.0 if churn_z >= 2.5 else 0.0,
+        churn_score,
         max(0.0, v4_drop_z) / 6.0 if v4_drop_z >= 2.5 else 0.0,
     )
     return {
@@ -319,6 +330,7 @@ def score_bgp_microstructure(
         "baseline_v4_mean": round(b_v4_mean, 1),
         "recent_v4_min": round(r_v4_min, 1),
         "use_median_mad": use_median_mad,
+        "min_prefix_drop_pct": min_prefix_drop_pct,
     }
 
 

@@ -932,10 +932,27 @@ def classify_data_coverage_tag(
     return "PHYSICAL_SINGLE_DOMAIN", ""
 
 
+def compute_proportional_physical_floor(
+    domain_score: float,
+    *,
+    floor_min: float = 0.18,
+    floor_max: float = 0.42,
+) -> float:
+    """Map normalized single-domain anomaly score `[0, 1]` smoothly into `[floor_min, floor_max]`.
+
+    Replaces the rigid `0.40` wall so weak ripples are not artificially pinned at `0.40`
+    while strong physical anomalies retain substantial protection against text-only chatter.
+    """
+    s = max(0.0, min(1.0, float(domain_score)))
+    return round(floor_min + (floor_max - floor_min) * s, 3)
+
+
 def apply_verdict_guardrails(
     verdict: VerdictModel,
     context: dict[str, Any],
     valid_evidence_ids: set[str],
+    *,
+    proportional_anchor: bool = True,
 ) -> tuple[VerdictModel, list[str]]:
     """Enforce deterministic anti-hallucination, AND-gate, and counter-indicator guardrails."""
     flags: list[str] = []
@@ -1039,8 +1056,22 @@ def apply_verdict_guardrails(
         if data["signal_vs_noise"] == "CONFIRMED_PHYSICAL":
             data["signal_vs_noise"] = "MIXED"
         if counter_inds:
-            # v3.1: Protect active physical domain from being crushed by text-only chatter
-            floor = 0.05 if has_phys_stand_down else 0.40
+            if has_phys_stand_down:
+                floor = 0.05
+            elif proportional_anchor:
+                raw_dom_score = context.get("max_active_domain_score")
+                if raw_dom_score is None:
+                    sig_scores = [
+                        float(p.get("score") or 0.0) / 100.0
+                        for p in physical_signals
+                        if isinstance(p, dict)
+                    ]
+                    raw_dom_score = max(sig_scores, default=0.5)
+                floor = compute_proportional_physical_floor(float(raw_dom_score))
+                flags.append(f"proportional_anchor_floor:{floor}")
+            else:
+                # v3.1 legacy rigid floor=0.40
+                floor = 0.40
             data["p_materialize"] = max(
                 floor, round(float(data["p_materialize"]) - 0.06 * min(2, len(counter_inds)), 3)
             )

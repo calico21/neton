@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 import math
+import os
 import re
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -40,6 +41,8 @@ AWC_METAR_URL = "https://aviationweather.gov/api/data/metar"
 AWC_SIGMET_URL = "https://aviationweather.gov/api/data/isigmet"
 IEM_ASOS_URL = "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py"
 OPEN_METEO_MARINE_URL = "https://marine-api.open-meteo.com/v1/marine"
+NASA_EONET_URL = "https://eonet.gsfc.nasa.gov/api/v3/events"
+NASA_DONKI_GST_URL = "https://api.nasa.gov/DONKI/GST"
 
 _CONVECTIVE_WX_RE = re.compile(r"\b(TS|TSRA|\+TS|FC|VA|SQ|DS|SS|GR|CB|SEV|TURB|ICE)\b", re.I)
 
@@ -491,4 +494,197 @@ def build_weather_gate_reading(
         status=ConnectorStatus.LIVE if go_nogo_env.get("metar_station") else ConnectorStatus.WARMUP,
         event_time=as_utc(t_v),
         ingested_at=as_utc(t_k),
+    )
+
+
+def _haversine_km_gate(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    r = 6371.0
+    p1 = math.radians(lat1)
+    p2 = math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2.0 * r * math.asin(min(1.0, math.sqrt(a)))
+
+
+def fetch_nasa_eonet_events(
+    *,
+    status: str = "open",
+    limit: int = 30,
+    cache_dir: Path = SIGNAL_CACHE_DIR,
+    allow_network: bool = True,
+    timeout_s: float = 12.0,
+) -> list[dict[str, Any]]:
+    """Fetch open natural hazards from NASA EONET v3 (read-only false-positive scrubber)."""
+    cpath = cache_dir / "nasa_eonet_open.json"
+    cached = cache_read(cpath, max_age_s=1800.0)
+    if cached and isinstance(cached.get("events"), list):
+        return list(cached["events"])
+    if not allow_network or cb_is_open("nasa_eonet"):
+        return []
+    try:
+        resp = httpx.get(
+            NASA_EONET_URL,
+            params={"status": status, "limit": limit},
+            timeout=timeout_s,
+            headers={"User-Agent": USER_AGENT},
+        )
+        resp.raise_for_status()
+        out: list[dict[str, Any]] = []
+        for ev in (resp.json() or {}).get("events") or []:
+            cats = [str(c.get("id") or "") for c in (ev.get("categories") or [])]
+            geoms = ev.get("geometry") or []
+            latest = geoms[-1] if geoms else {}
+            coords = latest.get("coordinates") or []
+            if len(coords) >= 2 and isinstance(coords[0], (int, float)):
+                out.append(
+                    {
+                        "id": str(ev.get("id") or ""),
+                        "title": str(ev.get("title") or ""),
+                        "categories": cats,
+                        "lon": float(coords[0]),
+                        "lat": float(coords[1]),
+                        "date": str(latest.get("date") or ""),
+                    }
+                )
+        cb_record_ok("nasa_eonet")
+        cache_write(cpath, {"fetched_at": datetime.now(UTC).isoformat(), "events": out})
+        return out
+    except Exception:
+        cb_record_fail("nasa_eonet")
+        return []
+
+
+def check_eonet_natural_hazard(
+    lat: float,
+    lon: float,
+    eonet_events: list[dict[str, Any]],
+    *,
+    radius_km: float = 100.0,
+) -> dict[str, Any]:
+    """Scrub thermal/airspace anomalies explained by natural wildfires, volcanoes, or storms."""
+    natural_cats = {"wildfires", "volcanoes", "severeStorms", "dustHaze"}
+    matches: list[dict[str, Any]] = []
+    for ev in eonet_events:
+        cats = set(str(c) for c in (ev.get("categories") or []))
+        if not (cats & natural_cats):
+            continue
+        elat = ev.get("lat")
+        elon = ev.get("lon")
+        if elat is None or elon is None:
+            continue
+        dist = _haversine_km_gate(lat, lon, float(elat), float(elon))
+        if dist <= radius_km:
+            matches.append(
+                {
+                    "id": ev.get("id"),
+                    "title": ev.get("title"),
+                    "categories": sorted(cats & natural_cats),
+                    "distance_km": round(dist, 1),
+                }
+            )
+    return {
+        "natural_hazard_explained": len(matches) > 0,
+        "matches": matches[:5],
+    }
+
+
+def fetch_nasa_donki_gst(
+    *,
+    days_back: int = 5,
+    cache_dir: Path = SIGNAL_CACHE_DIR,
+    allow_network: bool = True,
+    timeout_s: float = 12.0,
+) -> dict[str, Any]:
+    """Fetch NASA DONKI geomagnetic storms as additive corroborator alongside NOAA SWPC Kp."""
+    api_key = os.environ.get("NASA_API_KEY", "").strip()
+    if not api_key:
+        return {"status": "AUTH_MISSING", "storms": [], "max_kp": None}
+    cpath = cache_dir / "nasa_donki_gst.json"
+    cached = cache_read(cpath, max_age_s=3600.0)
+    if cached and isinstance(cached.get("storms"), list):
+        return cached
+    if not allow_network or cb_is_open("nasa_donki"):
+        return {"status": "CACHE_ONLY", "storms": [], "max_kp": None}
+
+    end_d = datetime.now(UTC).date()
+    start_d = end_d - timedelta(days=max(1, days_back))
+    try:
+        resp = httpx.get(
+            NASA_DONKI_GST_URL,
+            params={"startDate": str(start_d), "endDate": str(end_d), "api_key": api_key},
+            timeout=timeout_s,
+            headers={"User-Agent": USER_AGENT},
+        )
+        if resp.status_code in (401, 403):
+            cb_record_fail("nasa_donki")
+            return {"status": "AUTH_INVALID", "storms": [], "max_kp": None}
+        if resp.status_code == 404:
+            payload: dict[str, Any] = {
+                "status": "OK",
+                "fetched_at": datetime.now(UTC).isoformat(),
+                "storms": [],
+                "max_kp": None,
+            }
+            cb_record_ok("nasa_donki")
+            cache_write(cpath, payload)
+            return payload
+        resp.raise_for_status()
+        raw = resp.json()
+        storms = raw if isinstance(raw, list) else []
+        max_kp: float | None = None
+        compact: list[dict[str, Any]] = []
+        for s in storms:
+            kps = [
+                float(k["kpIndex"])
+                for k in (s.get("allKpIndex") or [])
+                if isinstance(k, dict) and k.get("kpIndex") is not None
+            ]
+            top_kp = max(kps) if kps else None
+            if top_kp is not None and (max_kp is None or top_kp > max_kp):
+                max_kp = top_kp
+            compact.append(
+                {
+                    "gst_id": str(s.get("gstID") or ""),
+                    "start_time": str(s.get("startTime") or ""),
+                    "max_kp": top_kp,
+                }
+            )
+        payload = {
+            "status": "OK",
+            "fetched_at": datetime.now(UTC).isoformat(),
+            "storms": compact,
+            "max_kp": max_kp,
+        }
+        cb_record_ok("nasa_donki")
+        cache_write(cpath, payload)
+        return payload
+    except Exception:
+        cb_record_fail("nasa_donki")
+        return {"status": "DEGRADED", "storms": [], "max_kp": None}
+
+
+def build_eonet_gate_reading(
+    hazard_check: dict[str, Any],
+    *,
+    t_v: datetime,
+    t_k: datetime,
+) -> SignalReading:
+    """Build strict `ENVIRONMENTAL_GATE` reading for NASA EONET natural hazards (0 votes)."""
+    explained = bool(hazard_check.get("natural_hazard_explained"))
+    return SignalReading(
+        connector_id="metar_sigmet_wx",
+        domain=DomainId.ENVIRONMENTAL_GATE,
+        sub_signal="eonet_natural_hazard_gate",
+        cadence=Cadence.FILTER_GATE,
+        role=SignalRole.FILTER_GATE,
+        value=float(len(hazard_check.get("matches") or [])),
+        baseline_days=0.0,
+        baseline_mode=BaselineMode.FLAT_14D,
+        anomaly_score=1.0 if explained else 0.0,
+        direction=Direction.STAND_DOWN if explained else Direction.NEUTRAL,
+        status=ConnectorStatus.LIVE,
+        event_time=as_utc(t_v),
+        ingested_at=as_utc(t_k),
+        evidence_ids=[f"eonet:{m['id']}" for m in (hazard_check.get("matches") or [])[:3]],
     )

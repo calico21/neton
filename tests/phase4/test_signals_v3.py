@@ -502,7 +502,7 @@ def test_v31_stand_down_chain_guardrails_and_physical_protection() -> None:
         for m in detect_sequence_motifs([ew_active, ctx_only, vip_sd], t_v=tv, t_k=tk)
     )
 
-    # 4. Physical anchor protection in verdict.py: text counter alone cannot drop below 0.40
+    # 4. Physical anchor protection in verdict.py: legacy rigid floor=0.40 vs v3.2 proportional
     from pipeline.verdict import VerdictModel, apply_verdict_guardrails
 
     raw = VerdictModel(
@@ -514,7 +514,7 @@ def test_v31_stand_down_chain_guardrails_and_physical_protection() -> None:
         p_noise_or_spin=0.42,
         evidence_ids=["bgp:1"],
     )
-    checked, _ = apply_verdict_guardrails(
+    checked_legacy, _ = apply_verdict_guardrails(
         raw,
         {
             "physical_signals": [{"id": "bgp:1", "domain": "EW_NET"}],
@@ -522,8 +522,21 @@ def test_v31_stand_down_chain_guardrails_and_physical_protection() -> None:
             "counter_indicators": ["DIPLO_COOP_RATIO:0.40", "DIPLO_STAND_DOWN_TERMS:talks"],
         },
         {"bgp:1"},
+        proportional_anchor=False,
     )
-    assert checked.p_materialize >= 0.40
+    assert checked_legacy.p_materialize >= 0.40
+    checked_prop, flags_prop = apply_verdict_guardrails(
+        raw,
+        {
+            "physical_signals": [{"id": "bgp:1", "domain": "EW_NET", "score": 50.0}],
+            "active_physical_families": ["EW_NET"],
+            "counter_indicators": ["DIPLO_COOP_RATIO:0.40", "DIPLO_STAND_DOWN_TERMS:talks"],
+        },
+        {"bgp:1"},
+        proportional_anchor=True,
+    )
+    assert checked_prop.p_materialize >= 0.30
+    assert any(f.startswith("proportional_anchor_floor:") for f in flags_prop)
 
 
 def test_v31_insufficient_physical_data_vs_deadline_no_execution() -> None:
