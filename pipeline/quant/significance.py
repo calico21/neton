@@ -30,6 +30,7 @@ from scipy.stats import norm, rankdata
 from pipeline.quant.dsr_registry import (
     DEFAULT_REGISTRY_PARQUET,
     compute_dsr,
+    compute_homogeneous_dsr,
     compute_psr,
     expected_max_sharpe,
     load_experiment_registry,
@@ -600,7 +601,11 @@ def cumulative_dsr_from_registry(
     kurtosis: float = 3.0,
     registry_parquet: Path = DEFAULT_REGISTRY_PARQUET,
 ) -> dict[str, Any]:
-    """Compute PSR & DSR using cumulative ``n_trials`` from ``experiment_registry.parquet``."""
+    """Compute PSR & DSR using cumulative ``n_trials`` from ``experiment_registry.parquet``.
+
+    Preserves explicit ``trial_sr_std`` default (``0.25``) for backward compatibility;
+    for unit-safe period-space DSR use :func:`homogeneous_dsr_from_registry` instead.
+    """
     if prior_n_trials is None:
         rows = load_experiment_registry(registry_parquet)
         prior = max((int(r.get("n_trials_cumulative") or 0) for r in rows), default=len(rows))
@@ -610,13 +615,14 @@ def cumulative_dsr_from_registry(
     extra = max(0, int(extra_trials))
     total_n_trials = max(1, prior + extra)
 
+    eff_std = float(trial_sr_std)
     psr = compute_psr(sr_hat, n_obs, sr_benchmark=0.0, skew=skew, kurtosis=kurtosis)
-    sr_star = expected_max_sharpe(total_n_trials, trial_sr_std=trial_sr_std)
+    sr_star = expected_max_sharpe(total_n_trials, trial_sr_std=eff_std)
     dsr = compute_dsr(
         sr_hat,
         n_obs,
         total_n_trials,
-        trial_sr_std=trial_sr_std,
+        trial_sr_std=eff_std,
         skew=skew,
         kurtosis=kurtosis,
     )
@@ -626,10 +632,68 @@ def cumulative_dsr_from_registry(
         "prior_n_trials": int(prior),
         "extra_trials": int(extra),
         "total_n_trials": int(total_n_trials),
-        "trial_sr_std": float(trial_sr_std),
+        "trial_sr_std": float(eff_std),
         "sr_benchmark_expected_max": float(sr_star),
         "psr": float(psr),
         "dsr": float(dsr),
+        "registry_parquet": str(registry_parquet),
+    }
+
+
+def homogeneous_dsr_from_registry(
+    sr_hat_period: float,
+    n_obs: int,
+    *,
+    target_name: str,
+    sr_unit_tag: str = "notional_5d_period_sr",
+    prior_n_trials: int | None = None,
+    extra_trials: int = 0,
+    n_eff: float | None = None,
+    skew: float = 0.0,
+    kurtosis: float = 3.0,
+    registry_parquet: Path = DEFAULT_REGISTRY_PARQUET,
+) -> dict[str, Any]:
+    """Compute both homogeneous-trial DSR and null-IID DSR in period-space units.
+
+    Reads ``experiment_registry.parquet`` and includes in ``homogeneous_srs_period``
+    ONLY records that share the exact same ``target_name`` AND ``hyperparams_json.sr_unit``
+    tag (using ``hyperparams_json.sr_period``), never mixing annualized Sharpes, event
+    per-episode Sharpes, or unnormalized dollar-proxy trials into ``V[SR_hat]``.
+    """
+    rows = load_experiment_registry(registry_parquet)
+    prior = (
+        max((int(r.get("n_trials_cumulative") or 0) for r in rows), default=len(rows))
+        if prior_n_trials is None
+        else max(0, int(prior_n_trials))
+    )
+    total_n_trials = max(1, prior + max(0, int(extra_trials)))
+
+    hom_srs: list[float] = []
+    for r in rows:
+        if str(r.get("target_name") or "") != target_name:
+            continue
+        hp = r.get("hyperparams_json")
+        if not isinstance(hp, dict):
+            continue
+        if str(hp.get("sr_unit") or "") != sr_unit_tag:
+            continue
+        sr_p = hp.get("sr_period")
+        if isinstance(sr_p, (int, float)) and math.isfinite(float(sr_p)):
+            hom_srs.append(float(sr_p))
+
+    res = compute_homogeneous_dsr(
+        sr_hat_period,
+        n_obs,
+        homogeneous_srs_period=hom_srs,
+        total_n_trials=total_n_trials,
+        n_eff=n_eff,
+        skew=skew,
+        kurtosis=kurtosis,
+    )
+    return {
+        **res,
+        "target_name": target_name,
+        "sr_unit_tag": sr_unit_tag,
         "registry_parquet": str(registry_parquet),
     }
 
@@ -640,6 +704,7 @@ __all__ = [
     "delong_roc_variance",
     "diebold_mariano_hac_test",
     "effective_sample_size",
+    "homogeneous_dsr_from_registry",
     "newey_west_lrv",
     "newey_west_variance",
     "paired_block_bootstrap_delta_auc",

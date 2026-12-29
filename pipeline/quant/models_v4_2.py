@@ -1026,6 +1026,293 @@ def fit_predict_regression_cqr(
     }
 
 
+def apply_causal_vol_scaled_aci(
+    y_cal: ArrayLike,
+    qlo_cal: ArrayLike,
+    qhi_cal: ArrayLike,
+    y_val: ArrayLike,
+    qlo_val: ArrayLike,
+    qhi_val: ArrayLike,
+    *,
+    cqr_alpha: float = 0.20,
+    aci_gamma: float = 0.05,
+    vol_window: int = 20,
+    min_vol_obs: int = 5,
+    alpha_min: float = 0.01,
+    alpha_max: float = 0.50,
+    label_lag: int = 1,
+) -> dict[str, FloatArray]:
+    """Gibbs & Candès (2021) causal Volatility-Scaled Adaptive Conformal Inference (ACI).
+
+    Normalizes CQR nonconformity scores ``e_t = max(qlo_t - y_t, y_t - qhi_t)`` by a
+    strictly causal trailing scale ``sigma_t`` estimated ONLY from realized residuals
+    already observed at or before ``t - label_lag``. Updates the miscoverage level via:
+
+        alpha_{t+1} = clip(alpha_t + aci_gamma * (cqr_alpha - miss_t), alpha_min, alpha_max)
+
+    where ``miss_t`` is evaluated only after ``y_t`` is revealed (``label_lag`` steps
+    later — e.g. ``label_lag=5`` for 5-trading-day forward targets so zero future bar
+    information ever leaks into ``alpha_t`` or ``sigma_t``).
+    """
+    if not (0.01 < cqr_alpha < 0.99):
+        raise ValueError(f"cqr_alpha must be in (0.01, 0.99), got {cqr_alpha}")
+    if aci_gamma < 0.0 or not math.isfinite(aci_gamma):
+        raise ValueError(f"aci_gamma must be finite and >= 0, got {aci_gamma}")
+    if label_lag < 1:
+        raise ValueError(f"label_lag must be >= 1, got {label_lag}")
+
+    yc = np.asarray(y_cal, dtype=np.float64).reshape(-1)
+    qlc = np.asarray(qlo_cal, dtype=np.float64).reshape(-1)
+    qhc = np.asarray(qhi_cal, dtype=np.float64).reshape(-1)
+    yv = np.asarray(y_val, dtype=np.float64).reshape(-1)
+    qlv = np.asarray(qlo_val, dtype=np.float64).reshape(-1)
+    qhv = np.asarray(qhi_val, dtype=np.float64).reshape(-1)
+    if not (yc.size == qlc.size == qhc.size):
+        raise ValueError("Calibration array lengths must match")
+    if not (yv.size == qlv.size == qhv.size):
+        raise ValueError("Validation array lengths must match")
+
+    n_val = int(yv.size)
+    if n_val == 0:
+        empty = np.empty(0, dtype=np.float64)
+        return {
+            "aci_low": empty,
+            "aci_high": empty,
+            "alpha_trace": empty,
+            "q_trace": empty,
+            "sigma_trace": empty,
+            "miss_trace": empty,
+        }
+
+    # Base conformity errors on calibration slice (non-negative signed distance via CQR).
+    mid_c = 0.5 * (qlc + qhc)
+    abs_err_c = np.abs(yc - mid_c)
+    fin_c = np.isfinite(abs_err_c)
+    abs_err_c_fin = abs_err_c[fin_c]
+    # Robust floor derived strictly from calibration errors (zero validation peek).
+    base_scale = (
+        float(max(1e-6, np.median(abs_err_c_fin) * 1.4826))
+        if abs_err_c_fin.size > 0
+        else 1.0
+    )
+    sigma_floor = max(1e-6, 0.10 * base_scale)
+
+    # Seed rolling volatility history strictly from calibration |y - mid|.
+    err_history: list[float] = [float(x) for x in abs_err_c_fin[-max(vol_window, 1) :]]
+
+    # Build causal rolling sigma_cal and normalized calibration scores.
+    norm_cal_scores: list[float] = []
+    cal_hist: list[float] = []
+    for i in range(yc.size):
+        if not (math.isfinite(yc[i]) and math.isfinite(qlc[i]) and math.isfinite(qhc[i])):
+            continue
+        if len(cal_hist) >= min_vol_obs:
+            sig_i = float(max(sigma_floor, np.std(cal_hist[-vol_window:], ddof=1)))
+        else:
+            sig_i = base_scale
+        e_i = float(max(qlc[i] - yc[i], yc[i] - qhc[i]))
+        norm_cal_scores.append(e_i / sig_i)
+        cal_hist.append(float(abs(yc[i] - mid_c[i])))
+
+    if not norm_cal_scores:
+        norm_cal_scores = [0.0]
+
+    avail_scores: list[float] = list(norm_cal_scores)
+    aci_low = np.zeros(n_val, dtype=np.float64)
+    aci_high = np.zeros(n_val, dtype=np.float64)
+    alpha_trace = np.zeros(n_val, dtype=np.float64)
+    q_trace = np.zeros(n_val, dtype=np.float64)
+    sigma_trace = np.zeros(n_val, dtype=np.float64)
+    miss_trace = np.zeros(n_val, dtype=np.float64)
+
+    alpha_t = float(cqr_alpha)
+    lag = int(label_lag)
+    # Keep track of realized predictions waiting for revelation at t_emit + lag.
+    revealed_upto = -1
+
+    for t in range(n_val):
+        # Reveal any past step r with r + lag <= t (strictly already realized before t!).
+        while revealed_upto + 1 <= t - lag:
+            revealed_upto += 1
+            r = revealed_upto
+            if math.isfinite(yv[r]) and math.isfinite(aci_low[r]) and math.isfinite(aci_high[r]):
+                miss_r = 1.0 if (yv[r] < aci_low[r] or yv[r] > aci_high[r]) else 0.0
+                miss_trace[r] = miss_r
+                alpha_t = float(
+                    np.clip(alpha_t + aci_gamma * (cqr_alpha - miss_r), alpha_min, alpha_max)
+                )
+                mid_r = 0.5 * (qlv[r] + qhv[r])
+                err_history.append(float(abs(yv[r] - mid_r)))
+                e_r = float(max(qlv[r] - yv[r], yv[r] - qhv[r]))
+                avail_scores.append(e_r / max(sigma_floor, float(sigma_trace[r])))
+            else:
+                miss_trace[r] = float("nan")
+
+        # Causal scale sigma_t computed strictly from err_history (obs <= t - lag).
+        if len(err_history) >= min_vol_obs:
+            # RMS magnitude of recent residuals captures jump volatility rapidly.
+            tail = np.asarray(err_history[-vol_window:], dtype=np.float64)
+            sigma_t = float(max(sigma_floor, math.sqrt(float(np.mean(tail * tail)))))
+        else:
+            sigma_t = base_scale
+
+        # Conformal quantile at current adaptive alpha_t.
+        m = len(avail_scores)
+        s_win = avail_scores[-max(200, len(norm_cal_scores)) :]
+        s_sorted = np.sort(np.asarray(s_win, dtype=np.float64))
+        m_eff = int(s_sorted.size)
+        k = math.ceil((1.0 - alpha_t) * float(m_eff + 1))
+        if k > m_eff:
+            # When adaptive alpha_t shrinks below 1/(m+1), inflate slightly past max score.
+            q_t = float(s_sorted[-1]) * 1.10 if s_sorted[-1] > 0.0 else float(s_sorted[-1] + 0.25)
+        elif k < 1:
+            q_t = float(s_sorted[0])
+        else:
+            q_t = float(s_sorted[k - 1])
+        # Keep non-negative minimal safety margin only when alpha_t < cqr_alpha? No — standard CQR
+        # signed score allows slight tightening when interval is overly wide.
+        alpha_trace[t] = alpha_t
+        q_trace[t] = q_t
+        sigma_trace[t] = sigma_t
+        aci_low[t] = float(qlv[t]) - q_t * sigma_t
+        aci_high[t] = float(qhv[t]) + q_t * sigma_t
+        _ = m  # silence lint if unused
+
+    # Fill miss_trace for the final unrevealed tail (strictly for post-hoc evaluation).
+    for r in range(revealed_upto + 1, n_val):
+        if math.isfinite(yv[r]) and math.isfinite(aci_low[r]) and math.isfinite(aci_high[r]):
+            miss_trace[r] = 1.0 if (yv[r] < aci_low[r] or yv[r] > aci_high[r]) else 0.0
+        else:
+            miss_trace[r] = float("nan")
+
+    return {
+        "aci_low": aci_low,
+        "aci_high": aci_high,
+        "alpha_trace": alpha_trace,
+        "q_trace": q_trace,
+        "sigma_trace": sigma_trace,
+        "miss_trace": miss_trace,
+    }
+
+
+def fit_predict_regression_aci(
+    x_train: Any,
+    y_train: ArrayLike,
+    x_val: Any,
+    y_val: ArrayLike,
+    *,
+    model_kind: Literal["ridge", "lgbm_mono"] = "ridge",
+    monotone_constraints: Sequence[int] | None = None,
+    cqr_alpha: float = 0.20,
+    cal_fraction: float = 0.25,
+    aci_gamma: float = 0.05,
+    vol_window: int = 20,
+    label_lag: int = 5,
+    random_state: int = 42,
+) -> dict[str, FloatArray | float]:
+    """Fit regression + Split CQR + causal Vol-Scaled ACI (Gibbs & Candès 2021)."""
+    x_tr_all = np.asarray(x_train, dtype=np.float64)
+    x_va_all = np.asarray(x_val, dtype=np.float64)
+    if x_tr_all.ndim == 1:
+        x_tr_all = x_tr_all.reshape(-1, 1)
+    if x_va_all.ndim == 1:
+        x_va_all = x_va_all.reshape(-1, 1)
+    y_all = np.asarray(y_train, dtype=np.float64).reshape(-1)
+    y_va_arr = np.asarray(y_val, dtype=np.float64).reshape(-1)
+    fin_y = np.isfinite(y_all)
+    x_tr_all = x_tr_all[fin_y]
+    y_all = y_all[fin_y]
+    n_total = int(y_all.size)
+    n_val = int(x_va_all.shape[0])
+
+    if n_total < 8 or n_val == 0:
+        base = fit_predict_regression_cqr(
+            x_tr_all,
+            y_all,
+            x_va_all,
+            model_kind=model_kind,
+            monotone_constraints=monotone_constraints,
+            cqr_alpha=cqr_alpha,
+            cal_fraction=cal_fraction,
+            random_state=random_state,
+        )
+        return {
+            **base,
+            "aci_low": base["cqr_low"],
+            "aci_high": base["cqr_high"],
+        }
+
+    n_cal = max(2, round(float(n_total) * float(cal_fraction)))
+    n_prop = n_total - n_cal
+    if n_prop < 4:
+        n_prop = max(4, n_total // 2)
+        n_cal = n_total - n_prop
+
+    prep = _FoldPreprocessor()
+    x_prop_s = prep.fit_transform(x_tr_all[:n_prop])
+    y_prop = y_all[:n_prop]
+    x_cal_s = prep.transform(x_tr_all[n_prop:])
+    y_cal = y_all[n_prop:]
+    x_va_s = prep.transform(x_va_all)
+
+    q_lo_level = float(cqr_alpha) / 2.0
+    q_hi_level = 1.0 - q_lo_level
+    if model_kind == "ridge":
+        _, pred_va, qlo_cal, q50_cal, qhi_cal, qlo_va, q50_va, qhi_va = (
+            _fit_predict_quantiles_ridge(x_prop_s, y_prop, x_cal_s, x_va_s, q_lo_level, q_hi_level)
+        )
+    elif model_kind == "lgbm_mono":
+        n_cols = x_tr_all.shape[1]
+        mc = (
+            [0] * n_cols
+            if monotone_constraints is None
+            else [int(c) for c in monotone_constraints]
+        )
+        _, pred_va, qlo_cal, q50_cal, qhi_cal, qlo_va, q50_va, qhi_va = (
+            _fit_predict_quantiles_lgbm(
+                x_prop_s, y_prop, x_cal_s, x_va_s, q_lo_level, q_hi_level, mc, random_state
+            )
+        )
+    else:
+        raise ValueError(f"Unsupported model_kind={model_kind!r}")
+
+    qlo_cal = np.minimum(qlo_cal, q50_cal)
+    qhi_cal = np.maximum(qhi_cal, q50_cal)
+    qlo_va = np.minimum(qlo_va, q50_va)
+    qhi_va = np.maximum(qhi_va, q50_va)
+
+    scores = np.maximum(qlo_cal - y_cal, y_cal - qhi_cal)
+    k = math.ceil((1.0 - float(cqr_alpha)) * float(n_cal + 1))
+    q_hat = float(np.sort(scores)[max(1, min(n_cal, k)) - 1])
+
+    aci = apply_causal_vol_scaled_aci(
+        y_cal,
+        qlo_cal,
+        qhi_cal,
+        y_va_arr,
+        qlo_va,
+        qhi_va,
+        cqr_alpha=cqr_alpha,
+        aci_gamma=aci_gamma,
+        vol_window=vol_window,
+        label_lag=label_lag,
+    )
+    return {
+        "y_pred": pred_va,
+        "q10": qlo_va,
+        "q50": q50_va,
+        "q90": qhi_va,
+        "cqr_low": qlo_va - q_hat,
+        "cqr_high": qhi_va + q_hat,
+        "q_hat": q_hat,
+        "aci_low": aci["aci_low"],
+        "aci_high": aci["aci_high"],
+        "aci_alpha_trace": aci["alpha_trace"],
+        "aci_sigma_trace": aci["sigma_trace"],
+        "aci_q_trace": aci["q_trace"],
+    }
+
+
 __all__ = [
     "COMBINED_12_FEATURES",
     "MACRO_CROSS_ASSET_FEATURES",
@@ -1036,5 +1323,7 @@ __all__ = [
     "M2SparseL2LinearV42",
     "M3MonotonicShallowLGBM",
     "M4NestedLogOddsStacker",
+    "apply_causal_vol_scaled_aci",
+    "fit_predict_regression_aci",
     "fit_predict_regression_cqr",
 ]

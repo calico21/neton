@@ -138,6 +138,22 @@ def expected_max_sharpe(n_trials: int, *, trial_sr_std: float = 0.25) -> float:
     return float(max(0.0, sr_star))
 
 
+def null_iid_period_sr_std(n_obs: int) -> float:
+    """Analytical null IID standard deviation of period-space Sharpe ``1 / sqrt(n_obs - 1)``.
+
+    Under the zero-mean IID null, a sample Sharpe estimated from ``n_obs`` non-overlapping
+    periods has asymptotic standard error ``1 / sqrt(n_obs - 1)``. Using an arbitrary
+    constant like ``0.25`` inflates ``expected_max_sharpe`` dramatically for large ``n_obs``
+    (e.g. ``0.25`` vs ``0.05234`` at ``n_obs = 366``, a 4.78x inflation).
+    """
+    return float(1.0 / math.sqrt(float(max(1, int(n_obs) - 1))))
+
+
+def expected_max_sharpe_null_iid(n_trials: int, n_obs: int) -> float:
+    """Expected maximum period-space Sharpe across ``n_trials`` under the IID null."""
+    return expected_max_sharpe(n_trials, trial_sr_std=null_iid_period_sr_std(n_obs))
+
+
 def compute_dsr(
     sr_hat: float,
     n_obs: int,
@@ -156,6 +172,70 @@ def compute_dsr(
         skew=skew,
         kurtosis=kurtosis,
     )
+
+
+def compute_homogeneous_dsr(
+    sr_hat_period: float,
+    n_obs: int,
+    *,
+    homogeneous_srs_period: list[float] | tuple[float, ...],
+    total_n_trials: int,
+    n_eff: float | None = None,
+    skew: float = 0.0,
+    kurtosis: float = 3.0,
+) -> dict[str, float | int]:
+    """Compute DSR strictly in homogeneous period-space Sharpe units.
+
+    Reports BOTH:
+    - ``dsr_homogeneous_trials``: uses empirical ``std(homogeneous_srs_period)`` across
+      ONLY matching target/frequency/period-space trials (falls back to the null IID
+      bound ``1 / sqrt(n_eff - 1)`` when fewer than 2 homogeneous trials are available).
+    - ``dsr_null_iid``: uses the analytical null IID std ``1 / sqrt(n_eff - 1)`` across
+      ``total_n_trials`` without ever pooling annualized, mixed-horizon, or broken-scale
+      Sharpe ratios into ``V[SR_hat]``.
+    """
+    n_eff_i = (
+        max(2, round(float(n_eff)))
+        if (n_eff is not None and math.isfinite(n_eff))
+        else max(2, int(n_obs))
+    )
+    finite_h = [float(s) for s in homogeneous_srs_period if math.isfinite(float(s))]
+    n_hom = max(1, len(finite_h))
+
+    std_null = null_iid_period_sr_std(n_eff_i)
+    sr_star_null = expected_max_sharpe(max(1, int(total_n_trials)), trial_sr_std=std_null)
+    psr = compute_psr(sr_hat_period, n_eff_i, sr_benchmark=0.0, skew=skew, kurtosis=kurtosis)
+    dsr_null = compute_psr(
+        sr_hat_period, n_eff_i, sr_benchmark=sr_star_null, skew=skew, kurtosis=kurtosis
+    )
+
+    if len(finite_h) >= 2:
+        mu_h = sum(finite_h) / float(len(finite_h))
+        var_h = sum((x - mu_h) ** 2 for x in finite_h) / float(len(finite_h) - 1)
+        std_hom = math.sqrt(max(var_h, 0.0))
+    else:
+        std_hom = std_null
+    # Ensure homogeneous std never collapses below numerical floor if all trials identical.
+    effective_hom_std = max(std_hom, std_null) if len(finite_h) < 2 else std_hom
+    sr_star_hom = expected_max_sharpe(n_hom, trial_sr_std=effective_hom_std)
+    dsr_hom = compute_psr(
+        sr_hat_period, n_eff_i, sr_benchmark=sr_star_hom, skew=skew, kurtosis=kurtosis
+    )
+
+    return {
+        "sr_hat_period": float(sr_hat_period),
+        "n_obs": int(n_obs),
+        "n_eff": int(n_eff_i),
+        "total_n_trials": int(max(1, int(total_n_trials))),
+        "n_homogeneous_trials": len(finite_h),
+        "trial_sr_std_null_iid": float(std_null),
+        "expected_max_sr_null_iid": float(sr_star_null),
+        "dsr_null_iid": float(dsr_null),
+        "trial_sr_std_homogeneous": float(effective_hom_std),
+        "expected_max_sr_homogeneous": float(sr_star_hom),
+        "dsr_homogeneous_trials": float(dsr_hom),
+        "psr": float(psr),
+    }
 
 
 def _record_to_row(record: ExperimentRecord) -> dict[str, Any]:

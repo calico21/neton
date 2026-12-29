@@ -1402,16 +1402,15 @@ def _load_wiki_burst_cache(cache_dir: Path) -> dict[str, dict[str, float | None]
             continue
         sorted_d = sorted(views_by_date)
         log_vals = [math.log1p(views_by_date[d]) for d in sorted_d]
-        for i in range(1, len(sorted_d)):
-            obs_idx = i - 1
-            if obs_idx < 5:
-                continue
+        # Store each day's trailing-30d z-score under its own observation date so the
+        # caller's strict `.get(prev_d)` lookup aligns cleanly at t - 1 (no t - 2 double-lag).
+        for obs_idx in range(5, len(sorted_d)):
             hist = log_vals[max(0, obs_idx - 30) : obs_idx]
             if len(hist) < 5:
                 continue
             mu = float(np.mean(hist))
             sd = float(np.std(hist, ddof=1))
-            out[theater][sorted_d[i]] = float((log_vals[obs_idx] - mu) / max(1e-6, sd))
+            out[theater][sorted_d[obs_idx]] = float((log_vals[obs_idx] - mu) / max(1e-6, sd))
     return out
 
 
@@ -1467,26 +1466,52 @@ def _load_event_linked_firms_and_s1(
                     firms_map[ev_map[eid]] = math.log1p(nvf)
 
     s1_probe = _read_json(hazard_cache_dir / "s1_tail_probe.json")
-    if s1_probe and isinstance(s1_probe.get("by_theater"), dict):
-        for th, info in s1_probe["by_theater"].items():
-            if not isinstance(info, dict):
-                continue
-            for row in info.get("rows") or []:
+    if s1_probe:
+        # Primary schema written by highsnr_v4_2.probe_s1_tail_theater_centers: top-level "rows".
+        top_rows = s1_probe.get("rows")
+        if isinstance(top_rows, list):
+            for row in top_rows:
                 if not isinstance(row, dict):
                     continue
+                th = str(row.get("aoi_id") or row.get("theater") or "")
                 et = str(row.get("event_time") or "")[:10]
                 tc = _safe_float(row.get("vv_tail_contrast_db"))
-                if et and tc is not None:
-                    s1_map[(str(th), et)] = tc
+                if th and et and tc is not None:
+                    s1_map[(th, et)] = tc
+        # Secondary fallback schema if a fixture nests rows under "by_theater".
+        if isinstance(s1_probe.get("by_theater"), dict):
+            for th, info in s1_probe["by_theater"].items():
+                if not isinstance(info, dict):
+                    continue
+                for row in info.get("rows") or []:
+                    if not isinstance(row, dict):
+                        continue
+                    et = str(row.get("event_time") or "")[:10]
+                    tc = _safe_float(row.get("vv_tail_contrast_db"))
+                    if et and tc is not None:
+                        s1_map.setdefault((str(th), et), tc)
     return firms_map, s1_map
+
+
+def _vintages_to_mapping(
+    vintages: list[tuple[str, list[str], list[float]]],
+) -> dict[str, list[tuple[str, float]]]:
+    """Convert ``[(vintage_date, dates, vals)]`` to ``{vintage_date: [(obs_date, val)]}``."""
+    return {
+        vd: list(zip(ds, vs, strict=True))
+        for vd, ds, vs in vintages
+    }
 
 
 def _try_highsnr_cross_asset(
     yahoo_series: dict[str, list[dict[str, Any]]],
     alfred_dgs10_vintages: list[tuple[str, list[str], list[float]]],
     dates_sorted: list[str],
+    *,
+    alfred_brent_vintages: list[tuple[str, list[str], list[float]]] | None = None,
+    alfred_vix_vintages: list[tuple[str, list[str], list[float]]] | None = None,
 ) -> tuple[dict[str, dict[str, float | None]] | None, str]:
-    """Lazily invoke highsnr_v4_2.compute_daily_cross_asset_features if compatible."""
+    """Lazily invoke highsnr_v4_2.compute_daily_cross_asset_features with exact kwarg schema."""
     try:
         from pipeline.telemetry import highsnr_v4_2
     except ImportError:
@@ -1494,11 +1519,19 @@ def _try_highsnr_cross_asset(
     fn = getattr(highsnr_v4_2, "compute_daily_cross_asset_features", None)
     if not callable(fn):
         return None, "missing_symbol_used_builtin"
+    alfred_obs_by_series: dict[str, dict[str, list[tuple[str, float]]]] = {
+        "DGS10": _vintages_to_mapping(alfred_dgs10_vintages),
+    }
+    if alfred_brent_vintages:
+        alfred_obs_by_series["DCOILBRENTEU"] = _vintages_to_mapping(alfred_brent_vintages)
+    if alfred_vix_vintages:
+        alfred_obs_by_series["VIXCLS"] = _vintages_to_mapping(alfred_vix_vintages)
     try:
         res = fn(
             yahoo_series=yahoo_series,
-            alfred_dgs10_vintages=alfred_dgs10_vintages,
+            alfred_obs_by_series=alfred_obs_by_series,
             dates_sorted=dates_sorted,
+            strict_lag_days=1,
         )
         if isinstance(res, dict) and res:
             return res, "highsnr_v4_2"
@@ -1537,16 +1570,33 @@ def build_hazard_panel_v4_2(
     alfred_brent = _load_alfred_vintages(cache_dir, corpus_cache_dir, "DCOILBRENTEU")
     alfred_vix = _load_alfred_vintages(cache_dir, corpus_cache_dir, "VIXCLS")
 
-    # Lazy hook into highsnr_v4_2 (built in parallel) with honest provenance tracking
+    # Hook into highsnr_v4_2 with exact alfred_obs_by_series schema and merge builtin-only
+    # ALFRED level/ret columns so zero downstream panel columns go null.
     highsnr_status: dict[str, str] = {}
-    ca_ext, ca_src = _try_highsnr_cross_asset(yahoo_series, alfred_dgs10, dates_sorted)
+    builtin_ca = _compute_builtin_cross_asset_daily(
+        yahoo_series, alfred_dgs10, alfred_brent, alfred_vix, dates_sorted
+    )
+    ca_ext, ca_src = _try_highsnr_cross_asset(
+        yahoo_series,
+        alfred_dgs10,
+        dates_sorted,
+        alfred_brent_vintages=alfred_brent,
+        alfred_vix_vintages=alfred_vix,
+    )
     highsnr_status["cross_asset"] = ca_src
     if ca_ext is not None:
-        cross_asset = ca_ext
+        cross_asset: dict[str, dict[str, float | None]] = {}
+        for d_str in dates_sorted:
+            merged = dict(builtin_ca.get(d_str, {}))
+            ext_row = ca_ext.get(d_str, {})
+            for k, v in ext_row.items():
+                if v is not None:
+                    merged[k] = v
+                else:
+                    merged.setdefault(k, None)
+            cross_asset[d_str] = merged
     else:
-        cross_asset = _compute_builtin_cross_asset_daily(
-            yahoo_series, alfred_dgs10, alfred_brent, alfred_vix, dates_sorted
-        )
+        cross_asset = builtin_ca
 
     fwd_targets = compute_forward_market_targets(yahoo_series, dates_sorted)
     kp_prev24h = _load_kp_daily_prev24h(corpus_cache_dir, dates_sorted)
@@ -1845,6 +1895,12 @@ def build_hazard_panel_v4_2(
         "n_bluff_deescalation_days": sum(int(r["bluff_deescalation_day"]) for r in rows),
         "n_refractory_7d_rows": sum(1 for r in rows if r["in_refractory_7d"]),
         "highsnr_module_status": highsnr_status,
+        "asymmetric_event_only_features": ["novel_hotspot_h3_log"],
+        "asymmetric_feature_note": (
+            "novel_hotspot_h3_log is populated strictly on registry event dates (0.57% "
+            "coverage) and MUST be excluded from continuous-panel AUC claims until "
+            "background non-event days are populated symmetrically."
+        ),
         "prevalence_by_theater": prevalence_by_theater,
         "feature_coverage_pct": feature_coverage_pct,
         "out_parquet": str(out_parquet),
