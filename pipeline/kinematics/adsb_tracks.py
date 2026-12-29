@@ -188,7 +188,19 @@ _AIRLIFT_EXACT_TYPES: frozenset[str] = frozenset(
         "AN26",
     }
 )
-_AIRLIFT_PREFIXES: tuple[str, ...] = ("C17", "C5M", "A124", "AN124", "IL76", "A400", "C130", "C30J")
+# Strictly anchored ICAO type designators (never prefix/substring-match C172, C177, C182).
+_AIRLIFT_TYPE_RE = re.compile(
+    r"^(?:C17A?|C5[BM]?|A124|AN124|IL76(?:MD|TD)?|A400M?|C130[HJ]?|C30J|C2|K?C390|Y20|AN12|AN26)$"
+)
+
+# Routine domestic CONUS training/MAC-hub corridor (used to suppress non-theater surges
+# unless ``include_domestic_conus=True`` is explicitly requested).
+_CONUS_DOMESTIC_BBOX: tuple[float, float, float, float] = (24.0, -125.0, 50.0, -66.0)
+
+
+def _is_in_conus_domestic(lat: float, lon: float) -> bool:
+    s_lat, w_lon, n_lat, e_lon = _CONUS_DOMESTIC_BBOX
+    return s_lat <= lat <= n_lat and w_lon <= lon <= e_lon
 
 _NON_ALNUM_RE = re.compile(r"[^A-Z0-9]+")
 
@@ -262,9 +274,9 @@ def _is_heavy_airlift(point: dict[str, Any]) -> bool:
     if point.get("is_airlift") is True:
         return True
     ac_type = _norm_code(point.get("aircraft_type") or point.get("t"))
-    if ac_type in _AIRLIFT_EXACT_TYPES:
-        return True
-    return any(ac_type.startswith(p) for p in _AIRLIFT_PREFIXES)
+    if not ac_type:
+        return False
+    return ac_type in _AIRLIFT_EXACT_TYPES or bool(_AIRLIFT_TYPE_RE.fullmatch(ac_type))
 
 
 def _parse_utc(value: Any, *, field_name: str = "timestamp") -> datetime:
@@ -1071,8 +1083,13 @@ def detect_strategic_airbridge_surge(
     baseline_entropy: float | None = None,
     min_flights: int = 3,
     entropy_drop_thresh: float = 0.25,
+    include_domestic_conus: bool = False,
 ) -> list[KinematicAnomaly]:
-    """Detect heavy strategic airlift flow surges via destination Shannon entropy drop."""
+    """Detect heavy strategic airlift flow surges via destination Shannon entropy drop.
+
+    By default routine domestic CONUS hub traffic (``24..50N, -125..-66W``) is excluded
+    from emitting ``STRATEGIC_AIRBRIDGE_SURGE`` unless ``include_domestic_conus=True``.
+    """
     norm_tracks = reconstruct_adsb_tracks(tracks)
     dest_counts: dict[str, int] = defaultdict(int)
     flow_speeds_kn: list[float] = []
@@ -1086,6 +1103,10 @@ def detect_strategic_airbridge_surge(
         if not any(_is_heavy_airlift(p) for p in pts):
             continue
         p_last = pts[-1]
+        lat_last = float(p_last["lat"])
+        lon_last = float(p_last["lon"])
+        if not include_domestic_conus and _is_in_conus_domestic(lat_last, lon_last):
+            continue
         flight_ids.append(icao)
         if not artifact_id and p_last.get("artifact_id"):
             artifact_id = str(p_last["artifact_id"])[:64]
