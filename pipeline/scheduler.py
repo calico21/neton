@@ -689,10 +689,17 @@ def _build_jobs(
                 lambda r: (
                     "ok" if r.get("status") == "OK" else "warn",
                     int(r.get("rows_written") or 0),
-                    f"rolling adsb mp={r.get('multipoint_tracks', 0)} "
-                    f"anoms={r.get('anomalies', 0)}",
+                    f"rolling adsb files={r.get('n_files', 0)} "
+                    f"span={r.get('minutes_covered', 0.0):.1f}m "
+                    f"disk={r.get('buffer_disk_mb', 0.0):.2f}MB "
+                    f"pruned={r.get('pruned_files', 0)} "
+                    f"mp={r.get('multipoint_tracks', 0)} "
+                    f"ge20m={r.get('n_tracks_ge_20min', 0)} "
+                    f"anoms={r.get('anomalies', 0)} "
+                    f"(rt={r.get('racetracks', 0)},isr={r.get('isr_loiters', 0)},"
+                    f"ab={r.get('airbridge_surges', 0)},sp={r.get('spoofing_rings', 0)})",
                 )
-            )(run_rolling_adsb_tick(retention_hours=4.0)),
+            )(run_rolling_adsb_tick(retention_hours=4.0, max_buffer_mb=250.0, max_files=200)),
         ),
         JobSpec(
             "v4_state_inference",

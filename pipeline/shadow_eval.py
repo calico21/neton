@@ -124,6 +124,85 @@ def check_supply_shock_spread_eligibility(
     return True, "ELIGIBLE"
 
 
+def check_vol_regime_long_eligibility(
+    snapshot: Mapping[str, Any],
+    *,
+    ovx_expansion_pred: float,
+    ovx_model_promoted: bool = False,
+    threshold: float = 0.25,
+) -> tuple[bool, str]:
+    """Check strict eligibility for a volatility-regime long shadow entry.
+
+    Gates on explicit promotion status (``ovx_model_promoted=True``), physical
+    data sufficiency, and the predicted log volatility expansion exceeding
+    ``threshold``.
+    """
+    if not ovx_model_promoted:
+        return False, "MODEL_NOT_PROMOTED"
+    if str(snapshot.get("data_coverage_tag") or "") == "INSUFFICIENT_PHYSICAL_DATA":
+        return False, "BLOCKED_INSUFFICIENT_PHYSICAL_DATA"
+    if not math.isfinite(float(ovx_expansion_pred)):
+        return False, "NON_FINITE_PREDICTION"
+    if float(ovx_expansion_pred) >= float(threshold):
+        return True, "ELIGIBLE"
+    return False, "PREDICTION_BELOW_THRESHOLD"
+
+
+def volatility_targeted_kelly_size(
+    p_win: float,
+    win_loss_ratio: float,
+    realized_vol_ann: float,
+    *,
+    target_vol_ann: float = 0.10,
+    kelly_fraction: float = 0.25,
+    max_weight: float = 0.25,
+    max_loss_cap: float = 0.02,
+) -> float:
+    """Compute volatility-targeted fractional Kelly position weight in ``[0, max_weight]``.
+
+    Formula:
+        ``f_kelly = max(0.0, p_win - (1 - p_win) / max(1e-6, win_loss_ratio)) * kelly_fraction``
+        ``vol_scale = target_vol_ann / max(0.05, realized_vol_ann)``
+        ``weight = clip(f_kelly * vol_scale, 0.0, max_weight)``
+
+    Risk-cap note (``max_loss_cap``):
+        ``max_loss_cap`` (default ``0.02``, i.e. 2% portfolio loss cap) documents the
+        per-trade hard-stop loss budget paired with this weight. Callers enforcing
+        a portfolio-level hard stop should bound each trade's net P&L by
+        ``max(-max_loss_cap, weight * trade_net_return)`` (or equivalently apply a
+        stop distance of ``max_loss_cap / weight``) so that ``position * 1.0`` loss
+        exposure respects the hard stop cap without collapsing ``max_weight``.
+        Passing ``max_loss_cap <= 0.0`` disables risk budget and returns ``0.0``.
+    """
+    if not (
+        math.isfinite(p_win)
+        and math.isfinite(win_loss_ratio)
+        and math.isfinite(realized_vol_ann)
+        and math.isfinite(target_vol_ann)
+        and math.isfinite(kelly_fraction)
+        and math.isfinite(max_weight)
+        and math.isfinite(max_loss_cap)
+    ):
+        return 0.0
+    if (
+        win_loss_ratio <= 0.0
+        or target_vol_ann <= 0.0
+        or kelly_fraction <= 0.0
+        or max_weight <= 0.0
+        or max_loss_cap <= 0.0
+    ):
+        return 0.0
+    p = min(1.0, max(0.0, float(p_win)))
+    denom_b = max(1e-6, float(win_loss_ratio))
+    f_kelly = max(0.0, p - (1.0 - p) / denom_b) * float(kelly_fraction)
+    if f_kelly <= 0.0:
+        return 0.0
+    vol_scale = float(target_vol_ann) / max(0.05, float(realized_vol_ann))
+    raw_weight = f_kelly * vol_scale
+    clipped = min(float(max_weight), max(0.0, raw_weight))
+    return round(clipped, 6)
+
+
 def fractional_kelly_size(
     p_win: float,
     win_loss_ratio: float,

@@ -24,6 +24,7 @@ import numpy as np
 import psycopg
 import pyarrow as pa
 import pyarrow.parquet as pq
+from pydantic import BaseModel
 
 from contracts.core import AoiConfig
 from pipeline.contracts_v4 import (
@@ -52,7 +53,12 @@ from pipeline.kinematics.adsb_tracks import (
     fetch_live_adsb_mil_states,
     load_adsb_tracks_from_silver,
 )
-from pipeline.llm.gpu_client import DEFAULT_MODEL, OllamaV4Client
+from pipeline.llm.gpu_client import (
+    DEFAULT_MODEL,
+    GPU_LOCK_PATH,
+    OllamaCallResult,
+    OllamaV4Client,
+)
 from pipeline.llm.redteam_ach import generate_ach_dossier, should_invoke_redteam
 from pipeline.shadow_eval import update_source_reliability_history
 
@@ -515,14 +521,39 @@ def run_v4_inference_cycle(
     }
 
 
+class _DisabledOllamaClient(OllamaV4Client):
+    """No-op client ensuring ``use_ollama=False`` never touches HTTP or the GPU lock."""
+
+    def generate_json(
+        self,
+        prompt: str,
+        response_model: type[BaseModel],
+        *,
+        num_ctx: int = 4096,
+        num_predict: int = 380,
+        temperature: float = 0.0,
+    ) -> OllamaCallResult:
+        _ = (prompt, response_model, num_ctx, num_predict, temperature)
+        return OllamaCallResult(
+            ok=False,
+            parsed=None,
+            raw_text="",
+            model_id=self.model,
+            fallback_reason="ollama_disabled",
+            latency_ms=0.0,
+        )
+
+
 def run_v4_redteam_ach_cycle(
     conn: psycopg.Connection[Any],
     *,
     max_aois: int = 2,
     use_ollama: bool = True,
     as_of_tk: datetime | None = None,
-) -> dict[str, int]:
-    """Generate & persist ACH dossiers strictly on ``L2+`` / escalated AOIs."""
+    timeout_s: float = 35.0,
+    strict_l2_only: bool = True,
+) -> dict[str, Any]:
+    """Generate & persist ACH dossiers strictly on ``L2+`` escalated AOIs."""
     t_k = _safe_utc(as_of_tk)
     # Identify AOIs with L2+ verdict escalation or stochastic trigger
     l2_verdicts: dict[str, str] = {}
@@ -558,10 +589,19 @@ def run_v4_redteam_ach_cycle(
         )
         p_rows = cur.fetchall()
 
-    client = OllamaV4Client(model=DEFAULT_MODEL, timeout_s=45.0) if use_ollama else None
+    # Non-blocking flock on /tmp/neton_gpu.lock (keep_alive: 0 enforced in OllamaV4Client).
+    # Never pass None when use_ollama=False (generate_ach_dossier defaults None -> live client).
+    client: OllamaV4Client = (
+        OllamaV4Client(model=DEFAULT_MODEL, timeout_s=timeout_s, lock_timeout_s=0.0)
+        if use_ollama
+        else _DisabledOllamaClient(model=DEFAULT_MODEL, timeout_s=timeout_s, lock_timeout_s=0.0)
+    )
     dossiers_inserted = 0
     evaluated = 0
     skipped_quiet = 0
+    fallback_count = 0
+    gpu_lock_busy = 0
+    rejection_rates: list[float] = []
 
     # Prioritize L2+ verdicts first, then highest p_point
     candidates: list[tuple[int, float, StateSpacePosterior]] = []
@@ -587,7 +627,8 @@ def run_v4_redteam_ach_cycle(
             evidence_ids=[str(e) for e in (r[16] or [])],
         )
         is_l2 = post.aoi_id in l2_verdicts
-        if not (is_l2 or should_invoke_redteam(post)):
+        allowed = is_l2 if strict_l2_only else (is_l2 or should_invoke_redteam(post))
+        if not allowed:
             skipped_quiet += 1
             continue
         candidates.append((1 if is_l2 else 0, post.p_point, post))
@@ -602,29 +643,111 @@ def run_v4_redteam_ach_cycle(
             client=client,
             force=bool(is_l2_flag),
         )
+        rejection_rates.append(float(dossier.grounding_rejection_rate))
+        if dossier.model_id == "deterministic_ach_fallback":
+            fallback_count += 1
+            if any("GPU_LOCK_BUSY" in h.summary for h in dossier.hypotheses):
+                gpu_lock_busy += 1
         with conn.transaction():
             if persist_hypothesis_dossier(conn, dossier):
                 dossiers_inserted += 1
 
+    mean_rej = round(sum(rejection_rates) / len(rejection_rates), 4) if rejection_rates else 0.0
+    max_rej = round(max(rejection_rates), 4) if rejection_rates else 0.0
+    _LOG.info(
+        "v4_redteam_ach evaluated=%d inserted=%d skipped_quiet=%d "
+        "grounding_rejection_rate=%.4f max_grounding_rejection_rate=%.4f "
+        "fallback=%d gpu_lock_busy=%d timeout_s=%.1f keep_alive=0 lock=%s strict_l2_only=%s",
+        evaluated,
+        dossiers_inserted,
+        skipped_quiet,
+        mean_rej,
+        max_rej,
+        fallback_count,
+        gpu_lock_busy,
+        timeout_s,
+        GPU_LOCK_PATH,
+        strict_l2_only,
+    )
     return {
         "evaluated": evaluated,
         "dossiers_inserted": dossiers_inserted,
         "skipped_quiet": skipped_quiet,
+        "fallback_count": fallback_count,
+        "gpu_lock_busy": gpu_lock_busy,
+        "grounding_rejection_rate": mean_rej,
+        "max_grounding_rejection_rate": max_rej,
+        "strict_l2_only": strict_l2_only,
     }
+
+
+def _parse_rolling_file_ts(path: Path) -> datetime | None:
+    stem_ts = path.stem.replace("adsb_roll_", "")
+    try:
+        return datetime.strptime(stem_ts, "%Y%m%dT%H%M%SZ").replace(tzinfo=UTC)
+    except ValueError:
+        return None
+
+
+def _summarize_rolling_buffer_files(
+    rolling_dir: Path,
+) -> tuple[list[tuple[datetime, Path, int]], float, float]:
+    """Return ``(oldest_first_entries, buffer_disk_mb, minutes_covered)``."""
+    entries: list[tuple[datetime, Path, int]] = []
+    parsed_ts: list[datetime] = []
+    total_bytes = 0
+    for f in rolling_dir.glob("adsb_roll_*.parquet"):
+        try:
+            size = int(f.stat().st_size)
+            fallback_ts = datetime.fromtimestamp(f.stat().st_mtime, tz=UTC)
+        except OSError:
+            continue
+        dt_f = _parse_rolling_file_ts(f)
+        if dt_f is not None:
+            parsed_ts.append(dt_f)
+        entries.append((dt_f or fallback_ts, f, size))
+        total_bytes += size
+    entries.sort(key=lambda item: (item[0], item[1].name))
+    buffer_mb = round(total_bytes / (1024.0 * 1024.0), 4)
+    minutes_covered = (
+        round((max(parsed_ts) - min(parsed_ts)).total_seconds() / 60.0, 2)
+        if len(parsed_ts) >= 2
+        else 0.0
+    )
+    return entries, buffer_mb, minutes_covered
 
 
 def run_rolling_adsb_tick(
     *,
     rolling_dir: Path = DEFAULT_ROLLING_ADSB_DIR,
     retention_hours: float = 4.0,
+    max_buffer_mb: float = 250.0,
+    max_files: int = 200,
     timeout_s: float = 12.0,
 ) -> dict[str, Any]:
-    """Append a lightweight ``adsb.lol/v2/mil`` snapshot pruned to ``retention_hours``."""
+    """Append an ``adsb.lol/v2/mil`` snapshot, prune by age & disk cap, run kinematics."""
     rolling_dir.mkdir(parents=True, exist_ok=True)
     now = datetime.now(UTC)
     status, live_rows = fetch_live_adsb_mil_states(timeout_s=timeout_s)
     if status != "OK" or not live_rows:
-        return {"status": status, "rows_written": 0, "multipoint_tracks": 0, "anomalies": 0}
+        entries, buffer_mb, minutes_covered = _summarize_rolling_buffer_files(rolling_dir)
+        return {
+            "status": status,
+            "rows_written": 0,
+            "n_files": len(entries),
+            "pruned_files": 0,
+            "buffer_disk_mb": buffer_mb,
+            "minutes_covered": minutes_covered,
+            "tracks_total": 0,
+            "multipoint_tracks": 0,
+            "n_tracks_ge_20min": 0,
+            "racetracks": 0,
+            "isr_loiters": 0,
+            "airbridge_surges": 0,
+            "spoofing_rings": 0,
+            "anomalies": 0,
+            "anomaly_types": [],
+        }
 
     norm_rows = []
     for r in live_rows:
@@ -652,35 +775,133 @@ def run_rolling_adsb_tick(
     out_file = rolling_dir / f"adsb_roll_{now.strftime('%Y%m%dT%H%M%SZ')}.parquet"
     pq.write_table(pa.Table.from_pylist(norm_rows), out_file)
 
-    # Prune snapshots older than retention_hours to bound disk usage
+    # 1. Age-based pruning (retention_hours).
     cutoff = now - timedelta(hours=retention_hours)
     pruned = 0
     for f in rolling_dir.glob("adsb_roll_*.parquet"):
-        try:
-            stem_ts = f.stem.replace("adsb_roll_", "")
-            dt_f = datetime.strptime(stem_ts, "%Y%m%dT%H%M%SZ").replace(tzinfo=UTC)
-            if dt_f < cutoff:
-                f.unlink(missing_ok=True)
-                pruned += 1
-        except ValueError:
-            continue
+        dt_f = _parse_rolling_file_ts(f)
+        if dt_f is not None and dt_f < cutoff:
+            f.unlink(missing_ok=True)
+            pruned += 1
 
-    tracks = load_adsb_tracks_from_silver(rolling_dir, max_files=160)
+    # 2. Disk-cap oldest-first pruning (max_buffer_mb), keeping newest snapshot.
+    entries, _, _ = _summarize_rolling_buffer_files(rolling_dir)
+    max_bytes = max(0.0, float(max_buffer_mb)) * 1024.0 * 1024.0
+    total_bytes = sum(size for _, _, size in entries)
+    while total_bytes > max_bytes and len(entries) > 1:
+        _, oldest_path, oldest_size = entries.pop(0)
+        oldest_path.unlink(missing_ok=True)
+        total_bytes -= oldest_size
+        pruned += 1
+
+    final_entries, buffer_mb, minutes_covered = _summarize_rolling_buffer_files(rolling_dir)
+
+    tracks = load_adsb_tracks_from_silver(rolling_dir, max_files=max_files)
     mp = sum(1 for pts in tracks.values() if len(pts) >= 2)
-    anoms = (
-        detect_tanker_racetrack(tracks)
-        + detect_isr_loiter_orbit(tracks)
-        + detect_strategic_airbridge_surge(tracks)
-        + detect_kinematic_gps_spoofing(tracks)
+    n_ge_20min = sum(
+        1
+        for pts in tracks.values()
+        if len(pts) >= 2
+        and (pts[-1]["event_time"] - pts[0]["event_time"]).total_seconds() / 60.0 >= 20.0
     )
+    racetracks = detect_tanker_racetrack(tracks)
+    isr_loiters = detect_isr_loiter_orbit(tracks)
+    airbridge_surges = detect_strategic_airbridge_surge(tracks)
+    spoofing_rings = detect_kinematic_gps_spoofing(tracks)
+    anoms = racetracks + isr_loiters + airbridge_surges + spoofing_rings
     return {
         "status": "OK",
         "rows_written": len(norm_rows),
+        "n_files": len(final_entries),
         "pruned_files": pruned,
+        "buffer_disk_mb": buffer_mb,
+        "minutes_covered": minutes_covered,
         "tracks_total": len(tracks),
         "multipoint_tracks": mp,
+        "n_tracks_ge_20min": n_ge_20min,
+        "racetracks": len(racetracks),
+        "isr_loiters": len(isr_loiters),
+        "airbridge_surges": len(airbridge_surges),
+        "spoofing_rings": len(spoofing_rings),
         "anomalies": len(anoms),
         "anomaly_types": sorted({a.anomaly_type.value for a in anoms}),
+    }
+
+
+def scan_shadow_trade_resolutions(
+    shadow_dir: Path = DEFAULT_SHADOW_DIR,
+    *,
+    exit_horizon_hours: float = 120.0,
+    as_of_utc: datetime | None = None,
+) -> dict[str, Any]:
+    """Read-only scanner inspecting ``shadow_trades.parquet`` resolution readiness.
+
+    Never mutates ``shadow_trades.parquet`` or ``shadow_trades_v3_2_legacy.parquet``,
+    and never alters 72h ``BUILDUP_LONG`` episode deduplication state.
+    """
+    trades_path = shadow_dir / "shadow_trades.parquet"
+    now_utc = _safe_utc(as_of_utc)
+    if not trades_path.exists():
+        return {
+            "status": "MISSING",
+            "shadow_trades_path": str(trades_path),
+            "exit_horizon_hours": float(exit_horizon_hours),
+            "as_of_utc": now_utc.isoformat(),
+            "n_total": 0,
+            "n_pending": 0,
+            "n_mature_past_horizon": 0,
+            "n_resolved": 0,
+            "oldest_pending_t_k": None,
+            "hours_elapsed_max": 0.0,
+            "status_counts": {},
+        }
+
+    rows = pq.read_table(trades_path).to_pylist()
+    n_pending = 0
+    n_mature = 0
+    n_resolved = 0
+    oldest_pending_dt: datetime | None = None
+    hours_elapsed_max = 0.0
+    status_counts: dict[str, int] = {}
+
+    for row in rows:
+        raw_status = str(row.get("status") or "UNKNOWN")
+        status_counts[raw_status] = status_counts.get(raw_status, 0) + 1
+        is_resolved = raw_status == "RESOLVED" or row.get("outcome_label") is not None
+        if is_resolved:
+            n_resolved += 1
+            continue
+        n_pending += 1
+        raw_tk = row.get("t_k")
+        tk_dt: datetime | None = None
+        if isinstance(raw_tk, datetime):
+            tk_dt = _safe_utc(raw_tk)
+        elif raw_tk:
+            try:
+                tk_dt = _safe_utc(datetime.fromisoformat(str(raw_tk).replace("Z", "+00:00")))
+            except ValueError:
+                tk_dt = None
+        if tk_dt is not None:
+            if oldest_pending_dt is None or tk_dt < oldest_pending_dt:
+                oldest_pending_dt = tk_dt
+            elapsed_h = max(0.0, (now_utc - tk_dt).total_seconds() / 3600.0)
+            if elapsed_h > hours_elapsed_max:
+                hours_elapsed_max = elapsed_h
+            if elapsed_h >= float(exit_horizon_hours):
+                n_mature += 1
+
+    return {
+        "status": "OK",
+        "shadow_trades_path": str(trades_path),
+        "exit_horizon_hours": float(exit_horizon_hours),
+        "as_of_utc": now_utc.isoformat(),
+        "n_total": len(rows),
+        "n_pending": n_pending,
+        "n_mature_past_horizon": n_mature,
+        "n_resolved": n_resolved,
+        "oldest_pending_t_k": oldest_pending_dt.isoformat() if oldest_pending_dt else None,
+        "hours_elapsed_max": round(hours_elapsed_max, 2),
+        "status_counts": status_counts,
     }
 
 
