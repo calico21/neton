@@ -84,6 +84,12 @@ from pipeline.hotspots import compute_and_persist_hotspots
 from pipeline.iw.live_runner import GLOBAL_THEATERS, evaluate_all_theaters_live
 from pipeline.signals.connectors.air import fetch_faa_kicz_advisories
 from pipeline.signals.registry import validate_scheduler_jobs
+from pipeline.v4_live_runner import (
+    run_rolling_adsb_tick,
+    run_v4_inference_cycle,
+    run_v4_redteam_ach_cycle,
+    run_v4_source_reliability_cycle,
+)
 from pipeline.verdict import generate_and_persist_verdicts
 from pipeline.worker import run_worker_once
 from sar.sentinel1_cfar import fetch_and_detect_sentinel1_quicklook
@@ -673,6 +679,60 @@ def _build_jobs(
                     ),
                     "dual-axis verdicts refreshed",
                 )
+            ),
+        ),
+        # Neton v4.1 Live Activation Jobs
+        JobSpec(
+            "adsb_lol_rolling",
+            90,
+            lambda: (
+                lambda r: (
+                    "ok" if r.get("status") == "OK" else "warn",
+                    int(r.get("rows_written") or 0),
+                    f"rolling adsb mp={r.get('multipoint_tracks', 0)} "
+                    f"anoms={r.get('anomalies', 0)}",
+                )
+            )(run_rolling_adsb_tick(retention_hours=4.0)),
+        ),
+        JobSpec(
+            "v4_state_inference",
+            300,
+            lambda: _w(
+                lambda c: (
+                    lambda r: (
+                        "ok",
+                        int(r["posteriors_inserted"]),
+                        f"v4 posteriors inserted={r['posteriors_inserted']}/"
+                        f"{r['targets_evaluated']}",
+                    )
+                )(run_v4_inference_cycle(c, aois=load_aoi_configs(Path("configs/aois.yaml"))))
+            ),
+        ),
+        JobSpec(
+            "v4_redteam_ach",
+            900,
+            lambda: _w(
+                lambda c: (
+                    lambda r: (
+                        "ok",
+                        int(r["dossiers_inserted"]),
+                        f"v4 ACH dossiers={r['dossiers_inserted']} "
+                        f"eval={r['evaluated']} quiet={r['skipped_quiet']}",
+                    )
+                )(run_v4_redteam_ach_cycle(c, max_aois=2, use_ollama=True))
+            ),
+        ),
+        JobSpec(
+            "v4_source_reliability",
+            1800,
+            lambda: _w(
+                lambda c: (
+                    lambda r: (
+                        "ok",
+                        int(r["rows_inserted"]),
+                        f"v4 R_s rows={r['rows_inserted']} resolved={r['n_resolved']}",
+                    )
+                )(run_v4_source_reliability_cycle(c, dsn=dsn))
             ),
         ),
     ]

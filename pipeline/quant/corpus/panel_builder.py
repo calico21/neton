@@ -51,6 +51,8 @@ AUCS_FEATURES: tuple[str, ...] = (
     "gdelt_conflict_share",
     "gdelt_coop_share",
     "goldstein_mean",
+    "neg_goldstein_mean",
+    "gdelt_missing_flag",
     "gdelt_domain_entropy_norm",
     "pfx_drop_pct",
     "asn_drop_pct",
@@ -63,6 +65,10 @@ AUCS_FEATURES: tuple[str, ...] = (
     "alfred_dgs10_chg_5d",
     "seismic_shallow_count",
     "frp_excess_z",
+    "novel_hotspot_h3_count",
+    "cdse_s1_scene_count",
+    "cdse_s1_vv_mean_db",
+    "cdse_s5p_no2_mean",
     "weather_wind_max",
     "cdse_s1_scene_count",
 )
@@ -170,7 +176,8 @@ def _extract_market_features_and_targets(
     for h in horizons:
         out[f"excess_ret_{h}d"] = None
         out[f"abs_move_{h}d"] = None
-        out[f"vol_expansion_{h}d"] = None
+        if h >= 2:
+            out[f"vol_expansion_{h}d"] = None
 
     if not yahoo_payload or yahoo_payload.get("status") not in {"OBSERVED", "DEGRADED"}:
         return FeatureCoverage.MISSING_HISTORICAL.value, out
@@ -308,7 +315,8 @@ def _extract_market_features_and_targets(
 
             out[f"excess_ret_{h}d"] = _safe_mean(ex_list)
             out[f"abs_move_{h}d"] = _safe_mean(abs_list)
-            out[f"vol_expansion_{h}d"] = _safe_mean(vex_list)
+            if h >= 2:
+                out[f"vol_expansion_{h}d"] = _safe_mean(vex_list)
 
     cov = (
         FeatureCoverage.OBSERVED.value
@@ -661,7 +669,12 @@ def _extract_firms_features(
     t0_utc: datetime,
     as_of_tk: datetime | None,
 ) -> tuple[str, dict[str, float | None]]:
-    out: dict[str, float | None] = {"frp_excess_z": None, "firms_recent_count": None}
+    out: dict[str, float | None] = {
+        "frp_excess_z": None,
+        "firms_recent_count": None,
+        "novel_hotspot_h3_count": None,
+        "firms_flare_mask_cells": None,
+    }
     payload = _load_json(cache_dir / "firms" / f"{eid}.json")
     if not payload or payload.get("status") != "OBSERVED":
         return FeatureCoverage.MISSING_HISTORICAL.value, out
@@ -674,7 +687,13 @@ def _extract_firms_features(
     base_vals = [float(v) for k, v in base_daily.items() if k <= t0_date]
     rec_vals = [float(v) for k, v in rec_daily.items() if k <= t0_date]
     out["firms_recent_count"] = float(payload.get("recent_count") or 0)
-    if rec_vals:
+    if payload.get("flare_mask_cells") is not None:
+        out["firms_flare_mask_cells"] = float(payload["flare_mask_cells"])
+    if payload.get("novel_hotspot_h3_count") is not None:
+        out["novel_hotspot_h3_count"] = float(payload["novel_hotspot_h3_count"])
+    if payload.get("flare_masked_frp_excess_z") is not None:
+        out["frp_excess_z"] = float(payload["flare_masked_frp_excess_z"])
+    elif rec_vals:
         b_mean = float(np.mean(base_vals)) if base_vals else 0.0
         b_std = float(np.std(base_vals, ddof=1)) if len(base_vals) >= 2 else max(1.0, b_mean * 0.25)
         b_std = max(1.0, b_std)
@@ -691,7 +710,12 @@ def _extract_cdse_features(
     t0_utc: datetime,
     as_of_tk: datetime | None,
 ) -> tuple[str, dict[str, float | None]]:
-    out: dict[str, float | None] = {"cdse_s1_scene_count": None}
+    out: dict[str, float | None] = {
+        "cdse_s1_scene_count": None,
+        "cdse_matched_orbit_count": None,
+        "cdse_s1_vv_mean_db": None,
+        "cdse_s5p_no2_mean": None,
+    }
     payload = _load_json(cache_dir / "cdse_s1" / f"{eid}.json")
     if not payload or payload.get("status") != "OBSERVED":
         return FeatureCoverage.MISSING_HISTORICAL.value, out
@@ -699,11 +723,21 @@ def _extract_cdse_features(
     if as_of_tk is not None and (ing is None or ing > require_utc(as_of_tk, field_name="as_of_tk")):  # type: ignore[operator]
         return FeatureCoverage.MISSING_HISTORICAL.value, out
     vis = 0
+    orbits: set[str] = set()
     for sc in payload.get("scenes") or []:
         st = sc.get("start_utc")
         if st and is_observation_visible(parse_utc(str(st)), ing, t0_utc=t0_utc, as_of_tk=as_of_tk):
             vis += 1
+            ost = str(sc.get("orbit_state") or "")
+            ro = sc.get("relative_orbit")
+            if ost and ro is not None:
+                orbits.add(f"{ost}:{ro}")
     out["cdse_s1_scene_count"] = float(vis)
+    out["cdse_matched_orbit_count"] = float(len(orbits)) if orbits else None
+    if payload.get("s1_vv_mean_db") is not None:
+        out["cdse_s1_vv_mean_db"] = float(payload["s1_vv_mean_db"])
+    if payload.get("s5p_no2_mean") is not None:
+        out["cdse_s5p_no2_mean"] = float(payload["s5p_no2_mean"])
     return FeatureCoverage.OBSERVED.value, out
 
 
@@ -712,7 +746,7 @@ def build_panel(
     cache_dir: Path = DEFAULT_CACHE_DIR,
     *,
     execution_lag_days: int = 1,
-    horizons: tuple[int, ...] = (1, 5, 20),
+    horizons: tuple[int, ...] = (1, 2, 5, 20),
     as_of_tk: datetime | None = None,
     output_path: Path | None = None,
 ) -> pa.Table:
@@ -771,6 +805,12 @@ def build_panel(
 
         for block in (mkt_f, alf_f, gd_f, rp_f, io_f, us_f, kp_f, wx_f, fm_f, cd_f):
             row.update(block)
+        # Explicit derived sign & missingness fields (never drop surprise events silently!)
+        row["gdelt_missing_flag"] = (
+            0.0 if gd_cov == FeatureCoverage.OBSERVED.value else 1.0
+        )
+        gm = row.get("goldstein_mean")
+        row["neg_goldstein_mean"] = (-float(gm)) if gm is not None else None
         rows.append(row)
 
     rows.sort(key=lambda r: (str(r["t0_utc"]), str(r["event_id"])))
@@ -893,6 +933,7 @@ def summarize_corpus_table(table: pa.Table) -> dict[str, Any]:
             "observed_pct": round(100.0 * obs / max(1, n_total), 2),
         }
 
+    gdelt_obs_rows = [r for r in rows if r.get("gdelt_coverage") == FeatureCoverage.OBSERVED.value]
     return {
         "generated_at_utc": datetime.now(UTC).isoformat(),
         "n_total": n_total,
@@ -900,9 +941,12 @@ def summarize_corpus_table(table: pa.Table) -> dict[str, Any]:
         "n_neg": n_neg,
         "n_2026_benchmark": n_2026,
         "n_excl_2026_benchmark": len(rows_non2026),
+        "n_gdelt_observed": len(gdelt_obs_rows),
+        "n_gdelt_missing": n_total - len(gdelt_obs_rows),
         "theaters": theater_counts,
         "coverage": coverage_summary,
         "standalone_auc_all": compute_standalone_auc_table(rows),
+        "standalone_auc_gdelt_observed_n84": compute_standalone_auc_table(gdelt_obs_rows),
         "standalone_auc_excl_2026": compute_standalone_auc_table(rows_non2026),
         "standalone_auc_only_2026": compute_standalone_auc_table(rows_2026),
     }

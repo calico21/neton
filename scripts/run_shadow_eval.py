@@ -296,15 +296,78 @@ def main() -> int:
                 }
             )
 
-    all_new_trades = fade_trades + buildup_trades + spread_trades
-    added_trades = append_parquet_immutable(
-        shadow_dir / "shadow_trades.parquet", all_new_trades, dedupe_key="trade_id"
-    )
-
     trades_path = shadow_dir / "shadow_trades.parquet"
-    all_trades = pq.read_table(trades_path).to_pylist() if trades_path.exists() else []
+    legacy_archive_path = shadow_dir / "shadow_trades_v3_2_legacy.parquet"
+    raw_existing = pq.read_table(trades_path).to_pylist() if trades_path.exists() else []
+
+    # Preserve raw legacy snapshot immutably once if it contains pre-v4 entries
+    has_legacy = any(
+        not str(t.get("trade_id") or "").split(":", 1)[-1].startswith("ep_")
+        and str(t.get("ledger_version") or "") != "v4_dedup"
+        for t in raw_existing
+    )
+    if has_legacy and not legacy_archive_path.exists() and raw_existing:
+        import pyarrow as pa
+
+        legacy_archive_path.parent.mkdir(parents=True, exist_ok=True)
+        pq.write_table(pa.Table.from_pylist(raw_existing), legacy_archive_path)
+
+    # Reconcile legacy LONG:<snapshot_id> vs v4 LONG:ep_<episode_id> by canonical
+    # (book, aoi_id, t_k[:13] / episode) key so identical alerts NEVER double-count.
+    legacy_count = 0
+    seen_canonical: dict[str, dict[str, Any]] = {}
+    for row in raw_existing:
+        tid = str(row.get("trade_id") or "")
+        book = str(row.get("book") or "")
+        aoi_id = str(row.get("aoi_id") or "")
+        tk_key = str(row.get("t_k") or "")[:13]  # hour bucket separates true new episodes
+        is_v4_row = tid.split(":", 1)[-1].startswith("ep_")
+        canon_key = f"{book}|{aoi_id}|{tk_key}"
+        tagged = dict(row)
+        tagged["ledger_version"] = "v4_dedup" if is_v4_row else "v3.2_legacy"
+        tagged["episode_key"] = canon_key
+        if not is_v4_row:
+            legacy_count += 1
+        # Prefer v4_dedup row over legacy duplicate on the same (book, aoi_id, hour)
+        if canon_key not in seen_canonical or is_v4_row:
+            seen_canonical[canon_key] = tagged
+
+    all_new_trades = fade_trades + buildup_trades + spread_trades
+    added_trades = 0
+    for row in all_new_trades:
+        tid = str(row.get("trade_id") or "")
+        book = str(row.get("book") or "")
+        aoi_id = str(row.get("aoi_id") or "")
+        tk_key = str(row.get("t_k") or "")[:13]
+        canon_key = f"{book}|{aoi_id}|{tk_key}"
+        if canon_key in seen_canonical:
+            continue
+        tagged = dict(row)
+        tagged["ledger_version"] = "v4_dedup"
+        tagged["episode_key"] = canon_key
+        seen_canonical[canon_key] = tagged
+        added_trades += 1
+
+    all_trades = sorted(
+        seen_canonical.values(),
+        key=lambda r: (str(r.get("t_k") or ""), str(r.get("trade_id") or "")),
+    )
+    if all_trades:
+        import pyarrow as pa
+
+        trades_path.parent.mkdir(parents=True, exist_ok=True)
+        pq.write_table(pa.Table.from_pylist(all_trades), trades_path)
+
     snaps_path = shadow_dir / "verdict_snapshots.parquet"
     total_snaps = len(pq.read_table(snaps_path).to_pylist()) if snaps_path.exists() else 0
+
+    legacy_rows_by_book: dict[str, int] = {}
+    if legacy_archive_path.exists():
+        for lr in pq.read_table(legacy_archive_path).to_pylist():
+            tid = str(lr.get("trade_id") or "")
+            if not tid.split(":", 1)[-1].startswith("ep_"):
+                bk = str(lr.get("book") or "")
+                legacy_rows_by_book[bk] = legacy_rows_by_book.get(bk, 0) + 1
 
     # Closed-loop reliability update when resolved records exist
     resolved_for_rel = [
@@ -330,14 +393,28 @@ def main() -> int:
         [t for t in all_trades if t.get("book") == "FADE_BLUFF"],
         min_resolved_for_stats=min_res,
     )
+    buildup_rows = [t for t in all_trades if t.get("book") == "BUILDUP_LONG"]
     buildup_stats = compute_shadow_summary_stats(
-        [t for t in all_trades if t.get("book") == "BUILDUP_LONG"],
+        buildup_rows,
         min_resolved_for_stats=min_res,
     )
     spread_stats = compute_shadow_summary_stats(
         [t for t in all_trades if t.get("book") == "SUPPLY_SHOCK_SPREAD"],
         min_resolved_for_stats=min_res,
     )
+    for bname, bstats in (
+        ("FADE_BLUFF", fade_stats),
+        ("BUILDUP_LONG", buildup_stats),
+        ("SUPPLY_SHOCK_SPREAD", spread_stats),
+    ):
+        brows = [t for t in all_trades if t.get("book") == bname]
+        bstats["unique_aoi_episodes"] = len(
+            {(str(t.get("aoi_id") or ""), str(t.get("episode_key") or "")) for t in brows}
+        )
+        bstats["v4_dedup_count"] = sum(
+            1 for t in brows if t.get("ledger_version") == "v4_dedup"
+        )
+        bstats["legacy_archived_count"] = legacy_rows_by_book.get(bname, 0)
     reachable = sum(1 for v in bar_status.values() if v == "OK")
     unavailable = sum(1 for v in bar_status.values() if v != "OK")
 
@@ -400,13 +477,15 @@ def main() -> int:
         "",
         "## Segregated Shadow Books",
         "",
-        "| Book | n_trades | PENDING_OPEN | RESOLVED | Sample Status | BSS vs PM "
-        "| Net Return | Hit Rate | Sharpe | Sortino | Max DD |",
-        "|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|",
+        "| Book | n_trades | unique_ep | v4_dedup | legacy_arch | PENDING_OPEN | RESOLVED "
+        "| Sample Status | BSS vs PM | Net Return | Hit Rate | Sharpe | Sortino | Max DD |",
+        "|---|---:|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|",
     ]
     for bname, bs in books.items():
         md.append(
-            f"| `{bname}` | {bs['n_trades']} | {bs['n_pending_open']} | {bs['n_resolved']} | "
+            f"| `{bname}` | {bs['n_trades']} | {bs.get('unique_aoi_episodes', bs['n_trades'])} | "
+            f"{bs.get('v4_dedup_count', 0)} | {bs.get('legacy_archived_count', 0)} | "
+            f"{bs['n_pending_open']} | {bs['n_resolved']} | "
             f"`{bs['sample_status']}` | `{bs['brier_skill_vs_polymarket']}` | "
             f"`{bs['net_return']}` | `{bs['hit_rate']}` | `{bs['sharpe']}` | "
             f"`{bs['sortino']}` | `{bs['max_drawdown']}` |"

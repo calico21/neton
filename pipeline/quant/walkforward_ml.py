@@ -120,7 +120,7 @@ QUANTILE_TARGETS: tuple[str, ...] = (
     "excess_ret_1d",
     "excess_ret_5d",
     "excess_ret_20d",
-    "vol_expansion_1d",
+    "vol_expansion_2d",
     "vol_expansion_5d",
     "vol_expansion_20d",
 )
@@ -666,8 +666,15 @@ def _run_quantile_heads(
     timestamps: Sequence[datetime],
     splitter: PurgedEmbargoedWalkForwardSplit,
     feature_cols: Sequence[str],
+    *,
+    cqr_alpha: float = 0.20,
 ) -> dict[str, Any]:
-    """Train LightGBM quantile regressors (q10/q50/q90) strictly out-of-fold."""
+    """Train LightGBM quantile regressors (q10/q50/q90) with fold-level CQR.
+
+    Uses chronological 75%/25% split inside each training fold to fit proper-train
+    quantile models and compute the Conformalized Quantile Regression (CQR) margin
+    ``Q_hat = quantile(max(q10 - y, y - q90), ceil((n_cal+1)*(1-alpha))/n_cal)``.
+    """
     x_all = _extract_matrix(rows, feature_cols)
     results: dict[str, Any] = {}
     for target in QUANTILE_TARGETS:
@@ -678,6 +685,9 @@ def _run_quantile_heads(
                 "status": ExperimentStatus.INSUFFICIENT_SAMPLE.value,
                 "n_valid": valid_count,
                 "coverage_q10_q90": None,
+                "coverage_raw_q10_q90": None,
+                "coverage_cqr_q10_q90": None,
+                "cqr_q_hat_mean": None,
                 "pinball_q50": None,
                 "mae_q50": None,
                 "reason": "FEWER_THAN_20_NON_NULL_OBSERVATIONS",
@@ -687,15 +697,31 @@ def _run_quantile_heads(
         oof_q10 = np.full(len(rows), np.nan, dtype=np.float64)
         oof_q50 = np.full(len(rows), np.nan, dtype=np.float64)
         oof_q90 = np.full(len(rows), np.nan, dtype=np.float64)
+        oof_cqr_lo = np.full(len(rows), np.nan, dtype=np.float64)
+        oof_cqr_hi = np.full(len(rows), np.nan, dtype=np.float64)
+        q_hats: list[float] = []
 
         for train_idx, val_idx in splitter.split(timestamps):
             tr_ok = train_idx[np.isfinite(y_all[train_idx])]
             va_ok = val_idx[np.isfinite(y_all[val_idx])]
-            if tr_ok.size < 10 or va_ok.size == 0:
+            if tr_ok.size < 14 or va_ok.size == 0:
                 continue
-            x_tr, x_va, _ = _impute_fold(x_all[tr_ok], x_all[va_ok])
-            y_tr = y_all[tr_ok]
-            for alpha_q, store in ((0.1, oof_q10), (0.5, oof_q50), (0.9, oof_q90)):
+            # Chronological proper-train / calibration split strictly inside training fold
+            n_cal = max(4, round(0.25 * tr_ok.size))
+            n_prop = tr_ok.size - n_cal
+            if n_prop < 8:
+                continue
+            prop_idx = tr_ok[:n_prop]
+            cal_idx = tr_ok[n_prop:]
+
+            x_prop, x_cal, _ = _impute_fold(x_all[prop_idx], x_all[cal_idx])
+            _, x_va, _ = _impute_fold(x_all[prop_idx], x_all[va_ok])
+            y_prop = y_all[prop_idx]
+            y_cal = y_all[cal_idx]
+
+            q_cal: dict[float, NDArray[np.float64]] = {}
+            q_va: dict[float, NDArray[np.float64]] = {}
+            for alpha_q in (0.1, 0.5, 0.9):
                 reg = lgb.LGBMRegressor(
                     objective="quantile",
                     alpha=alpha_q,
@@ -709,20 +735,42 @@ def _run_quantile_heads(
                     n_jobs=2,
                     verbose=-1,
                 )
-                reg.fit(x_tr, y_tr)
-                store[va_ok] = np.asarray(reg.predict(x_va), dtype=np.float64)
+                reg.fit(x_prop, y_prop)
+                q_cal[alpha_q] = np.asarray(reg.predict(x_cal), dtype=np.float64)
+                q_va[alpha_q] = np.asarray(reg.predict(x_va), dtype=np.float64)
+
+            cal_lo = np.minimum(q_cal[0.1], q_cal[0.9])
+            cal_hi = np.maximum(q_cal[0.1], q_cal[0.9])
+            scores = np.maximum(cal_lo - y_cal, y_cal - cal_hi)
+            n_c = scores.size
+            lvl = min(1.0, math.ceil((n_c + 1) * (1.0 - cqr_alpha)) / float(n_c))
+            q_hat = float(np.quantile(scores, lvl, method="higher"))
+            q_hats.append(q_hat)
+
+            va_lo = np.minimum(q_va[0.1], q_va[0.9])
+            va_hi = np.maximum(q_va[0.1], q_va[0.9])
+            oof_q10[va_ok] = va_lo
+            oof_q50[va_ok] = q_va[0.5]
+            oof_q90[va_ok] = va_hi
+            oof_cqr_lo[va_ok] = va_lo - q_hat
+            oof_cqr_hi[va_ok] = va_hi + q_hat
 
         eval_mask = (
             np.isfinite(y_all)
             & np.isfinite(oof_q10)
             & np.isfinite(oof_q50)
             & np.isfinite(oof_q90)
+            & np.isfinite(oof_cqr_lo)
+            & np.isfinite(oof_cqr_hi)
         )
         if not np.any(eval_mask):
             results[target] = {
                 "status": ExperimentStatus.INSUFFICIENT_SAMPLE.value,
                 "n_valid": valid_count,
                 "coverage_q10_q90": None,
+                "coverage_raw_q10_q90": None,
+                "coverage_cqr_q10_q90": None,
+                "cqr_q_hat_mean": None,
                 "pinball_q50": None,
                 "mae_q50": None,
                 "reason": "NO_VALID_OOF_PREDICTIONS",
@@ -730,27 +778,208 @@ def _run_quantile_heads(
             continue
 
         ye = y_all[eval_mask]
-        q10e = np.minimum(oof_q10[eval_mask], oof_q90[eval_mask])
+        cov_raw = float(np.mean((ye >= oof_q10[eval_mask]) & (ye <= oof_q90[eval_mask])))
+        cov_cqr = float(
+            np.mean((ye >= oof_cqr_lo[eval_mask]) & (ye <= oof_cqr_hi[eval_mask]))
+        )
         q50e = oof_q50[eval_mask]
-        q90e = np.maximum(oof_q10[eval_mask], oof_q90[eval_mask])
-        cov = float(np.mean((ye >= q10e) & (ye <= q90e)))
         mae = float(np.mean(np.abs(ye - q50e)))
         pinball_50 = float(np.mean(0.5 * np.abs(ye - q50e)))
         results[target] = {
             "status": "OK",
             "n_valid": int(np.sum(eval_mask)),
-            "coverage_q10_q90": round(cov, 4),
+            "nominal_coverage": round(1.0 - cqr_alpha, 2),
+            "coverage_raw_q10_q90": round(cov_raw, 4),
+            "coverage_cqr_q10_q90": round(cov_cqr, 4),
+            "coverage_q10_q90": round(cov_cqr, 4),
+            "cqr_q_hat_mean": round(float(np.mean(q_hats)), 6) if q_hats else None,
             "pinball_q50": round(pinball_50, 6),
             "mae_q50": round(mae, 6),
         }
     return results
 
 
+def audit_weather_wind_confounder(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """Audit ``weather_wind_max`` with theater fixed effects + month sin/cos controls."""
+    from sklearn.linear_model import LogisticRegression
+
+    w_vals = np.asarray([_safe_float(r.get("weather_wind_max")) for r in rows], dtype=np.float64)
+    y_vals = np.asarray([int(r["label"]) for r in rows], dtype=np.int64)
+    valid = np.isfinite(w_vals)
+    if int(np.sum(valid)) < 12:
+        return {"status": "INSUFFICIENT_DATA", "raw_auc": None, "residualized_auc": None}
+
+    w = w_vals[valid]
+    y = y_vals[valid]
+    raw_rows = [rows[i] for i in range(len(rows)) if valid[i]]
+
+    theaters = sorted({str(r.get("theater") or "unknown") for r in raw_rows})
+    # Build design matrix: intercept + theater dummies (drop first) + month sin/cos
+    ctrl_cols: list[NDArray[np.float64]] = [np.ones(len(raw_rows), dtype=np.float64)]
+    for th in theaters[1:]:
+        ctrl_cols.append(
+            np.asarray([1.0 if str(r.get("theater") or "") == th else 0.0 for r in raw_rows])
+        )
+    months = np.asarray(
+        [datetime.fromisoformat(str(r["t0_utc"]).replace("Z", "+00:00")).month for r in raw_rows],
+        dtype=np.float64,
+    )
+    ctrl_cols.append(np.sin(2.0 * math.pi * months / 12.0))
+    ctrl_cols.append(np.cos(2.0 * math.pi * months / 12.0))
+    z_mat = np.column_stack(ctrl_cols)
+
+    # OLS residualization of weather_wind_max on controls
+    beta, _, _, _ = np.linalg.lstsq(z_mat, w, rcond=None)
+    w_resid = w - z_mat @ beta
+    r2_controls = 1.0 - float(np.var(w_resid) / max(1e-12, float(np.var(w))))
+
+    raw_auc = _compute_roc_auc_exact(w.tolist(), y.tolist())
+    resid_auc = _compute_roc_auc_exact(w_resid.tolist(), y.tolist())
+
+    # Standardized logistic regression coefficient with vs without controls
+    w_std = (w - float(np.mean(w))) / max(1e-12, float(np.std(w)))
+    lr_raw = LogisticRegression(C=1.0, max_iter=500)
+    lr_raw.fit(w_std.reshape(-1, 1), y)
+    x_ctrl = np.column_stack([w_std, z_mat[:, 1:]])
+    lr_ctrl = LogisticRegression(C=1.0, max_iter=500)
+    lr_ctrl.fit(x_ctrl, y)
+
+    # Also test excl-2026 subset
+    ex26 = np.asarray([not bool(r.get("is_2026_benchmark")) for r in raw_rows], dtype=bool)
+    raw_auc_ex26 = (
+        _compute_roc_auc_exact(w[ex26].tolist(), y[ex26].tolist())
+        if int(np.sum(ex26)) >= 10
+        else None
+    )
+    resid_auc_ex26 = (
+        _compute_roc_auc_exact(w_resid[ex26].tolist(), y[ex26].tolist())
+        if int(np.sum(ex26)) >= 10
+        else None
+    )
+
+    verdict = (
+        "CONFOUNDED_COLLAPSED"
+        if (resid_auc is not None and resid_auc < 0.56)
+        else "PARTIALLY_SURVIVES_CONTROLS"
+    )
+    return {
+        "status": "OK",
+        "n_obs": int(w.size),
+        "n_theaters": len(theaters),
+        "controls_r2_on_wind": round(r2_controls, 4),
+        "raw_auc_all": round(raw_auc, 4) if raw_auc is not None else None,
+        "residualized_auc_all": round(resid_auc, 4) if resid_auc is not None else None,
+        "raw_auc_ex26": round(raw_auc_ex26, 4) if raw_auc_ex26 is not None else None,
+        "residualized_auc_ex26": round(resid_auc_ex26, 4) if resid_auc_ex26 is not None else None,
+        "std_logit_coef_raw": round(float(lr_raw.coef_[0][0]), 4),
+        "std_logit_coef_controlled": round(float(lr_ctrl.coef_[0][0]), 4),
+        "auc_delta": (
+            round(resid_auc - raw_auc, 4)
+            if (raw_auc is not None and resid_auc is not None)
+            else None
+        ),
+        "verdict": verdict,
+    }
+
+
+def _prob_histogram_10(probs: NDArray[np.float64]) -> list[dict[str, Any]]:
+    edges = np.linspace(0.0, 1.0, 11)
+    counts, _ = np.histogram(np.clip(probs, 0.0, 1.0), bins=edges)
+    return [
+        {"bin": f"[{edges[i]:.1f},{edges[i + 1]:.1f})", "count": int(counts[i])}
+        for i in range(10)
+    ]
+
+
+def run_blind_2020_2025_to_2026_holdout(
+    rows: Sequence[dict[str, Any]],
+    timestamps: Sequence[datetime],
+    leontief_all: NDArray[np.float64],
+) -> dict[str, Any]:
+    """Strict blind temporal holdout: train ONLY on 2020-2025, predict 2026 blindly."""
+    y_all = np.asarray([int(r["label"]) for r in rows], dtype=np.int64)
+    train_idx = np.asarray(
+        [i for i, r in enumerate(rows) if int(r.get("t0_year") or 0) <= 2025],
+        dtype=np.int64,
+    )
+    test_idx = np.asarray(
+        [i for i, r in enumerate(rows) if int(r.get("t0_year") or 0) == 2026],
+        dtype=np.int64,
+    )
+    if train_idx.size < 10 or test_idx.size < 2:
+        return {
+            "status": "INSUFFICIENT_SAMPLE",
+            "n_train": int(train_idx.size),
+            "n_test": int(test_idx.size),
+        }
+
+    specs: list[tuple[str, list[str], bool]] = [
+        ("ARM_A_BASELINE", list(ARM_A_FEATURES), False),
+        ("ARM_B_NARRATIVE", list(ARM_A_FEATURES) + list(NARRATIVE_FEATURES), False),
+        (
+            "ARM_C_NETON_V4_CORE",
+            list(ARM_A_FEATURES) + list(NARRATIVE_FEATURES) + list(PHYSICAL_FEATURES),
+            True,
+        ),
+        (
+            "ARM_C_PLUS_NEG_GOLDSTEIN",
+            list(ARM_A_FEATURES)
+            + list(NARRATIVE_FEATURES)
+            + list(PHYSICAL_FEATURES)
+            + ["neg_goldstein_mean", "gdelt_missing_flag"],
+            True,
+        ),
+    ]
+    out_arms: list[dict[str, Any]] = []
+    for arm_name, static_cols, use_stoch in specs:
+        xs = _extract_matrix(rows, static_cols)
+        x_tr_s, x_te_s, _ = _impute_fold(xs[train_idx], xs[test_idx])
+        if use_stoch:
+            st_tr, st_te, _ = _compute_fold_stochastic_features(
+                rows, timestamps, train_idx, test_idx, leontief_all
+            )
+            st_tr_i, st_te_i, _ = _impute_fold(st_tr, st_te)
+            x_tr = np.hstack([x_tr_s, st_tr_i])
+            x_te = np.hstack([x_te_s, st_te_i])
+        else:
+            x_tr = x_tr_s
+            x_te = x_te_s
+
+        p_te = _train_lgbm_binary(x_tr, y_all[train_idx], x_te)
+        m_te = compute_metrics(y_all[test_idx], p_te, ref_prob=0.5)
+        out_arms.append(
+            {
+                "arm_name": arm_name,
+                "metrics": m_te,
+                "pred_mean": round(float(np.mean(p_te)), 4),
+                "pred_std": round(float(np.std(p_te)), 4),
+                "pred_min": round(float(np.min(p_te)), 4),
+                "pred_max": round(float(np.max(p_te)), 4),
+                "histogram_10bin": _prob_histogram_10(p_te),
+                "probs": [round(float(v), 4) for v in p_te],
+            }
+        )
+
+    return {
+        "status": "OK",
+        "n_train_2020_2025": int(train_idx.size),
+        "n_test_2026": int(test_idx.size),
+        "test_base_rate": round(float(np.mean(y_all[test_idx])), 4),
+        "ln2_baseline_logloss": round(math.log(2.0), 6),
+        "arms": out_arms,
+    }
+
+
 def _build_standalone_feature_table(
     rows: Sequence[dict[str, Any]],
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """Compute standalone ROC-AUC on all / ex-2026 / only-2026 and cut flags."""
-    all_cols = list(ARM_A_FEATURES) + list(NARRATIVE_FEATURES) + list(PHYSICAL_FEATURES)
+    all_cols = (
+        list(ARM_A_FEATURES)
+        + list(NARRATIVE_FEATURES)
+        + ["neg_goldstein_mean", "gdelt_missing_flag"]
+        + list(PHYSICAL_FEATURES)
+    )
     table: list[dict[str, Any]] = []
     cut_flags: list[str] = []
 
@@ -990,17 +1219,54 @@ def _render_markdown(report: dict[str, Any]) -> str:
 
     lines += [
         "",
-        "## Forward Quantile Heads (LightGBM `q10`/`q50`/`q90`)",
+        "## Forward Quantile Heads (LightGBM `q10`/`q50`/`q90` + CQR)",
         "",
-        "| Target | Status | n_valid | q10-q90 Cov | Pinball q50 | MAE q50 |",
-        "|---|---|---:|---:|---:|---:|",
+        "| Target | Status | n_valid | Raw Cov | CQR Cov (0.80 nom) | Q_hat "
+        "| Pinball q50 | MAE q50 |",
+        "|---|---|---:|---:|---:|---:|---:|---:|",
     ]
     for tgt, qres in report["quantile_heads"].items():
         lines.append(
             f"| `{tgt}` | `{qres['status']}` | {qres['n_valid']} | "
-            f"`{qres.get('coverage_q10_q90')}` | `{qres.get('pinball_q50')}` | "
+            f"`{qres.get('coverage_raw_q10_q90')}` | `{qres.get('coverage_cqr_q10_q90')}` | "
+            f"`{qres.get('cqr_q_hat_mean')}` | `{qres.get('pinball_q50')}` | "
             f"`{qres.get('mae_q50')}` |"
         )
+
+    wc = report.get("weather_wind_confounder_audit") or {}
+    if wc.get("status") == "OK":
+        lines += [
+            "",
+            "## `weather_wind_max` Confounder Audit (Theater FE + Month sin/cos)",
+            "",
+            f"- `n_obs={wc['n_obs']}`, `n_theaters={wc['n_theaters']}`, "
+            f"`R²(controls->wind)={wc['controls_r2_on_wind']}`",
+            f"- Raw AUC (all / ex-2026): `{wc['raw_auc_all']}` / `{wc['raw_auc_ex26']}`",
+            f"- Residualized AUC (all / ex-2026): **`{wc['residualized_auc_all']}`** / "
+            f"**`{wc['residualized_auc_ex26']}`** (`Δ={wc['auc_delta']}`)",
+            f"- Std Logit Coef raw vs controlled: `{wc['std_logit_coef_raw']}` -> "
+            f"`{wc['std_logit_coef_controlled']}` | Verdict: **`{wc['verdict']}`**",
+        ]
+
+    bh = report.get("blind_2020_2025_to_2026_holdout") or {}
+    if bh.get("status") == "OK":
+        lines += [
+            "",
+            "## Strict Blind Temporal Holdout (`2020-2025 -> 2026`, Zero 2026 in Train/Cal)",
+            "",
+            f"- Train `n={bh['n_train_2020_2025']}` (`<=2025`), Blind Test "
+            f"`n={bh['n_test_2026']}` (`2026`), `ln(2)={bh['ln2_baseline_logloss']}`",
+            "",
+            "| Arm | ROC-AUC | Brier | BSS(0.50) | LogLoss | Mean `p` | Std `p` | [Min, Max] |",
+            "|---|---:|---:|---:|---:|---:|---:|---|",
+        ]
+        for ba in bh["arms"]:
+            bm = ba["metrics"]
+            lines.append(
+                f"| `{ba['arm_name']}` | `{bm.get('roc_auc')}` | `{bm.get('brier_score')}` | "
+                f"`{bm.get('bss')}` | `{bm.get('log_loss')}` | `{ba['pred_mean']}` | "
+                f"`{ba['pred_std']}` | `[{ba['pred_min']}, {ba['pred_max']}]` |"
+            )
 
     lines += [
         "",
@@ -1074,6 +1340,16 @@ def run_v4_ablation(
             "lgbm_binary_stochastic_conformal",
             list(ARM_A_FEATURES)
             + list(NARRATIVE_FEATURES)
+            + list(PHYSICAL_FEATURES)
+            + list(STOCHASTIC_FEATURE_NAMES),
+            True,
+        ),
+        (
+            "ARM_C_PLUS_NEG_GOLDSTEIN",
+            "lgbm_binary_stochastic_conformal",
+            list(ARM_A_FEATURES)
+            + list(NARRATIVE_FEATURES)
+            + ["neg_goldstein_mean", "gdelt_missing_flag"]
             + list(PHYSICAL_FEATURES)
             + list(STOCHASTIC_FEATURE_NAMES),
             True,
@@ -1311,6 +1587,8 @@ def run_v4_ablation(
         )
 
     standalone_table, cut_flags = _build_standalone_feature_table(rows)
+    wind_confounder = audit_weather_wind_confounder(rows)
+    blind_2026 = run_blind_2020_2025_to_2026_holdout(rows, timestamps, leontief_all)
 
     report: dict[str, Any] = {
         "generated_at_utc": run_ts.isoformat(),
@@ -1326,6 +1604,8 @@ def run_v4_ablation(
         },
         "arms": arms_out,
         "benchmark_2026_continuity": continuity,
+        "blind_2020_2025_to_2026_holdout": blind_2026,
+        "weather_wind_confounder_audit": wind_confounder,
         "quantile_heads": quantile_heads,
         "ablation_cut_flags": cut_flags,
         "standalone_feature_auc": standalone_table,
