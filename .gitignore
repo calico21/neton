@@ -17,6 +17,7 @@ data/corpus_2020_2026/cache/
 data/corpus_2020_2026/hazard_cache/
 data/corpus_2020_2026/*.parquet
 data/backtests/experiment_registry.parquet
+data/backtests/oof_v4_4/
 !data/bronze/.gitkeep
 !data/silver/.gitkeep
 !data/sar/.gitkeep

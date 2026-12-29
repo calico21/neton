@@ -32,10 +32,12 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from pipeline.shadow_eval import (  # noqa: E402
+    DEFAULT_MIN_P_MATERIALIZE_BUILDUP,
     DEFAULT_SHADOW_DIR,
     DEFAULT_WATCHLIST_PATH,
     append_parquet_immutable,
     build_leontief_spread_basket,
+    check_buildup_cooldown,
     check_buildup_long_eligibility,
     check_fade_bluff_eligibility,
     check_supply_shock_spread_eligibility,
@@ -45,6 +47,8 @@ from pipeline.shadow_eval import (  # noqa: E402
     fractional_kelly_size,
     load_watchlist,
     make_snapshot_id,
+    resolve_canonical_theater,
+    resolve_theater_instrument,
     round_trip_cost_bps,
     select_delayed_fill_bar,
     update_source_reliability_history,
@@ -70,7 +74,7 @@ def _load_latest_verdicts(dsn: str, limit: int = 50) -> list[dict[str, Any]]:
             cur.execute(
                 """
                 SELECT DISTINCT ON (verdict_id)
-                    verdict_id, t_v, t_k, escalation_level,
+                    verdict_id, name, t_v, t_k, escalation_level,
                     rhetoric_score, physical_commitment_score,
                     p_materialize, p_noise_or_spin,
                     active_physical_families, counter_indicators,
@@ -89,6 +93,7 @@ def _load_latest_verdicts(dsn: str, limit: int = 50) -> list[dict[str, Any]]:
     for r in rows:
         (
             vid,
+            vname,
             tv,
             tk,
             esc,
@@ -108,12 +113,16 @@ def _load_latest_verdicts(dsn: str, limit: int = 50) -> list[dict[str, Any]]:
         tk_iso = tk.astimezone(UTC).isoformat() if tk else tv_iso
         fams = list(act_fams or [])
         c_list = list(counters or [])
+        canon_th = resolve_canonical_theater(str(vid), name=str(vname or ""))
         out.append(
             {
                 "snapshot_id": make_snapshot_id(str(vid), tv_iso, tk_iso),
                 "t_v": tv_iso,
                 "t_k": tk_iso,
                 "aoi_id": str(vid),
+                "name": str(vname or ""),
+                "canonical_theater": canon_th,
+                "instrument": resolve_theater_instrument(canon_th),
                 "escalation_level": str(esc or "L1_WATCH"),
                 "data_coverage_tag": str(
                     cs.get("data_coverage_tag") or "INSUFFICIENT_PHYSICAL_DATA"
@@ -242,17 +251,32 @@ def main() -> int:
                 }
             )
 
-        long_ok, _ = check_buildup_long_eligibility(s)
-        if long_ok:
+        long_ok, _ = check_buildup_long_eligibility(
+            s,
+            min_p_materialize=float(
+                assumptions.get("min_p_materialize_buildup", DEFAULT_MIN_P_MATERIALIZE_BUILDUP)
+            ),
+            require_canonical_theater=True,
+        )
+        canon_th = s.get("canonical_theater") or resolve_canonical_theater(
+            str(s.get("aoi_id") or ""), name=str(s.get("name") or "")
+        )
+        instr = resolve_theater_instrument(str(canon_th)) if canon_th else None
+        if long_ok and canon_th and instr:
+            instr_bars = [b for b in bars if b.get("symbol") == instr and b.get("status") == "OK"]
+            i_fill = select_delayed_fill_bar(
+                instr_bars or brent_bars, t_k=tk_dt, latency_minutes=latency_min
+            )
             buildup_trades.append(
                 {
                     "trade_id": f"LONG:{s['episode_id']}",
                     "book": "BUILDUP_LONG",
                     "aoi_id": s["aoi_id"],
-                    "symbol": "BZ=F",
+                    "canonical_theater": canon_th,
+                    "symbol": instr,
                     "t_k": s["t_k"],
-                    "fill_time": fill_bar["bar_time"] if fill_bar else None,
-                    "entry_price": fill_bar["close"] if fill_bar else None,
+                    "fill_time": i_fill["bar_time"] if i_fill else None,
+                    "entry_price": i_fill["close"] if i_fill else None,
                     "direction": 1,
                     "size_frac": kelly_sz,
                     "p_materialize": p_mat,
@@ -265,9 +289,9 @@ def main() -> int:
                 }
             )
 
-        delta_x = _compute_leontief_delta_x_for_snapshot(s)
+        delta_x = _compute_leontief_delta_x_for_snapshot(s) if canon_th else None
         spread_ok, _ = check_supply_shock_spread_eligibility(s, delta_x)
-        if spread_ok and delta_x is not None:
+        if spread_ok and delta_x is not None and canon_th:
             basket = build_leontief_spread_basket(
                 delta_x,
                 top_k=3,
@@ -312,51 +336,88 @@ def main() -> int:
         legacy_archive_path.parent.mkdir(parents=True, exist_ok=True)
         pq.write_table(pa.Table.from_pylist(raw_existing), legacy_archive_path)
 
-    # Reconcile legacy LONG:<snapshot_id> vs v4 LONG:ep_<episode_id> by canonical
-    # (book, aoi_id, t_k[:13] / episode) key so identical alerts NEVER double-count.
-    legacy_count = 0
-    seen_canonical: dict[str, dict[str, Any]] = {}
+    # Reconcile existing rows vs new v4.4 entries using true >= cooldown_hours elapsed
+    # timestamp checks per (canonical_theater, book, instrument) — NEVER string hour truncation!
+    invalid_archive_path = shadow_dir / "shadow_trades_invalid_pre_v4_4.parquet"
+    kept_trades: list[dict[str, Any]] = []
+    newly_invalid: list[dict[str, Any]] = []
     for row in raw_existing:
-        tid = str(row.get("trade_id") or "")
+        if str(row.get("status") or "") == "INVALID_CONUS_FILTER":
+            continue
         book = str(row.get("book") or "")
         aoi_id = str(row.get("aoi_id") or "")
-        tk_key = str(row.get("t_k") or "")[:13]  # hour bucket separates true new episodes
-        is_v4_row = tid.split(":", 1)[-1].startswith("ep_")
-        canon_key = f"{book}|{aoi_id}|{tk_key}"
+        canon_th = str(row.get("canonical_theater") or "") or resolve_canonical_theater(aoi_id)
+        if book in ("BUILDUP_LONG", "SUPPLY_SHOCK_SPREAD") and not canon_th:
+            bad = dict(row)
+            bad["status"] = "INVALID_CONUS_FILTER"
+            bad["canonical_theater"] = None
+            newly_invalid.append(bad)
+            continue
         tagged = dict(row)
-        tagged["ledger_version"] = "v4_dedup" if is_v4_row else "v3.2_legacy"
-        tagged["episode_key"] = canon_key
-        if not is_v4_row:
-            legacy_count += 1
-        # Prefer v4_dedup row over legacy duplicate on the same (book, aoi_id, hour)
-        if canon_key not in seen_canonical or is_v4_row:
-            seen_canonical[canon_key] = tagged
+        tagged["canonical_theater"] = canon_th
+        kept_trades.append(tagged)
+
+    if newly_invalid:
+        import pyarrow as pa
+
+        prev_inv = (
+            pq.read_table(invalid_archive_path).to_pylist()
+            if invalid_archive_path.exists()
+            else []
+        )
+        seen_inv = {str(r.get("trade_id") or "") for r in prev_inv}
+        merged_inv = [
+            *prev_inv,
+            *[r for r in newly_invalid if str(r.get("trade_id") or "") not in seen_inv],
+        ]
+        invalid_archive_path.parent.mkdir(parents=True, exist_ok=True)
+        pq.write_table(pa.Table.from_pylist(merged_inv), invalid_archive_path)
 
     all_new_trades = fade_trades + buildup_trades + spread_trades
     added_trades = 0
+    seen_ids = {str(r.get("trade_id") or "") for r in kept_trades}
     for row in all_new_trades:
         tid = str(row.get("trade_id") or "")
+        if tid in seen_ids:
+            continue
         book = str(row.get("book") or "")
         aoi_id = str(row.get("aoi_id") or "")
-        tk_key = str(row.get("t_k") or "")[:13]
-        canon_key = f"{book}|{aoi_id}|{tk_key}"
-        if canon_key in seen_canonical:
-            continue
+        instr = str(row.get("symbol") or "BZ=F")
+        canon_th = str(row.get("canonical_theater") or "") or resolve_canonical_theater(aoi_id)
+        tk_dt = datetime.fromisoformat(str(row.get("t_k") or "").replace("Z", "+00:00"))
+        if book in ("BUILDUP_LONG", "SUPPLY_SHOCK_SPREAD"):
+            if not canon_th:
+                continue
+            ok_cd, _ = check_buildup_cooldown(
+                canon_th,
+                book,
+                instr,
+                tk_dt,
+                kept_trades,
+                cooldown_hours=cooldown_hours,
+            )
+            if not ok_cd:
+                continue
         tagged = dict(row)
-        tagged["ledger_version"] = "v4_dedup"
-        tagged["episode_key"] = canon_key
-        seen_canonical[canon_key] = tagged
+        tagged["canonical_theater"] = canon_th
+        tagged["ledger_version"] = "v4_4_clean"
+        tagged["episode_key"] = f"{book}|{canon_th or aoi_id}|{instr}|{tk_dt.isoformat()}"
+        kept_trades.append(tagged)
+        seen_ids.add(tid)
         added_trades += 1
 
     all_trades = sorted(
-        seen_canonical.values(),
+        kept_trades,
         key=lambda r: (str(r.get("t_k") or ""), str(r.get("trade_id") or "")),
     )
-    if all_trades:
-        import pyarrow as pa
+    import pyarrow as pa
 
-        trades_path.parent.mkdir(parents=True, exist_ok=True)
+    trades_path.parent.mkdir(parents=True, exist_ok=True)
+    if all_trades:
         pq.write_table(pa.Table.from_pylist(all_trades), trades_path)
+    elif trades_path.exists():
+        empty_schema = pq.read_table(trades_path).schema
+        pq.write_table(empty_schema.empty_table(), trades_path)
 
     snaps_path = shadow_dir / "verdict_snapshots.parquet"
     total_snaps = len(pq.read_table(snaps_path).to_pylist()) if snaps_path.exists() else 0

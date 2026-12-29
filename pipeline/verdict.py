@@ -947,6 +947,27 @@ def compute_proportional_physical_floor(
     return round(floor_min + (floor_max - floor_min) * s, 3)
 
 
+def deduct_with_floor(
+    p: float,
+    floor: float,
+    n_counter: int,
+    *,
+    step: float = 0.06,
+    max_steps: int = 2,
+) -> float:
+    """Apply a counter-indicator deduction with a floor that can NEVER raise `p`.
+
+    Returns `p` unchanged when `n_counter <= 0`, and otherwise clamps the deducted
+    probability to `min(p, max(floor, round(p - step * min(max_steps, n_counter), 3)))`.
+    """
+    p_f = float(p)
+    n_eff = max(0, min(int(max_steps), int(n_counter)))
+    if n_eff == 0:
+        return p_f
+    deducted = round(p_f - float(step) * float(n_eff), 3)
+    return float(min(p_f, max(float(floor), deducted)))
+
+
 def apply_verdict_guardrails(
     verdict: VerdictModel,
     context: dict[str, Any],
@@ -1034,8 +1055,8 @@ def apply_verdict_guardrails(
                 "DEADLINE_NO_EXECUTION" if counter_inds else "NARRATIVE_ONLY"
             )
         if counter_inds:
-            data["p_materialize"] = max(
-                0.05, round(float(data["p_materialize"]) - 0.08 * min(2, len(counter_inds)), 3)
+            data["p_materialize"] = deduct_with_floor(
+                float(data["p_materialize"]), 0.05, len(counter_inds), step=0.08, max_steps=2
             )
             data["p_noise_or_spin"] = max(float(data["p_noise_or_spin"]), 0.72)
             if data["category"] in ("DIPLOMATIC_SIGNAL", "MIL_ACTIVITY", "ROUTINE_NOISE"):
@@ -1072,8 +1093,8 @@ def apply_verdict_guardrails(
             else:
                 # v3.1 legacy rigid floor=0.40
                 floor = 0.40
-            data["p_materialize"] = max(
-                floor, round(float(data["p_materialize"]) - 0.06 * min(2, len(counter_inds)), 3)
+            data["p_materialize"] = deduct_with_floor(
+                float(data["p_materialize"]), floor, len(counter_inds), step=0.06, max_steps=2
             )
             data["p_noise_or_spin"] = max(float(data["p_noise_or_spin"]), 0.45)
             flags.append("counter_indicator_deduction")

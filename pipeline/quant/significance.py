@@ -698,6 +698,80 @@ def homogeneous_dsr_from_registry(
     }
 
 
+def panel_dm(
+    loss_model: ArrayLike,
+    loss_base: ArrayLike,
+    dates: Sequence[Any] | NDArray[Any],
+    *,
+    max_lag: int = 14,
+) -> dict[str, Any]:
+    """Panel Diebold-Mariano test aggregating loss differentials cross-sectionally by date.
+
+    Sums ``d_{i,t} = loss_model[i,t] - loss_base[i,t]`` across all entities/theaters
+    present on each calendar date ``t`` via ``np.bincount`` before applying Bartlett
+    Newey-West HAC variance with ``max_lag`` calendar-date lags (default ``14``).
+    Preserves the exact key schema of :func:`diebold_mariano_hac_test` plus panel
+    diagnostics (``n_days``, ``row_mean_delta_loss``, ``min_theaters_per_day``,
+    ``max_theaters_per_day``, ``non_uniform_theater_days``).
+    """
+    lm = np.asarray(loss_model, dtype=np.float64).reshape(-1)
+    lb = np.asarray(loss_base, dtype=np.float64).reshape(-1)
+    d_arr = np.asarray(dates, dtype=object).reshape(-1)
+    if not (lm.size == lb.size == d_arr.size):
+        raise ValueError(
+            f"Length mismatch in panel_dm: lm={lm.size}, lb={lb.size}, dates={d_arr.size}"
+        )
+
+    valid_d = np.array(
+        [dt is not None and not (isinstance(dt, float) and math.isnan(dt)) for dt in d_arr],
+        dtype=bool,
+    )
+    mask = np.isfinite(lm) & np.isfinite(lb) & valid_d
+    n_obs = int(np.sum(mask))
+    if n_obs == 0:
+        return {
+            "mean_loss_model": None,
+            "mean_loss_base": None,
+            "delta_loss": None,
+            "row_mean_delta_loss": None,
+            "dm_stat": None,
+            "p_value_two_sided": None,
+            "p_value_one_sided_improve": None,
+            "max_lag": float(max(0, int(max_lag))),
+            "n_obs": 0.0,
+            "n_days": 0,
+            "min_theaters_per_day": 0,
+            "max_theaters_per_day": 0,
+            "non_uniform_theater_days": False,
+        }
+
+    lm_v = lm[mask]
+    lb_v = lb[mask]
+    diff_v = lm_v - lb_v
+    day_keys = np.asarray([str(x)[:10] for x in d_arr[mask]], dtype=object)
+    _, inv = np.unique(day_keys, return_inverse=True)
+    # Sort unique calendar dates chronologically.
+    uniq_days = np.unique(day_keys)
+    n_days = int(uniq_days.size)
+
+    daily_lm = np.bincount(inv, weights=lm_v, minlength=n_days)
+    daily_lb = np.bincount(inv, weights=lb_v, minlength=n_days)
+    daily_cnt = np.bincount(inv, minlength=n_days)
+    min_cnt = int(np.min(daily_cnt))
+    max_cnt = int(np.max(daily_cnt))
+
+    dm = diebold_mariano_hac_test(daily_lm, daily_lb, max_lag=max_lag)
+    return {
+        **dm,
+        "row_mean_delta_loss": float(np.mean(diff_v)),
+        "n_obs": float(n_obs),
+        "n_days": n_days,
+        "min_theaters_per_day": min_cnt,
+        "max_theaters_per_day": max_cnt,
+        "non_uniform_theater_days": bool(min_cnt != max_cnt),
+    }
+
+
 __all__ = [
     "calibration_diagnostics",
     "cumulative_dsr_from_registry",
@@ -708,5 +782,6 @@ __all__ = [
     "newey_west_lrv",
     "newey_west_variance",
     "paired_block_bootstrap_delta_auc",
+    "panel_dm",
     "spearman_ic_with_nw_tstat",
 ]

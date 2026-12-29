@@ -266,6 +266,110 @@ class _FoldPreprocessor:
         return self.fit(x).transform(x)
 
 
+def _to_utc_day_array(dates: Sequence[Any] | NDArray[Any]) -> NDArray[Any]:
+    """Normalize ISO strings / datetimes / UTC timestamps safely to ``datetime64[D]``."""
+    out_strs: list[str] = []
+    for raw in dates:
+        if isinstance(raw, np.datetime64):
+            s = np.datetime_as_string(raw, unit="D")
+            out_strs.append(str(s)[:10])
+        elif hasattr(raw, "astimezone") and hasattr(raw, "utcoffset"):
+            try:
+                from datetime import UTC as _UTC
+
+                dt_utc = raw.astimezone(_UTC) if raw.utcoffset() is not None else raw
+                out_strs.append(dt_utc.strftime("%Y-%m-%d"))
+            except Exception:
+                out_strs.append(str(raw)[:10])
+        else:
+            out_strs.append(str(raw)[:10])
+    return np.asarray(out_strs, dtype="datetime64[D]")
+
+
+def purged_date_splits(
+    dates: Sequence[Any] | NDArray[Any],
+    *,
+    k: int = 3,
+    horizon: int = 7,
+    embargo: int = 20,
+) -> list[tuple[NDArray[np.int64], NDArray[np.int64]]]:
+    """Calendar-date K-block purged & embargoed CV splits (handles duplicate theater dates).
+
+    Safely normalizes UTC timestamps to ``datetime64[D]``, partitions unique sorted
+    calendar dates into ``k`` contiguous blocks, and excludes from training every row
+    whose date falls inside ``[val_start - purge, val_end + embargo]`` where
+    ``purge = max(int(horizon), 10)``.
+    """
+    day_arr = _to_utc_day_array(dates)
+    n = int(day_arr.size)
+    if n < 6:
+        return []
+    uniq_days = np.unique(day_arr)
+    if uniq_days.size < 2:
+        return []
+    k_eff = min(max(2, int(k)), int(uniq_days.size))
+    purge_days = np.timedelta64(max(int(horizon), 10), "D")
+    embargo_days = np.timedelta64(max(0, int(embargo)), "D")
+    chunks = np.array_split(uniq_days, k_eff)
+
+    splits: list[tuple[NDArray[np.int64], NDArray[np.int64]]] = []
+    for chunk in chunks:
+        if chunk.size == 0:
+            continue
+        val_start = chunk[0]
+        val_end = chunk[-1]
+        va_mask = (day_arr >= val_start) & (day_arr <= val_end)
+        tr_mask = (day_arr < (val_start - purge_days)) | (day_arr > (val_end + embargo_days))
+        va_idx = np.flatnonzero(va_mask).astype(np.int64)
+        tr_idx = np.flatnonzero(tr_mask).astype(np.int64)
+        if va_idx.size > 0 and tr_idx.size >= 4:
+            splits.append((tr_idx, va_idx))
+    return splits
+
+
+def oof_probs(
+    x: Any,
+    y: ArrayLike,
+    dates: Sequence[Any] | NDArray[Any],
+    *,
+    feature_names: Sequence[str] = MACRO_CROSS_ASSET_FEATURES,
+    c_grid: Sequence[float] = _C_GRID_STANDARD,
+    k: int = 3,
+    horizon: int = 7,
+    embargo: int = 20,
+) -> FloatArray:
+    """Compute strictly out-of-fold ``M1`` probabilities via :func:`purged_date_splits`.
+
+    Any row lacking an out-of-fold prediction stays ``nan`` so callers can filter
+    ``np.isfinite(p)`` cleanly before taking ``logit()`` (clipping finite values to
+    ``[1e-6, 1 - 1e-6]``).
+    """
+    x_mat = _extract_matrix(x, feature_names)
+    yb = (np.asarray(y, dtype=np.float64).reshape(-1) > 0.5).astype(np.float64)
+    n = int(yb.size)
+    out = np.full(n, np.nan, dtype=np.float64)
+    splits = purged_date_splits(dates, k=k, horizon=horizon, embargo=embargo)
+    if not splits:
+        return out
+    for tr_idx, va_idx in splits:
+        y_tr = yb[tr_idx]
+        if np.all(y_tr == y_tr[0]):
+            fill = float(np.clip(np.mean(y_tr), 1e-6, 1.0 - 1e-6))
+            out[va_idx] = fill
+            continue
+        c_val = _select_best_c_logistic(
+            x_mat[tr_idx], y_tr, c_grid, n_splits=k, dates=np.asarray(dates)[tr_idx],
+            horizon=horizon, embargo=embargo,
+        )
+        prep = _FoldPreprocessor()
+        x_tr_s = prep.fit_transform(x_mat[tr_idx])
+        x_va_s = prep.transform(x_mat[va_idx])
+        clf = _fit_logistic_l2(x_tr_s, y_tr, c_val)
+        p_va = np.asarray(clf.predict_proba(x_va_s)[:, 1], dtype=np.float64)
+        out[va_idx] = np.clip(p_va, 1e-6, 1.0 - 1e-6)
+    return out
+
+
 def _temporal_block_splits(
     n_samples: int,
     n_splits: int = 3,
@@ -305,16 +409,28 @@ def _select_best_c_logistic(
     y_bin: FloatArray,
     c_grid: Sequence[float],
     n_splits: int = 3,
+    *,
+    dates: Sequence[Any] | NDArray[Any] | None = None,
+    horizon: int = 7,
+    embargo: int = 20,
 ) -> float:
-    splits = _temporal_block_splits(int(y_bin.size), n_splits=n_splits)
+    splits = (
+        purged_date_splits(dates, k=n_splits, horizon=horizon, embargo=embargo)
+        if dates is not None
+        else _temporal_block_splits(int(y_bin.size), n_splits=n_splits)
+    )
     if not splits:
         return float(c_grid[len(c_grid) // 2])
+
+    # Guard inner validation chunks where len(unique(y_va)) < 2 (avoid single-class distortion).
+    usable = [(tr, va) for tr, va in splits if np.unique(y_bin[va]).size >= 2]
+    eval_splits = usable if usable else splits
 
     best_c = float(c_grid[0])
     best_loss = float("inf")
     for c_val in c_grid:
         losses: list[float] = []
-        for tr_idx, va_idx in splits:
+        for tr_idx, va_idx in eval_splits:
             y_tr = y_bin[tr_idx]
             y_va = y_bin[va_idx]
             if np.all(y_tr == y_tr[0]):
@@ -411,7 +527,15 @@ class M1ArmAMacroPrice:
         self.best_c_: float | None = None
         self.constant_prob_: float | None = None
 
-    def fit(self, x: Any, y: ArrayLike) -> M1ArmAMacroPrice:
+    def fit(
+        self,
+        x: Any,
+        y: ArrayLike,
+        *,
+        dates: Sequence[Any] | NDArray[Any] | None = None,
+        horizon: int = 7,
+        embargo: int = 20,
+    ) -> M1ArmAMacroPrice:
         x_mat = _extract_matrix(x, self.feature_names)
         yb = (np.asarray(y, dtype=np.float64).reshape(-1) > 0.5).astype(np.float64)
         if x_mat.shape[0] != yb.size:
@@ -425,7 +549,15 @@ class M1ArmAMacroPrice:
             return self
 
         self.constant_prob_ = None
-        self.best_c_ = _select_best_c_logistic(x_mat, yb, self.c_grid, n_splits=self.inner_splits)
+        self.best_c_ = _select_best_c_logistic(
+            x_mat,
+            yb,
+            self.c_grid,
+            n_splits=self.inner_splits,
+            dates=dates,
+            horizon=horizon,
+            embargo=embargo,
+        )
         self.preprocessor_ = _FoldPreprocessor()
         x_scaled = self.preprocessor_.fit_transform(x_mat)
         self.model_ = _fit_logistic_l2(x_scaled, yb, self.best_c_)
@@ -459,7 +591,15 @@ class M2SparseL2LinearV42:
         self.best_c_: float | None = None
         self.constant_prob_: float | None = None
 
-    def fit(self, x: Any, y: ArrayLike) -> M2SparseL2LinearV42:
+    def fit(
+        self,
+        x: Any,
+        y: ArrayLike,
+        *,
+        dates: Sequence[Any] | NDArray[Any] | None = None,
+        horizon: int = 7,
+        embargo: int = 20,
+    ) -> M2SparseL2LinearV42:
         x_mat = _extract_matrix(x, self.feature_names)
         yb = (np.asarray(y, dtype=np.float64).reshape(-1) > 0.5).astype(np.float64)
         if x_mat.shape[0] != yb.size:
@@ -473,7 +613,15 @@ class M2SparseL2LinearV42:
             return self
 
         self.constant_prob_ = None
-        self.best_c_ = _select_best_c_logistic(x_mat, yb, self.c_grid, n_splits=self.inner_splits)
+        self.best_c_ = _select_best_c_logistic(
+            x_mat,
+            yb,
+            self.c_grid,
+            n_splits=self.inner_splits,
+            dates=dates,
+            horizon=horizon,
+            embargo=embargo,
+        )
         self.preprocessor_ = _FoldPreprocessor()
         x_scaled = self.preprocessor_.fit_transform(x_mat)
         self.model_ = _fit_logistic_l2(x_scaled, yb, self.best_c_)
@@ -565,7 +713,15 @@ class M3MonotonicShallowLGBM:
             verbose=-1,
         )
 
-    def fit(self, x: Any, y: ArrayLike) -> M3MonotonicShallowLGBM:
+    def fit(
+        self,
+        x: Any,
+        y: ArrayLike,
+        *,
+        dates: Sequence[Any] | NDArray[Any] | None = None,
+        horizon: int = 7,
+        embargo: int = 20,
+    ) -> M3MonotonicShallowLGBM:
         x_mat = _extract_matrix(x, self.feature_names)
         yb = (np.asarray(y, dtype=np.float64).reshape(-1) > 0.5).astype(np.float64)
         n = int(yb.size)
@@ -582,7 +738,11 @@ class M3MonotonicShallowLGBM:
 
         self.constant_prob_ = None
         # Compute strictly out-of-fold inner predictions for Platt temperature calibration.
-        splits = _temporal_block_splits(n, n_splits=self.inner_splits)
+        splits = (
+            purged_date_splits(dates, k=self.inner_splits, horizon=horizon, embargo=embargo)
+            if dates is not None
+            else _temporal_block_splits(n, n_splits=self.inner_splits)
+        )
         oof_probs = np.full(n, np.nan, dtype=np.float64)
         for tr_idx, va_idx in splits:
             y_tr = yb[tr_idx]
@@ -680,14 +840,36 @@ class M4NestedLogOddsStacker:
         self.weights_: FloatArray | None = None
         self.best_c_resid_: float = 0.0
 
-    def fit(self, x: Any, y: ArrayLike, p_m1_train: ArrayLike) -> M4NestedLogOddsStacker:
+    def fit(
+        self,
+        x: Any,
+        y: ArrayLike,
+        p_m1_train: ArrayLike,
+        *,
+        dates: Sequence[Any] | NDArray[Any] | None = None,
+        horizon: int = 7,
+        embargo: int = 20,
+    ) -> M4NestedLogOddsStacker:
         x_mat = _extract_matrix(x, self.feature_names)
         yb = (np.asarray(y, dtype=np.float64).reshape(-1) > 0.5).astype(np.float64)
         pm1 = np.asarray(p_m1_train, dtype=np.float64).reshape(-1)
-        n = int(yb.size)
-        if not (x_mat.shape[0] == n == pm1.size):
-            raise ValueError(f"Length mismatch: X={x_mat.shape[0]}, y={n}, p_m1={pm1.size}")
+        n_raw = int(yb.size)
+        if not (x_mat.shape[0] == n_raw == pm1.size):
+            raise ValueError(f"Length mismatch: X={x_mat.shape[0]}, y={n_raw}, p_m1={pm1.size}")
 
+        # Filter strictly finite out-of-fold prior probabilities and clip before logit().
+        fin_mask = np.isfinite(pm1) & np.isfinite(yb)
+        x_mat = x_mat[fin_mask]
+        yb = yb[fin_mask]
+        pm1 = np.clip(pm1[fin_mask], 1e-6, 1.0 - 1e-6)
+        dates_f: NDArray[Any] | None = None
+        if dates is not None:
+            d_all = np.asarray(dates, dtype=object).reshape(-1)
+            if d_all.size != n_raw:
+                raise ValueError(f"dates len {d_all.size} != y len {n_raw}")
+            dates_f = d_all[fin_mask]
+
+        n = int(yb.size)
         offsets = _logit(pm1)
         n_cols = x_mat.shape[1]
         if n < 6 or np.all(yb == yb[0]) or n_cols == 0:
@@ -696,17 +878,24 @@ class M4NestedLogOddsStacker:
             self.preprocessor_ = None
             return self
 
-        splits = _temporal_block_splits(n, n_splits=self.inner_splits)
+        splits = (
+            purged_date_splits(dates_f, k=self.inner_splits, horizon=horizon, embargo=embargo)
+            if dates_f is not None
+            else _temporal_block_splits(n, n_splits=self.inner_splits)
+        )
         if not splits:
             self.best_c_resid_ = 0.0
             self.weights_ = np.zeros(n_cols, dtype=np.float64)
             self.preprocessor_ = None
             return self
 
+        usable = [(tr, va) for tr, va in splits if np.unique(yb[va]).size >= 2]
+        eval_splits = usable if usable else splits
+
         # Always compute exact null (C_resid = 0.0) CV loss first.
         null_losses = [
             _bce_loss(yb[va_idx], np.asarray(expit(offsets[va_idx]), dtype=np.float64))
-            for _, va_idx in splits
+            for _, va_idx in eval_splits
         ]
         null_loss = float(np.mean(null_losses))
 
@@ -716,7 +905,7 @@ class M4NestedLogOddsStacker:
             if c_val <= 0.0:
                 continue
             losses: list[float] = []
-            for tr_idx, va_idx in splits:
+            for tr_idx, va_idx in eval_splits:
                 y_tr = yb[tr_idx]
                 if np.all(y_tr == y_tr[0]):
                     p_va = np.asarray(expit(offsets[va_idx]), dtype=np.float64)
@@ -763,8 +952,20 @@ class M4NestedLogOddsStacker:
         return np.clip(np.asarray(expit(eta), dtype=np.float64), 0.0, 1.0)
 
 
-def _select_ridge_alpha(x_raw: FloatArray, y: FloatArray, inner_splits: int = 3) -> float:
-    splits = _temporal_block_splits(int(y.size), n_splits=inner_splits)
+def _select_ridge_alpha(
+    x_raw: FloatArray,
+    y: FloatArray,
+    inner_splits: int = 3,
+    *,
+    dates: Sequence[Any] | NDArray[Any] | None = None,
+    horizon: int = 10,
+    embargo: int = 20,
+) -> float:
+    splits = (
+        purged_date_splits(dates, k=inner_splits, horizon=horizon, embargo=embargo)
+        if dates is not None
+        else _temporal_block_splits(int(y.size), n_splits=inner_splits)
+    )
     if not splits:
         return 10.0
     best_alpha = _RIDGE_ALPHA_GRID[0]
@@ -1326,4 +1527,6 @@ __all__ = [
     "apply_causal_vol_scaled_aci",
     "fit_predict_regression_aci",
     "fit_predict_regression_cqr",
+    "oof_probs",
+    "purged_date_splits",
 ]

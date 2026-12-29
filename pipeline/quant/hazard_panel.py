@@ -19,6 +19,7 @@ import io
 import json
 import math
 import zipfile
+from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -1545,6 +1546,34 @@ def _try_highsnr_cross_asset(
 # ---------------------------------------------------------------------------
 
 
+def censor_labels(
+    dates: Sequence[str | date],
+    raw_labels: Sequence[int | float | None],
+    *,
+    horizon_days: int,
+    observed_through: date,
+) -> list[int | None]:
+    """Right-censor binary forward-horizon labels strictly past ``observed_through``.
+
+    Any row with ``d + timedelta(days=horizon_days) > observed_through`` becomes
+    ``None`` (``NaN`` in Arrow/Parquet) — explicitly censoring incomplete ``1``s as well
+    as incomplete ``0``s to avoid positive-selection right-censoring bias.
+    """
+    h = max(0, int(horizon_days))
+    out: list[int | None] = []
+    for d_raw, lbl in zip(dates, raw_labels, strict=True):
+        d_obj = d_raw if isinstance(d_raw, date) else date.fromisoformat(str(d_raw)[:10])
+        if (
+            d_obj + timedelta(days=h) > observed_through
+            or lbl is None
+            or (isinstance(lbl, float) and math.isnan(lbl))
+        ):
+            out.append(None)
+        else:
+            out.append(int(lbl))
+    return out
+
+
 def build_hazard_panel_v4_2(
     *,
     start_date: str = "2020-01-01",
@@ -1749,13 +1778,35 @@ def build_hazard_panel_v4_2(
         onsets = onset_dates_by_theater[theater]
         bluffs = bluff_dates_by_theater[theater]
 
+        # Right-censor binary onset targets past the last elapsed 00:00:00Z boundary.
+        # Censors incomplete 1s as well as 0s to eliminate positive-selection bias.
+        observed_through = date.fromisoformat(end_date)
+        raw_24h = [
+            1 if any(0 <= (o - d_obj).days < 1 for o in onsets) else 0 for d_obj in date_objs
+        ]
+        raw_72h = [
+            1 if any(0 <= (o - d_obj).days < 3 for o in onsets) else 0 for d_obj in date_objs
+        ]
+        raw_7d = [
+            1 if any(0 <= (o - d_obj).days < 7 for o in onsets) else 0 for d_obj in date_objs
+        ]
+        cens_24h = censor_labels(
+            date_objs, raw_24h, horizon_days=1, observed_through=observed_through
+        )
+        cens_72h = censor_labels(
+            date_objs, raw_72h, horizon_days=3, observed_through=observed_through
+        )
+        cens_7d = censor_labels(
+            date_objs, raw_7d, horizon_days=7, observed_through=observed_through
+        )
+
         for i, (d_str, d_obj) in enumerate(zip(dates_sorted, date_objs, strict=True)):
             prev_d = (d_obj - timedelta(days=1)).isoformat()
-            # Labels (exact registry dates, zero synthetic events)
+            # Labels (exact registry dates, zero synthetic events, right-censored past horizon)
             primary_onset = 1 if d_obj in onsets else 0
-            onset_24h = 1 if any(0 <= (o - d_obj).days < 1 for o in onsets) else 0
-            onset_72h = 1 if any(0 <= (o - d_obj).days < 3 for o in onsets) else 0
-            onset_7d = 1 if any(0 <= (o - d_obj).days < 7 for o in onsets) else 0
+            onset_24h = cens_24h[i]
+            onset_72h = cens_72h[i]
+            onset_7d = cens_7d[i]
             in_refractory = any(1 <= (d_obj - o).days <= 7 for o in onsets)
             bluff_day = 1 if d_obj in bluffs else 0
 
@@ -1864,9 +1915,21 @@ def build_hazard_panel_v4_2(
             "n_non_refractory": len(t_rows),
             "n_primary_onsets": sum(int(r["primary_registry_onset"]) for r in t_all),
             "n_bluff_days": sum(int(r["bluff_deescalation_day"]) for r in t_all),
-            "pi_24h": round(sum(int(r["onset_next_24h"]) for r in t_rows) / max(1, len(t_rows)), 6),
-            "pi_72h": round(sum(int(r["onset_next_72h"]) for r in t_rows) / max(1, len(t_rows)), 6),
-            "pi_7d": round(sum(int(r["onset_next_7d"]) for r in t_rows) / max(1, len(t_rows)), 6),
+            "pi_24h": round(
+                sum(int(r["onset_next_24h"]) for r in t_rows if r["onset_next_24h"] is not None)
+                / max(1, sum(1 for r in t_rows if r["onset_next_24h"] is not None)),
+                6,
+            ),
+            "pi_72h": round(
+                sum(int(r["onset_next_72h"]) for r in t_rows if r["onset_next_72h"] is not None)
+                / max(1, sum(1 for r in t_rows if r["onset_next_72h"] is not None)),
+                6,
+            ),
+            "pi_7d": round(
+                sum(int(r["onset_next_7d"]) for r in t_rows if r["onset_next_7d"] is not None)
+                / max(1, sum(1 for r in t_rows if r["onset_next_7d"] is not None)),
+                6,
+            ),
         }
 
     meta_cols = {

@@ -35,6 +35,102 @@ logger = logging.getLogger(__name__)
 DEFAULT_WATCHLIST_PATH = Path("data/configs/shadow_watchlist.json")
 DEFAULT_SHADOW_DIR = Path("data/shadow_eval")
 YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
+DEFAULT_MIN_P_MATERIALIZE_BUILDUP = 0.50
+
+# Explicit (canonical_theater -> primary instrument) whitelist for live shadow books.
+# Prevents CONUS US H3 cells, Ireland, or unmapped dynamic cells from opening BZ=F!
+CANONICAL_THEATER_INSTRUMENT_MAP: dict[str, str] = {
+    "middle_east_hormuz": "BZ=F",
+    "red_sea_suez": "BZ=F",
+    "eastern_europe_black_sea": "TTF=F",
+    "taiwan_strait_east_asia": "SMH",
+    "latam_caribbean": "CL=F",
+    "baltic": "TTF=F",
+}
+
+_THEATER_ALIAS_TOKENS: tuple[tuple[str, str], ...] = (
+    ("hormuz", "middle_east_hormuz"),
+    ("iran", "middle_east_hormuz"),
+    ("persian_gulf", "middle_east_hormuz"),
+    ("middle_east", "middle_east_hormuz"),
+    ("bab_el_mandeb", "red_sea_suez"),
+    ("red_sea", "red_sea_suez"),
+    ("suez", "red_sea_suez"),
+    ("hodeidah", "red_sea_suez"),
+    ("ukraine", "eastern_europe_black_sea"),
+    ("black_sea", "eastern_europe_black_sea"),
+    ("crimea", "eastern_europe_black_sea"),
+    ("eastern_europe", "eastern_europe_black_sea"),
+    ("taiwan", "taiwan_strait_east_asia"),
+    ("east_asia", "taiwan_strait_east_asia"),
+    ("south_china_sea", "taiwan_strait_east_asia"),
+    ("cuba", "latam_caribbean"),
+    ("havana", "latam_caribbean"),
+    ("mufh", "latam_caribbean"),
+    ("venezuela", "latam_caribbean"),
+    ("caribbean", "latam_caribbean"),
+    ("latam", "latam_caribbean"),
+    ("baltic", "baltic"),
+    ("nordic", "baltic"),
+)
+
+
+def resolve_canonical_theater(aoi_id: str, *, name: str = "") -> str | None:
+    """Map an ``aoi_id`` (and optional human name) to a whitelisted canonical theater.
+
+    Returns ``None`` for CONUS US H3 cells, Ireland, or any unmapped dynamic cell so
+    ``BUILDUP_LONG`` and ``SUPPLY_SHOCK_SPREAD`` never open spurious macro trades.
+    """
+    raw_aoi = str(aoi_id or "").strip().lower()
+    raw_name = str(name or "").strip().lower()
+    if raw_aoi in CANONICAL_THEATER_INSTRUMENT_MAP:
+        return raw_aoi
+    hay = f"{raw_aoi} {raw_name}"
+    # Explicit geographic veto: never map US CONUS or Ireland dynamic cells to oil/gas theaters.
+    if raw_aoi.startswith("dyn:") and not any(tok in raw_name for tok, _ in _THEATER_ALIAS_TOKENS):
+        return None
+    for tok, theater in _THEATER_ALIAS_TOKENS:
+        if tok in hay:
+            return theater
+    return None
+
+
+def resolve_theater_instrument(canonical_theater: str | None) -> str | None:
+    """Return the locked instrument symbol for a whitelisted canonical theater."""
+    if not canonical_theater:
+        return None
+    return CANONICAL_THEATER_INSTRUMENT_MAP.get(canonical_theater)
+
+
+def check_buildup_cooldown(
+    canonical_theater: str,
+    book: str,
+    instrument: str,
+    t_k: datetime,
+    existing_trades: Sequence[Mapping[str, Any]],
+    *,
+    cooldown_hours: float = 72.0,
+) -> tuple[bool, str]:
+    """Enforce true elapsed ``>= cooldown_hours`` per ``(canonical_theater, book, instrument)``."""
+    tk_dt = as_utc(t_k)
+    cooldown = timedelta(hours=float(cooldown_hours))
+    for row in existing_trades:
+        if str(row.get("status") or "") == "INVALID_CONUS_FILTER":
+            continue
+        if str(row.get("book") or "") != book:
+            continue
+        row_sym = str(row.get("symbol") or "")
+        if row_sym != instrument and book != "SUPPLY_SHOCK_SPREAD":
+            continue
+        row_th = str(row.get("canonical_theater") or "") or (
+            resolve_canonical_theater(str(row.get("aoi_id") or "")) or ""
+        )
+        if row_th != canonical_theater:
+            continue
+        row_tk = _parse_iso_utc(row.get("t_k"))
+        if row_tk is not None and abs((tk_dt - row_tk).total_seconds()) < cooldown.total_seconds():
+            return False, "COOLDOWN_ACTIVE"
+    return True, "OK"
 
 
 def load_watchlist(path: Path = DEFAULT_WATCHLIST_PATH) -> dict[str, Any]:
@@ -88,7 +184,12 @@ def check_fade_bluff_eligibility(
     return True, "ELIGIBLE"
 
 
-def check_buildup_long_eligibility(snapshot: dict[str, Any]) -> tuple[bool, str]:
+def check_buildup_long_eligibility(
+    snapshot: dict[str, Any],
+    *,
+    min_p_materialize: float = DEFAULT_MIN_P_MATERIALIZE_BUILDUP,
+    require_canonical_theater: bool = False,
+) -> tuple[bool, str]:
     """Check strict eligibility rules for the segregated `BUILDUP_LONG` shadow book."""
     esc = str(snapshot.get("escalation_level") or "")
     n_dom = int(snapshot.get("voting_domains_active") or 0)
@@ -96,6 +197,19 @@ def check_buildup_long_eligibility(snapshot: dict[str, Any]) -> tuple[bool, str]
         return False, "NOT_L3_OR_L4"
     if n_dom < 2:
         return False, "FEWER_THAN_2_PHYSICAL_DOMAINS"
+    if (
+        "p_materialize" in snapshot
+        and snapshot.get("p_materialize") is not None
+        and float(snapshot["p_materialize"]) < float(min_p_materialize)
+    ):
+        return False, "P_MATERIALIZE_BELOW_THRESHOLD"
+    if require_canonical_theater:
+        canon = snapshot.get("canonical_theater") or resolve_canonical_theater(
+            str(snapshot.get("aoi_id") or ""),
+            name=str(snapshot.get("name") or ""),
+        )
+        if not canon or resolve_theater_instrument(str(canon)) is None:
+            return False, "NON_CANONICAL_THEATER"
     return True, "ELIGIBLE"
 
 
