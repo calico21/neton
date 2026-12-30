@@ -86,6 +86,7 @@ export function TerminalShell() {
   const [spectralMode, setSpectralMode] = useState<UnifiedSpectralMode>("auto");
   const [layerPriority, setLayerPriority] = useState<LayerPriority>("detail");
   const [hiResEnabled, setHiResEnabled] = useState<boolean>(false);
+  const [hideMpcClouds, setHideMpcClouds] = useState<boolean>(false);
   const [watchlistFilter, setWatchlistFilter] = useState<WatchlistFilter>("all");
   const [chipOpacity, setChipOpacity] = useState<number>(0.9);
   const [globalSwipe, setGlobalSwipe] = useState<boolean>(false);
@@ -570,6 +571,18 @@ export function TerminalShell() {
                     >
                       {hiResEnabled ? "10m: on" : "10m zoom"}
                     </button>
+                    {hiResEnabled && (
+                      <button
+                        type="button"
+                        onClick={() => setHideMpcClouds((v) => !v)}
+                        title="Hide cloudy MPC scenes (>25% cloud) and show Esri base instead"
+                        className={`transition-colors ${
+                          hideMpcClouds ? "text-warn" : "text-inkDim hover:text-inkMuted"
+                        }`}
+                      >
+                        {hideMpcClouds ? "Esri base" : "Hide clouds"}
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() =>
@@ -858,6 +871,7 @@ export function TerminalShell() {
                 spectralMode={spectralMode}
                 layerPriority={layerPriority}
                 hiResEnabled={hiResEnabled}
+                hideMpcClouds={hideMpcClouds}
                 chipOpacity={chipOpacity}
                 globalSwipe={globalSwipe}
                 refreshNonce={refreshNonce}

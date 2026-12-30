@@ -52,7 +52,7 @@ async function handleSearch(params: URLSearchParams) {
   stacUrl.searchParams.set("collections", collection);
   stacUrl.searchParams.set("bbox", bboxParts.map((n) => n.toFixed(4)).join(","));
   stacUrl.searchParams.set("datetime", `${startDate}T00:00:00Z/${tvDate}T23:59:59Z`);
-  stacUrl.searchParams.set("limit", "10");
+  stacUrl.searchParams.set("limit", "15");
   stacUrl.searchParams.set("sortby", "-datetime");
 
   const safe = assertSafeExternalUrl(stacUrl.toString());
@@ -76,15 +76,36 @@ async function handleSearch(params: URLSearchParams) {
     });
   }
 
-  // Prefer newest clear scene (<40% cloud) for optical; newest scene otherwise.
+  // Prefer newest very clear scene (<15% cloud) for optical; else clearest (<25%),
+  // else lowest-cloud scene in window so cloudy patches never mask Esri silently.
   let chosen = features[0];
   if (collection === "sentinel-2-l2a") {
-    const clear = features.find((f) => {
+    const clear15 = features.find((f) => {
       const cc = f.properties?.["eo:cloud_cover"];
-      return typeof cc === "number" && cc < 40;
+      return typeof cc === "number" && cc < 15;
     });
-    if (clear) chosen = clear;
+    if (clear15) {
+      chosen = clear15;
+    } else {
+      const withCloud = features.filter(
+        (f) => typeof f.properties?.["eo:cloud_cover"] === "number",
+      );
+      if (withCloud.length > 0) {
+        withCloud.sort((a, b) => {
+          const ca = a.properties?.["eo:cloud_cover"] ?? 100;
+          const cb = b.properties?.["eo:cloud_cover"] ?? 100;
+          return ca - cb;
+        });
+        chosen = withCloud[0];
+      }
+    }
   }
+
+  const cloudCoverPct =
+    typeof chosen.properties?.["eo:cloud_cover"] === "number"
+      ? Number(chosen.properties["eo:cloud_cover"].toFixed(1))
+      : null;
+  const highCloud = collection === "sentinel-2-l2a" && cloudCoverPct !== null && cloudCoverPct > 25;
 
   const itemId = String(chosen.id || "");
   if (!SAFE_ITEM_ID.test(itemId)) {
@@ -99,10 +120,8 @@ async function handleSearch(params: URLSearchParams) {
       itemId,
       bbox: Array.isArray(chosen.bbox) && chosen.bbox.length === 4 ? chosen.bbox : null,
       acquiredAtUtc: chosen.properties?.datetime ?? null,
-      cloudCoverPct:
-        typeof chosen.properties?.["eo:cloud_cover"] === "number"
-          ? Number(chosen.properties["eo:cloud_cover"].toFixed(1))
-          : null,
+      cloudCoverPct,
+      highCloud,
       mode,
       tileUrl,
     },
@@ -135,7 +154,7 @@ async function handleTile(params: URLSearchParams) {
   if (
     !Number.isInteger(z) ||
     z < 8 ||
-    z > 13 ||
+    z > 14 ||
     !Number.isInteger(x) ||
     !Number.isInteger(y) ||
     x < 0 ||
@@ -143,7 +162,7 @@ async function handleTile(params: URLSearchParams) {
     x >= 2 ** z ||
     y >= 2 ** z
   ) {
-    return NextResponse.json({ error: "Tile coordinates out of allowed range (z=8..13)" }, { status: 400 });
+    return NextResponse.json({ error: "Tile coordinates out of allowed range (z=8..14)" }, { status: 400 });
   }
 
   let qs = "";
