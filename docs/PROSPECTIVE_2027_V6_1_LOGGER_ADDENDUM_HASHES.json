@@ -1,0 +1,24 @@
+{
+  "addendum_to": "docs/PROSPECTIVE_2027_V6_1_FILE_HASHES.json",
+  "supersedes_keys_only": [
+    "prospective_logger_py"
+  ],
+  "note": "All 18 pipeline/v6_titan/*.py, 3 frozen JSONs, and 8 sealed Parquet lakes remain byte-identical to docs/PROSPECTIVE_2027_V6_1_FILE_HASHES.json.",
+  "created_at_utc": "2026-12-30T11:38:22.911398+00:00",
+  "base_git_commit": "ff0de24",
+  "hypothesis_hash": "2f14e437d38dfa3d4cbaf623",
+  "prospective_logger_py": [
+    {
+      "path": "scripts/v6_titan/log_prospective_2027.py",
+      "size_bytes": 45003,
+      "sha256": "094dc33979892d94c85a69d12a9387134ef9e1ca789fc1af2d3becfa41640874"
+    }
+  ],
+  "live_overlay_py": [
+    {
+      "path": "scripts/v6_titan/refresh_live_overlay_2027.py",
+      "size_bytes": 28732,
+      "sha256": "5f49e1d0e9a566d6afaf4030b52bf629923421e40cea99cbf70a59cff346e7c0"
+    }
+  ]
+}

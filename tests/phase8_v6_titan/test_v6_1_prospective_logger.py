@@ -200,7 +200,6 @@ def test_file_hashes_addendum_matches_disk() -> None:
     checked = 0
     for key in (
         "pipeline_v6_titan_py",
-        "prospective_logger_py",
         "frozen_artifact_json",
         "frozen_artifact_parquet",
     ):
@@ -211,3 +210,11 @@ def test_file_hashes_addendum_matches_disk() -> None:
             assert digest == entry["sha256"], f"SHA-256 mismatch for {fp}"
             checked += 1
     assert checked >= 25
+    add_path = Path("docs/PROSPECTIVE_2027_V6_1_LOGGER_ADDENDUM_HASHES.json")
+    assert add_path.exists()
+    add_doc = json.loads(add_path.read_text(encoding="utf-8"))
+    for key in ("prospective_logger_py", "live_overlay_py"):
+        for entry in add_doc[key]:
+            fp = Path(entry["path"])
+            assert fp.exists(), f"Missing addendum file: {fp}"
+            assert hashlib.sha256(fp.read_bytes()).hexdigest() == entry["sha256"]
