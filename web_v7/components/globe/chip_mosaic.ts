@@ -391,6 +391,91 @@ export function loadTransparentChipImage(
 }
 
 /**
+ * Loads an R2 DIFF chip image and makes neutral/unchanged pixels transparent so only
+ * anomalous change pixels draw on top of the high-resolution Esri basemap.
+ */
+export function loadAnomalyDiffImage(url: string): Promise<ProcessedChipImage | null> {
+  const cacheKey = `anomaly_diff:${url}`;
+  const existing = processedCache.get(cacheKey);
+  if (existing) return existing;
+
+  const task = new Promise<ProcessedChipImage | null>((resolve) => {
+    if (typeof window === "undefined") {
+      resolve(null);
+      return;
+    }
+
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.decoding = "async";
+
+    img.onload = () => {
+      try {
+        const w = img.naturalWidth || 256;
+        const h = img.naturalHeight || 256;
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        if (!ctx) {
+          resolve({ dataUrl: url, width: w, height: h, strippedPct: 0 });
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+
+        const imageData = ctx.getImageData(0, 0, w, h);
+        const data = imageData.data;
+        const total = w * h;
+        let stripped = 0;
+
+        for (let i = 0; i < total; i++) {
+          const p = i * 4;
+          const r = data[p];
+          const g = data[p + 1];
+          const b = data[p + 2];
+          const maxC = Math.max(r, g, b);
+          const minC = Math.min(r, g, b);
+          const chroma = maxC - minC;
+          // Transparentize near-black nodata and neutral grey/low-chroma unchanged pixels
+          if (maxC <= 18 || chroma < 38) {
+            data[p + 3] = 0;
+            stripped++;
+          } else {
+            // Boost clarity slightly on real anomaly pixels without flooding base map
+            data[p + 3] = Math.min(230, Math.round(90 + chroma * 0.9));
+          }
+        }
+
+        ctx.putImageData(imageData, 0, 0);
+        resolve({
+          dataUrl: canvas.toDataURL("image/png"),
+          width: w,
+          height: h,
+          strippedPct: (stripped / total) * 100,
+        });
+      } catch {
+        resolve({
+          dataUrl: url,
+          width: img.naturalWidth || 256,
+          height: img.naturalHeight || 256,
+          strippedPct: 0,
+        });
+      }
+    };
+
+    img.onerror = () => {
+      processedCache.delete(cacheKey);
+      resolve(null);
+    };
+
+    img.src = url;
+  });
+
+  processedCache.set(cacheKey, task);
+  return task;
+}
+
+/**
  * Computes a camera destination framing an ROI bbox in the unobstructed map viewport
  * (offsetting subtly for open left/right docked panels so the ROI sits dead-center in free space).
  */

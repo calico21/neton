@@ -19,8 +19,13 @@ import type {
 import { simulateClientWhatIf, type WhatIfResult } from "@/lib/whatif_math";
 import type { LayerPriority } from "@/components/globe/chip_mosaic";
 import {
+  getDefaultModeForSource,
+  IMAGERY_SOURCE_MAP,
+  IMAGERY_SOURCES,
+  isModeSupportedBySource,
   SPECTRAL_MODE_MAP,
   SPECTRAL_MODES,
+  type ImagerySource,
   type UnifiedSpectralMode,
 } from "@/components/globe/gibs_layers";
 import type { OrbitalGlobeFocusTarget } from "@/components/globe/OrbitalGlobe";
@@ -128,6 +133,8 @@ export function TerminalShell() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("globe");
   const [leftRailOpen, setLeftRailOpen] = useState(true);
   const [enabledLayers, setEnabledLayers] = useState<Record<string, boolean>>(DEFAULT_LAYERS);
+  const [imagerySource, setImagerySource] = useState<ImagerySource>("auto");
+  const [changeOverlay, setChangeOverlay] = useState<boolean>(false);
   const [spectralMode, setSpectralMode] = useState<UnifiedSpectralMode>("auto");
   const [layerPriority, setLayerPriority] = useState<LayerPriority>("detail");
   const [hiResEnabled, setHiResEnabled] = useState<boolean>(false);
@@ -180,6 +187,7 @@ export function TerminalShell() {
   const scheduleUrlSync = useCallback(
     (override?: {
       roiId?: string | null;
+      source?: ImagerySource;
       band?: UnifiedSpectralMode;
       hires?: boolean;
       live?: boolean;
@@ -192,6 +200,7 @@ export function TerminalShell() {
       urlSyncTimerRef.current = window.setTimeout(() => {
         const sp = new URLSearchParams();
         const rId = override?.roiId !== undefined ? override.roiId : selectedRoiId;
+        const src = override?.source ?? imagerySource;
         const b = override?.band ?? spectralMode;
         const hr = override?.hires ?? hiResEnabled;
         const isLive = override?.live ?? liveMode;
@@ -201,6 +210,7 @@ export function TerminalShell() {
         sp.set("lat", c.lat.toFixed(3));
         sp.set("lon", c.lon.toFixed(3));
         sp.set("alt", String(Math.round(c.altMeters)));
+        if (src !== "auto") sp.set("source", src);
         sp.set("band", b);
         if (hr) sp.set("hires", "1");
         if (!isLive && tvVal) sp.set("tv", tvVal);
@@ -210,7 +220,7 @@ export function TerminalShell() {
         }
       }, 600);
     },
-    [selectedRoiId, spectralMode, hiResEnabled, liveMode, tVCutoff],
+    [selectedRoiId, imagerySource, spectralMode, hiResEnabled, liveMode, tVCutoff],
   );
 
   // Optional auto-refresh for global rolling GIBS layers in Live mode
@@ -441,8 +451,21 @@ export function TerminalShell() {
     if (loading || urlInitAppliedRef.current || typeof window === "undefined") return;
     urlInitAppliedRef.current = true;
     const sp = new URLSearchParams(window.location.search);
+    const srcParam = sp.get("source") as ImagerySource | null;
     const band = sp.get("band") as UnifiedSpectralMode | null;
-    if (band && band in SPECTRAL_MODE_MAP) setSpectralMode(band);
+    if (srcParam && srcParam in IMAGERY_SOURCE_MAP) {
+      setImagerySource(srcParam);
+      if (band && band in SPECTRAL_MODE_MAP && isModeSupportedBySource(srcParam, band)) {
+        setSpectralMode(band);
+      } else {
+        setSpectralMode(getDefaultModeForSource(srcParam));
+      }
+    } else if (band === "base") {
+      setImagerySource("esri");
+      setSpectralMode("rgb");
+    } else if (band && band in SPECTRAL_MODE_MAP) {
+      setSpectralMode(band);
+    }
     if (sp.get("hires") === "1") setHiResEnabled(true);
     const tv = sp.get("tv");
     if (tv) {
@@ -484,6 +507,7 @@ export function TerminalShell() {
       sp.set("lat", c.lat.toFixed(3));
       sp.set("lon", c.lon.toFixed(3));
       sp.set("alt", String(Math.round(c.altMeters)));
+      if (imagerySource !== "auto") sp.set("source", imagerySource);
       sp.set("band", spectralMode);
       if (hiResEnabled) sp.set("hires", "1");
       if (!liveMode && tVCutoff) sp.set("tv", tVCutoff);
@@ -493,7 +517,7 @@ export function TerminalShell() {
       }
     }, 600);
     return () => window.clearTimeout(id);
-  }, [loading, selectedRoiId, spectralMode, hiResEnabled, liveMode, tVCutoff]);
+  }, [loading, selectedRoiId, imagerySource, spectralMode, hiResEnabled, liveMode, tVCutoff]);
 
   // Global keyboard shortcuts (Cmd/Ctrl+K palette, 1-5 bands, M 10m, C clouds, S swipe, R reset)
   useEffect(() => {
@@ -510,19 +534,19 @@ export function TerminalShell() {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
       const k = e.key.toLowerCase();
-      if (k === "1") setSpectralMode("auto");
-      else if (k === "2") setSpectralMode("rgb");
-      else if (k === "3") setSpectralMode("swir");
-      else if (k === "4") setSpectralMode("ir");
-      else if (k === "5") setSpectralMode("night");
+      if (k === "1" && isModeSupportedBySource(imagerySource, "auto")) setSpectralMode("auto");
+      else if (k === "2" && isModeSupportedBySource(imagerySource, "rgb")) setSpectralMode("rgb");
+      else if (k === "3" && isModeSupportedBySource(imagerySource, "swir")) setSpectralMode("swir");
+      else if (k === "4" && isModeSupportedBySource(imagerySource, "ir")) setSpectralMode("ir");
+      else if (k === "5" && isModeSupportedBySource(imagerySource, "night")) setSpectralMode("night");
       else if (k === "m") setHiResEnabled((v) => !v);
       else if (k === "c") setHideMpcClouds((v) => !v);
-      else if (k === "s") setGlobalSwipe((v) => (SPECTRAL_MODE_MAP[spectralMode].gibs ? !v : false));
+      else if (k === "s") setGlobalSwipe((v) => (SPECTRAL_MODE_MAP[spectralMode].gibs && (imagerySource === "auto" || imagerySource === "gibs") ? !v : false));
       else if (k === "r") handleResetCamera();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [spectralMode, handleResetCamera]);
+  }, [imagerySource, spectralMode, handleResetCamera]);
 
   const toggleLayer = (key: string) => {
     setEnabledLayers((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -667,50 +691,108 @@ export function TerminalShell() {
                     </div>
                   </div>
 
-                  {/* Clean 2-row underlined selector (8 modes) */}
-                  <div className="grid grid-cols-4 gap-x-2 border-b border-ruleSubtle">
-                    {SPECTRAL_MODES.slice(0, 4).map((m) => {
-                      const active = spectralMode === m.id;
-                      return (
+                  {/* Explicit Source selector */}
+                  <div className="mb-2 border-b border-ruleSubtle pb-1.5">
+                    <div className="mb-1 flex items-center justify-between">
+                      <span className="text-[10px] text-inkDim">Source</span>
+                      <span className="font-mono text-[9.5px] text-inkMuted">
+                        {IMAGERY_SOURCE_MAP[imagerySource].resolutionLabel}
+                      </span>
+                    </div>
+                    <div className="flex flex-nowrap items-center justify-between gap-x-1.5 font-mono text-[10px]">
+                      {IMAGERY_SOURCES.map((src) => {
+                        const active = imagerySource === src.id;
+                        return (
+                          <button
+                            key={src.id}
+                            type="button"
+                            title={src.description}
+                            onClick={() => {
+                              setImagerySource(src.id);
+                              if (!isModeSupportedBySource(src.id, spectralMode)) {
+                                setSpectralMode(getDefaultModeForSource(src.id));
+                              }
+                              if (src.id !== "auto" && src.id !== "gibs") {
+                                setGlobalSwipe(false);
+                              }
+                            }}
+                            className={`relative pb-0.5 transition-colors ${
+                              active
+                                ? "text-ink"
+                                : "text-inkDim hover:text-inkMuted"
+                            }`}
+                          >
+                            {src.label}
+                            {active && (
+                              <span className="absolute inset-x-0 bottom-[-1px] h-[1.5px] bg-accent" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {imagerySource === "esri" && (
+                      <div className="mt-1.5 flex items-center justify-between font-mono text-[10px]">
+                        <span className="text-inkDim">Anomaly layer</span>
                         <button
-                          key={m.id}
                           type="button"
-                          onClick={() => setSpectralMode(m.id)}
-                          className={`relative pb-1.5 pt-0.5 text-left font-mono text-[11px] transition-colors ${
-                            active ? "text-ink" : "text-inkDim hover:text-inkMuted"
+                          onClick={() => setChangeOverlay((v) => !v)}
+                          title="Overlay only anomalous R2 DIFF pixels and FIRMS detections over Esri World Imagery"
+                          className={`transition-colors ${
+                            changeOverlay
+                              ? "text-accent underline underline-offset-4"
+                              : "text-inkMuted hover:text-ink"
                           }`}
                         >
-                          {m.label}
-                          {active && (
-                            <span className="absolute inset-x-0 bottom-[-1px] h-[1.5px] bg-accent" />
-                          )}
+                          {changeOverlay ? "Change overlay: on" : "Change overlay"}
                         </button>
-                      );
-                    })}
+                      </div>
+                    )}
                   </div>
-                  <div className="grid grid-cols-4 gap-x-2 border-b border-ruleSubtle pt-1.5">
-                    {SPECTRAL_MODES.slice(4).map((m) => {
-                      const active = spectralMode === m.id;
-                      return (
-                        <button
-                          key={m.id}
-                          type="button"
-                          onClick={() => {
-                            setSpectralMode(m.id);
-                            if (!m.gibs) setGlobalSwipe(false);
-                          }}
-                          className={`relative pb-1.5 pt-0.5 text-left font-mono text-[11px] transition-colors ${
-                            active ? "text-ink" : "text-inkDim hover:text-inkMuted"
-                          }`}
-                        >
-                          {m.label}
-                          {active && (
-                            <span className="absolute inset-x-0 bottom-[-1px] h-[1.5px] bg-accent" />
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
+
+                  {/* Clean 3-row underlined mode selector (11 modes; unsupported dimmed with tooltip) */}
+                  {[SPECTRAL_MODES.slice(0, 4), SPECTRAL_MODES.slice(4, 8), SPECTRAL_MODES.slice(8)].map(
+                    (row, rowIdx) => (
+                      <div
+                        key={rowIdx}
+                        className={`grid grid-cols-4 gap-x-2 border-b border-ruleSubtle ${
+                          rowIdx > 0 ? "pt-1.5" : ""
+                        }`}
+                      >
+                        {row.map((m) => {
+                          const supported = isModeSupportedBySource(imagerySource, m.id);
+                          const active = spectralMode === m.id && supported;
+                          return (
+                            <button
+                              key={m.id}
+                              type="button"
+                              disabled={!supported}
+                              title={
+                                supported
+                                  ? m.availableHint
+                                  : `${m.label} unavailable on ${IMAGERY_SOURCE_MAP[imagerySource].label}. ${m.availableHint}`
+                              }
+                              onClick={() => {
+                                setSpectralMode(m.id);
+                                if (!m.gibs) setGlobalSwipe(false);
+                              }}
+                              className={`relative pb-1.5 pt-0.5 text-left font-mono text-[10.5px] transition-colors ${
+                                !supported
+                                  ? "cursor-not-allowed text-inkDim/45"
+                                  : active
+                                    ? "text-ink"
+                                    : "text-inkDim hover:text-inkMuted"
+                              }`}
+                            >
+                              {m.shortLabel}
+                              {active && (
+                                <span className="absolute inset-x-0 bottom-[-1px] h-[1.5px] bg-accent" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ),
+                  )}
 
                   <div className="mt-2.5 flex items-center gap-2.5">
                     <span className="text-[11px] text-inkDim">Opacity</span>
@@ -757,10 +839,10 @@ export function TerminalShell() {
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 font-mono text-[10px]">
                     <button
                       type="button"
-                      disabled={!activeModeSpec.gibs}
+                      disabled={!activeModeSpec.gibs || (imagerySource !== "auto" && imagerySource !== "gibs")}
                       onClick={() => setGlobalSwipe((v) => !v)}
                       className={`transition-colors ${
-                        !activeModeSpec.gibs
+                        !activeModeSpec.gibs || (imagerySource !== "auto" && imagerySource !== "gibs")
                           ? "cursor-not-allowed text-inkDim/40"
                           : globalSwipe
                             ? "text-accent"
@@ -769,17 +851,19 @@ export function TerminalShell() {
                     >
                       {globalSwipe ? "Swipe: 7d" : "Swipe"}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setHiResEnabled((v) => !v)}
-                      title="Stream 10m Sentinel-2 / Sentinel-1 from Microsoft Planetary Computer when zoomed < 220 km"
-                      className={`transition-colors ${
-                        hiResEnabled ? "text-accent" : "text-inkMuted hover:text-ink"
-                      }`}
-                    >
-                      {hiResEnabled ? "10m: on" : "10m zoom"}
-                    </button>
-                    {hiResEnabled && (
+                    {imagerySource === "auto" && (
+                      <button
+                        type="button"
+                        onClick={() => setHiResEnabled((v) => !v)}
+                        title="Stream 10m–30m Sentinel-2 / Sentinel-1 / Landsat from Microsoft Planetary Computer when zoomed < 220 km"
+                        className={`transition-colors ${
+                          hiResEnabled ? "text-accent" : "text-inkMuted hover:text-ink"
+                        }`}
+                      >
+                        {hiResEnabled ? "10m: on" : "10m zoom"}
+                      </button>
+                    )}
+                    {(hiResEnabled || imagerySource === "s2" || imagerySource === "landsat") && (
                       <button
                         type="button"
                         onClick={() => setHideMpcClouds((v) => !v)}
@@ -815,7 +899,28 @@ export function TerminalShell() {
 
                   {/* Explicit bitemporal provenance line */}
                   <div className="mt-2 space-y-0.5 border-t border-ruleSubtle pt-1.5 font-mono text-[9.5px] tabular-nums text-inkDim">
-                    {activeModeSpec.gibs ? (
+                    {imagerySource === "esri" ? (
+                      <div className="truncate">
+                        {changeOverlay
+                          ? "Esri static ≤1m · DIFF + FIRMS anomalies"
+                          : "Esri World Imagery (static ≤1m)"}
+                      </div>
+                    ) : imagerySource === "s2" ||
+                      imagerySource === "s1" ||
+                      imagerySource === "landsat" ? (
+                      <div className="truncate text-accent">
+                        {gibsStatus.hiResInfo ??
+                          `${IMAGERY_SOURCE_MAP[imagerySource].label} (${IMAGERY_SOURCE_MAP[imagerySource].resolutionLabel})`}
+                      </div>
+                    ) : imagerySource === "gibs" ? (
+                      <div className="truncate">
+                        Global rolling (NRT, GIBS · {gibsStatus.effectiveDate ?? "…"})
+                      </div>
+                    ) : imagerySource === "r2" ? (
+                      <div className="truncate text-accent">
+                        Verified R2 chips (SHA-256 · {mosaicStats.rendered}/{mosaicStats.total})
+                      </div>
+                    ) : activeModeSpec.gibs ? (
                       <div className="truncate">
                         {gibsStatus.staticBaseActive
                           ? "Static base (Esri · GIBS faded at zoom)"
@@ -823,17 +928,19 @@ export function TerminalShell() {
                       </div>
                     ) : (
                       <div className="truncate text-warn">
-                        {activeModeSpec.scope === "rois"
-                          ? "No public global feed · ROIs only"
-                          : "Static Esri basemap only"}
+                        {activeModeSpec.scope === "hires"
+                          ? "Enable 10m zoom or pin S2/S1/Landsat"
+                          : "No public global feed · ROIs only"}
                       </div>
                     )}
-                    {gibsStatus.hiResInfo && (
+                    {imagerySource === "auto" && gibsStatus.hiResInfo && (
                       <div className="truncate text-accent">{gibsStatus.hiResInfo}</div>
                     )}
-                    <div className="truncate">
-                      Verified R2 (SHA-256 · {mosaicStats.rendered}/{mosaicStats.total} chips)
-                    </div>
+                    {(imagerySource === "auto" || (imagerySource === "esri" && changeOverlay)) && (
+                      <div className="truncate">
+                        Verified R2 (SHA-256 · {mosaicStats.rendered}/{mosaicStats.total} chips)
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -1086,6 +1193,8 @@ export function TerminalShell() {
                 graph={bundle?.graph ?? null}
                 layers={bundle?.layers ?? null}
                 enabledLayers={enabledLayers}
+                imagerySource={imagerySource}
+                changeOverlay={changeOverlay}
                 spectralMode={spectralMode}
                 layerPriority={layerPriority}
                 showAllChips={showAllChips}

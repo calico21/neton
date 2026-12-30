@@ -31,6 +31,7 @@ import {
 import {
   computeBboxFlyToTarget,
   computeGibsLodAlpha,
+  loadAnomalyDiffImage,
   loadTransparentChipImage,
   resolveMosaicEntries,
   type LayerPriority,
@@ -43,6 +44,7 @@ import {
   shiftDateDays,
   SPECTRAL_MODE_MAP,
   toUtcDateString,
+  type ImagerySource,
   type UnifiedSpectralMode,
 } from "./gibs_layers";
 
@@ -101,6 +103,8 @@ export interface OrbitalGlobeProps {
   graph: GraphCausalPayload | null;
   layers: LiveLayersPayload | null;
   enabledLayers: Record<string, boolean>;
+  imagerySource: ImagerySource;
+  changeOverlay: boolean;
   spectralMode: UnifiedSpectralMode;
   layerPriority: LayerPriority;
   showAllChips?: boolean;
@@ -223,6 +227,8 @@ export function OrbitalGlobe({
   graph,
   layers,
   enabledLayers,
+  imagerySource,
+  changeOverlay,
   spectralMode,
   layerPriority,
   showAllChips = false,
@@ -253,7 +259,7 @@ export function OrbitalGlobe({
   const labelLayerRef = useRef<CesiumTypes.ImageryLayer | null>(null);
   const gibsLayersRef = useRef<CesiumTypes.ImageryLayer[]>([]);
   const gibsCompareLayersRef = useRef<CesiumTypes.ImageryLayer[]>([]);
-  const hiResLayerRef = useRef<CesiumTypes.ImageryLayer | null>(null);
+  const hiResLayersRef = useRef<CesiumTypes.ImageryLayer[]>([]);
   const chipLayersRef = useRef<CesiumTypes.ImageryLayer[]>([]);
   const chipOpacityRef = useRef<number>(chipOpacity);
   chipOpacityRef.current = chipOpacity;
@@ -323,10 +329,28 @@ export function OrbitalGlobe({
   enabledLayersRef.current = enabledLayers;
 
   const modeSpec = SPECTRAL_MODE_MAP[spectralMode];
-  const effectiveChipMode = modeSpec.chipMode;
+  const isFixedMpc =
+    imagerySource === "s2" || imagerySource === "s1" || imagerySource === "landsat";
+  const effectiveChipMode =
+    imagerySource === "esri"
+      ? changeOverlay
+        ? "diff"
+        : null
+      : imagerySource === "r2"
+        ? modeSpec.chipMode ?? "auto"
+        : imagerySource === "auto"
+          ? modeSpec.chipMode
+          : null;
   const zoomedInClose = cameraReadout.altMeters < 400_000;
-  const gibsLodAlpha = computeGibsLodAlpha(cameraReadout.altMeters);
-  const staticBaseActive = Boolean(modeSpec.gibs) && gibsLodAlpha < 0.15;
+  const gibsLodAlpha =
+    imagerySource === "gibs"
+      ? 1.0
+      : imagerySource === "auto"
+        ? computeGibsLodAlpha(cameraReadout.altMeters)
+        : 0.0;
+  const staticBaseActive =
+    imagerySource === "esri" ||
+    (imagerySource === "auto" && Boolean(modeSpec.gibs) && gibsLodAlpha < 0.15);
 
   const gibsLodAlphaRef = useRef<number>(gibsLodAlpha);
   gibsLodAlphaRef.current = gibsLodAlpha;
@@ -337,18 +361,22 @@ export function OrbitalGlobe({
       liveMode,
       tVCutoff,
       tKCutoff,
-      priority: layerPriority,
-      gibsEffectiveDate,
-      cameraAltMeters: zoomedInClose ? 200_000 : 1_000_000,
+      priority: imagerySource === "r2" || imagerySource === "esri" ? "detail" : layerPriority,
+      gibsEffectiveDate: imagerySource === "r2" || imagerySource === "esri" ? null : gibsEffectiveDate,
+      cameraAltMeters: zoomedInClose || imagerySource === "r2" || imagerySource === "esri" ? 200_000 : 1_000_000,
     });
-  }, [chips, effectiveChipMode, liveMode, tVCutoff, tKCutoff, layerPriority, gibsEffectiveDate, zoomedInClose]);
+  }, [chips, effectiveChipMode, liveMode, tVCutoff, tKCutoff, layerPriority, gibsEffectiveDate, zoomedInClose, imagerySource]);
 
-  // Seamless default: render R2 raster chip only for the selected ROI unless `All chips` is enabled.
+  // Seamless default: render R2 raster chip only for the selected ROI unless `All chips` is enabled,
+  // `Source = R2` is explicitly pinned, or Esri `Change overlay` is active.
   const mosaicEntries = useMemo(() => {
+    if (imagerySource === "r2" || (imagerySource === "esri" && changeOverlay)) {
+      return allMosaicEntries;
+    }
     if (showAllChips) return allMosaicEntries;
     if (!selectedRoiId) return [];
     return allMosaicEntries.filter((e) => e.roiId === selectedRoiId);
-  }, [allMosaicEntries, showAllChips, selectedRoiId]);
+  }, [allMosaicEntries, showAllChips, selectedRoiId, imagerySource, changeOverlay]);
 
   const topMosaicByRoi = useMemo(() => {
     const map = new Map<string, MosaicLayerEntry>();
@@ -695,7 +723,7 @@ export function OrbitalGlobe({
       labelLayerRef.current = null;
       gibsLayersRef.current = [];
       gibsCompareLayersRef.current = [];
-      hiResLayerRef.current = null;
+      hiResLayersRef.current = [];
       chipLayersRef.current = [];
       satDsRef.current = null;
       orbitDsRef.current = null;
@@ -715,7 +743,9 @@ export function OrbitalGlobe({
 
     let cancelled = false;
     const gibsSpec = modeSpec.gibs;
-    const showGlobal = Boolean(gibsSpec) && enabledLayers.gibs !== false;
+    const showGlobal =
+      Boolean(gibsSpec) &&
+      (imagerySource === "gibs" || (imagerySource === "auto" && enabledLayers.gibs !== false));
 
     const clearGibsLayers = () => {
       for (const layer of gibsLayersRef.current) {
@@ -733,9 +763,11 @@ export function OrbitalGlobe({
     };
 
     const enforceZOrder = () => {
-      // Always keep MPC 10m above GIBS, R2 ROI chips strictly ABOVE MPC, and labels strictly on top.
-      if (hiResLayerRef.current && viewer.imageryLayers.contains(hiResLayerRef.current)) {
-        viewer.imageryLayers.raiseToTop(hiResLayerRef.current);
+      // Always keep MPC layers above GIBS, R2 ROI chips strictly ABOVE MPC, and labels strictly on top.
+      for (const layer of hiResLayersRef.current) {
+        if (viewer.imageryLayers.contains(layer)) {
+          viewer.imageryLayers.raiseToTop(layer);
+        }
       }
       for (const layer of chipLayersRef.current) {
         if (viewer.imageryLayers.contains(layer)) {
@@ -839,7 +871,7 @@ export function OrbitalGlobe({
     };
     // Intentionally exclude globalSplitPct so dragging swipe only updates scene.splitPosition
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [modeSpec.gibs, enabledLayers.gibs, liveMode, tVCutoff, globalSwipe, refreshNonce, viewerReadyTick]);
+  }, [imagerySource, modeSpec.gibs, enabledLayers.gibs, liveMode, tVCutoff, globalSwipe, refreshNonce, viewerReadyTick]);
 
   // Update native Cesium split position instantly when dragging Global Swipe
   useEffect(() => {
@@ -855,7 +887,11 @@ export function OrbitalGlobe({
     if (!Cesium || !viewer || viewer.isDestroyed()) return;
 
     let cancelled = false;
-    const showChips = enabledLayers.chips !== false && Boolean(effectiveChipMode);
+    const showChips =
+      Boolean(effectiveChipMode) &&
+      (imagerySource === "r2" ||
+        (imagerySource === "esri" && changeOverlay) ||
+        (imagerySource === "auto" && enabledLayers.chips !== false));
 
     const clearChipLayers = () => {
       for (const layer of chipLayersRef.current) {
@@ -873,11 +909,14 @@ export function OrbitalGlobe({
     }
 
     (async () => {
-      // Load & strip edge-connected nodata pixels in parallel while preserving sorted order
+      // Load & strip edge-connected nodata pixels (or neutral pixels for Esri Change overlay)
+      const isAnomalyOnly = imagerySource === "esri" && changeOverlay;
       const processed = await Promise.all(
         mosaicEntries.map(async (entry) => ({
           entry,
-          image: await loadTransparentChipImage(entry.url, entry.band),
+          image: isAnomalyOnly
+            ? await loadAnomalyDiffImage(entry.url)
+            : await loadTransparentChipImage(entry.url, entry.band),
         })),
       );
       if (cancelled || viewer.isDestroyed()) return;
@@ -916,13 +955,13 @@ export function OrbitalGlobe({
 
       clearChipLayers();
 
-      // Insert sequentially ABOVE World_Imagery (0) + GIBS Level 1 + optional MPC 10m layers, BELOW labels
+      // Insert sequentially ABOVE World_Imagery (0) + GIBS Level 1 + optional MPC layers, BELOW labels
       const added: CesiumTypes.ImageryLayer[] = [];
       let insertIndex =
         1 +
         gibsLayersRef.current.length +
         gibsCompareLayersRef.current.length +
-        (hiResLayerRef.current ? 1 : 0);
+        hiResLayersRef.current.length;
       for (const { provider } of providers) {
         const layer = viewer.imageryLayers.addImageryProvider(provider, insertIndex);
         layer.alpha = chipOpacityRef.current;
@@ -945,7 +984,7 @@ export function OrbitalGlobe({
     return () => {
       cancelled = true;
     };
-  }, [mosaicEntries, enabledLayers.chips, effectiveChipMode, viewerReadyTick]);
+  }, [mosaicEntries, imagerySource, changeOverlay, enabledLayers.chips, effectiveChipMode, viewerReadyTick]);
 
   // Sync hysteresis when zooming via flyTo or toggling hiResEnabled directly
   useEffect(() => {
@@ -954,9 +993,11 @@ export function OrbitalGlobe({
     );
   }, [cameraReadout.altMeters]);
 
-  // On-demand 10m MPC STAC/TiTiler layer (hysteresis: on < 180 km, off > 260 km; debounced + AbortController)
-  const mpcLodAlpha =
-    cameraReadout.altMeters >= 25_000
+  // On-demand MPC STAC/TiTiler layer (Auto uses hysteresis 180/260km + fade 25->10km;
+  // fixed S2 / S1 SAR / Landsat stay locked with zero auto-fallback to Esri or GIBS)
+  const mpcLodAlpha = isFixedMpc
+    ? 1.0
+    : cameraReadout.altMeters >= 25_000
       ? 1.0
       : cameraReadout.altMeters <= 10_000
         ? 0.0
@@ -972,16 +1013,50 @@ export function OrbitalGlobe({
         hiResAbortRef.current.abort();
         hiResAbortRef.current = null;
       }
-      if (hiResLayerRef.current && viewer.imageryLayers.contains(hiResLayerRef.current)) {
-        viewer.imageryLayers.remove(hiResLayerRef.current, true);
+      for (const layer of hiResLayersRef.current) {
+        if (viewer.imageryLayers.contains(layer)) {
+          viewer.imageryLayers.remove(layer, true);
+        }
       }
-      hiResLayerRef.current = null;
+      hiResLayersRef.current = [];
       lastHiResKeyRef.current = "";
     };
 
-    const mpcMode =
-      spectralMode === "swir" ? "swir" : spectralMode === "sar" ? "sar" : spectralMode === "rgb" || spectralMode === "auto" ? "rgb" : null;
-    if (!hiResEnabled || !mpcMode || !hiResInRange) {
+    type MpcCollectionId = "sentinel-2-l2a" | "sentinel-1-rtc" | "landsat-c2-l2";
+    type MpcModeId = "rgb" | "swir" | "ir" | "mndwi" | "ndvi" | "ndwi" | "thermal" | "sar";
+
+    let mpcCollection: MpcCollectionId | null = null;
+    let mpcMode: MpcModeId | null = null;
+
+    if (imagerySource === "s2") {
+      mpcCollection = "sentinel-2-l2a";
+      mpcMode = ["rgb", "swir", "ir", "mndwi", "ndvi", "ndwi"].includes(spectralMode)
+        ? (spectralMode as MpcModeId)
+        : "rgb";
+    } else if (imagerySource === "s1") {
+      mpcCollection = "sentinel-1-rtc";
+      mpcMode = "sar";
+    } else if (imagerySource === "landsat") {
+      mpcCollection = "landsat-c2-l2";
+      mpcMode = ["rgb", "swir", "ir", "thermal"].includes(spectralMode)
+        ? (spectralMode as MpcModeId)
+        : "rgb";
+    } else if (imagerySource === "auto" && hiResEnabled && hiResInRange) {
+      if (spectralMode === "thermal") {
+        mpcCollection = "landsat-c2-l2";
+        mpcMode = "thermal";
+      } else if (spectralMode === "sar") {
+        mpcCollection = "sentinel-1-rtc";
+        mpcMode = "sar";
+      } else if (
+        ["auto", "rgb", "swir", "ir", "mndwi", "ndvi", "ndwi"].includes(spectralMode)
+      ) {
+        mpcCollection = "sentinel-2-l2a";
+        mpcMode = spectralMode === "auto" ? "rgb" : (spectralMode as MpcModeId);
+      }
+    }
+
+    if (!mpcCollection || !mpcMode) {
       removeHiRes();
       setHiResInfo(null);
       setHiResDateLabel(null);
@@ -990,85 +1065,158 @@ export function OrbitalGlobe({
       return;
     }
 
-    if (cameraReadout.altMeters < 15_000) {
+    if (!isFixedMpc && cameraReadout.altMeters < 15_000) {
       setHiResInfo("Static hi-res (Esri)");
+      return;
+    }
+
+    if (isFixedMpc && cameraReadout.altMeters >= 1_800_000) {
+      removeHiRes();
+      setHiResDateLabel(null);
+      setHiResInfo(
+        `${imagerySource === "s2" ? "S2 10m" : imagerySource === "s1" ? "S1 RTC" : "Landsat"} · zoom < 1,800 km to load tiles`,
+      );
       return;
     }
 
     const latCell = hiResViewportCell.lat;
     const lonCell = hiResViewportCell.lon;
-    // Strict no-lookahead: pass exact ISO T_v in Replay mode
     const tvParam = liveMode
       ? new Date().toISOString()
       : tVCutoff || new Date().toISOString();
-    const key = `${mpcMode}:${latCell}:${lonCell}:${tvParam.slice(0, 16)}`;
+    const key = `${mpcCollection}:${mpcMode}:${latCell}:${lonCell}:${tvParam.slice(0, 16)}`;
     if (lastHiResKeyRef.current === key) return;
 
     if (hiResAbortRef.current) {
       hiResAbortRef.current.abort();
     }
+    // Clear previous source date immediately so switching sources never flashes stale dates
+    setHiResDateLabel(null);
+    setHiResHighCloud(false);
+    setHiResInfo(
+      `${mpcCollection === "sentinel-1-rtc" ? "S1 RTC" : mpcCollection === "landsat-c2-l2" ? "L8/9" : "S2 10m"} ${mpcMode.toUpperCase()} · loading…`,
+    );
     const controller = new AbortController();
     hiResAbortRef.current = controller;
     const reqId = ++hiResReqIdRef.current;
 
-    const pad = 0.22;
+    const pad = mpcCollection === "sentinel-1-rtc" ? 0.5 : 0.35;
     const bbox = `${(lonCell - pad).toFixed(3)},${(latCell - pad).toFixed(3)},${(lonCell + pad).toFixed(3)},${(latCell + pad).toFixed(3)}`;
 
     (async () => {
       try {
         const res = await fetch(
-          `/api/live/hi-res?action=search&bbox=${encodeURIComponent(bbox)}&mode=${mpcMode}&tv=${encodeURIComponent(tvParam)}`,
+          `/api/live/hi-res?action=search&collection=${encodeURIComponent(mpcCollection!)}&bbox=${encodeURIComponent(bbox)}&mode=${encodeURIComponent(mpcMode!)}&tv=${encodeURIComponent(tvParam)}`,
           { signal: controller.signal },
         );
         if (!res.ok || reqId !== hiResReqIdRef.current || viewer.isDestroyed()) return;
         const data = (await res.json()) as {
           tileUrl?: string;
-          itemId?: string;
+          mosaicTileUrl?: string | null;
+          itemId?: string | null;
           bbox?: [number, number, number, number] | null;
+          unionBbox?: [number, number, number, number] | null;
           collection?: string;
           acquiredAtUtc?: string | null;
           cloudCoverPct?: number | null;
           highCloud?: boolean;
+          granuleCount?: number;
+          items?: Array<{
+            itemId: string;
+            bbox?: [number, number, number, number] | null;
+            tileUrl: string;
+          }>;
         };
         if (reqId !== hiResReqIdRef.current || viewer.isDestroyed()) return;
-        if (!data.tileUrl || !data.itemId) {
+        if (!data.tileUrl && !data.mosaicTileUrl) {
+          removeHiRes();
           setHiResInfo("No recent MPC scene");
           setHiResDateLabel(null);
           setHiResHighCloud(false);
           return;
         }
 
-        const rectangle =
-          Array.isArray(data.bbox) && data.bbox.length === 4
-            ? Cesium.Rectangle.fromDegrees(data.bbox[0], data.bbox[1], data.bbox[2], data.bbox[3])
-            : undefined;
-
-        const provider = new Cesium.UrlTemplateImageryProvider({
-          url: data.tileUrl,
-          tilingScheme: new Cesium.WebMercatorTilingScheme(),
-          tileWidth: 256,
-          tileHeight: 256,
-          minimumLevel: 9,
-          maximumLevel: 14,
-          rectangle,
-          credit: `MPC ${data.collection} ${data.itemId.slice(0, 18)}`,
-        });
-        provider.errorEvent.addEventListener((err) => {
-          err.retry = false;
-        });
-
-        if (hiResLayerRef.current && viewer.imageryLayers.contains(hiResLayerRef.current)) {
-          viewer.imageryLayers.remove(hiResLayerRef.current, true);
-        }
-        const insertIndex =
-          1 + gibsLayersRef.current.length + gibsCompareLayersRef.current.length;
-        const layer = viewer.imageryLayers.addImageryProvider(provider, insertIndex);
         const isCloudy = Boolean(data.highCloud);
-        const cloudFactor = hideMpcClouds && isCloudy ? 0.0 : isCloudy && layerPriority === "newest" ? 0.3 : 1.0;
-        const effAlpha = Math.min(chipOpacityRef.current, 0.9) * mpcLodAlpha * cloudFactor;
-        layer.alpha = effAlpha;
-        layer.show = effAlpha > 0.02;
-        hiResLayerRef.current = layer;
+        const cloudFactor =
+          hideMpcClouds && isCloudy
+            ? 0.0
+            : isCloudy && layerPriority === "newest" && !isFixedMpc
+              ? 0.3
+              : 1.0;
+        const effAlpha =
+          (isFixedMpc ? chipOpacityRef.current : Math.min(chipOpacityRef.current, 0.9)) *
+          mpcLodAlpha *
+          cloudFactor;
+
+        const layersToAdd: Array<{
+          url: string;
+          bbox: [number, number, number, number] | null | undefined;
+          credit: string;
+        }> = [];
+
+        if (data.mosaicTileUrl) {
+          layersToAdd.push({
+            url: data.mosaicTileUrl,
+            bbox: data.unionBbox ?? data.bbox,
+            credit: `MPC mosaic ${data.collection} (${data.granuleCount ?? 1} granules)`,
+          });
+        } else if (Array.isArray(data.items) && data.items.length > 0) {
+          // Draw oldest -> newest so freshest granule stays on top in overlap zones
+          for (let i = data.items.length - 1; i >= 0; i--) {
+            const it = data.items[i];
+            layersToAdd.push({
+              url: it.tileUrl,
+              bbox: it.bbox,
+              credit: `MPC ${data.collection} ${it.itemId.slice(0, 18)}`,
+            });
+          }
+        } else if (data.tileUrl) {
+          layersToAdd.push({
+            url: data.tileUrl,
+            bbox: data.bbox,
+            credit: `MPC ${data.collection} ${(data.itemId ?? "").slice(0, 18)}`,
+          });
+        }
+
+        for (const oldLayer of hiResLayersRef.current) {
+          if (viewer.imageryLayers.contains(oldLayer)) {
+            viewer.imageryLayers.remove(oldLayer, true);
+          }
+        }
+        const added: CesiumTypes.ImageryLayer[] = [];
+        let insertIndex =
+          1 + gibsLayersRef.current.length + gibsCompareLayersRef.current.length;
+
+        for (const entry of layersToAdd) {
+          const rectangle =
+            Array.isArray(entry.bbox) && entry.bbox.length === 4
+              ? Cesium.Rectangle.fromDegrees(
+                  entry.bbox[0],
+                  entry.bbox[1],
+                  entry.bbox[2],
+                  entry.bbox[3],
+                )
+              : undefined;
+          const provider = new Cesium.UrlTemplateImageryProvider({
+            url: entry.url,
+            tilingScheme: new Cesium.WebMercatorTilingScheme(),
+            tileWidth: 256,
+            tileHeight: 256,
+            minimumLevel: 9,
+            maximumLevel: 14,
+            rectangle,
+            credit: entry.credit,
+          });
+          provider.errorEvent.addEventListener((err) => {
+            err.retry = false;
+          });
+          const layer = viewer.imageryLayers.addImageryProvider(provider, insertIndex++);
+          layer.alpha = effAlpha;
+          layer.show = effAlpha > 0.02;
+          added.push(layer);
+        }
+
+        hiResLayersRef.current = added;
         lastHiResKeyRef.current = key;
         setHiResHighCloud(isCloudy);
 
@@ -1083,21 +1231,29 @@ export function OrbitalGlobe({
 
         const dateLabel = data.acquiredAtUtc ? data.acquiredAtUtc.slice(0, 10) : "—";
         setHiResDateLabel(data.acquiredAtUtc ? data.acquiredAtUtc.slice(0, 10) : null);
+        const srcTag =
+          mpcCollection === "sentinel-1-rtc"
+            ? "S1 RTC"
+            : mpcCollection === "landsat-c2-l2"
+              ? mpcMode === "thermal"
+                ? "L8/9 TIR"
+                : "L8/9"
+              : "S2 10m";
+        const mosTag = data.mosaicTileUrl ? ` · mosaic(${data.granuleCount ?? 2})` : "";
         const ccLabel =
           data.cloudCoverPct !== null && data.cloudCoverPct !== undefined
-            ? ` · ${Math.round(data.cloudCoverPct)}% cld${isCloudy ? " (dimmed)" : ""}`
+            ? ` · ${Math.round(data.cloudCoverPct)}% cld${isCloudy && !isFixedMpc ? " (dim)" : ""}`
             : "";
-        setHiResInfo(`MPC 10m ${mpcMode.toUpperCase()} · ${dateLabel}${ccLabel}`);
+        setHiResInfo(`${srcTag} ${mpcMode.toUpperCase()} · ${dateLabel}${mosTag}${ccLabel}`);
       } catch (err) {
         if ((err as Error)?.name === "AbortError") return;
-        // Silent fail keeps static Esri base cleanly visible
       }
     })();
 
     return () => {
       controller.abort();
     };
-  }, [hiResEnabled, spectralMode, hiResInRange, hiResViewportCell.lat, hiResViewportCell.lon, cameraReadout.altMeters, liveMode, tVCutoff, viewerReadyTick, hideMpcClouds, layerPriority, mpcLodAlpha]);
+  }, [imagerySource, hiResEnabled, spectralMode, isFixedMpc, hiResInRange, hiResViewportCell.lat, hiResViewportCell.lon, cameraReadout.altMeters, liveMode, tVCutoff, viewerReadyTick, hideMpcClouds, layerPriority, mpcLodAlpha]);
 
   // Instant in-place opacity + LOD alpha + label fade (<5km) + show=false culling
   useEffect(() => {
@@ -1111,12 +1267,17 @@ export function OrbitalGlobe({
       layer.alpha = gibsAlpha;
       layer.show = gibsVisible;
     }
-    if (hiResLayerRef.current) {
-      const cloudFactor =
-        hideMpcClouds && hiResHighCloud ? 0.0 : hiResHighCloud && layerPriority === "newest" ? 0.3 : 1.0;
-      const mpcAlpha = Math.min(chipOpacity, 0.9) * mpcLodAlpha * cloudFactor;
-      hiResLayerRef.current.alpha = mpcAlpha;
-      hiResLayerRef.current.show = mpcAlpha > 0.02;
+    const cloudFactor =
+      hideMpcClouds && hiResHighCloud
+        ? 0.0
+        : hiResHighCloud && layerPriority === "newest" && !isFixedMpc
+          ? 0.3
+          : 1.0;
+    const mpcAlpha =
+      (isFixedMpc ? chipOpacity : Math.min(chipOpacity, 0.9)) * mpcLodAlpha * cloudFactor;
+    for (const layer of hiResLayersRef.current) {
+      layer.alpha = mpcAlpha;
+      layer.show = mpcAlpha > 0.02;
     }
     for (const layer of chipLayersRef.current) {
       layer.alpha = chipOpacity;
@@ -1130,7 +1291,7 @@ export function OrbitalGlobe({
     if (viewer && !viewer.isDestroyed()) {
       viewer.scene.requestRender();
     }
-  }, [chipOpacity, gibsLodAlpha, mpcLodAlpha, hideMpcClouds, hiResHighCloud, layerPriority, cameraReadout.altMeters]);
+  }, [chipOpacity, gibsLodAlpha, mpcLodAlpha, hideMpcClouds, hiResHighCloud, layerPriority, isFixedMpc, cameraReadout.altMeters]);
 
   // Build & continuously propagate satellites, swaths, and orbit tracks
   useEffect(() => {
@@ -1706,7 +1867,8 @@ export function OrbitalGlobe({
     layerDs.entities.suspendEvents();
     try {
       for (const layerId of SUPPORTED_LIVE_LAYERS) {
-        if (!enabledLayers[layerId]) continue;
+        const forceFirms = layerId === "firms" && imagerySource === "esri" && changeOverlay;
+        if (!enabledLayers[layerId] && !forceFirms) continue;
         const snapshot = layers.layers[layerId];
         if (!snapshot || !snapshot.items?.length) continue;
 
@@ -1751,7 +1913,7 @@ export function OrbitalGlobe({
     } finally {
       layerDs.entities.resumeEvents();
     }
-  }, [layers, enabledLayers, viewerReadyTick]);
+  }, [layers, enabledLayers, imagerySource, changeOverlay, viewerReadyTick]);
 
   // Smooth flyTo framing ROI bbox in the unobstructed map viewport
   useEffect(() => {
@@ -1810,13 +1972,27 @@ export function OrbitalGlobe({
 
   const selectedTopChip = selectedRoiId ? topMosaicByRoi.get(selectedRoiId) : undefined;
   const effectiveSourceBadge =
-    selectedTopChip && cameraReadout.altMeters < 180_000 && enabledLayers.chips !== false
-      ? `R2 ${selectedTopChip.acquiredAtUtc.slice(0, 10)}`
-      : hiResEnabled && hiResDateLabel && mpcLodAlpha > 0.15 && !(hideMpcClouds && hiResHighCloud)
-        ? `S2 10m ${hiResDateLabel}`
-        : modeSpec.gibs && gibsEffectiveDate && gibsLodAlpha > 0.15
-          ? `GIBS ${gibsEffectiveDate}`
-          : "Esri static";
+    imagerySource === "esri"
+      ? changeOverlay
+        ? "Esri · static ≤1m + Change"
+        : "Esri · static ≤1m"
+      : imagerySource === "s2"
+        ? `S2 · 10m · ${hiResDateLabel ?? (cameraReadout.altMeters >= 1_800_000 ? "zoom <1800km" : "loading")}`
+        : imagerySource === "s1"
+          ? `S1 RTC · 10–20m · ${hiResDateLabel ?? (cameraReadout.altMeters >= 1_800_000 ? "zoom <1800km" : "loading")}`
+          : imagerySource === "landsat"
+            ? `Landsat · ${spectralMode === "thermal" ? "100m TIR" : "30m"} · ${hiResDateLabel ?? (cameraReadout.altMeters >= 1_800_000 ? "zoom <1800km" : "loading")}`
+            : imagerySource === "gibs"
+              ? `GIBS · 375m · ${gibsEffectiveDate ?? "loading"}`
+              : imagerySource === "r2"
+                ? `R2 · SHA-256 · ${selectedTopChip?.acquiredAtUtc.slice(0, 10) ?? `${mosaicEntries.length} chips`}`
+                : selectedTopChip && cameraReadout.altMeters < 180_000 && enabledLayers.chips !== false
+                  ? `R2 · ${selectedTopChip.acquiredAtUtc.slice(0, 10)}`
+                  : hiResEnabled && hiResDateLabel && mpcLodAlpha > 0.15 && !(hideMpcClouds && hiResHighCloud)
+                    ? `${spectralMode === "thermal" ? "Landsat 100m TIR" : spectralMode === "sar" ? "S1 RTC 10–20m" : "S2 10m"} · ${hiResDateLabel}`
+                    : modeSpec.gibs && gibsEffectiveDate && gibsLodAlpha > 0.15
+                      ? `GIBS · 375m · ${gibsEffectiveDate}`
+                      : "Esri · static ≤1m";
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-canvas select-none">
@@ -1982,7 +2158,7 @@ export function OrbitalGlobe({
           <span className="text-ink">{formatAltKm(cameraReadout.altMeters)}</span>
           <span className="text-inkDim">{mppLabel}</span>
           <span className="text-inkDim">·</span>
-          <span className={effectiveSourceBadge === "Esri static" ? "text-inkMuted" : "text-accent"}>
+          <span className={effectiveSourceBadge.startsWith("Esri · static ≤1m") && !changeOverlay ? "text-inkMuted" : "text-accent"}>
             {effectiveSourceBadge}
           </span>
         </span>

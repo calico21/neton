@@ -100,7 +100,7 @@ input[type="range"].neton-ruler::-moz-range-thumb {
 
 /* Keep Cesium attribution unobtrusive and clear of bottom telemetry bar */
 .cesium-viewer-bottom {
-  bottom: 36px !important;
+  bottom: 44px !important;
   left: 12px !important;
   opacity: 0.42 !important;
   font-size: 9px !important;
