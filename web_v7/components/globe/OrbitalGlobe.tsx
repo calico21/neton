@@ -440,6 +440,8 @@ export function OrbitalGlobe({
           selectionIndicator: false,
           skyBox: false,
           shouldAnimate: false,
+          requestRenderMode: true,
+          maximumRenderTimeChange: Number.POSITIVE_INFINITY,
           contextOptions: {
             webgl: {
               antialias: true,
@@ -744,6 +746,7 @@ export function OrbitalGlobe({
           colorToAlpha: gibsSpec.usesBlackAlphaMask ? Cesium.Color.BLACK : undefined,
           colorToAlphaThreshold: gibsSpec.usesBlackAlphaMask ? 0.025 : undefined,
         });
+        layer.show = chipOpacityRef.current * gibsLodAlphaRef.current > 0.02;
         layer.splitDirection = splitDirection;
         return layer;
       };
@@ -779,6 +782,7 @@ export function OrbitalGlobe({
       gibsLayersRef.current = addedMain;
       gibsCompareLayersRef.current = addedCompare;
       enforceZOrder();
+      viewer.scene.requestRender();
 
       setGibsEffectiveDate(effectiveDate);
       setGibsCompareDate(compareDate);
@@ -890,6 +894,7 @@ export function OrbitalGlobe({
 
       chipLayersRef.current = added;
       onMosaicStatsRef.current?.({ rendered: added.length, total: mosaicEntries.length });
+      viewer.scene.requestRender();
     })();
 
     return () => {
@@ -913,9 +918,10 @@ export function OrbitalGlobe({
 
     const mpcMode =
       spectralMode === "swir" ? "swir" : spectralMode === "sar" ? "sar" : spectralMode === "rgb" || spectralMode === "auto" ? "rgb" : null;
-    if (!hiResEnabled || !mpcMode || cameraReadout.altMeters >= 350_000) {
+    if (!hiResEnabled || !mpcMode || cameraReadout.altMeters >= 220_000) {
       removeHiRes();
       setHiResInfo(null);
+      viewer.scene.requestRender();
       return;
     }
 
@@ -938,6 +944,7 @@ export function OrbitalGlobe({
         const data = (await res.json()) as {
           tileUrl?: string;
           itemId?: string;
+          bbox?: [number, number, number, number] | null;
           collection?: string;
           acquiredAtUtc?: string | null;
           cloudCoverPct?: number | null;
@@ -947,11 +954,19 @@ export function OrbitalGlobe({
           return;
         }
 
+        const rectangle =
+          Array.isArray(data.bbox) && data.bbox.length === 4
+            ? Cesium.Rectangle.fromDegrees(data.bbox[0], data.bbox[1], data.bbox[2], data.bbox[3])
+            : undefined;
+
         const provider = new Cesium.UrlTemplateImageryProvider({
           url: data.tileUrl,
           tilingScheme: new Cesium.WebMercatorTilingScheme(),
+          tileWidth: 256,
+          tileHeight: 256,
           minimumLevel: 9,
-          maximumLevel: 14,
+          maximumLevel: 12,
+          rectangle,
           credit: `MPC ${data.collection} ${data.itemId.slice(0, 18)}`,
         });
         provider.errorEvent.addEventListener((err) => {
@@ -962,7 +977,7 @@ export function OrbitalGlobe({
         const insertIndex =
           1 + gibsLayersRef.current.length + gibsCompareLayersRef.current.length;
         const layer = viewer.imageryLayers.addImageryProvider(provider, insertIndex);
-        layer.alpha = chipOpacityRef.current;
+        layer.alpha = Math.min(chipOpacityRef.current, 0.9);
         hiResLayerRef.current = layer;
         lastHiResKeyRef.current = key;
 
@@ -973,6 +988,7 @@ export function OrbitalGlobe({
         if (labelLayerRef.current && viewer.imageryLayers.contains(labelLayerRef.current)) {
           viewer.imageryLayers.raiseToTop(labelLayerRef.current);
         }
+        viewer.scene.requestRender();
 
         const dateLabel = data.acquiredAtUtc ? data.acquiredAtUtc.slice(0, 10) : "—";
         const ccLabel = data.cloudCoverPct !== null && data.cloudCoverPct !== undefined ? ` · ${Math.round(data.cloudCoverPct)}% cld` : "";
@@ -987,20 +1003,27 @@ export function OrbitalGlobe({
     };
   }, [hiResEnabled, spectralMode, cameraReadout.altMeters, cameraReadout.lat, cameraReadout.lon, liveMode, tVCutoff, viewerReadyTick]);
 
-  // Instant in-place opacity + LOD alpha update (smooth GIBS fade 1,800 km -> 380 km)
+  // Instant in-place opacity + LOD alpha + show=false culling (skips colorToAlpha shader at zoom)
   useEffect(() => {
     const gibsAlpha = chipOpacity * gibsLodAlpha;
+    const gibsVisible = gibsAlpha > 0.02;
     for (const layer of gibsLayersRef.current) {
       layer.alpha = gibsAlpha;
+      layer.show = gibsVisible;
     }
     for (const layer of gibsCompareLayersRef.current) {
       layer.alpha = gibsAlpha;
+      layer.show = gibsVisible;
     }
     if (hiResLayerRef.current) {
-      hiResLayerRef.current.alpha = chipOpacity;
+      hiResLayerRef.current.alpha = Math.min(chipOpacity, 0.9);
     }
     for (const layer of chipLayersRef.current) {
       layer.alpha = chipOpacity;
+    }
+    const viewer = viewerRef.current;
+    if (viewer && !viewer.isDestroyed()) {
+      viewer.scene.requestRender();
     }
   }, [chipOpacity, gibsLodAlpha]);
 
@@ -1245,6 +1268,12 @@ export function OrbitalGlobe({
         (!simClockAnchorRef.current.frozen && nowPerf - last.perfMs > ORBIT_REFRESH_MS)
       ) {
         rebuildOrbitTracks(simMs);
+      }
+
+      // Under requestRenderMode, only trigger re-renders when orbital altitudes are actually visible
+      const camAlt = viewer.camera.positionCartographic?.height ?? 0;
+      if (camAlt > 300_000) {
+        viewer.scene.requestRender();
       }
     };
 

@@ -12,6 +12,7 @@ const SAFE_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 interface StacFeature {
   id: string;
+  bbox?: [number, number, number, number];
   properties?: {
     datetime?: string;
     "eo:cloud_cover"?: number;
@@ -96,6 +97,7 @@ async function handleSearch(params: URLSearchParams) {
     {
       collection,
       itemId,
+      bbox: Array.isArray(chosen.bbox) && chosen.bbox.length === 4 ? chosen.bbox : null,
       acquiredAtUtc: chosen.properties?.datetime ?? null,
       cloudCoverPct:
         typeof chosen.properties?.["eo:cloud_cover"] === "number"
@@ -133,7 +135,7 @@ async function handleTile(params: URLSearchParams) {
   if (
     !Number.isInteger(z) ||
     z < 8 ||
-    z > 15 ||
+    z > 13 ||
     !Number.isInteger(x) ||
     !Number.isInteger(y) ||
     x < 0 ||
@@ -141,16 +143,20 @@ async function handleTile(params: URLSearchParams) {
     x >= 2 ** z ||
     y >= 2 ** z
   ) {
-    return NextResponse.json({ error: "Tile coordinates out of allowed range (z=8..15)" }, { status: 400 });
+    return NextResponse.json({ error: "Tile coordinates out of allowed range (z=8..13)" }, { status: 400 });
   }
 
   let qs = "";
   if (collection === "sentinel-1-rtc") {
     qs = "assets=vv&rescale=0,0.4&colormap_name=gray";
   } else if (mode === "swir") {
-    qs = "asset_as_band=True&expression=B12%3BB11%3BB08&rescale=0,4000&rescale=0,4000&rescale=0,4000";
+    qs =
+      "asset_as_band=True&expression=B12%3BB11%3BB08&rescale=0,4500&rescale=0,4500&rescale=0,4500&color_formula=Gamma+RGB+1.2+Saturation+0.90";
   } else {
-    qs = "assets=visual";
+    // Use calibrated raw L2A surface reflectance (B04/B03/B02) instead of pre-baked
+    // `assets=visual` TCI, which clips bright desert sand and crushes dark vegetation.
+    qs =
+      "assets=B04&assets=B03&assets=B02&rescale=0,4500&rescale=0,4500&rescale=0,4500&color_formula=Gamma+RGB+1.2+Saturation+0.88";
   }
 
   const ext = collection === "sentinel-1-rtc" ? "" : ".png";

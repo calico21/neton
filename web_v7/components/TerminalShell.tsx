@@ -563,7 +563,7 @@ export function TerminalShell() {
                     <button
                       type="button"
                       onClick={() => setHiResEnabled((v) => !v)}
-                      title="Stream 10m Sentinel-2 / Sentinel-1 from Microsoft Planetary Computer when zoomed < 350 km"
+                      title="Stream 10m Sentinel-2 / Sentinel-1 from Microsoft Planetary Computer when zoomed < 220 km"
                       className={`transition-colors ${
                         hiResEnabled ? "text-accent" : "text-inkMuted hover:text-ink"
                       }`}
