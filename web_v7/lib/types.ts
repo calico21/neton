@@ -1,0 +1,418 @@
+/**
+ * Locked TypeScript contracts matching `pipeline/v7_orbital/contracts.py`.
+ * Zero secrets, zero trading execution types.
+ */
+
+export type FeedStatus =
+  | "OK"
+  | "DEGRADED"
+  | "AUTH_REQUIRED"
+  | "RATE_LIMITED"
+  | "NO_RECENT_PASS"
+  | "INSUFFICIENT_PASSES"
+  | "EXCLUDED_POLICY"
+  | "OFFLINE_FALLBACK";
+
+export type RoiCategory = "chokepoint" | "semiconductor" | "energy_materials";
+export type PassDirection = "ASC" | "DESC" | "NADIR";
+export type AssertionRelation = "CORROBORATES" | "CONTRADICTS" | "NEUTRAL";
+export type EdgeChannel =
+  | "supply_volume"
+  | "input_cost"
+  | "freight_rate"
+  | "regulatory_access"
+  | "revenue_demand"
+  | "substitutability"
+  | "epistemic";
+
+export interface RoiDefinition {
+  roi_id: string;
+  name: string;
+  category: RoiCategory;
+  country: string;
+  region: string;
+  lat: number;
+  lon: number;
+  bbox: [number, number, number, number];
+  h3_r3: string;
+  h3_r5: string;
+  h3_r7: string;
+  h3_r5_boundary: [number, number][];
+  linked_node_ids: string[];
+  has_large_tanks: boolean;
+  has_flaring: boolean;
+  is_maritime_chokepoint: boolean;
+  primary_observables: string[];
+  notes: string;
+}
+
+export interface RoisPayload {
+  schema_version: string;
+  generated_at_utc: string;
+  count_total: number;
+  count_by_category: Record<string, number>;
+  rois: RoiDefinition[];
+}
+
+export interface TleRecord {
+  norad_id: number;
+  name: string;
+  constellation: string;
+  sensor_class: "SAR_C" | "OPTICAL_MSI" | "THERMAL_TIRS" | "ATMOS_TROPOMI" | "VIIRS_THERMAL";
+  nominal_resolution_m: number;
+  swath_km: number;
+  line1: string;
+  line2: string;
+  tle_epoch_utc: string;
+  tle_age_hours: number;
+  is_stale: boolean;
+  source_url: string;
+  sha256: string;
+  ground_track_preview: [number, number, number][];
+  pass_direction_now: PassDirection;
+}
+
+export interface TlesPayload {
+  schema_version: string;
+  fetched_at_utc: string;
+  ingested_at_utc: string;
+  status: FeedStatus;
+  source: string;
+  satellites: TleRecord[];
+  warnings: string[];
+}
+
+export interface OverpassEvent {
+  pass_id: string;
+  roi_id: string;
+  norad_id: number;
+  satellite_name: string;
+  sensor_class: string;
+  aos_utc: string;
+  tca_utc: string;
+  los_utc: string;
+  max_elevation_deg: number;
+  pass_direction: PassDirection;
+  cloud_cover_forecast_pct: number | null;
+  recommended_modality: "OPTICAL_OK" | "FORCE_SAR_S5P" | "THERMAL_NIGHT_OK" | "UNKNOWN";
+  weather_source: string;
+}
+
+export interface PassesPayload {
+  schema_version: string;
+  generated_at_utc: string;
+  horizon_hours: number;
+  weather_status: FeedStatus;
+  passes: OverpassEvent[];
+  next_pass_by_roi: Record<string, OverpassEvent>;
+}
+
+export interface ChipArtifact {
+  chip_id: string;
+  roi_id: string;
+  sensor: string;
+  platform: string;
+  stac_collection: string;
+  item_id: string;
+  acquired_at_utc: string;
+  published_at_utc: string;
+  ingested_at_utc: string;
+  bbox: [number, number, number, number];
+  width_px: number;
+  height_px: number;
+  gsd_m: number;
+  relative_orbit: number | null;
+  pass_direction: PassDirection;
+  cloud_fraction: number | null;
+  optical_occluded: boolean;
+  fallback_reason: string | null;
+  bands_available: string[];
+  overlay_paths: Record<string, string>;
+  sha256: string;
+  source_url: string;
+  is_real_imagery: boolean;
+}
+
+export interface ChipPair {
+  roi_id: string;
+  sensor: string;
+  pair_valid: boolean;
+  geometry_match_note: string;
+  previous_chip: ChipArtifact;
+  latest_chip: ChipArtifact;
+  diff_overlay_path: string | null;
+  diff_sha256: string | null;
+  optical_occluded: boolean;
+  fallback_modalities: string[];
+}
+
+export interface ChipManifestPayload {
+  schema_version: string;
+  generated_at_utc: string;
+  total_chips: number;
+  total_bytes: number;
+  optical_occluded_count: number;
+  status: FeedStatus;
+  pairs_by_roi: Record<string, ChipPair[]>;
+  chips_by_id: Record<string, ChipArtifact>;
+  warnings: string[];
+}
+
+export interface PhysicalFeatureRecord {
+  feature_id: string;
+  roi_id: string;
+  chip_id: string;
+  detector_name: string;
+  observable_channel: string;
+  value: number;
+  unit: string;
+  baseline_value: number | null;
+  z_score: number | null;
+  confidence: "HIGH" | "MEDIUM" | "LOW" | "OCCLUDED";
+  physical_scale_note: string;
+  acquired_at_utc: string;
+  published_at_utc: string;
+  source_sha256: string;
+  locator: string;
+}
+
+export interface RoiDetectionsPayload {
+  schema_version: string;
+  roi_id: string;
+  generated_at_utc: string;
+  acquired_at_utc: string | null;
+  published_at_utc: string | null;
+  optical_occluded: boolean;
+  fallback_used: string[];
+  physical_features: PhysicalFeatureRecord[];
+  summary_counts: Record<string, number>;
+  geojson: {
+    type: "FeatureCollection";
+    features: Record<string, unknown>[];
+  };
+  status: FeedStatus;
+}
+
+export interface EvidenceCitation {
+  evidence_id: string;
+  source: string;
+  title: string;
+  verbatim_quote: string;
+  published_at_utc: string;
+  valid_at_utc: string;
+  artifact_sha256: string;
+  locator: string;
+  url: string | null;
+  cluster_id: string | null;
+  direction: AssertionRelation;
+}
+
+export interface ChannelPrediction {
+  channel: string;
+  y_hat: number;
+  y_obs: number | null;
+  aci_low: number;
+  aci_high: number;
+  aci_width: number;
+  nu_residual: number | null;
+  surprise_score: number | null;
+  persistence_y_hat: number;
+  climatology_y_hat: number | null;
+}
+
+export interface ChannelScorecard {
+  channel: string;
+  n_passes: number;
+  status: "SCORED" | "INSUFFICIENT_PASSES";
+  rmse_model: number | null;
+  rmse_persistence: number | null;
+  delta_rmse_pct: number | null;
+  mae_model: number | null;
+  aci_coverage: number | null;
+  nominal_coverage: number;
+  model_family: string;
+  note: string;
+}
+
+export interface HypothesisDossier {
+  dossier_id: string;
+  roi_id: string;
+  generated_at_utc: string;
+  badge: "DETERMINISTIC_TEMPLATE" | "LLM_VERIFIED";
+  model_name: string | null;
+  summary: string;
+  key_findings: string[];
+  contradictions: string[];
+  citations: EvidenceCitation[];
+  grounding_rejection_rate: number;
+  sha256: string;
+}
+
+export interface SurpriseEvent {
+  event_id: string;
+  roi_id: string;
+  chip_id: string | null;
+  acquired_at_utc: string;
+  predicted_at_utc: string;
+  observed_published_at_utc: string;
+  max_abs_surprise: number;
+  relation: AssertionRelation;
+  contradiction_entropy_h: number;
+  anti_echo_cluster_count: number;
+  channels: ChannelPrediction[];
+  evidence: EvidenceCitation[];
+  dossier: HypothesisDossier;
+  is_retracted: boolean;
+  supersedes_event_id: string | null;
+}
+
+export interface SurpriseEventsPayload {
+  schema_version: string;
+  generated_at_utc: string;
+  model_status: FeedStatus;
+  nominal_aci_coverage: number;
+  scorecards: ChannelScorecard[];
+  events: SurpriseEvent[];
+  latest_by_roi: Record<string, SurpriseEvent>;
+  grounding_rejection_rate: number;
+}
+
+export interface GraphNode {
+  node_id: string;
+  node_type: string;
+  label: string;
+  cluster: string;
+  region: string;
+  lat: number | null;
+  lon: number | null;
+  roi_id: string | null;
+  baseline_stress: number;
+  buffer_b: number;
+}
+
+export interface GraphEdge {
+  edge_id: string;
+  src: string;
+  dst: string;
+  channel: EdgeChannel;
+  signed_weight: number;
+  substitutability_sigma: number;
+  rationale: string;
+  source_sha256: string;
+}
+
+export interface GraphCausalPayload {
+  schema_version: string;
+  generated_at_utc: string;
+  source_leontief_sha256: string;
+  gamma_damping: number;
+  rho_w_eff: number;
+  rho_cap: number;
+  n_nodes: number;
+  n_edges: number;
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+}
+
+export interface LayerItem {
+  item_id: string;
+  lat: number;
+  lon: number;
+  label: string;
+  severity: number;
+  timestamp_utc: string;
+  meta: Record<string, string | number | boolean | null>;
+}
+
+export interface LiveLayerSnapshot {
+  layer_id: string;
+  label: string;
+  status: FeedStatus;
+  fetched_at_utc: string;
+  age_s: number;
+  cadence_hint: string;
+  item_count: number;
+  source_url: string;
+  note: string;
+  items: LayerItem[];
+}
+
+export interface LiveLayersPayload {
+  schema_version: string;
+  generated_at_utc: string;
+  layers: Record<string, LiveLayerSnapshot>;
+}
+
+export interface SensorHealthRecord {
+  feed_id: string;
+  category: string;
+  status: FeedStatus;
+  last_t_k_utc: string | null;
+  age_hours: number | null;
+  http_status: number | null;
+  latency_ms: number | null;
+  cloud_fallback_count: number;
+  grounding_rejection_rate: number | null;
+  delta_rmse_vs_persistence: number | null;
+  cadence_note: string;
+  detail: string;
+}
+
+export interface SensorHealthPayload {
+  schema_version: string;
+  generated_at_utc: string;
+  sensors: SensorHealthRecord[];
+}
+
+export interface MarketShadowStrategy {
+  strategy_id: string;
+  label: string;
+  source_commit: string;
+  window: string;
+  sharpe_net: number | null;
+  sortino_net: number | null;
+  max_dd_pct: number | null;
+  ann_return_pct: number | null;
+  note: string;
+}
+
+export interface MarketShadowPayload {
+  schema_version: string;
+  generated_at_utc: string;
+  read_only: boolean;
+  disclaimer: string;
+  aci_vol_ratio_latest: number | null;
+  aci_regime_label: string;
+  strategies: MarketShadowStrategy[];
+  sources: Record<string, string>;
+}
+
+export interface ArtifactEntry {
+  path: string;
+  sha256: string;
+  bytes: number;
+  updated_at_utc: string;
+}
+
+export interface BundleManifest {
+  schema_version: string;
+  bundle_id: string;
+  generated_at_utc: string;
+  storage_backend: "local_snapshot" | "cloudflare_r2";
+  freshness_summary: Record<string, string>;
+  counts: Record<string, number>;
+  artifacts: Record<string, ArtifactEntry>;
+}
+
+export interface NetonBundle {
+  manifest: BundleManifest | null;
+  rois: RoisPayload | null;
+  tles: TlesPayload | null;
+  passes: PassesPayload | null;
+  chips: ChipManifestPayload | null;
+  surprise: SurpriseEventsPayload | null;
+  graph: GraphCausalPayload | null;
+  layers: LiveLayersPayload | null;
+  health: SensorHealthPayload | null;
+  market: MarketShadowPayload | null;
+}

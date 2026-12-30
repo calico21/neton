@@ -1,0 +1,47 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-obsidian: #090c10;
+  --bg-panel: #0f141b;
+  --border-hairline: #212a36;
+  --signal-cyan: #38bdf8;
+  --signal-amber: #f59e0b;
+  --signal-crimson: #ef4444;
+  --signal-emerald: #10b981;
+}
+
+html,
+body {
+  background-color: #090c10;
+  color: #e5edf5;
+  overflow: hidden;
+  height: 100%;
+  width: 100%;
+}
+
+/* Custom hairline scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #090c10;
+}
+::-webkit-scrollbar-thumb {
+  background: #212a36;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+/* Clean up Cesium default chrome */
+.cesium-viewer-bottom {
+  opacity: 0.45 !important;
+  font-size: 9px !important;
+}
+.cesium-widget-credits {
+  max-width: 320px !important;
+}

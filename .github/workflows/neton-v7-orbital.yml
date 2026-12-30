@@ -1,0 +1,76 @@
+name: Neton v7 Orbital Pipeline
+
+on:
+  schedule:
+    # Runs every 6 hours UTC (~4x/day * ~2 min = ~240 min/mo).
+    # Public repos: unlimited free minutes. Private repos: 2,000 free min/mo included.
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      fetch_chips:
+        description: "Fetch newly published Sentinel/Landsat ROI chips"
+        type: boolean
+        default: true
+      upload_r2:
+        description: "Upload bundle atomically to Cloudflare R2 (if secrets set)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: neton-v7-orbital
+  cancel-in-progress: false
+
+jobs:
+  orbital-refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CDSE_CLIENT_ID: ${{ secrets.CDSE_CLIENT_ID }}
+      CDSE_CLIENT_SECRET: ${{ secrets.CDSE_CLIENT_SECRET }}
+      FIRMS_MAP_KEY: ${{ secrets.FIRMS_MAP_KEY }}
+      R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.12 & install v7 dependencies
+        run: |
+          uv venv --python 3.12 .venv
+          uv pip install --python .venv/bin/python \
+            pydantic==2.14.4 h3==4.5.1 pyyaml==6.0.5 httpx==0.29.0 \
+            sgp4==2.27 numpy==2.5.5 scipy==1.18.1 lightgbm==4.7.0 \
+            scikit-learn==1.10.0 rustworkx==0.18.1 pyarrow==27.0.0 \
+            pillow rasterio shapely pystac-client boto3
+
+      - name: Run orbital world-model pipeline (strict ROI clip cap)
+        run: |
+          ARGS="--output-dir data/v7_orbital/bundle_out"
+          if [ "${{ inputs.fetch_chips }}" = "false" ]; then
+            ARGS="$ARGS --skip-chips"
+          fi
+          .venv/bin/python -m scripts.v7_orbital.run_pipeline_once $ARGS
+
+      - name: Upload bundle to Cloudflare R2 (or clean dry-run warning)
+        if: ${{ inputs.upload_r2 != false }}
+        run: |
+          .venv/bin/python -m scripts.v7_orbital.upload_r2 --bundle-dir data/v7_orbital/bundle_out
+
+      - name: Keep compact manifest artifact for audit (no binary bloat in git)
+        uses: actions/upload-artifact@v4
+        with:
+          name: neton-v7-manifest-${{ github.run_id }}
+          path: |
+            data/v7_orbital/bundle_out/manifest.json
+            data/v7_orbital/bundle_out/sensor_health.json
+          retention-days: 14

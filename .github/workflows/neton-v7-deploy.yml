@@ -1,0 +1,29 @@
+name: Neton v7 Web Build Check
+
+on:
+  push:
+    branches: ["v7-orbital-globe"]
+    paths: ["web_v7/**"]
+  pull_request:
+    paths: ["web_v7/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  web-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web_v7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: web_v7/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
