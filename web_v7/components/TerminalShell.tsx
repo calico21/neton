@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { PanelLeftClose, PanelLeftOpen, RefreshCw, Search } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, RefreshCw, Ruler, Search } from "lucide-react";
 import {
   formatRelativeAge,
   formatUtcShort,
@@ -63,9 +63,11 @@ const DEFAULT_LAYERS: Record<string, boolean> = {
   adsb: true,
   asam: true,
   firms: true,
+  vision: true,
 };
 
 const LAYER_META: Array<{ key: string; label: string; dot: string }> = [
+  { key: "vision", label: "AI Detections & Masks", dot: "#B85D56" },
   { key: "gibs", label: "Global rolling (GIBS)", dot: "#6C9BC2" },
   { key: "chips", label: "Satellite chips (R2)", dot: "#E6E9ED" },
   { key: "h3", label: "ROI boundaries", dot: "#6C9BC2" },
@@ -151,6 +153,8 @@ export function TerminalShell() {
   const [watchlistFilter, setWatchlistFilter] = useState<WatchlistFilter>("all");
   const [chipOpacity, setChipOpacity] = useState<number>(0.9);
   const [globalSwipe, setGlobalSwipe] = useState<boolean>(false);
+  const [compareSource, setCompareSource] = useState<ImagerySource | null>("esri");
+  const [measureMode, setMeasureMode] = useState<boolean>(false);
   const [autoRefreshMin, setAutoRefreshMin] = useState<AutoRefreshMinutes>(30);
   const [refreshNonce, setRefreshNonce] = useState<number>(0);
   const [gibsStatus, setGibsStatus] = useState<{
@@ -541,7 +545,9 @@ export function TerminalShell() {
       else if (k === "5" && isModeSupportedBySource(imagerySource, "night")) setSpectralMode("night");
       else if (k === "m") setHiResEnabled((v) => !v);
       else if (k === "c") setHideMpcClouds((v) => !v);
-      else if (k === "s") setGlobalSwipe((v) => (SPECTRAL_MODE_MAP[spectralMode].gibs && (imagerySource === "auto" || imagerySource === "gibs") ? !v : false));
+      else if (k === "d") setMeasureMode((v) => !v);
+      else if (k === "escape") setMeasureMode(false);
+      else if (k === "s") setGlobalSwipe((v) => !v);
       else if (k === "r") handleResetCamera();
     };
     window.addEventListener("keydown", onKeyDown);
@@ -712,8 +718,8 @@ export function TerminalShell() {
                               if (!isModeSupportedBySource(src.id, spectralMode)) {
                                 setSpectralMode(getDefaultModeForSource(src.id));
                               }
-                              if (src.id !== "auto" && src.id !== "gibs") {
-                                setGlobalSwipe(false);
+                              if (compareSource === src.id) {
+                                setCompareSource(src.id === "esri" ? "gibs" : "esri");
                               }
                             }}
                             className={`relative pb-0.5 transition-colors ${
@@ -835,21 +841,42 @@ export function TerminalShell() {
                     </div>
                   </div>
 
-                  {/* Global swipe, MPC 10m & auto-refresh micro-row */}
+                  {/* Global swipe, Measure, MPC 10m & auto-refresh micro-row */}
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 font-mono text-[10px]">
                     <button
                       type="button"
-                      disabled={!activeModeSpec.gibs || (imagerySource !== "auto" && imagerySource !== "gibs")}
-                      onClick={() => setGlobalSwipe((v) => !v)}
+                      onClick={() => {
+                        setGlobalSwipe((v) => {
+                          const next = !v;
+                          if (next && (!compareSource || compareSource === imagerySource)) {
+                            setCompareSource(imagerySource === "esri" ? "gibs" : "esri");
+                          }
+                          return next;
+                        });
+                      }}
+                      title="Full-screen split comparison (shortcut S)"
                       className={`transition-colors ${
-                        !activeModeSpec.gibs || (imagerySource !== "auto" && imagerySource !== "gibs")
-                          ? "cursor-not-allowed text-inkDim/40"
-                          : globalSwipe
-                            ? "text-accent"
-                            : "text-inkMuted hover:text-ink"
+                        globalSwipe ? "text-accent" : "text-inkMuted hover:text-ink"
                       }`}
                     >
-                      {globalSwipe ? "Swipe: 7d" : "Swipe"}
+                      {globalSwipe
+                        ? imagerySource === "auto" || imagerySource === "gibs"
+                          ? "Swipe: 7d"
+                          : imagerySource === "r2"
+                            ? "Swipe: T_t−1"
+                            : "Swipe: on"
+                        : "Swipe"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMeasureMode((v) => !v)}
+                      title="Measure geodesic distance between 2 clicks (shortcut D)"
+                      className={`flex items-center gap-1 transition-colors ${
+                        measureMode ? "text-accent" : "text-inkMuted hover:text-ink"
+                      }`}
+                    >
+                      <Ruler className="h-3 w-3" strokeWidth={1.5} />
+                      <span>{measureMode ? "Measuring" : "Measure"}</span>
                     </button>
                     {imagerySource === "auto" && (
                       <button
@@ -896,6 +923,34 @@ export function TerminalShell() {
                       {autoRefreshMin === 0 ? "Auto: off" : `Auto: ${autoRefreshMin}m`}
                     </button>
                   </div>
+
+                  {/* Cross-source Swipe picker when Swipe is active on a fixed source */}
+                  {globalSwipe &&
+                    imagerySource !== "auto" &&
+                    imagerySource !== "gibs" &&
+                    imagerySource !== "r2" && (
+                      <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-ruleSubtle pt-1.5 font-mono text-[10px]">
+                        <span className="text-inkDim">Compare</span>
+                        <div className="flex items-center gap-2">
+                          {(["esri", "gibs", "s2", "s1", "landsat"] as ImagerySource[])
+                            .filter((s) => s !== imagerySource)
+                            .map((s) => (
+                              <button
+                                key={s}
+                                type="button"
+                                onClick={() => setCompareSource(s)}
+                                className={
+                                  compareSource === s
+                                    ? "text-accent underline underline-offset-4"
+                                    : "text-inkDim hover:text-inkMuted"
+                                }
+                              >
+                                {IMAGERY_SOURCE_MAP[s].label}
+                              </button>
+                            ))}
+                        </div>
+                      </div>
+                    )}
 
                   {/* Explicit bitemporal provenance line */}
                   <div className="mt-2 space-y-0.5 border-t border-ruleSubtle pt-1.5 font-mono text-[9.5px] tabular-nums text-inkDim">
@@ -999,6 +1054,11 @@ export function TerminalShell() {
                           {!snap && layer.key === "chips" && (
                             <span className="ml-2 shrink-0 font-mono text-[10px] tabular-nums text-inkMuted">
                               {chipCount}
+                            </span>
+                          )}
+                          {!snap && layer.key === "vision" && bundle?.visionSummary && (
+                            <span className="ml-2 shrink-0 font-mono text-[10px] tabular-nums text-inkMuted">
+                              {bundle.visionSummary.detections_count}
                             </span>
                           )}
                         </button>
@@ -1192,6 +1252,8 @@ export function TerminalShell() {
                 surprise={effectiveSurprise}
                 graph={bundle?.graph ?? null}
                 layers={bundle?.layers ?? null}
+                assetMasks={bundle?.assetMasks ?? null}
+                visionDetections={bundle?.visionDetections ?? null}
                 enabledLayers={enabledLayers}
                 imagerySource={imagerySource}
                 changeOverlay={changeOverlay}
@@ -1202,6 +1264,9 @@ export function TerminalShell() {
                 hideMpcClouds={hideMpcClouds}
                 chipOpacity={chipOpacity}
                 globalSwipe={globalSwipe}
+                compareSource={compareSource}
+                measureMode={measureMode}
+                onExitMeasure={() => setMeasureMode(false)}
                 refreshNonce={refreshNonce}
                 liveMode={liveMode}
                 tVCutoff={tVCutoff}
@@ -1214,6 +1279,7 @@ export function TerminalShell() {
                 focusTarget={focusTarget}
                 onSelectRoi={handleSelectRoi}
                 onSelectSatellite={handleSelectSatellite}
+                onOpenCausalGraph={() => setActiveTab("graph")}
                 onCameraChange={handleCameraChange}
                 onMosaicStats={setMosaicStats}
                 onGibsStatus={setGibsStatus}

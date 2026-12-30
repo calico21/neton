@@ -1,4 +1,5 @@
 import type {
+  AssetMasksGeoJson,
   BundleManifest,
   ChipManifestPayload,
   GraphCausalPayload,
@@ -11,6 +12,8 @@ import type {
   SensorHealthPayload,
   SurpriseEventsPayload,
   TlesPayload,
+  VisionDetectionsGeoJson,
+  VisionSummaryPayload,
 } from "./types";
 
 export function getDataBaseUrl(): string {
@@ -53,6 +56,9 @@ export async function loadNetonBundle(): Promise<NetonBundle> {
     layers,
     health,
     market,
+    assetMasks,
+    visionDetections,
+    visionSummary,
   ] = await Promise.all([
     fetchJsonOrNull<BundleManifest>("manifest.json"),
     fetchJsonOrNull<RoisPayload>("rois.json"),
@@ -64,6 +70,9 @@ export async function loadNetonBundle(): Promise<NetonBundle> {
     fetchJsonOrNull<LiveLayersPayload>("live_layers.json"),
     fetchJsonOrNull<SensorHealthPayload>("sensor_health.json"),
     fetchJsonOrNull<MarketShadowPayload>("market_shadow.json"),
+    fetchJsonOrNull<AssetMasksGeoJson>("asset_masks.geojson"),
+    fetchJsonOrNull<VisionDetectionsGeoJson>("vision_detections.geojson"),
+    fetchJsonOrNull<VisionSummaryPayload>("vision_summary.json"),
   ]);
 
   return {
@@ -77,6 +86,9 @@ export async function loadNetonBundle(): Promise<NetonBundle> {
     layers,
     health,
     market,
+    assetMasks,
+    visionDetections,
+    visionSummary,
   };
 }
 

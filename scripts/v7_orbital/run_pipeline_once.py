@@ -38,6 +38,7 @@ from pipeline.v7_orbital.stac_chipper import fetch_starter_batch
 from pipeline.v7_orbital.storage_adapter import LocalSnapshotAdapter, sha256_bytes
 from pipeline.v7_orbital.surprise_model import SurprisePassRecord, build_surprise_payload
 from pipeline.v7_orbital.tle_propagator import fetch_and_build_tles
+from pipeline.v7_orbital.vision.runner import run_vision_pipeline
 from scripts.v7_orbital.export_market_shadow import build_market_shadow_payload
 
 USER_AGENT = "Neton-v7-Orbital-Pipeline/1.0 (+research-non-commercial)"
@@ -707,6 +708,9 @@ def run_once(
     *,
     use_starter_dir: Path | None = None,
     skip_chips: bool = False,
+    skip_vision: bool = False,
+    vision_rois: list[str] | None = None,
+    enable_gpu_models: bool = False,
 ) -> dict[str, object]:
     t0 = time.monotonic()
     _load_env_silently()
@@ -782,6 +786,32 @@ def run_once(
         "sensor_health.json": health_payload,
         "market_shadow.json": market_payload,
     }
+    vision_summary_obj = None
+    if not skip_vision:
+        default_pilots = [
+            "roi_suez",
+            "roi_rotterdam_approach",
+            "roi_ras_tanura",
+            "roi_sabine_pass",
+            "roi_escondida_mine",
+            "roi_cushing_tanks",
+            "roi_tsmc_arizona",
+        ]
+        target_ids = set(vision_rois) if vision_rois else set(default_pilots)
+        target_rois = [r for r in rois_payload.rois if r.roi_id in target_ids]
+        if target_rois:
+            print(f"[v7-pipeline] Running prior-guided vision on {len(target_rois)} ROIs...")
+            masks_gj, dets_gj, vision_summary_obj, _ = run_vision_pipeline(
+                target_rois,
+                live_layers=live_layers,
+                tv_utc=now_iso,
+                tk_utc=now_iso,
+                enable_gpu_models=enable_gpu_models,
+            )
+            artifacts["asset_masks.geojson"] = json.dumps(masks_gj)
+            artifacts["vision_detections.geojson"] = json.dumps(dets_gj)
+            artifacts["vision_summary.json"] = vision_summary_obj
+
     for roi_id, det in detections_map.items():
         artifacts[f"detections/{roi_id}.json"] = det
     for rel_path, blob in binary_overlays.items():
@@ -798,6 +828,7 @@ def run_once(
             "chips": chip_manifest.generated_at_utc,
             "live_layers": live_layers.generated_at_utc,
             "market_shadow": market_payload.generated_at_utc,
+            **({"vision": vision_summary_obj.generated_at_utc} if vision_summary_obj else {}),
         },
         counts={
             "rois": rois_payload.count_total,
@@ -809,6 +840,7 @@ def run_once(
             "graph_nodes": graph_payload.n_nodes,
             "graph_edges": graph_payload.n_edges,
             "overlays_webp": len(binary_overlays),
+            **({"vision_detections": vision_summary_obj.detections_count} if vision_summary_obj else {}),
         },
     )
     check = verify_bundle_local(output_dir)
@@ -835,11 +867,23 @@ def main() -> None:
     )
     parser.add_argument("--use-starter-dir", type=Path, default=None)
     parser.add_argument("--skip-chips", action="store_true")
+    parser.add_argument("--skip-vision", action="store_true")
+    parser.add_argument(
+        "--vision-rois",
+        type=str,
+        default="",
+        help="Comma-separated ROI IDs for prior-guided vision (default: 7 pilot ROIs)",
+    )
+    parser.add_argument("--enable-gpu-models", action="store_true")
     args = parser.parse_args()
+    v_rois = [x.strip() for x in args.vision_rois.split(",") if x.strip()] or None
     run_once(
         args.output_dir,
         use_starter_dir=args.use_starter_dir,
         skip_chips=args.skip_chips,
+        skip_vision=args.skip_vision,
+        vision_rois=v_rois,
+        enable_gpu_models=args.enable_gpu_models,
     )
 
 

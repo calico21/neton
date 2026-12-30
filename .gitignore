@@ -36,6 +36,8 @@ web_v7/public/data_snapshot/
 web_v7/.env.local
 data/v7_orbital/bronze/
 data/v7_orbital/cache/
+data/v7_orbital/priors/
+data/v7_orbital/vision_history/
 data/v7_orbital/starter_chips/
 data/v7_orbital/bundle_out/
 *.log

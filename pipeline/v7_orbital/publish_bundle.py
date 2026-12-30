@@ -29,6 +29,7 @@ from pipeline.v7_orbital.contracts import (
     TlesPayload,
 )
 from pipeline.v7_orbital.storage_adapter import StorageAdapter, sha256_file
+from pipeline.v7_orbital.vision.schemas import VisionSummaryPayload
 
 _SCHEMA_BY_BASENAME: dict[str, type[BaseModel]] = {
     "rois.json": RoisPayload,
@@ -40,6 +41,7 @@ _SCHEMA_BY_BASENAME: dict[str, type[BaseModel]] = {
     "live_layers.json": LiveLayersPayload,
     "sensor_health.json": SensorHealthPayload,
     "market_shadow.json": MarketShadowPayload,
+    "vision_summary.json": VisionSummaryPayload,
 }
 
 

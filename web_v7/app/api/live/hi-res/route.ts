@@ -42,6 +42,51 @@ const TILE_CACHE_HEADERS = {
   "X-Neton-Source": "mpc-titiler",
 };
 
+// In-memory TTL caches so MPC's timestamped `pc1.<epoch>.<hex>` searchids are reused across
+// equivalent queries and CDN `Cache-Control` actually hits instead of busting per request.
+const MOSAIC_TTL_MS = 45 * 60_000;
+const SEARCH_TTL_MS = 20 * 60_000;
+const MAX_CACHE_ENTRIES = 200;
+
+interface CacheEntry<T> {
+  value: T;
+  expiresAt: number;
+}
+
+const mosaicCache = new Map<string, CacheEntry<string>>();
+const searchCache = new Map<string, CacheEntry<Record<string, unknown>>>();
+
+function cacheGet<T>(map: Map<string, CacheEntry<T>>, key: string): T | null {
+  const hit = map.get(key);
+  if (!hit) return null;
+  if (Date.now() > hit.expiresAt) {
+    map.delete(key);
+    return null;
+  }
+  return hit.value;
+}
+
+function cacheSet<T>(map: Map<string, CacheEntry<T>>, key: string, value: T, ttlMs: number) {
+  if (map.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = map.keys().next().value;
+    if (oldestKey !== undefined) map.delete(oldestKey);
+  }
+  map.set(key, { value, expiresAt: Date.now() + ttlMs });
+}
+
+function roundToStep(val: number, step = 0.25): number {
+  return Number((Math.round(val / step) * step).toFixed(2));
+}
+
+function normalizeBboxKey(bbox: [number, number, number, number], step = 0.25): [number, number, number, number] {
+  return [
+    Math.floor(bbox[0] / step) * step,
+    Math.floor(bbox[1] / step) * step,
+    Math.ceil(bbox[2] / step) * step,
+    Math.ceil(bbox[3] / step) * step,
+  ].map((v) => roundToStep(v, step)) as [number, number, number, number];
+}
+
 interface StacFeature {
   id: string;
   bbox?: [number, number, number, number];
@@ -150,13 +195,22 @@ async function tryRegisterMosaic(params: {
   startIso: string;
   tvMaxIso: string;
   cloudMax: number | null;
-}): Promise<string | null> {
+}): Promise<{ searchid: string | null; cacheHit: boolean }> {
   const { collection, bbox, startIso, tvMaxIso, cloudMax } = params;
+  const normBbox = normalizeBboxKey(bbox, 0.25);
+  const startDay = startIso.slice(0, 10);
+  const endHour = tvMaxIso.slice(0, 13);
+  const cacheKey = `${collection}|${normBbox.join(",")}|${startDay}|${endHour}|c:${cloudMax ?? "any"}`;
+  const cached = cacheGet(mosaicCache, cacheKey);
+  if (cached) {
+    return { searchid: cached, cacheHit: true };
+  }
+
   const registerUrl = "https://planetarycomputer.microsoft.com/api/data/v1/mosaic/register";
   const safe = assertSafeExternalUrl(registerUrl);
   const body: Record<string, unknown> = {
     collections: [collection],
-    bbox: bbox.map((n) => Number(n.toFixed(4))),
+    bbox: normBbox,
     datetime: `${startIso}/${tvMaxIso}`,
     sortby: [{ field: "properties.datetime", direction: "desc" }],
   };
@@ -178,12 +232,14 @@ async function tryRegisterMosaic(params: {
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(8000),
     });
-    if (!res.ok) return null;
+    if (!res.ok) return { searchid: null, cacheHit: false };
     const json = (await res.json()) as { searchid?: string };
     const sid = typeof json?.searchid === "string" ? json.searchid : "";
-    return SAFE_SEARCH_ID.test(sid) ? sid : null;
+    if (!SAFE_SEARCH_ID.test(sid)) return { searchid: null, cacheHit: false };
+    cacheSet(mosaicCache, cacheKey, sid, MOSAIC_TTL_MS);
+    return { searchid: sid, cacheHit: false };
   } catch {
-    return null;
+    return { searchid: null, cacheHit: false };
   }
 }
 
@@ -255,9 +311,26 @@ async function handleSearch(params: URLSearchParams) {
   const tvMaxIso = new Date(tvMaxMs).toISOString();
   const startIso = new Date(tvMaxMs - windowDays * 86_400_000).toISOString();
 
+  // Normalized search cache key (0.25 deg bbox + UTC hour for replay, 6h bucket for live)
+  const normSearchBbox = normalizeBboxKey(bboxParts as [number, number, number, number], 0.25);
+  const tvBucket = tvRaw ? tvMaxIso.slice(0, 13) : `${tvMaxIso.slice(0, 10)}T${String(Math.floor(new Date(tvMaxMs).getUTCHours() / 6) * 6).padStart(2, "0")}`;
+  const searchCacheKey = `${collection}|${modeRaw}|${normSearchBbox.join(",")}|${tvBucket}`;
+  const cachedSearch = cacheGet(searchCache, searchCacheKey);
+  if (cachedSearch) {
+    return NextResponse.json(
+      { ...cachedSearch, cacheHit: true },
+      {
+        headers: {
+          "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+          "X-Neton-Source": "mpc-stac-cache",
+        },
+      },
+    );
+  }
+
   const stacUrl = new URL("https://planetarycomputer.microsoft.com/api/stac/v1/search");
   stacUrl.searchParams.set("collections", collection);
-  stacUrl.searchParams.set("bbox", bboxParts.map((n) => n.toFixed(4)).join(","));
+  stacUrl.searchParams.set("bbox", normSearchBbox.join(","));
   stacUrl.searchParams.set("datetime", `${startIso}/${tvMaxIso}`);
   stacUrl.searchParams.set("limit", "24");
   stacUrl.searchParams.set("sortby", "-datetime");
@@ -366,6 +439,7 @@ async function handleSearch(params: URLSearchParams) {
   // Register a seamless MPC mosaic when >=2 adjacent granules exist and (for optical) aren't heavily clouded
   let mosaicSearchId: string | null = null;
   let mosaicTileUrl: string | null = null;
+  let mosaicCacheHit = false;
   const allDualPol = collection !== "sentinel-1-rtc" || chosenList.every((f) => hasDualPol(f));
   if (chosenList.length >= 2 && allDualPol && !highCloud) {
     const cloudMax = isOptical
@@ -373,42 +447,45 @@ async function handleSearch(params: URLSearchParams) {
         ? 15
         : 25
       : null;
-    const union = unionBboxes(chosenList) ?? (bboxParts as [number, number, number, number]);
-    mosaicSearchId = await tryRegisterMosaic({
+    const union = unionBboxes(chosenList) ?? (normSearchBbox as [number, number, number, number]);
+    const reg = await tryRegisterMosaic({
       collection,
       bbox: union,
       startIso,
       tvMaxIso,
       cloudMax,
     });
+    mosaicSearchId = reg.searchid;
+    mosaicCacheHit = reg.cacheHit;
     if (mosaicSearchId) {
       mosaicTileUrl = `/api/live/hi-res?action=mosaic-tile&collection=${encodeURIComponent(collection)}&searchid=${encodeURIComponent(mosaicSearchId)}&mode=${encodeURIComponent(modeRaw)}&z={z}&x={x}&y={y}`;
     }
   }
 
-  return NextResponse.json(
-    {
-      collection,
-      mode: modeRaw,
-      itemId: primary.id,
-      bbox: primary.bbox && primary.bbox.length === 4 ? primary.bbox : null,
-      unionBbox: unionBboxes(chosenList),
-      acquiredAtUtc: primary.properties?.datetime ?? null,
-      cloudCoverPct,
-      highCloud,
-      tileUrl: itemsPayload[0].tileUrl,
-      mosaicSearchId,
-      mosaicTileUrl,
-      items: itemsPayload,
-      granuleCount: itemsPayload.length,
+  const responsePayload = {
+    collection,
+    mode: modeRaw,
+    itemId: primary.id,
+    bbox: primary.bbox && primary.bbox.length === 4 ? primary.bbox : null,
+    unionBbox: unionBboxes(chosenList),
+    acquiredAtUtc: primary.properties?.datetime ?? null,
+    cloudCoverPct,
+    highCloud,
+    tileUrl: itemsPayload[0].tileUrl,
+    mosaicSearchId,
+    mosaicTileUrl,
+    items: itemsPayload,
+    granuleCount: itemsPayload.length,
+    cacheHit: mosaicCacheHit,
+  };
+  cacheSet(searchCache, searchCacheKey, responsePayload, SEARCH_TTL_MS);
+
+  return NextResponse.json(responsePayload, {
+    headers: {
+      "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+      "X-Neton-Source": "mpc-stac",
     },
-    {
-      headers: {
-        "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
-        "X-Neton-Source": "mpc-stac",
-      },
-    },
-  );
+  });
 }
 
 function validateTileCoords(params: URLSearchParams): { z: number; x: number; y: number } | null {

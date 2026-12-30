@@ -404,6 +404,85 @@ export interface BundleManifest {
   artifacts: Record<string, ArtifactEntry>;
 }
 
+export interface AssetMaskFeatureProperties {
+  feature_id: string;
+  roi_id: string;
+  prior_class: string;
+  source: string;
+  h3_r7: string | null;
+  area_m2: number;
+  mask_quality: "HIGH" | "PARTIAL" | "FALLBACK_H3";
+}
+
+export interface AssetMasksGeoJson {
+  type: "FeatureCollection";
+  properties?: Record<string, unknown>;
+  features: Array<{
+    type: "Feature";
+    id?: string;
+    properties: AssetMaskFeatureProperties;
+    geometry: {
+      type: "Polygon" | "MultiPolygon";
+      coordinates: unknown;
+    };
+  }>;
+}
+
+export interface VisionDetectionProperties {
+  detection_id: string;
+  roi_id: string;
+  detector_type: string;
+  bbox: [number, number, number, number];
+  h3_r7: string;
+  confidence: number;
+  z_score: number | null;
+  metric_value: number;
+  metric_unit: string;
+  sensor_source: string;
+  sensors: string[];
+  corroborated: boolean;
+  warmup?: boolean;
+  ais_status: "ais_matched" | "dark_candidate" | "unmatched_no_ais_coverage" | "not_applicable";
+  ais_coverage?: "COVERED" | "NO_COVERAGE" | "NOT_APPLICABLE";
+  evidence_sha256: string;
+  valid_from: string;
+  ingested_at: string;
+  linked_edge_hint: string | null;
+  metadata?: Record<string, string | number | boolean | null>;
+}
+
+export interface VisionDetectionsGeoJson {
+  type: "FeatureCollection";
+  properties?: Record<string, unknown>;
+  features: Array<{
+    type: "Feature";
+    id?: string;
+    properties: VisionDetectionProperties;
+    geometry: {
+      type: "Point";
+      coordinates: [number, number];
+    };
+  }>;
+}
+
+export interface VisionSummaryPayload {
+  schema_version: string;
+  generated_at_utc: string;
+  tv_utc: string;
+  tk_utc: string;
+  rois_processed: string[];
+  mask_quality_by_roi: Record<string, "HIGH" | "PARTIAL" | "FALLBACK_H3">;
+  counts_by_detector: Record<string, number>;
+  counts_by_roi: Record<string, number>;
+  corroborated_count: number;
+  dark_vessel_candidates: number;
+  detections_count: number;
+  elapsed_s: number;
+  rss_peak_mb: number;
+  gpu_status: string;
+  tier2_status: string;
+}
+
 export interface NetonBundle {
   manifest: BundleManifest | null;
   rois: RoisPayload | null;
@@ -415,4 +494,7 @@ export interface NetonBundle {
   layers: LiveLayersPayload | null;
   health: SensorHealthPayload | null;
   market: MarketShadowPayload | null;
+  assetMasks?: AssetMasksGeoJson | null;
+  visionDetections?: VisionDetectionsGeoJson | null;
+  visionSummary?: VisionSummaryPayload | null;
 }
