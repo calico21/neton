@@ -1,5 +1,5 @@
 /**
- * Pure orbital & geospatial helpers for the NETON v7 CesiumJS globe.
+ * Pure orbital & geospatial helpers for the Neton v7 CesiumJS globe.
  * Zero DOM / window / Cesium runtime dependencies so it is 100% SSR-safe.
  */
 
@@ -7,33 +7,34 @@ import * as satellite from "satellite.js";
 import type { SatRec } from "satellite.js";
 import type { EdgeChannel, OverpassEvent, SurpriseEvent, TleRecord } from "@/lib/types";
 
+// Muted, disciplined industrial palette (zero neon glow)
 export const SENSOR_COLORS: Record<TleRecord["sensor_class"], string> = {
-  SAR_C: "#38BDF8", // cyan
-  OPTICAL_MSI: "#10B981", // emerald
-  THERMAL_TIRS: "#F59E0B", // amber
-  ATMOS_TROPOMI: "#A78BFA", // purple
-  VIIRS_THERMAL: "#FB923C", // orange
+  SAR_C: "#6C9BC2", // desaturated steel blue
+  OPTICAL_MSI: "#6B9E78", // muted sage
+  THERMAL_TIRS: "#B89352", // matte amber
+  ATMOS_TROPOMI: "#8E8AA8", // muted slate-violet
+  VIIRS_THERMAL: "#B57A57", // muted rust
 };
 
 export const EDGE_CHANNEL_COLORS: Record<EdgeChannel, string> = {
-  supply_volume: "#38BDF8",
-  input_cost: "#F59E0B",
-  freight_rate: "#FB923C",
-  regulatory_access: "#EF4444",
-  revenue_demand: "#10B981",
-  substitutability: "#94A3B8",
-  epistemic: "#A78BFA",
+  supply_volume: "#6C9BC2",
+  input_cost: "#B89352",
+  freight_rate: "#B57A57",
+  regulatory_access: "#B85D56",
+  revenue_demand: "#6B9E78",
+  substitutability: "#6A7380",
+  epistemic: "#8E8AA8",
 };
 
 export const LAYER_STYLE: Record<
   string,
   { color: string; label: string; pixelSize: number; shape: "circle" | "diamond" | "triangle" | "square" }
 > = {
-  portwatch: { color: "#10B981", label: "PORTWATCH", pixelSize: 6, shape: "diamond" },
-  ais: { color: "#5EEAD4", label: "AIS", pixelSize: 4, shape: "circle" },
-  adsb: { color: "#FCD34D", label: "ADS-B", pixelSize: 4, shape: "triangle" },
-  asam: { color: "#FB7185", label: "ASAM", pixelSize: 7, shape: "square" },
-  firms: { color: "#FB923C", label: "FIRMS", pixelSize: 5, shape: "circle" },
+  portwatch: { color: "#6B9E78", label: "PortWatch", pixelSize: 6, shape: "diamond" },
+  ais: { color: "#679694", label: "AIS", pixelSize: 4, shape: "circle" },
+  adsb: { color: "#B89352", label: "ADS-B", pixelSize: 4, shape: "triangle" },
+  asam: { color: "#B85D56", label: "ASAM", pixelSize: 7, shape: "square" },
+  firms: { color: "#B57A57", label: "FIRMS", pixelSize: 5, shape: "circle" },
 };
 
 export interface GeodeticPoint {
@@ -56,7 +57,7 @@ export interface OrbitTrackSegments {
 }
 
 export function normalizeLonDeg(lon: number): number {
-  let wrapped = ((lon + 180) % 360 + 360) % 360 - 180;
+  let wrapped = (((lon + 180) % 360) + 360) % 360 - 180;
   if (wrapped === -180 && lon > 0) wrapped = 180;
   return wrapped;
 }
@@ -108,7 +109,7 @@ export function compileSatRecs(tles: TleRecord[]): SatRecEntry[] {
         record,
         satrec,
         shortLabel: computeShortCallsign(record.name),
-        colorHex: SENSOR_COLORS[record.sensor_class] ?? "#38BDF8",
+        colorHex: SENSOR_COLORS[record.sensor_class] ?? "#6C9BC2",
         swathRadiusMeters: Math.max(25_000, (swathKm / 2) * 1000),
       });
     } catch {
@@ -142,10 +143,6 @@ export function propagateGeodetic(satrec: SatRec, date: Date): GeodeticPoint | n
   }
 }
 
-/**
- * Splits a sequence of geodetic coordinates whenever longitude jumps > 180 deg
- * so polylines never streak across the antimeridian.
- */
 export function splitAntimeridianSegments(points: GeodeticPoint[]): GeodeticPoint[][] {
   if (points.length < 2) return [];
   const segments: GeodeticPoint[][] = [];
@@ -189,7 +186,6 @@ export function computeOrbitTracks(
     const p = propagateGeodetic(satrec, new Date(centerMs + m * 60_000));
     if (p) futurePts.push(p);
   }
-  // Ensure exact +futureMinutes endpoint if step doesn't divide evenly.
   const endPt = propagateGeodetic(satrec, new Date(centerMs + futureMinutes * 60_000));
   if (endPt && futurePts.length > 0) {
     futurePts.push(endPt);
@@ -201,10 +197,6 @@ export function computeOrbitTracks(
   };
 }
 
-/**
- * Generates spherical great-circle arc segments arched gently above the globe
- * and split cleanly across the antimeridian.
- */
 export function buildGreatCircleArc(
   lat1Deg: number,
   lon1Deg: number,
@@ -233,7 +225,6 @@ export function buildGreatCircleArc(
   if (omega < 1e-4) return [];
 
   const sinOmega = Math.sin(omega);
-  // Subtle height arch proportional to angular span (40 km .. 1,100 km).
   const peakHeightM = Math.min(1_100_000, Math.max(40_000, omega * 580_000));
 
   const points: GeodeticPoint[] = [];
@@ -278,24 +269,24 @@ export function getRoiColorHex(params: {
 }): { hex: string; label: string } {
   const { mode, event, nextPass, refMs } = params;
   if (mode === "surprise") {
-    if (!event) return { hex: "#64748B", label: "NO EVT" };
+    if (!event) return { hex: "#76808C", label: "No event" };
     const score = event.max_abs_surprise;
-    if (score >= 2.0) return { hex: "#EF4444", label: `Z ${score.toFixed(1)}` };
-    if (score >= 1.0) return { hex: "#F59E0B", label: `Z ${score.toFixed(1)}` };
-    return { hex: "#38BDF8", label: `Z ${score.toFixed(1)}` };
+    if (score >= 2.0) return { hex: "#B85D56", label: `ν ${score.toFixed(1)}` };
+    if (score >= 1.0) return { hex: "#B89352", label: `ν ${score.toFixed(1)}` };
+    return { hex: "#6C9BC2", label: `ν ${score.toFixed(1)}` };
   }
 
   const mins = computeMinutesUntilPass(nextPass, refMs);
-  if (mins === null) return { hex: "#64748B", label: "NO PASS" };
-  if (mins < 0) return { hex: "#10B981", label: "LIVE PASS" };
-  if (mins < 60) return { hex: "#10B981", label: `T-${Math.round(mins)}m` };
+  if (mins === null) return { hex: "#76808C", label: "No pass" };
+  if (mins < 0) return { hex: "#6B9E78", label: "In pass" };
+  if (mins < 60) return { hex: "#6B9E78", label: `T-${Math.round(mins)}m` };
   if (mins < 360) {
     const h = Math.floor(mins / 60);
     const m = Math.round(mins % 60);
-    return { hex: "#38BDF8", label: `T-${h}h${String(m).padStart(2, "0")}m` };
+    return { hex: "#6C9BC2", label: `T-${h}h${String(m).padStart(2, "0")}m` };
   }
   const h = Math.round(mins / 60);
-  return { hex: "#64748B", label: `T-${h}h` };
+  return { hex: "#76808C", label: `T-${h}h` };
 }
 
 export function formatUtcClock(ms: number): string {
@@ -316,7 +307,7 @@ export function formatAltKm(altMeters: number): string {
 }
 
 /**
- * Strips closing duplicate vertex and validates coordinates for Cesium PolygonHierarchy.
+ * Strips closing duplicate vertex and validates coordinates for Cesium Polygon/Polyline.
  */
 export function normalizePolygonRing(ring: [number, number][]): number[] {
   if (!ring || ring.length < 3) return [];

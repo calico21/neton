@@ -1,10 +1,25 @@
 import type { Metadata } from "next";
+import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import "./globals.css";
 
+const ibmPlexSans = IBM_Plex_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-plex-sans",
+  display: "swap",
+});
+
+const ibmPlexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-plex-mono",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "NETON v7 — Orbital World Model & Intelligence Globe",
+  title: "Neton v7 — Orbital Intelligence Globe",
   description:
-    "Bitemporal (T_v, T_k) orbital & multi-source intelligence network with real-time satellite tracking, physical EO diffs, surprise residuals, and causal supply-chain simulation.",
+    "Bitemporal (T_v, T_k) orbital and multi-source intelligence workspace with satellite pass imagery, physical EO diffs, surprise residuals, and causal supply-chain simulation.",
 };
 
 export default function RootLayout({
@@ -13,8 +28,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark">
-      <body className="bg-obsidian text-slate-100 antialiased font-sans">
+    <html
+      lang="en"
+      className={`dark ${ibmPlexSans.variable} ${ibmPlexMono.variable}`}
+    >
+      <body className="bg-canvas text-ink antialiased font-sans">
         {children}
       </body>
     </html>

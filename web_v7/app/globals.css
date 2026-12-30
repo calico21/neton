@@ -3,45 +3,112 @@
 @tailwind utilities;
 
 :root {
-  --bg-obsidian: #090c10;
-  --bg-panel: #0f141b;
-  --border-hairline: #212a36;
-  --signal-cyan: #38bdf8;
-  --signal-amber: #f59e0b;
-  --signal-crimson: #ef4444;
-  --signal-emerald: #10b981;
+  --bg-canvas: #0b0d10;
+  --bg-surface: #101317;
+  --bg-elevated: #15191f;
+  --border-rule: #22272f;
+  --border-rule-subtle: #191d24;
+  --ink-primary: #e6e9ed;
+  --ink-secondary: #8a939e;
+  --ink-dim: #5c6572;
+  --accent: #6c9bc2;
+  --signal-ok: #6b9e78;
+  --signal-warn: #b89352;
+  --signal-crit: #b85d56;
 }
 
 html,
 body {
-  background-color: #090c10;
-  color: #e5edf5;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
   overflow: hidden;
   height: 100%;
   width: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Custom hairline scrollbars */
+/* Restrained flat scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: #090c10;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #212a36;
-  border-radius: 3px;
+  background: #272d36;
+  border-radius: 2px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #363e4a;
 }
 
-/* Clean up Cesium default chrome */
+/* Clean custom range sliders (opacity, timeline scrubbers) */
+input[type="range"].neton-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+}
+input[type="range"].neton-slider::-webkit-slider-runnable-track {
+  height: 2px;
+  background: #2a313c;
+  border-radius: 1px;
+}
+input[type="range"].neton-slider::-moz-range-track {
+  height: 2px;
+  background: #2a313c;
+  border-radius: 1px;
+}
+input[type="range"].neton-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 9px;
+  height: 9px;
+  margin-top: -3.5px;
+  border-radius: 1px;
+  background: #e6e9ed;
+  border: 1px solid #0b0d10;
+  cursor: pointer;
+}
+input[type="range"].neton-slider::-moz-range-thumb {
+  width: 9px;
+  height: 9px;
+  border-radius: 1px;
+  background: #e6e9ed;
+  border: 1px solid #0b0d10;
+  cursor: pointer;
+}
+
+input[type="range"].neton-ruler::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 2px;
+  height: 14px;
+  border-radius: 0;
+  background: #e6e9ed;
+  cursor: ew-resize;
+}
+input[type="range"].neton-ruler::-moz-range-thumb {
+  width: 2px;
+  height: 14px;
+  border-radius: 0;
+  background: #e6e9ed;
+  border: none;
+  cursor: ew-resize;
+}
+
+/* Keep Cesium attribution unobtrusive and clear of bottom telemetry bar */
 .cesium-viewer-bottom {
-  opacity: 0.45 !important;
+  bottom: 36px !important;
+  left: 12px !important;
+  opacity: 0.42 !important;
   font-size: 9px !important;
+  font-family: var(--font-plex-mono), monospace !important;
 }
 .cesium-widget-credits {
-  max-width: 320px !important;
+  max-width: 340px !important;
+}
+.cesium-credit-logoContainer {
+  display: none !important;
 }

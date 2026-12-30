@@ -1,14 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  GitBranch,
-  Orbit,
-  Play,
-  RotateCcw,
-  ShieldCheck,
-  Zap,
-} from "lucide-react";
+import { Play, RotateCcw } from "lucide-react";
 import type Graph from "graphology";
 import type Sigma from "sigma";
 import type { Attributes } from "graphology-types";
@@ -35,30 +28,30 @@ export interface CausalGraphPanelProps {
 }
 
 const EDGE_CHANNEL_COLOR: Record<EdgeChannel, string> = {
-  supply_volume: "#38BDF8",
-  input_cost: "#F59E0B",
-  freight_rate: "#F97316",
-  regulatory_access: "#EF4444",
-  revenue_demand: "#10B981",
-  substitutability: "#64748B",
-  epistemic: "#A855F7",
+  supply_volume: "#6C9BC2",
+  input_cost: "#B89352",
+  freight_rate: "#B57A57",
+  regulatory_access: "#B85D56",
+  revenue_demand: "#6B9E78",
+  substitutability: "#6A7380",
+  epistemic: "#8E8AA8",
 };
 
 const EDGE_CHANNEL_LABELS: Array<{ key: EdgeChannel; label: string }> = [
-  { key: "supply_volume", label: "supply_volume" },
-  { key: "input_cost", label: "input_cost" },
-  { key: "freight_rate", label: "freight_rate" },
-  { key: "regulatory_access", label: "regulatory_access" },
-  { key: "revenue_demand", label: "revenue_demand" },
-  { key: "substitutability", label: "substitutability" },
-  { key: "epistemic", label: "epistemic" },
+  { key: "supply_volume", label: "Supply volume" },
+  { key: "input_cost", label: "Input cost" },
+  { key: "freight_rate", label: "Freight rate" },
+  { key: "regulatory_access", label: "Regulatory" },
+  { key: "revenue_demand", label: "Demand" },
+  { key: "substitutability", label: "Substitutability" },
+  { key: "epistemic", label: "Epistemic" },
 ];
 
 const QUICK_PRESETS: Array<{ label: string; nodeId: string; magnitude: number }> = [
-  { label: "CHOKE_HORMUZ -50%", nodeId: "CHOKE_HORMUZ", magnitude: -0.5 },
-  { label: "CHOKE_SUEZ -40%", nodeId: "CHOKE_SUEZ", magnitude: -0.4 },
-  { label: "TSM -35%", nodeId: "TSM", magnitude: -0.35 },
-  { label: "CHOKE_TAIWAN_STRAIT -60%", nodeId: "CHOKE_TAIWAN_STRAIT", magnitude: -0.6 },
+  { label: "Hormuz −50%", nodeId: "CHOKE_HORMUZ", magnitude: -0.5 },
+  { label: "Suez −40%", nodeId: "CHOKE_SUEZ", magnitude: -0.4 },
+  { label: "TSM −35%", nodeId: "TSM", magnitude: -0.35 },
+  { label: "Taiwan Strait −60%", nodeId: "CHOKE_TAIWAN_STRAIT", magnitude: -0.6 },
 ];
 
 type RingTier = "inner" | "middle" | "outer";
@@ -88,15 +81,15 @@ function classifyRing(node: GraphNode): RingTier {
 }
 
 function baseNodeColor(ring: RingTier): string {
-  if (ring === "inner") return "#F59E0B";
-  if (ring === "middle") return "#38BDF8";
-  return "#64748B";
+  if (ring === "inner") return "#B89352";
+  if (ring === "middle") return "#6C9BC2";
+  return "#6A7380";
 }
 
 function baseNodeSize(ring: RingTier): number {
-  if (ring === "inner") return 11;
-  if (ring === "middle") return 8.5;
-  return 6.5;
+  if (ring === "inner") return 10;
+  if (ring === "middle") return 7.5;
+  return 5.5;
 }
 
 interface PositionedNode {
@@ -107,27 +100,16 @@ interface PositionedNode {
 }
 
 function computeDeterministicLayout(nodes: GraphNode[]): PositionedNode[] {
-  const tiers: Record<RingTier, GraphNode[]> = {
-    inner: [],
-    middle: [],
-    outer: [],
-  };
-  for (const node of nodes) {
-    tiers[classifyRing(node)].push(node);
-  }
+  const tiers: Record<RingTier, GraphNode[]> = { inner: [], middle: [], outer: [] };
+  for (const node of nodes) tiers[classifyRing(node)].push(node);
 
   const sortFn = (a: GraphNode, b: GraphNode) =>
     a.cluster.localeCompare(b.cluster) || a.node_id.localeCompare(b.node_id);
-
   tiers.inner.sort(sortFn);
   tiers.middle.sort(sortFn);
   tiers.outer.sort(sortFn);
 
-  const radii: Record<RingTier, number> = {
-    inner: 1.0,
-    middle: 2.35,
-    outer: 3.85,
-  };
+  const radii: Record<RingTier, number> = { inner: 1.0, middle: 2.35, outer: 3.85 };
   const angleOffset: Record<RingTier, number> = {
     inner: -Math.PI / 2,
     middle: -Math.PI / 2 + 0.22,
@@ -211,7 +193,6 @@ export function CausalGraphPanel({
 
   const positioned = useMemo(() => computeDeterministicLayout(graph.nodes), [graph.nodes]);
 
-  // Build and mount Sigma dynamically (SSR-safe)
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -230,7 +211,8 @@ export function CausalGraphPanel({
         const g = new GraphCtor({ multi: true, type: "directed" });
         for (const p of positioned) {
           g.addNode(p.node.node_id, {
-            label: `${p.node.label} (${p.node.node_id})`,
+            label: p.node.node_id,
+            fullLabel: `${p.node.label} (${p.node.node_id})`,
             x: p.x,
             y: p.y,
             size: baseNodeSize(p.ring),
@@ -246,8 +228,8 @@ export function CausalGraphPanel({
           const key = seenEdgeKeys.has(e.edge_id) ? `${e.edge_id}_${seenEdgeKeys.size}` : e.edge_id;
           seenEdgeKeys.add(key);
           g.addDirectedEdgeWithKey(key, e.src, e.dst, {
-            size: Math.max(1.0, Math.min(3.5, 0.8 + Math.abs(e.signed_weight) * 2.2)),
-            color: EDGE_CHANNEL_COLOR[e.channel] ?? "#64748B",
+            size: Math.max(0.8, Math.min(2.6, 0.7 + Math.abs(e.signed_weight) * 1.8)),
+            color: EDGE_CHANNEL_COLOR[e.channel] ?? "#6A7380",
             channel: e.channel,
             signedWeight: e.signed_weight,
           });
@@ -257,13 +239,15 @@ export function CausalGraphPanel({
           allowInvalidContainer: true,
           renderLabels: true,
           renderEdgeLabels: false,
-          defaultNodeColor: "#38BDF8",
-          defaultEdgeColor: "#334155",
+          defaultNodeColor: "#6C9BC2",
+          defaultEdgeColor: "#2B313B",
           defaultEdgeType: "arrow",
-          labelFont: "ui-monospace, SFMono-Regular, Menlo, monospace",
-          labelSize: 10,
-          labelWeight: "500",
-          labelColor: { color: "#CBD5E1" },
+          labelFont: "IBM Plex Mono, ui-monospace, monospace",
+          labelSize: 9,
+          labelWeight: "400",
+          labelDensity: 0.7,
+          labelRenderedSizeThreshold: 7.5,
+          labelColor: { color: "#A2ABB6" },
           minCameraRatio: 0.25,
           maxCameraRatio: 2.2,
           zIndex: true,
@@ -271,33 +255,27 @@ export function CausalGraphPanel({
             const wi = whatIfRef.current;
             const hov = hoveredRef.current;
             const sel = selectedRef.current;
-            const baseSize = typeof data.size === "number" ? data.size : 7;
-            const baseColor = typeof data.color === "string" ? data.color : "#38BDF8";
+            const baseSize = typeof data.size === "number" ? data.size : 6.5;
+            const baseColor = typeof data.color === "string" ? data.color : "#6C9BC2";
 
             if (wi) {
               const delta = wi.deltaByNode[node];
               if (node === wi.shockNodeId) {
-                return {
-                  ...data,
-                  color: "#EF4444",
-                  size: 16,
-                  zIndex: 10,
-                  highlighted: true,
-                };
+                return { ...data, color: "#B85D56", size: 14, zIndex: 10, highlighted: true };
               }
               if (delta !== undefined && Math.abs(delta) > 1e-4) {
                 const mag = Math.min(1, Math.abs(delta) / Math.max(0.05, Math.abs(wi.shockMagnitude)));
                 return {
                   ...data,
-                  color: delta < 0 ? "#F59E0B" : "#10B981",
-                  size: 7.5 + mag * 7.5,
+                  color: delta < 0 ? "#B89352" : "#6B9E78",
+                  size: 6.5 + mag * 6.5,
                   zIndex: 5,
                 };
               }
               return {
                 ...data,
-                color: "#1E293B",
-                size: Math.max(4, baseSize * 0.72),
+                color: "#22272F",
+                size: Math.max(3.5, baseSize * 0.7),
                 label: hov === node || sel === node ? String(data.label ?? node) : "",
                 zIndex: 0,
               };
@@ -305,29 +283,17 @@ export function CausalGraphPanel({
 
             if (hov) {
               const connected = node === hov || g.areNeighbors(node, hov);
-              if (!connected) {
-                return {
-                  ...data,
-                  color: "#1E293B",
-                  label: "",
-                  zIndex: 0,
-                };
-              }
+              if (!connected) return { ...data, color: "#22272F", label: "", zIndex: 0 };
               return {
                 ...data,
-                color: node === hov ? "#FFFFFF" : baseColor,
-                size: node === hov ? baseSize + 3 : baseSize + 1,
+                color: node === hov ? "#E6E9ED" : baseColor,
+                size: node === hov ? baseSize + 2.5 : baseSize + 1,
                 zIndex: 5,
               };
             }
 
             if (node === sel) {
-              return {
-                ...data,
-                size: baseSize + 3,
-                highlighted: true,
-                zIndex: 6,
-              };
+              return { ...data, size: baseSize + 2.5, highlighted: true, zIndex: 6 };
             }
 
             return data;
@@ -337,58 +303,32 @@ export function CausalGraphPanel({
             const hov = hoveredRef.current;
             const src = g.source(edge);
             const dst = g.target(edge);
-            const baseColor = typeof data.color === "string" ? data.color : "#334155";
-            const baseSize = typeof data.size === "number" ? data.size : 1.2;
+            const baseColor = typeof data.color === "string" ? data.color : "#2B313B";
+            const baseSize = typeof data.size === "number" ? data.size : 1.0;
 
             if (wi) {
               const srcImpacted = wi.deltaByNode[src] !== undefined || src === wi.shockNodeId;
               const dstImpacted = wi.deltaByNode[dst] !== undefined || dst === wi.shockNodeId;
               if (srcImpacted && dstImpacted) {
-                return {
-                  ...data,
-                  color: baseColor,
-                  size: baseSize + 1.0,
-                  zIndex: 4,
-                };
+                return { ...data, color: baseColor, size: baseSize + 0.8, zIndex: 4 };
               }
-              return {
-                ...data,
-                color: "#161E29",
-                size: 0.6,
-                zIndex: 0,
-              };
+              return { ...data, color: "#171B21", size: 0.5, zIndex: 0 };
             }
 
             if (hov) {
               if (src === hov || dst === hov) {
-                return {
-                  ...data,
-                  color: baseColor,
-                  size: baseSize + 0.9,
-                  zIndex: 4,
-                };
+                return { ...data, color: baseColor, size: baseSize + 0.8, zIndex: 4 };
               }
-              return {
-                ...data,
-                color: "#161E29",
-                size: 0.6,
-                zIndex: 0,
-              };
+              return { ...data, color: "#171B21", size: 0.5, zIndex: 0 };
             }
 
             return data;
           },
         });
 
-        sigmaInstance.on("clickNode", ({ node }) => {
-          setSelectedNodeId(node);
-        });
-        sigmaInstance.on("enterNode", ({ node }) => {
-          setHoveredNodeId(node);
-        });
-        sigmaInstance.on("leaveNode", () => {
-          setHoveredNodeId(null);
-        });
+        sigmaInstance.on("clickNode", ({ node }) => setSelectedNodeId(node));
+        sigmaInstance.on("enterNode", ({ node }) => setHoveredNodeId(node));
+        sigmaInstance.on("leaveNode", () => setHoveredNodeId(null));
 
         graphRef.current = g;
         sigmaRef.current = sigmaInstance;
@@ -411,12 +351,10 @@ export function CausalGraphPanel({
     };
   }, [graph.edges, positioned]);
 
-  // Refresh Sigma display smoothly on interaction or What-If change
   useEffect(() => {
     sigmaRef.current?.refresh();
   }, [whatIfResult, selectedNodeId, hoveredNodeId]);
 
-  // Confirming/refuting next satellite overpasses for impacted ROIs
   const confirmingOverpasses = useMemo(() => {
     if (!whatIfResult || !passes) return [];
     const roiIds = new Set<string>();
@@ -431,9 +369,7 @@ export function CausalGraphPanel({
     for (const item of whatIfResult.topImpacted) {
       if (item.roiId) roiIds.add(item.roiId);
       const linked = nodeToRoiIds.get(item.nodeId);
-      if (linked) {
-        for (const rid of linked) roiIds.add(rid);
-      }
+      if (linked) for (const rid of linked) roiIds.add(rid);
     }
 
     const found: OverpassEvent[] = [];
@@ -467,116 +403,91 @@ export function CausalGraphPanel({
     : 1;
 
   return (
-    <div className="flex h-full w-full flex-col bg-obsidian text-[#E5EDF5] lg:flex-row">
-      {/* Left/Main Sigma Canvas */}
-      <div className="relative flex min-h-[380px] flex-1 flex-col border-b border-hairline lg:border-b-0 lg:border-r">
-        {/* Top Provenance & Spectral Radius Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-panel px-4 py-2">
-          <div className="flex items-center gap-2">
-            <GitBranch className="h-4 w-4 text-signalCyan" />
-            <span className="font-mono text-xs font-semibold uppercase tracking-wider text-white">
-              Causal Supply-Chain Graph
-            </span>
-            <span className="rounded border border-hairline bg-obsidian px-1.5 py-0.5 font-mono text-[10px] text-textMuted">
-              {graph.n_nodes}N · {graph.n_edges}E
+    <div className="flex h-full w-full flex-col bg-canvas text-ink lg:flex-row">
+      {/* Main Sigma Canvas */}
+      <div className="relative flex min-h-[380px] flex-1 flex-col border-b border-rule lg:border-b-0 lg:border-r">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-surface px-4 py-2">
+          <div className="flex items-baseline gap-2.5">
+            <h1 className="text-[13px] font-medium text-ink">Causal supply-chain graph</h1>
+            <span className="font-mono text-[10px] tabular-nums text-inkDim">
+              {graph.n_nodes} nodes · {graph.n_edges} edges
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
-            <span
-              className={`flex items-center gap-1 rounded border px-2 py-0.5 ${
-                spectralOk
-                  ? "border-signalEmerald/40 bg-signalEmerald/10 text-signalEmerald"
-                  : "border-signalCrimson/50 bg-signalCrimson/10 text-signalCrimson"
-              }`}
-              title="Damped Leontief spectral stability bound"
-            >
-              <ShieldCheck className="h-3 w-3" />
-              ρ(γ W_eff) = {graph.rho_w_eff.toFixed(3)} ≤ {graph.rho_cap.toFixed(2)}
+          <div className="flex flex-wrap items-center gap-4 font-mono text-[10px] tabular-nums">
+            <span className={spectralOk ? "text-ok" : "text-crit"}>
+              ρ(γ W_eff) {graph.rho_w_eff.toFixed(3)} ≤ {graph.rho_cap.toFixed(2)}
             </span>
-            <span className="rounded border border-hairline bg-obsidian px-2 py-0.5 text-[#CBD5E1]">
-              γ = {graph.gamma_damping.toFixed(2)}
-            </span>
-            <span
-              className="rounded border border-hairline bg-obsidian px-2 py-0.5 text-textMuted"
-              title={graph.source_leontief_sha256}
-            >
-              leontief:{graph.source_leontief_sha256.slice(0, 10)}…
+            <span className="text-inkMuted">γ {graph.gamma_damping.toFixed(2)}</span>
+            <span className="text-inkDim" title={graph.source_leontief_sha256}>
+              {graph.source_leontief_sha256.slice(0, 10)}
             </span>
           </div>
         </div>
 
-        {/* Sigma WebGL Container */}
-        <div className="relative flex-1 bg-[#070A0E]">
+        <div className="relative flex-1 bg-canvas">
           <div ref={containerRef} className="h-full w-full" />
           {renderError && (
-            <div className="absolute inset-0 flex items-center justify-center bg-obsidian/90 p-6 text-center">
-              <div className="max-w-md rounded border border-signalCrimson/50 bg-panel p-4 font-mono text-xs text-signalCrimson">
-                WebGL graph initialization error: {renderError}
-              </div>
+            <div className="absolute inset-0 flex items-center justify-center bg-canvas p-6 text-center font-mono text-xs text-crit">
+              WebGL graph error: {renderError}
             </div>
           )}
+        </div>
 
-          {/* Ring Tier & Channel Legend Overlay */}
-          <div className="pointer-events-none absolute bottom-3 left-3 flex max-w-[92%] flex-col gap-1.5 rounded border border-hairline bg-obsidian/90 px-2.5 py-2 font-mono text-[9px] backdrop-blur-sm">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[#CBD5E1]">
-              <span className="flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-signalAmber" />
-                Inner: Chokepoints
+        {/* Minimal flat legend bar docked cleanly below canvas */}
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-rule bg-surface px-4 py-1.5 text-[10px] text-inkMuted">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="flex items-center gap-1.5">
+                <span className="h-[5px] w-[5px] rounded-full bg-warn" />
+                Chokepoints
               </span>
-              <span className="flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-signalCyan" />
-                Middle: Orbital ROIs
+              <span className="flex items-center gap-1.5">
+                <span className="h-[5px] w-[5px] rounded-full bg-accent" />
+                Orbital ROIs
               </span>
-              <span className="flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-[#64748B]" />
-                Outer: Bottlenecks / Equities / ETFs
+              <span className="flex items-center gap-1.5">
+                <span className="h-[5px] w-[5px] rounded-full bg-[#6A7380]" />
+                Equities / ETFs
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-hairline/70 pt-1 text-textMuted">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-inkDim">
               {EDGE_CHANNEL_LABELS.map((item) => (
                 <span key={item.key} className="flex items-center gap-1">
                   <span
-                    className="h-1.5 w-3 rounded-sm"
+                    className="h-[2px] w-2.5"
                     style={{ backgroundColor: EDGE_CHANNEL_COLOR[item.key] }}
                   />
                   {item.label}
                 </span>
               ))}
             </div>
-          </div>
         </div>
       </div>
 
-      {/* Right What-If Lab Control Panel */}
-      <aside className="flex w-full shrink-0 flex-col bg-panel lg:w-[370px]">
-        <div className="border-b border-hairline bg-obsidian/70 px-4 py-2.5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-white">
-              <Zap className="h-3.5 w-3.5 text-signalAmber" />
-              <span>What-If Propagation Lab</span>
-            </div>
-            {whatIfResult && (
-              <button
-                type="button"
-                onClick={onClearWhatIf}
-                className="flex items-center gap-1 rounded border border-hairline bg-panelAlt px-2 py-0.5 font-mono text-[10px] text-textMuted hover:border-signalCyan/50 hover:text-white"
-              >
-                <RotateCcw className="h-3 w-3" />
-                Clear
-              </button>
-            )}
+      {/* Right What-If Control Dossier */}
+      <aside className="flex w-full shrink-0 flex-col bg-surface lg:w-[360px]">
+        <div className="flex items-start justify-between border-b border-rule px-5 py-3.5">
+          <div>
+            <h2 className="text-[14px] font-medium text-ink">What-if propagation</h2>
+            <p className="mt-0.5 text-[11px] text-inkDim">
+              Damped Neumann series Σ(γ W_eff)ᵏ s₀
+            </p>
           </div>
-          <p className="mt-1 text-[10px] text-textMuted">
-            Copy-on-write Neumann series Σ(γ W_eff)ᵏ s₀ — zero mutation to base graph.
-          </p>
+          {whatIfResult && (
+            <button
+              type="button"
+              onClick={onClearWhatIf}
+              className="inline-flex items-center gap-1 font-mono text-[10px] text-inkMuted hover:text-ink"
+            >
+              <RotateCcw className="h-3 w-3" strokeWidth={1.5} />
+              Clear
+            </button>
+          )}
         </div>
 
-        <div className="flex-1 space-y-4 overflow-y-auto px-4 py-3">
+        <div className="flex-1 overflow-y-auto">
           {/* Quick Presets */}
-          <div>
-            <div className="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-textMuted">
-              Quick Shock Presets
-            </div>
+          <div className="border-b border-rule px-5 py-3.5">
+            <div className="mb-2 text-[11px] font-medium text-inkMuted">Presets</div>
             <div className="grid grid-cols-2 gap-1.5">
               {QUICK_PRESETS.map((preset) => {
                 const exists = nodeIdSet.has(preset.nodeId);
@@ -590,11 +501,10 @@ export function CausalGraphPanel({
                       setMagnitude(preset.magnitude);
                       onRunWhatIf(preset.nodeId, preset.magnitude);
                     }}
-                    title={exists ? `Run ${preset.label}` : `${preset.nodeId} not in loaded graph`}
-                    className={`rounded border px-2 py-1.5 font-mono text-[10px] font-semibold transition ${
+                    className={`rounded-[2px] border px-2 py-1.5 text-left font-mono text-[11px] tabular-nums transition-colors ${
                       exists
-                        ? "border-hairline bg-obsidian text-[#E5EDF5] hover:border-signalAmber/60 hover:text-signalAmber"
-                        : "cursor-not-allowed border-hairline/50 bg-obsidian/40 text-textMuted/50"
+                        ? "border-rule bg-elevated text-ink hover:border-inkDim"
+                        : "cursor-not-allowed border-ruleSubtle text-inkDim/50"
                     }`}
                   >
                     {preset.label}
@@ -604,23 +514,23 @@ export function CausalGraphPanel({
             </div>
           </div>
 
-          {/* Node Picker & Magnitude Slider */}
-          <div className="space-y-2.5 rounded border border-hairline bg-obsidian/70 p-3">
+          {/* Node Picker & Slider */}
+          <div className="space-y-3 border-b border-rule px-5 py-4">
             <div>
               <label
                 htmlFor="whatif-node-select"
-                className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-textMuted"
+                className="mb-1.5 block text-[11px] text-inkMuted"
               >
-                Shock Origin Node
+                Shock origin node
               </label>
               <select
                 id="whatif-node-select"
                 value={selectedNodeId}
                 onChange={(e) => setSelectedNodeId(e.target.value)}
-                className="w-full rounded border border-hairline bg-panel px-2 py-1.5 font-mono text-[11px] text-white outline-none focus:border-signalCyan"
+                className="w-full rounded-[2px] border border-rule bg-canvas px-2.5 py-1.5 font-mono text-[11px] text-ink outline-none focus:border-accent"
               >
                 {groupedNodes.inner.length > 0 && (
-                  <optgroup label="Chokepoints (Inner Ring)">
+                  <optgroup label="Chokepoints">
                     {groupedNodes.inner.map((n) => (
                       <option key={n.node_id} value={n.node_id}>
                         {n.node_id} — {n.label}
@@ -629,7 +539,7 @@ export function CausalGraphPanel({
                   </optgroup>
                 )}
                 {groupedNodes.middle.length > 0 && (
-                  <optgroup label="Orbital ROIs (Middle Ring)">
+                  <optgroup label="Orbital ROIs">
                     {groupedNodes.middle.map((n) => (
                       <option key={n.node_id} value={n.node_id}>
                         {n.node_id} — {n.label}
@@ -638,7 +548,7 @@ export function CausalGraphPanel({
                   </optgroup>
                 )}
                 {groupedNodes.outer.length > 0 && (
-                  <optgroup label="Bottlenecks / Equities / ETFs (Outer Ring)">
+                  <optgroup label="Bottlenecks / Equities / ETFs">
                     {groupedNodes.outer.map((n) => (
                       <option key={n.node_id} value={n.node_id}>
                         {n.node_id} — {n.label}
@@ -650,15 +560,11 @@ export function CausalGraphPanel({
             </div>
 
             <div>
-              <div className="mb-1 flex items-center justify-between font-mono text-[10px]">
-                <span className="uppercase tracking-wider text-textMuted">Shock Magnitude s₀</span>
+              <div className="mb-1.5 flex items-baseline justify-between text-[11px]">
+                <span className="text-inkMuted">Magnitude s₀</span>
                 <span
-                  className={`font-semibold ${
-                    magnitude < 0
-                      ? "text-signalCrimson"
-                      : magnitude > 0
-                        ? "text-signalEmerald"
-                        : "text-textMuted"
+                  className={`font-mono tabular-nums ${
+                    magnitude < 0 ? "text-crit" : magnitude > 0 ? "text-ok" : "text-inkMuted"
                   }`}
                 >
                   {magnitude >= 0 ? "+" : ""}
@@ -672,64 +578,52 @@ export function CausalGraphPanel({
                 step={0.05}
                 value={magnitude}
                 onChange={(e) => setMagnitude(Number(e.target.value))}
-                className="h-1.5 w-full cursor-pointer accent-signalCyan"
+                className="neton-slider h-1 w-full cursor-pointer bg-rule"
               />
-              <div className="mt-0.5 flex justify-between font-mono text-[9px] text-textMuted">
-                <span>-1.00</span>
-                <span>0.00</span>
-                <span>+1.00</span>
-              </div>
             </div>
 
             <button
               type="button"
               disabled={!selectedNodeId}
               onClick={() => onRunWhatIf(selectedNodeId, magnitude)}
-              className="flex w-full items-center justify-center gap-1.5 rounded border border-signalCyan/60 bg-signalCyan/15 px-3 py-1.5 font-mono text-[11px] font-semibold text-signalCyan transition hover:bg-signalCyan/25 disabled:opacity-40"
+              className="flex w-full items-center justify-center gap-1.5 rounded-[2px] border border-accent bg-accent/15 px-3 py-1.5 text-[12px] font-medium text-ink transition-colors hover:bg-accent/25 disabled:opacity-40"
             >
-              <Play className="h-3.5 w-3.5" />
-              <span>Simulate Shock</span>
+              <Play className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <span>Run simulation</span>
             </button>
           </div>
 
-          {/* Ranked Impact Output */}
+          {/* Results */}
           {!whatIfResult ? (
-            <div className="rounded border border-dashed border-hairline bg-obsidian/50 px-3 py-5 text-center font-mono text-[11px] text-textMuted">
-              Select a node and magnitude or click a preset to propagate damped shock Δx.
-            </div>
+            <p className="px-5 py-6 text-[12px] text-inkDim">
+              Select an origin node and magnitude to propagate damped shock Δx across the supply graph.
+            </p>
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-2 font-mono text-[10px]">
-                <div className="rounded border border-hairline bg-obsidian/80 p-2">
-                  <div className="text-[9px] uppercase text-textMuted">Total |Δx|</div>
-                  <div className="mt-0.5 text-sm font-semibold text-signalAmber">
-                    {whatIfResult.totalAbsPropagation.toFixed(3)}
-                  </div>
-                </div>
-                <div className="rounded border border-hairline bg-obsidian/80 p-2">
-                  <div className="text-[9px] uppercase text-textMuted">Seed / γ used</div>
-                  <div className="mt-0.5 truncate text-[11px] font-semibold text-white">
-                    {whatIfResult.shockNodeId} · {whatIfResult.gammaUsed.toFixed(2)}
-                  </div>
-                </div>
+              <div className="flex items-center justify-between border-b border-rule px-5 py-3 font-mono text-[11px] tabular-nums">
+                <span>
+                  <span className="text-inkDim">Total |Δx| </span>
+                  <span className="text-warn">{whatIfResult.totalAbsPropagation.toFixed(3)}</span>
+                </span>
+                <span className="text-inkMuted">
+                  {whatIfResult.shockNodeId} · γ {whatIfResult.gammaUsed.toFixed(2)}
+                </span>
               </div>
 
-              <div>
-                <div className="mb-1.5 flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-[#CBD5E1]">
-                  <span>Ranked Impacted Nodes (Δx)</span>
-                  <span className="text-textMuted">{whatIfResult.topImpacted.length}</span>
+              <div className="border-b border-rule px-5 py-4">
+                <div className="mb-2 flex items-baseline justify-between">
+                  <h3 className="text-[12px] font-medium text-ink">Impacted nodes</h3>
+                  <span className="font-mono text-[10px] tabular-nums text-inkDim">
+                    {whatIfResult.topImpacted.length}
+                  </span>
                 </div>
-                <div className="space-y-1">
+                <div className="divide-y divide-ruleSubtle">
                   {whatIfResult.topImpacted.map((item) => {
                     const widthPct = Math.max(
-                      4,
+                      3,
                       Math.min(100, (Math.abs(item.deltaX) / maxImpactAbs) * 100),
                     );
                     const isNeg = item.deltaX < 0;
-                    const rowClass =
-                      "w-full rounded border border-hairline bg-obsidian/80 px-2 py-1.5 text-left transition " +
-                      (item.roiId ? "hover:border-signalCyan/50 cursor-pointer" : "cursor-default");
-
                     return (
                       <button
                         key={item.nodeId}
@@ -737,31 +631,27 @@ export function CausalGraphPanel({
                         onClick={() => {
                           if (item.roiId) onSelectRoi(item.roiId);
                         }}
-                        className={rowClass}
+                        className={`block w-full py-2 text-left transition-colors ${
+                          item.roiId ? "cursor-pointer hover:bg-elevated/60" : "cursor-default"
+                        }`}
                       >
-                        <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
-                          <span className="truncate font-semibold text-white">
+                        <div className="flex items-baseline justify-between gap-2 font-mono text-[11px]">
+                          <span className="truncate text-ink">
                             {item.nodeId}
-                            {item.roiId && (
-                              <span className="ml-1.5 text-[9px] text-signalCyan">ROI</span>
-                            )}
+                            {item.roiId && <span className="ml-1.5 text-[10px] text-accent">ROI</span>}
                           </span>
-                          <span
-                            className={`shrink-0 font-semibold ${
-                              isNeg ? "text-signalCrimson" : "text-signalEmerald"
-                            }`}
-                          >
+                          <span className={`shrink-0 tabular-nums ${isNeg ? "text-crit" : "text-ok"}`}>
                             {item.deltaX >= 0 ? "+" : ""}
                             {item.deltaX.toFixed(4)}
                           </span>
                         </div>
-                        <div className="mt-1 h-1 w-full overflow-hidden rounded bg-panel">
+                        <div className="mt-1.5 h-[2px] w-full bg-elevated">
                           <div
-                            className={`h-full ${isNeg ? "bg-signalCrimson/80" : "bg-signalEmerald/80"}`}
+                            className={`h-full ${isNeg ? "bg-crit" : "bg-ok"}`}
                             style={{ width: `${widthPct}%` }}
                           />
                         </div>
-                        <div className="mt-0.5 truncate text-[9px] text-textMuted">
+                        <div className="mt-1 truncate text-[10px] text-inkDim">
                           {item.label} · {item.nodeType}
                         </div>
                       </button>
@@ -770,48 +660,46 @@ export function CausalGraphPanel({
                 </div>
               </div>
 
-              {/* Next Confirming/Refuting Satellite Overpasses */}
-              <div>
-                <div className="mb-1.5 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-signalCyan">
-                  <Orbit className="h-3.5 w-3.5" />
-                  <span>Next Overpasses to Confirm/Refute</span>
-                </div>
+              <div className="px-5 py-4">
+                <h3 className="mb-2 text-[12px] font-medium text-ink">
+                  Confirming overpasses
+                </h3>
                 {confirmingOverpasses.length === 0 ? (
-                  <div className="rounded border border-dashed border-hairline bg-obsidian/50 px-2.5 py-3 font-mono text-[10px] text-textMuted">
-                    No scheduled overpasses matched impacted ROIs in current horizon.
-                  </div>
+                  <p className="text-[12px] text-inkDim">
+                    No scheduled overpasses matched impacted ROIs.
+                  </p>
                 ) : (
-                  <div className="space-y-1.5">
+                  <div className="divide-y divide-ruleSubtle">
                     {confirmingOverpasses.map((p) => (
                       <button
                         key={p.pass_id}
                         type="button"
                         onClick={() => onSelectRoi(p.roi_id)}
-                        className="w-full rounded border border-hairline bg-obsidian/80 px-2.5 py-2 text-left transition hover:border-signalCyan/50"
+                        className="block w-full py-2 text-left transition-colors hover:bg-elevated/60"
                       >
-                        <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
-                          <span className="truncate font-semibold text-white">
+                        <div className="flex items-baseline justify-between gap-2 text-[12px]">
+                          <span className="truncate font-medium text-ink">
                             {roiNameById.get(p.roi_id) ?? p.roi_id}
                           </span>
                           <span
-                            className={`shrink-0 rounded border px-1 py-0.2 text-[8px] font-semibold ${
+                            className={`shrink-0 font-mono text-[10px] ${
                               p.recommended_modality === "FORCE_SAR_S5P"
-                                ? "border-signalAmber/50 bg-signalAmber/10 text-signalAmber"
+                                ? "text-warn"
                                 : p.recommended_modality === "OPTICAL_OK"
-                                  ? "border-signalEmerald/50 bg-signalEmerald/10 text-signalEmerald"
-                                  : "border-hairline bg-panelAlt text-textMuted"
+                                  ? "text-ok"
+                                  : "text-inkDim"
                             }`}
                           >
-                            {p.recommended_modality}
+                            {p.recommended_modality === "FORCE_SAR_S5P" ? "SAR" : "Optical"}
                           </span>
                         </div>
-                        <div className="mt-1 flex items-center justify-between font-mono text-[9px] text-textMuted">
+                        <div className="mt-0.5 flex items-center justify-between font-mono text-[10px] tabular-nums text-inkDim">
                           <span>{p.satellite_name}</span>
                           <span>
-                            {formatUtcShort(p.tca_utc)} · cloud{" "}
+                            {formatUtcShort(p.tca_utc).slice(5, 16)} ·{" "}
                             {p.cloud_cover_forecast_pct !== null
-                              ? `${Math.round(p.cloud_cover_forecast_pct)}%`
-                              : "N/A"}
+                              ? `${Math.round(p.cloud_cover_forecast_pct)}% cloud`
+                              : "n/a"}
                           </span>
                         </div>
                       </button>

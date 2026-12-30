@@ -2,17 +2,7 @@
 
 import dynamic from "next/dynamic";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Activity,
-  Clock,
-  Globe2,
-  Layers,
-  Network,
-  Radio,
-  Satellite,
-  ShieldAlert,
-  TrendingUp,
-} from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import {
   formatRelativeAge,
   formatUtcShort,
@@ -27,6 +17,8 @@ import type {
   SurpriseEvent,
 } from "@/lib/types";
 import { simulateClientWhatIf, type WhatIfResult } from "@/lib/whatif_math";
+import type { ChipDisplayMode } from "@/components/globe/chip_mosaic";
+import type { OrbitalGlobeFocusTarget } from "@/components/globe/OrbitalGlobe";
 import { RoiDrawer } from "@/components/inspector/RoiDrawer";
 import { SatellitePanel } from "@/components/inspector/SatellitePanel";
 import { CausalGraphPanel } from "@/components/graph/CausalGraphPanel";
@@ -39,8 +31,8 @@ const OrbitalGlobe = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-full w-full items-center justify-center bg-obsidian text-xs font-mono text-textMuted">
-        INITIALIZING 3D WGS-84 ORBITAL ENGINE...
+      <div className="flex h-full w-full items-center justify-center bg-canvas font-mono text-[11px] text-inkDim">
+        Loading orbital engine…
       </div>
     ),
   },
@@ -49,8 +41,11 @@ const OrbitalGlobe = dynamic(
 type ActiveTab = "globe" | "graph" | "health" | "market";
 
 const DEFAULT_LAYERS: Record<string, boolean> = {
+  chips: true,
   h3: true,
   arcs: true,
+  orbits: true,
+  swaths: true,
   portwatch: true,
   ais: true,
   adsb: true,
@@ -58,39 +53,53 @@ const DEFAULT_LAYERS: Record<string, boolean> = {
   firms: true,
 };
 
-const LAYER_META: Array<{ key: string; label: string; color: string }> = [
-  { key: "h3", label: "H3 ROI Polygons", color: "bg-signalCyan" },
-  { key: "arcs", label: "Leontief Supply Arcs", color: "bg-sky-400" },
-  { key: "portwatch", label: "PortWatch Chokepoints", color: "bg-emerald-400" },
-  { key: "ais", label: "Digitraffic AIS (Baltic)", color: "bg-teal-300" },
-  { key: "adsb", label: "ADS-B Aircraft", color: "bg-amber-300" },
-  { key: "asam", label: "NGA ASAM Alerts", color: "bg-rose-400" },
-  { key: "firms", label: "FIRMS Thermal (VIIRS)", color: "bg-orange-400" },
+const LAYER_META: Array<{ key: string; label: string; dot: string }> = [
+  { key: "chips", label: "Satellite chips (R2)", dot: "#E6E9ED" },
+  { key: "h3", label: "ROI boundaries", dot: "#6C9BC2" },
+  { key: "arcs", label: "Supply arcs", dot: "#5B7E9D" },
+  { key: "orbits", label: "Orbit tracks", dot: "#6B9E78" },
+  { key: "portwatch", label: "PortWatch chokepoints", dot: "#6B9E78" },
+  { key: "ais", label: "Digitraffic AIS", dot: "#679694" },
+  { key: "adsb", label: "ADS-B aircraft", dot: "#B89352" },
+  { key: "asam", label: "ASAM maritime alerts", dot: "#B85D56" },
+  { key: "firms", label: "FIRMS thermal", dot: "#B57A57" },
 ];
+
+const CHIP_MODES: Array<{ id: ChipDisplayMode; label: string }> = [
+  { id: "auto", label: "Auto" },
+  { id: "rgb", label: "RGB" },
+  { id: "swir", label: "SWIR" },
+  { id: "diff", label: "DIFF" },
+];
+
+const LEFT_RAIL_WIDTH_PX = 268;
+const RIGHT_DRAWER_WIDTH_PX = 480;
 
 export function TerminalShell() {
   const [bundle, setBundle] = useState<NetonBundle | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<ActiveTab>("globe");
+  const [leftRailOpen, setLeftRailOpen] = useState(true);
   const [enabledLayers, setEnabledLayers] = useState<Record<string, boolean>>(DEFAULT_LAYERS);
+  const [chipMode, setChipMode] = useState<ChipDisplayMode>("auto");
+  const [chipOpacity, setChipOpacity] = useState<number>(0.92);
+  const [mosaicStats, setMosaicStats] = useState<{ rendered: number; total: number }>({
+    rendered: 0,
+    total: 0,
+  });
   const [roiColorMode, setRoiColorMode] = useState<"surprise" | "countdown">("surprise");
   const [selectedRoiId, setSelectedRoiId] = useState<string | null>(null);
   const [selectedNoradId, setSelectedNoradId] = useState<number | null>(null);
   const [detections, setDetections] = useState<RoiDetectionsPayload | null>(null);
   const [whatIfResult, setWhatIfResult] = useState<WhatIfResult | null>(null);
-  const [focusTarget, setFocusTarget] = useState<{
-    lat: number;
-    lon: number;
-    altMeters?: number;
-    nonce: number;
-  } | null>(null);
+  const [focusTarget, setFocusTarget] = useState<OrbitalGlobeFocusTarget | null>(null);
 
   // Dual-time state
   const [liveMode, setLiveMode] = useState(true);
   const [tVCutoff, setTVCutoff] = useState<string>("");
   const [tKCutoff, setTKCutoff] = useState<string>("");
 
-  // Refresh bundle on mount
+  // Load bundle on mount + best-effort live proxy refresh
   useEffect(() => {
     let active = true;
     (async () => {
@@ -109,7 +118,6 @@ export function TerminalShell() {
       setTKCutoff(maxTk);
       setLoading(false);
 
-      // Background live proxy refresh for TLEs & layers (best-effort, zero crash)
       try {
         const [tlesRes, layersRes] = await Promise.allSettled([
           fetch("/api/live/tles"),
@@ -137,7 +145,6 @@ export function TerminalShell() {
     };
   }, []);
 
-  // Load ROI detections when ROI selected
   useEffect(() => {
     if (!selectedRoiId) {
       setDetections(null);
@@ -166,10 +173,7 @@ export function TerminalShell() {
       "",
     [events, bundle],
   );
-  const tKMax = useMemo(
-    () => bundle?.manifest?.generated_at_utc || "",
-    [bundle],
-  );
+  const tKMax = useMemo(() => bundle?.manifest?.generated_at_utc || "", [bundle]);
 
   // Bitemporal resolution: select latest version with observed_published_at_utc <= tKCutoff
   // BEFORE dropping retractions and BEFORE filtering acquired_at_utc <= tVCutoff.
@@ -184,7 +188,11 @@ export function TerminalShell() {
       const pubMs = new Date(ev.observed_published_at_utc).getTime();
       if (pubMs <= tkMs) {
         const existing = byEvent.get(ev.event_id);
-        if (!existing || new Date(ev.observed_published_at_utc).getTime() >= new Date(existing.observed_published_at_utc).getTime()) {
+        if (
+          !existing ||
+          new Date(ev.observed_published_at_utc).getTime() >=
+            new Date(existing.observed_published_at_utc).getTime()
+        ) {
           byEvent.set(ev.event_id, ev);
         }
       }
@@ -244,10 +252,17 @@ export function TerminalShell() {
       setActiveTab("globe");
       const r = rois.find((x) => x.roi_id === roiId);
       if (r) {
-        setFocusTarget({ lat: r.lat, lon: r.lon, altMeters: 420_000, nonce: Date.now() });
+        setFocusTarget({
+          lat: r.lat,
+          lon: r.lon,
+          bbox: r.bbox,
+          leftInsetPx: leftRailOpen ? LEFT_RAIL_WIDTH_PX : 0,
+          rightInsetPx: RIGHT_DRAWER_WIDTH_PX,
+          nonce: Date.now(),
+        });
       }
     },
-    [rois],
+    [rois, leftRailOpen],
   );
 
   const handleSelectSatellite = useCallback((noradId: number) => {
@@ -283,53 +298,42 @@ export function TerminalShell() {
   const occludedCount = bundle?.chips?.optical_occluded_count ?? 0;
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-obsidian text-slate-100">
-      {/* Top Mission-Control Header */}
-      <header className="flex h-11 shrink-0 items-center justify-between border-b border-hairline bg-panel px-3">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex h-2 w-2 rounded-full bg-signalCyan shadow-[0_0_8px_#38BDF8]" />
-            <span className="font-mono text-xs font-bold tracking-[0.18em] text-slate-100">
-              NETON <span className="text-signalCyan">v7</span>
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-canvas text-ink">
+      {/* Thin Top Bar (42px) */}
+      <header className="flex h-[42px] shrink-0 items-center justify-between border-b border-rule bg-surface px-3.5">
+        <div className="flex h-full items-center gap-6">
+          <div className="flex items-baseline gap-2">
+            <span className="text-[13px] font-semibold tracking-[-0.01em] text-ink">
+              Neton
             </span>
-            <span className="hidden rounded border border-hairline bg-obsidian px-1.5 py-0.5 font-mono text-[10px] text-textMuted sm:inline">
-              ORBITAL WORLD MODEL
-            </span>
+            <span className="font-mono text-[11px] text-inkDim">v7</span>
           </div>
 
-          <nav className="ml-2 flex items-center gap-1">
+          <nav className="flex h-full items-center gap-5">
             {(
               [
-                { id: "globe", label: "Orbital Globe", icon: Globe2 },
-                { id: "graph", label: "Causal Graph", icon: Network },
-                { id: "health", label: "Sensor Health", icon: Activity },
-                { id: "market", label: "Market Shadow", icon: TrendingUp },
+                { id: "globe", label: "Orbital Globe" },
+                { id: "graph", label: "Causal Graph" },
+                { id: "health", label: "Sensor Health" },
+                { id: "market", label: "Market Shadow" },
               ] as const
             ).map((tab) => {
-              const Icon = tab.icon;
-              const isMarket = tab.id === "market";
               const active = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-1.5 rounded px-2.5 py-1 font-mono text-[11px] transition-colors ${
-                    isMarket ? "ml-2 border border-hairline/80" : ""
-                  } ${
-                    active
-                      ? isMarket
-                        ? "bg-amber-500/15 text-amber-300 border border-amber-500/40"
-                        : "bg-signalCyan/15 text-signalCyan border border-signalCyan/40"
-                      : "text-textMuted hover:bg-panelAlt hover:text-slate-200 border border-transparent"
+                  className={`relative flex h-full items-center gap-1.5 text-[12px] font-medium transition-colors ${
+                    active ? "text-ink" : "text-inkMuted hover:text-ink"
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5" />
                   <span>{tab.label}</span>
-                  {isMarket && (
-                    <span className="rounded bg-obsidian px-1 text-[9px] text-amber-400/90">
-                      RO
-                    </span>
+                  {tab.id === "market" && (
+                    <span className="font-mono text-[10px] text-inkDim">RO</span>
+                  )}
+                  {active && (
+                    <span className="absolute inset-x-0 bottom-0 h-[2px] bg-accent" />
                   )}
                 </button>
               );
@@ -337,24 +341,28 @@ export function TerminalShell() {
           </nav>
         </div>
 
-        <div className="hidden items-center gap-3 font-mono text-[10px] text-textMuted lg:flex">
-          <span className="flex items-center gap-1">
-            <Satellite className="h-3 w-3 text-signalCyan" />
-            {tles.length} SATS
+        <div className="hidden items-center gap-4 font-mono text-[11px] tabular-nums text-inkMuted lg:flex">
+          <span>
+            <span className="text-ink">{tles.length}</span>{" "}
+            <span className="text-inkDim">sats</span>
           </span>
-          <span>{rois.length} ROIs</span>
-          <span>{chipCount} CHIPS</span>
+          <span>
+            <span className="text-ink">{rois.length}</span>{" "}
+            <span className="text-inkDim">ROIs</span>
+          </span>
+          <span>
+            <span className="text-ink">{chipCount}</span>{" "}
+            <span className="text-inkDim">chips</span>
+          </span>
           {occludedCount > 0 && (
-            <span className="flex items-center gap-1 text-signalAmber">
-              <ShieldAlert className="h-3 w-3" />
-              {occludedCount} CLOUD FB
+            <span className="text-warn">
+              {occludedCount} cloud fb
             </span>
           )}
-          <span className="flex items-center gap-1 border-l border-hairline pl-3">
-            <Clock className="h-3 w-3" />
+          <span className="border-l border-rule pl-4 text-inkDim">
             {bundle?.manifest
-              ? `BUNDLE ${formatRelativeAge(bundle.manifest.generated_at_utc)} AGO`
-              : "LOADING"}
+              ? `Updated ${formatRelativeAge(bundle.manifest.generated_at_utc)} ago`
+              : "Loading"}
           </span>
         </div>
       </header>
@@ -362,150 +370,249 @@ export function TerminalShell() {
       {/* Main Workspace */}
       <div className="relative flex flex-1 overflow-hidden">
         {loading && (
-          <div className="flex h-full w-full items-center justify-center font-mono text-xs text-textMuted">
-            Loading Neton v7 orbital bundle…
+          <div className="flex h-full w-full items-center justify-center font-mono text-[11px] text-inkDim">
+            Loading Neton v7 bundle…
           </div>
         )}
 
         {!loading && activeTab === "globe" && (
           <>
-            {/* Compact Left Intelligence Rail */}
-            <aside className="z-10 flex w-60 shrink-0 flex-col border-r border-hairline bg-panel/95 backdrop-blur-sm">
-              <div className="border-b border-hairline px-3 py-2">
-                <div className="mb-1.5 flex items-center justify-between">
-                  <span className="flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-wider text-textMuted">
-                    <Layers className="h-3 w-3" /> LIVE LAYERS
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setRoiColorMode((m) => (m === "surprise" ? "countdown" : "surprise"))
-                    }
-                    className="rounded border border-hairline bg-obsidian px-1.5 py-0.5 font-mono text-[9px] text-signalCyan hover:border-signalCyan/50"
-                  >
-                    COLOR: {roiColorMode.toUpperCase()}
-                  </button>
-                </div>
-                <div className="space-y-1">
-                  {LAYER_META.map((layer) => {
-                    const snap = bundle?.layers?.layers?.[layer.key];
-                    const on = !!enabledLayers[layer.key];
-                    return (
-                      <button
-                        key={layer.key}
-                        type="button"
-                        onClick={() => toggleLayer(layer.key)}
-                        className={`flex w-full items-center justify-between rounded px-2 py-1 text-left font-mono text-[10px] transition ${
-                          on
-                            ? "bg-panelAlt text-slate-100 border border-hairline"
-                            : "text-textMuted/60 hover:bg-panelAlt/50 border border-transparent"
-                        }`}
-                      >
-                        <span className="flex items-center gap-1.5 truncate">
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${
-                              on ? layer.color : "bg-slate-600"
-                            }`}
-                          />
-                          {layer.label}
-                        </span>
-                        {snap ? (
-                          <span
-                            className={`ml-1 shrink-0 text-[9px] ${
-                              snap.status === "OK"
-                                ? "text-signalEmerald"
-                                : snap.status === "AUTH_REQUIRED"
-                                  ? "text-signalAmber"
-                                  : "text-signalCrimson"
-                            }`}
-                          >
-                            {snap.status === "OK" ? snap.item_count : snap.status.slice(0, 4)}
-                          </span>
-                        ) : null}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+            {/* Collapsible Docked Left Rail (268px) */}
+            {leftRailOpen ? (
+              <aside className="z-10 flex w-[268px] shrink-0 flex-col border-r border-rule bg-surface">
+                {/* Imagery Mosaic Mode & Opacity */}
+                <div className="border-b border-rule px-3.5 py-2.5">
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="text-[11px] font-medium text-inkMuted">
+                      Imagery mosaic
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setLeftRailOpen(false)}
+                      aria-label="Collapse sidebar"
+                      className="text-inkDim transition-colors hover:text-ink"
+                    >
+                      <PanelLeftClose className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </button>
+                  </div>
 
-              {/* Ranked ROIs by Surprise |ν| */}
-              <div className="flex flex-1 flex-col overflow-hidden">
-                <div className="flex items-center justify-between border-b border-hairline px-3 py-1.5 font-mono text-[10px] text-textMuted">
-                  <span className="flex items-center gap-1">
-                    <Radio className="h-3 w-3 text-signalAmber" /> ROI WATCHLIST
-                  </span>
-                  <span>{rois.length}</span>
-                </div>
-                <div className="flex-1 overflow-y-auto px-1.5 py-1">
-                  {[...rois]
-                    .sort((a, b) => {
-                      const sa = filteredSurpriseByRoi[a.roi_id]?.max_abs_surprise ?? -1;
-                      const sb = filteredSurpriseByRoi[b.roi_id]?.max_abs_surprise ?? -1;
-                      if (sb !== sa) return sb - sa;
-                      return a.name.localeCompare(b.name);
-                    })
-                    .map((roi) => {
-                      const ev = filteredSurpriseByRoi[roi.roi_id];
-                      const hasChip = Boolean(bundle?.chips?.pairs_by_roi?.[roi.roi_id]?.length);
-                      const isSel = selectedRoiId === roi.roi_id;
-                      const nu = ev?.max_abs_surprise ?? null;
+                  <div className="flex items-center gap-3.5 border-b border-ruleSubtle">
+                    {CHIP_MODES.map((m) => {
+                      const active = chipMode === m.id;
                       return (
                         <button
-                          key={roi.roi_id}
+                          key={m.id}
                           type="button"
-                          onClick={() => handleSelectRoi(roi.roi_id)}
-                          className={`mb-0.5 flex w-full items-center justify-between rounded px-2 py-1.5 text-left transition ${
-                            isSel
-                              ? "bg-signalCyan/15 border border-signalCyan/40"
-                              : "hover:bg-panelAlt border border-transparent"
+                          onClick={() => setChipMode(m.id)}
+                          className={`relative pb-1.5 font-mono text-[11px] transition-colors ${
+                            active ? "text-ink" : "text-inkDim hover:text-inkMuted"
                           }`}
                         >
-                          <div className="min-w-0 pr-1.5">
-                            <div className="truncate text-[11px] font-medium text-slate-100">
-                              {roi.name}
-                            </div>
-                            <div className="flex items-center gap-1.5 font-mono text-[9px] text-textMuted">
-                              <span className="uppercase">{roi.category.slice(0, 5)}</span>
-                              {hasChip && <span className="text-signalEmerald">CHIP</span>}
-                            </div>
-                          </div>
-                          <span
-                            className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[9px] ${
-                              nu !== null && nu >= 2
-                                ? "bg-signalCrimson/20 text-signalCrimson"
-                                : nu !== null && nu >= 1
-                                  ? "bg-signalAmber/20 text-signalAmber"
-                                  : nu !== null
-                                    ? "bg-signalCyan/15 text-signalCyan"
-                                    : "bg-obsidian text-textMuted"
-                            }`}
-                          >
-                            {nu !== null ? `ν${nu.toFixed(1)}` : "—"}
-                          </span>
+                          {m.label}
+                          {active && (
+                            <span className="absolute inset-x-0 bottom-[-1px] h-[1.5px] bg-accent" />
+                          )}
                         </button>
                       );
                     })}
-                </div>
-              </div>
+                  </div>
 
-              {whatIfResult && (
-                <div className="border-t border-signalCrimson/40 bg-signalCrimson/10 px-3 py-2 font-mono text-[10px]">
-                  <div className="flex items-center justify-between text-signalCrimson">
-                    <span>WHAT-IF ACTIVE</span>
+                  <div className="mt-2.5 flex items-center gap-2.5">
+                    <span className="text-[11px] text-inkDim">Opacity</span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={Math.round(chipOpacity * 100)}
+                      onChange={(e) => setChipOpacity(Number(e.target.value) / 100)}
+                      aria-label="Chip overlay opacity"
+                      className="neton-slider h-1 flex-1 cursor-pointer bg-rule"
+                    />
+                    <span className="w-8 text-right font-mono text-[10px] tabular-nums text-inkMuted">
+                      {Math.round(chipOpacity * 100)}%
+                    </span>
+                  </div>
+                  <div className="mt-1 font-mono text-[10px] tabular-nums text-inkDim">
+                    {mosaicStats.rendered}/{mosaicStats.total} scenes · oldest under newest
+                  </div>
+                </div>
+
+                {/* Layer Toggles (flat, divider-free rows) */}
+                <div className="border-b border-rule px-3.5 py-2.5">
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <span className="text-[11px] font-medium text-inkMuted">Layers</span>
                     <button
                       type="button"
-                      onClick={() => setWhatIfResult(null)}
-                      className="underline hover:text-white"
+                      onClick={() =>
+                        setRoiColorMode((m) => (m === "surprise" ? "countdown" : "surprise"))
+                      }
+                      className="font-mono text-[10px] text-accent transition-colors hover:text-ink"
                     >
-                      CLEAR
+                      {roiColorMode === "surprise" ? "By surprise" : "By overpass"}
                     </button>
                   </div>
-                  <div className="mt-0.5 truncate text-slate-200">
-                    {whatIfResult.shockNodeId} ({Math.round(whatIfResult.shockMagnitude * 100)}%)
+                  <div className="space-y-0.5">
+                    {LAYER_META.map((layer) => {
+                      const snap = bundle?.layers?.layers?.[layer.key];
+                      const on = enabledLayers[layer.key] !== false;
+                      return (
+                        <button
+                          key={layer.key}
+                          type="button"
+                          onClick={() => toggleLayer(layer.key)}
+                          className={`flex w-full items-center justify-between rounded-[2px] px-1.5 py-1 text-left text-[12px] transition-colors ${
+                            on
+                              ? "text-ink hover:bg-elevated"
+                              : "text-inkDim hover:bg-elevated/60 hover:text-inkMuted"
+                          }`}
+                        >
+                          <span className="flex items-center gap-2 truncate">
+                            <span
+                              className="h-[5px] w-[5px] shrink-0 rounded-full transition-opacity"
+                              style={{
+                                backgroundColor: on ? layer.dot : "#3D4552",
+                                opacity: on ? 1 : 0.7,
+                              }}
+                            />
+                            <span className="truncate">{layer.label}</span>
+                          </span>
+                          {snap && (
+                            <span
+                              className={`ml-2 shrink-0 font-mono text-[10px] tabular-nums ${
+                                snap.status === "OK"
+                                  ? "text-inkMuted"
+                                  : snap.status === "AUTH_REQUIRED"
+                                    ? "text-warn"
+                                    : "text-crit"
+                              }`}
+                            >
+                              {snap.status === "OK" ? snap.item_count : snap.status === "AUTH_REQUIRED" ? "key" : "off"}
+                            </span>
+                          )}
+                          {!snap && layer.key === "chips" && (
+                            <span className="ml-2 shrink-0 font-mono text-[10px] tabular-nums text-inkMuted">
+                              {chipCount}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-              )}
-            </aside>
+
+                {/* ROI Watchlist (1px horizontal dividers, zero cards) */}
+                <div className="flex flex-1 flex-col overflow-hidden">
+                  <div className="flex items-center justify-between border-b border-rule px-3.5 py-2">
+                    <span className="text-[11px] font-medium text-inkMuted">
+                      Watchlist
+                    </span>
+                    <span className="font-mono text-[10px] tabular-nums text-inkDim">
+                      {rois.length} ROIs
+                    </span>
+                  </div>
+                  <div className="flex-1 overflow-y-auto">
+                    <div className="divide-y divide-ruleSubtle">
+                      {[...rois]
+                        .sort((a, b) => {
+                          const sa = filteredSurpriseByRoi[a.roi_id]?.max_abs_surprise ?? -1;
+                          const sb = filteredSurpriseByRoi[b.roi_id]?.max_abs_surprise ?? -1;
+                          if (sb !== sa) return sb - sa;
+                          return a.name.localeCompare(b.name);
+                        })
+                        .map((roi) => {
+                          const ev = filteredSurpriseByRoi[roi.roi_id];
+                          const pairs = bundle?.chips?.pairs_by_roi?.[roi.roi_id] ?? [];
+                          const hasChip = pairs.length > 0;
+                          const isOccluded = pairs.some((p) => p.optical_occluded);
+                          const isSel = selectedRoiId === roi.roi_id;
+                          const nu = ev?.max_abs_surprise ?? null;
+                          const dotColor =
+                            nu !== null && nu >= 2
+                              ? "#B85D56"
+                              : nu !== null && nu >= 1
+                                ? "#B89352"
+                                : hasChip
+                                  ? isOccluded
+                                    ? "#B89352"
+                                    : "#6B9E78"
+                                  : "#3D4552";
+
+                          return (
+                            <button
+                              key={roi.roi_id}
+                              type="button"
+                              onClick={() => handleSelectRoi(roi.roi_id)}
+                              className={`relative flex w-full items-center justify-between gap-2 px-3.5 py-2 text-left transition-colors ${
+                                isSel ? "bg-elevated" : "hover:bg-elevated/60"
+                              }`}
+                            >
+                              {isSel && (
+                                <span className="absolute inset-y-0 left-0 w-[2px] bg-accent" />
+                              )}
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                  <span
+                                    className="h-[5px] w-[5px] shrink-0 rounded-full"
+                                    style={{ backgroundColor: dotColor }}
+                                  />
+                                  <span className="truncate text-[12px] font-medium text-ink">
+                                    {roi.name}
+                                  </span>
+                                </div>
+                                <div className="mt-0.5 pl-[11px] font-mono text-[10px] text-inkDim">
+                                  {roi.country} · {roi.category.replace("_", " ")}
+                                  {hasChip ? " · EO" : ""}
+                                </div>
+                              </div>
+                              <span
+                                className={`shrink-0 font-mono text-[11px] tabular-nums ${
+                                  nu !== null && nu >= 2
+                                    ? "text-crit"
+                                    : nu !== null && nu >= 1
+                                      ? "text-warn"
+                                      : nu !== null
+                                        ? "text-ink"
+                                        : "text-inkDim"
+                                }`}
+                              >
+                                {nu !== null ? nu.toFixed(1) : "—"}
+                              </span>
+                            </button>
+                          );
+                        })}
+                    </div>
+                  </div>
+                </div>
+
+                {whatIfResult && (
+                  <div className="border-t border-rule bg-elevated px-3.5 py-2 text-[11px]">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium text-crit">Shock simulation active</span>
+                      <button
+                        type="button"
+                        onClick={() => setWhatIfResult(null)}
+                        className="font-mono text-[10px] text-inkMuted hover:text-ink"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                    <div className="mt-0.5 truncate font-mono text-[10px] tabular-nums text-inkMuted">
+                      {whatIfResult.shockNodeId} · {Math.round(whatIfResult.shockMagnitude * 100)}%
+                    </div>
+                  </div>
+                )}
+              </aside>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setLeftRailOpen(true)}
+                aria-label="Expand sidebar"
+                className="absolute left-3 top-3 z-20 flex items-center gap-1.5 border border-rule bg-surface px-2.5 py-1.5 text-[11px] text-inkMuted transition-colors hover:text-ink"
+              >
+                <PanelLeftOpen className="h-3.5 w-3.5" strokeWidth={1.5} />
+                <span>Layers</span>
+              </button>
+            )}
 
             {/* Full-Bleed 3D Orbital Globe */}
             <main className="relative flex-1 overflow-hidden">
@@ -513,10 +620,16 @@ export function TerminalShell() {
                 rois={rois}
                 tles={tles}
                 passes={bundle?.passes ?? null}
+                chips={bundle?.chips ?? null}
                 surprise={effectiveSurprise}
                 graph={bundle?.graph ?? null}
                 layers={bundle?.layers ?? null}
                 enabledLayers={enabledLayers}
+                chipMode={chipMode}
+                chipOpacity={chipOpacity}
+                liveMode={liveMode}
+                tVCutoff={tVCutoff}
+                tKCutoff={tKCutoff}
                 roiColorMode={roiColorMode}
                 selectedRoiId={selectedRoiId}
                 selectedNoradId={selectedNoradId}
@@ -525,11 +638,12 @@ export function TerminalShell() {
                 focusTarget={focusTarget}
                 onSelectRoi={handleSelectRoi}
                 onSelectSatellite={handleSelectSatellite}
+                onMosaicStats={setMosaicStats}
               />
 
-              {/* Right Contextual Drawer */}
+              {/* Right Contextual Dossier Inspector */}
               {selectedRoi && (
-                <div className="absolute right-0 top-0 z-20 h-full w-full max-w-[490px] border-l border-hairline bg-panel/95 shadow-2xl backdrop-blur-md">
+                <div className="absolute right-0 top-0 z-20 h-full w-full max-w-[480px] border-l border-rule bg-surface">
                   <RoiDrawer
                     roi={selectedRoi}
                     chipPairs={bundle?.chips?.pairs_by_roi?.[selectedRoi.roi_id] ?? []}
@@ -544,7 +658,7 @@ export function TerminalShell() {
               )}
 
               {selectedSat && (
-                <div className="absolute right-0 top-0 z-20 h-full w-full max-w-[390px] border-l border-hairline bg-panel/95 shadow-2xl backdrop-blur-md">
+                <div className="absolute right-0 top-0 z-20 h-full w-full max-w-[400px] border-l border-rule bg-surface">
                   <SatellitePanel
                     satellite={selectedSat}
                     passes={selectedSatPasses}
@@ -573,8 +687,8 @@ export function TerminalShell() {
         )}
 
         {!loading && activeTab === "graph" && !bundle?.graph && (
-          <div className="flex h-full w-full items-center justify-center font-mono text-xs text-textMuted">
-            Causal graph payload not available in active bundle ({formatUtcShort(bundle?.manifest?.generated_at_utc)}).
+          <div className="flex h-full w-full items-center justify-center font-mono text-[11px] text-inkDim">
+            Causal graph unavailable ({formatUtcShort(bundle?.manifest?.generated_at_utc)}).
           </div>
         )}
 
@@ -595,7 +709,7 @@ export function TerminalShell() {
         )}
       </div>
 
-      {/* Bottom Bitemporal Time-Travel Bar */}
+      {/* Compact Bottom Dual-Time Ruler (48px) */}
       <TimeTravelBar
         events={events}
         tVMax={tVMax}

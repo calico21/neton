@@ -3,21 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { useEffect, useMemo, useState } from "react";
-import {
-  Activity,
-  AlertTriangle,
-  CheckCircle2,
-  CloudOff,
-  Crosshair,
-  ExternalLink,
-  FileText,
-  Layers,
-  MapPin,
-  Orbit,
-  Scale,
-  X,
-  Zap,
-} from "lucide-react";
+import { ExternalLink, X, Zap } from "lucide-react";
 import { formatUtcShort, resolveArtifactUrl } from "@/lib/data_client";
 import type {
   AssertionRelation,
@@ -41,58 +27,30 @@ export interface RoiDrawerProps {
   onClose: () => void;
 }
 
-const BAND_ORDER = ["rgb", "swir", "diff", "sar_vv"] as const;
-type ComparatorBand = (typeof BAND_ORDER)[number];
+type ComparatorTab = "auto" | "rgb" | "swir" | "diff" | "sar_vv";
 
-const BAND_LABEL: Record<ComparatorBand, string> = {
-  rgb: "RGB",
-  swir: "SWIR",
-  diff: "DIFF",
-  sar_vv: "SAR_VV",
+const COMP_TABS: Array<{ id: ComparatorTab; label: string }> = [
+  { id: "auto", label: "Auto" },
+  { id: "rgb", label: "RGB" },
+  { id: "swir", label: "SWIR" },
+  { id: "diff", label: "DIFF" },
+  { id: "sar_vv", label: "SAR" },
+];
+
+const RELATION_TEXT: Record<AssertionRelation, { label: string; cls: string }> = {
+  CORROBORATES: { label: "Corroborates", cls: "text-ok" },
+  CONTRADICTS: { label: "Contradicts", cls: "text-crit" },
+  NEUTRAL: { label: "Neutral", cls: "text-inkMuted" },
 };
 
-const RELATION_STYLE: Record<AssertionRelation, string> = {
-  CORROBORATES: "border-signalEmerald/50 bg-signalEmerald/10 text-signalEmerald",
-  CONTRADICTS: "border-signalCrimson/50 bg-signalCrimson/10 text-signalCrimson",
-  NEUTRAL: "border-hairline bg-panelAlt text-textMuted",
+const CONFIDENCE_TEXT: Record<PhysicalFeatureRecord["confidence"], string> = {
+  HIGH: "text-ok",
+  MEDIUM: "text-accent",
+  LOW: "text-warn",
+  OCCLUDED: "text-crit",
 };
 
-const CONFIDENCE_STYLE: Record<PhysicalFeatureRecord["confidence"], string> = {
-  HIGH: "border-signalEmerald/40 bg-signalEmerald/10 text-signalEmerald",
-  MEDIUM: "border-signalCyan/40 bg-signalCyan/10 text-signalCyan",
-  LOW: "border-signalAmber/40 bg-signalAmber/10 text-signalAmber",
-  OCCLUDED: "border-signalCrimson/40 bg-signalCrimson/10 text-signalCrimson",
-};
-
-const STANDARD_FALLBACK_MODALITIES = [
-  "SAR_VV_VH",
-  "NO2_PLUME",
-  "FIRMS_VIIRS",
-  "OPEN_METEO",
-] as const;
-
-function getAvailableBands(pair: ChipPair | null): ComparatorBand[] {
-  if (!pair) return [];
-  const available: ComparatorBand[] = [];
-  for (const band of BAND_ORDER) {
-    if (band === "diff") {
-      if (
-        pair.diff_overlay_path ||
-        pair.latest_chip.overlay_paths.diff ||
-        pair.previous_chip.overlay_paths.diff
-      ) {
-        available.push("diff");
-      }
-      continue;
-    }
-    if (pair.latest_chip.overlay_paths[band] || pair.previous_chip.overlay_paths[band]) {
-      available.push(band);
-    }
-  }
-  return available;
-}
-
-function AcGaugeBar({ ch }: { ch: ChannelPrediction }) {
+function AcGaugeRow({ ch }: { ch: ChannelPrediction }) {
   const vals = [ch.aci_low, ch.aci_high, ch.y_hat, ch.persistence_y_hat];
   if (ch.y_obs !== null) vals.push(ch.y_obs);
   if (ch.climatology_y_hat !== null) vals.push(ch.climatology_y_hat);
@@ -103,7 +61,6 @@ function AcGaugeBar({ ch }: { ch: ChannelPrediction }) {
   const minVal = rawMin - pad;
   const maxVal = rawMax + pad;
   const span = Math.max(maxVal - minVal, 1e-6);
-
   const pct = (v: number) => Math.max(0, Math.min(100, ((v - minVal) / span) * 100));
 
   const bandLeft = pct(Math.min(ch.aci_low, ch.aci_high));
@@ -111,100 +68,92 @@ function AcGaugeBar({ ch }: { ch: ChannelPrediction }) {
   const yHatPct = pct(ch.y_hat);
   const persistPct = pct(ch.persistence_y_hat);
   const obsPct = ch.y_obs !== null ? pct(ch.y_obs) : null;
-  const obsInside =
-    ch.y_obs !== null && ch.y_obs >= ch.aci_low && ch.y_obs <= ch.aci_high;
+  const obsInside = ch.y_obs !== null && ch.y_obs >= ch.aci_low && ch.y_obs <= ch.aci_high;
 
   return (
-    <div className="rounded border border-hairline bg-obsidian/80 p-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-[11px] font-semibold text-white">{ch.channel}</span>
+    <div className="py-2.5">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-[12px] font-medium text-ink">{ch.channel}</span>
         {ch.surprise_score !== null ? (
           <span
-            className={`rounded border px-1.5 py-0.5 font-mono text-[9px] font-semibold ${
+            className={`font-mono text-[11px] tabular-nums ${
               Math.abs(ch.surprise_score) >= 2.0
-                ? "border-signalCrimson/50 bg-signalCrimson/10 text-signalCrimson"
+                ? "text-crit"
                 : Math.abs(ch.surprise_score) >= 1.0
-                  ? "border-signalAmber/50 bg-signalAmber/10 text-signalAmber"
-                  : "border-signalEmerald/40 bg-signalEmerald/10 text-signalEmerald"
+                  ? "text-warn"
+                  : "text-ok"
             }`}
           >
-            S = {ch.surprise_score >= 0 ? "+" : ""}
+            S {ch.surprise_score >= 0 ? "+" : ""}
             {ch.surprise_score.toFixed(2)}
           </span>
         ) : (
-          <span className="rounded border border-hairline bg-panelAlt px-1.5 py-0.5 font-mono text-[9px] text-textMuted">
-            PRE_PASS
-          </span>
+          <span className="font-mono text-[10px] text-inkDim">Pre-pass</span>
         )}
       </div>
 
-      {/* Horizontal visual bar gauge */}
-      <div className="relative mt-3 h-5 w-full rounded border border-hairline/70 bg-panel">
-        {/* ACI prediction interval */}
+      {/* Flat horizontal ACI range track */}
+      <div className="relative mt-2 h-3 w-full bg-elevated">
         <div
-          className="absolute top-1 bottom-1 rounded-sm border border-signalCyan/50 bg-signalCyan/20"
-          style={{
-            left: `${bandLeft}%`,
-            width: `${Math.max(1.5, bandRight - bandLeft)}%`,
-          }}
+          className="absolute inset-y-0.5 bg-accent/25"
+          style={{ left: `${bandLeft}%`, width: `${Math.max(1.5, bandRight - bandLeft)}%` }}
           title={`ACI [${ch.aci_low.toFixed(3)}, ${ch.aci_high.toFixed(3)}]`}
         />
-        {/* Persistence baseline tick */}
         <div
-          className="absolute top-0.5 bottom-0.5 w-0.5 bg-[#64748B]"
+          className="absolute inset-y-0 w-px bg-inkDim"
           style={{ left: `${persistPct}%` }}
-          title={`Persistence y_hat: ${ch.persistence_y_hat.toFixed(3)}`}
+          title={`Persistence: ${ch.persistence_y_hat.toFixed(3)}`}
         />
-        {/* Model y_hat tick */}
         <div
-          className="absolute top-0 bottom-0 w-0.5 bg-signalCyan"
+          className="absolute inset-y-0 w-[2px] bg-accent"
           style={{ left: `${yHatPct}%` }}
-          title={`Model y_hat: ${ch.y_hat.toFixed(3)}`}
+          title={`Model forecast: ${ch.y_hat.toFixed(3)}`}
         />
-        {/* Observed y_obs marker */}
         {obsPct !== null && (
           <div
-            className={`absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rotate-45 border border-obsidian ${
-              obsInside ? "bg-signalEmerald" : "bg-signalCrimson"
+            className={`absolute top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full ${
+              obsInside ? "bg-ok" : "bg-crit"
             }`}
             style={{ left: `${obsPct}%` }}
-            title={`Observed y_obs: ${ch.y_obs?.toFixed(3)} (${obsInside ? "IN_BAND" : "OUT_OF_BAND"})`}
+            title={`Observed: ${ch.y_obs?.toFixed(3)}`}
           />
         )}
       </div>
 
-      <div className="mt-2 grid grid-cols-3 gap-x-2 gap-y-1 font-mono text-[10px]">
-        <div>
-          <span className="text-textMuted">y_hat </span>
-          <span className="text-signalCyan">{ch.y_hat.toFixed(3)}</span>
-        </div>
-        <div>
-          <span className="text-textMuted">y_obs </span>
-          <span className={ch.y_obs === null ? "text-textMuted" : obsInside ? "text-signalEmerald" : "text-signalCrimson"}>
+      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 font-mono text-[10px] tabular-nums text-inkMuted">
+        <span>
+          <span className="text-inkDim">ŷ </span>
+          <span className="text-accent">{ch.y_hat.toFixed(3)}</span>
+          <span className="mx-1.5 text-inkDim">·</span>
+          <span className="text-inkDim">obs </span>
+          <span className={ch.y_obs === null ? "text-inkDim" : obsInside ? "text-ok" : "text-crit"}>
             {ch.y_obs !== null ? ch.y_obs.toFixed(3) : "—"}
           </span>
-        </div>
-        <div>
-          <span className="text-textMuted">ν </span>
-          <span className="text-[#E5EDF5]">
+          <span className="mx-1.5 text-inkDim">·</span>
+          <span className="text-inkDim">ν </span>
+          <span className="text-ink">
             {ch.nu_residual !== null
               ? `${ch.nu_residual >= 0 ? "+" : ""}${ch.nu_residual.toFixed(3)}`
               : "—"}
           </span>
-        </div>
-        <div className="col-span-2">
-          <span className="text-textMuted">ACI </span>
-          <span className="text-[#CBD5E1]">
-            [{ch.aci_low.toFixed(3)}, {ch.aci_high.toFixed(3)}]
-          </span>
-        </div>
-        <div>
-          <span className="text-textMuted">pers </span>
-          <span className="text-[#94A3B8]">{ch.persistence_y_hat.toFixed(3)}</span>
-        </div>
+        </span>
+        <span className="text-inkDim">
+          [{ch.aci_low.toFixed(2)}, {ch.aci_high.toFixed(2)}]
+        </span>
       </div>
     </div>
   );
+}
+
+interface ResolvedComparator {
+  pair: ChipPair;
+  bandLabel: string;
+  prevRel: string | null;
+  latestRel: string | null;
+  canSwipe: boolean;
+  prevLabel: string;
+  latestLabel: string;
+  note: string;
 }
 
 export function RoiDrawer({
@@ -217,541 +166,480 @@ export function RoiDrawer({
   onInjectShock,
   onClose,
 }: RoiDrawerProps) {
-  const [selectedPairIdx, setSelectedPairIdx] = useState(0);
+  const [tab, setTab] = useState<ComparatorTab>("auto");
   const [splitPct, setSplitPct] = useState(50);
-
-  const safePairIdx = selectedPairIdx < chipPairs.length ? selectedPairIdx : 0;
-  const activePair = chipPairs.length > 0 ? chipPairs[safePairIdx] : null;
-  const availableBands = useMemo(() => getAvailableBands(activePair), [activePair]);
-
-  const [selectedBand, setSelectedBand] = useState<ComparatorBand>(
-    availableBands[0] ?? "rgb",
-  );
+  const [expandedProv, setExpandedProv] = useState<string | null>(null);
+  const [showFullDossierSha, setShowFullDossierSha] = useState(false);
 
   useEffect(() => {
-    setSelectedPairIdx(0);
+    setTab("auto");
     setSplitPct(50);
+    setExpandedProv(null);
+    setShowFullDossierSha(false);
   }, [roi.roi_id]);
 
-  useEffect(() => {
-    if (availableBands.length > 0 && !availableBands.includes(selectedBand)) {
-      setSelectedBand(availableBands[0]);
+  // Which comparator tabs have actual imagery across ANY pair for this ROI
+  const tabAvailability = useMemo(() => {
+    const avail = new Set<ComparatorTab>();
+    if (chipPairs.length > 0) avail.add("auto");
+    for (const pair of chipPairs) {
+      if (pair.latest_chip.overlay_paths.rgb || pair.previous_chip.overlay_paths.rgb) {
+        avail.add("rgb");
+      }
+      if (pair.latest_chip.overlay_paths.swir || pair.previous_chip.overlay_paths.swir) {
+        avail.add("swir");
+      }
+      if (pair.latest_chip.overlay_paths.sar_vv || pair.previous_chip.overlay_paths.sar_vv) {
+        avail.add("sar_vv");
+      }
+      if (
+        pair.diff_overlay_path ||
+        pair.latest_chip.overlay_paths.diff ||
+        pair.previous_chip.overlay_paths.diff
+      ) {
+        avail.add("diff");
+      }
     }
-  }, [availableBands, selectedBand]);
+    return avail;
+  }, [chipPairs]);
+
+  const resolved: ResolvedComparator | null = useMemo(() => {
+    if (chipPairs.length === 0) return null;
+    const opticalPair = chipPairs.find((p) => p.sensor !== "SAR_C") ?? null;
+    const sarPair = chipPairs.find((p) => p.sensor === "SAR_C") ?? null;
+
+    if (tab === "auto") {
+      // Clear optical first; if occluded and SAR exists, use SAR; else fall back to optical SWIR/RGB
+      if (opticalPair && !opticalPair.optical_occluded && opticalPair.latest_chip.overlay_paths.rgb) {
+        return {
+          pair: opticalPair,
+          bandLabel: "Auto · RGB",
+          prevRel: opticalPair.previous_chip.overlay_paths.rgb ?? null,
+          latestRel: opticalPair.latest_chip.overlay_paths.rgb,
+          canSwipe: Boolean(opticalPair.previous_chip.overlay_paths.rgb),
+          prevLabel: `T_t−1  ${formatUtcShort(opticalPair.previous_chip.acquired_at_utc).slice(0, 10)}`,
+          latestLabel: `T_t  ${formatUtcShort(opticalPair.latest_chip.acquired_at_utc).slice(0, 10)}`,
+          note: "Clear optical capture prioritized",
+        };
+      }
+      if (sarPair && sarPair.latest_chip.overlay_paths.sar_vv) {
+        return {
+          pair: sarPair,
+          bandLabel: "Auto · SAR VV",
+          prevRel: sarPair.previous_chip.overlay_paths.sar_vv ?? null,
+          latestRel: sarPair.latest_chip.overlay_paths.sar_vv,
+          canSwipe: Boolean(sarPair.previous_chip.overlay_paths.sar_vv),
+          prevLabel: `T_t−1  ${formatUtcShort(sarPair.previous_chip.acquired_at_utc).slice(0, 10)}`,
+          latestLabel: `T_t  ${formatUtcShort(sarPair.latest_chip.acquired_at_utc).slice(0, 10)}`,
+          note: opticalPair?.optical_occluded
+            ? "Optical occluded — showing cloud-piercing SAR"
+            : "SAR capture active",
+        };
+      }
+      if (opticalPair) {
+        const latestCloudy = opticalPair.optical_occluded;
+        const prevClear = !opticalPair.previous_chip.optical_occluded && Boolean(opticalPair.previous_chip.overlay_paths.rgb);
+        if (latestCloudy && prevClear) {
+          // Compare previous clear RGB (left/top) against latest SWIR/RGB so user sees actual ground
+          const band = opticalPair.latest_chip.overlay_paths.swir ? "swir" : "rgb";
+          return {
+            pair: opticalPair,
+            bandLabel: `Auto · Clear vs ${band.toUpperCase()}`,
+            prevRel: opticalPair.previous_chip.overlay_paths.rgb ?? null,
+            latestRel: opticalPair.latest_chip.overlay_paths[band] ?? null,
+            canSwipe: Boolean(opticalPair.previous_chip.overlay_paths.rgb && opticalPair.latest_chip.overlay_paths[band]),
+            prevLabel: `Clear  ${formatUtcShort(opticalPair.previous_chip.acquired_at_utc).slice(0, 10)}`,
+            latestLabel: `${band.toUpperCase()}  ${formatUtcShort(opticalPair.latest_chip.acquired_at_utc).slice(0, 10)}`,
+            note: "Latest optical cloudy — paired with prior clear RGB",
+          };
+        }
+        const fallbackBand = opticalPair.latest_chip.overlay_paths.swir
+          ? "swir"
+          : opticalPair.latest_chip.overlay_paths.rgb
+            ? "rgb"
+            : null;
+        if (fallbackBand) {
+          return {
+            pair: opticalPair,
+            bandLabel: `Auto · ${fallbackBand.toUpperCase()}`,
+            prevRel: opticalPair.previous_chip.overlay_paths[fallbackBand] ?? null,
+            latestRel: opticalPair.latest_chip.overlay_paths[fallbackBand] ?? null,
+            canSwipe: Boolean(opticalPair.previous_chip.overlay_paths[fallbackBand]),
+            prevLabel: `T_t−1  ${formatUtcShort(opticalPair.previous_chip.acquired_at_utc).slice(0, 10)}`,
+            latestLabel: `T_t  ${formatUtcShort(opticalPair.latest_chip.acquired_at_utc).slice(0, 10)}`,
+            note: opticalPair.latest_chip.fallback_reason || "Fallback channel selected",
+          };
+        }
+      }
+      return null;
+    }
+
+    if (tab === "diff") {
+      const pair =
+        chipPairs.find((p) => p.sensor === "SAR_C" && p.diff_overlay_path && opticalPair?.optical_occluded) ??
+        chipPairs.find((p) => p.diff_overlay_path || p.latest_chip.overlay_paths.diff) ??
+        chipPairs[0];
+      const diffRel =
+        pair.diff_overlay_path ??
+        pair.latest_chip.overlay_paths.diff ??
+        pair.previous_chip.overlay_paths.diff ??
+        null;
+      return {
+        pair,
+        bandLabel: `DIFF · ${pair.sensor}`,
+        prevRel: null,
+        latestRel: diffRel,
+        canSwipe: false,
+        prevLabel: "",
+        latestLabel: `Delta  ${formatUtcShort(pair.latest_chip.acquired_at_utc).slice(0, 10)}`,
+        note: pair.geometry_match_note,
+      };
+    }
+
+    const pair =
+      chipPairs.find((p) => p.latest_chip.overlay_paths[tab] || p.previous_chip.overlay_paths[tab]) ??
+      null;
+    if (!pair) return null;
+    const prevRel = pair.previous_chip.overlay_paths[tab] ?? null;
+    const latestRel = pair.latest_chip.overlay_paths[tab] ?? null;
+    return {
+      pair,
+      bandLabel: tab.toUpperCase(),
+      prevRel,
+      latestRel,
+      canSwipe: Boolean(prevRel && latestRel),
+      prevLabel: `T_t−1  ${formatUtcShort(pair.previous_chip.acquired_at_utc).slice(0, 10)}`,
+      latestLabel: `T_t  ${formatUtcShort(pair.latest_chip.acquired_at_utc).slice(0, 10)}`,
+      note: pair.geometry_match_note,
+    };
+  }, [chipPairs, tab]);
 
   const opticalOccluded =
     Boolean(detections?.optical_occluded) ||
-    Boolean(activePair?.optical_occluded) ||
-    Boolean(activePair?.latest_chip.optical_occluded);
+    chipPairs.some((p) => p.sensor !== "SAR_C" && (p.optical_occluded || p.latest_chip.optical_occluded));
 
-  const activeFallbacks = useMemo(() => {
-    const s = new Set<string>();
-    for (const m of detections?.fallback_used ?? []) s.add(m.toUpperCase());
-    for (const m of activePair?.fallback_modalities ?? []) s.add(m.toUpperCase());
-    return s;
-  }, [detections, activePair]);
-
-  const prevImgRel = useMemo(() => {
-    if (!activePair) return null;
-    if (selectedBand === "diff") return null;
-    return activePair.previous_chip.overlay_paths[selectedBand] ?? null;
-  }, [activePair, selectedBand]);
-
-  const latestImgRel = useMemo(() => {
-    if (!activePair) return null;
-    if (selectedBand === "diff") {
-      return (
-        activePair.diff_overlay_path ??
-        activePair.latest_chip.overlay_paths.diff ??
-        activePair.previous_chip.overlay_paths.diff ??
-        null
-      );
-    }
-    return activePair.latest_chip.overlay_paths[selectedBand] ?? null;
-  }, [activePair, selectedBand]);
-
-  const canSwipeCompare =
-    selectedBand !== "diff" && prevImgRel !== null && latestImgRel !== null;
+  const latestOpticalCloudPct = useMemo(() => {
+    const opt = chipPairs.find((p) => p.sensor !== "SAR_C");
+    if (!opt || opt.latest_chip.cloud_fraction === null) return null;
+    return Math.round(opt.latest_chip.cloud_fraction * 100);
+  }, [chipPairs]);
 
   const shockTargetNode = roi.linked_node_ids[0] || roi.roi_id;
 
   return (
-    <aside className="flex h-full w-full max-w-[490px] flex-col border-l border-hairline bg-panel text-[#E5EDF5]">
-      {/* Header */}
-      <header className="border-b border-hairline bg-obsidian/70 px-4 py-3">
+    <aside className="flex h-full w-full flex-col bg-surface text-ink">
+      {/* Dossier Header */}
+      <header className="border-b border-rule px-5 py-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <MapPin className="h-4 w-4 shrink-0 text-signalCyan" />
-              <h2 className="truncate text-sm font-semibold text-white">{roi.name}</h2>
-            </div>
-            <div className="mt-1 flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
-              <span className="rounded border border-hairline bg-panelAlt px-1.5 py-0.5 text-signalCyan">
-                {roi.roi_id}
-              </span>
-              <span className="rounded border border-hairline bg-panelAlt px-1.5 py-0.5 uppercase text-[#CBD5E1]">
-                {roi.category.replace("_", " ")}
-              </span>
-              <span className="text-textMuted">
-                {roi.country} · {roi.region}
-              </span>
-            </div>
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-[10px] text-textMuted">
-              <span>
-                {roi.lat.toFixed(4)}°, {roi.lon.toFixed(4)}°
-              </span>
-              <span>H3 r5:{roi.h3_r5}</span>
-              <span>r7:{roi.h3_r7}</span>
-            </div>
+            <h2 className="text-[18px] font-medium leading-tight tracking-[-0.01em] text-ink">
+              {roi.name}
+            </h2>
+            <p className="mt-1 font-mono text-[11px] tabular-nums text-inkMuted">
+              {roi.category.replace("_", " ")} · {roi.country} ·{" "}
+              {roi.lat.toFixed(4)}°, {roi.lon.toFixed(4)}°
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close ROI drawer"
-            className="rounded border border-hairline bg-panelAlt p-1 text-textMuted transition hover:border-signalCyan/50 hover:text-white"
+            aria-label="Close inspector"
+            className="p-1 text-inkDim transition-colors hover:text-ink"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" strokeWidth={1.5} />
           </button>
         </div>
 
-        {/* Action Strip */}
-        <div className="mt-2.5 flex flex-wrap items-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={() => onInjectShock(shockTargetNode)}
-            className="flex items-center gap-1.5 rounded border border-signalCrimson/50 bg-signalCrimson/15 px-2.5 py-1 font-mono text-[10px] font-semibold text-signalCrimson transition hover:bg-signalCrimson/25"
+            className="inline-flex items-center gap-1.5 rounded-[3px] border border-rule bg-elevated px-2.5 py-1 text-[11px] font-medium text-ink transition-colors hover:border-crit hover:text-crit"
           >
-            <Zap className="h-3.5 w-3.5" />
-            <span>Simulate -50% Shock on Graph</span>
+            <Zap className="h-3 w-3" strokeWidth={1.5} />
+            <span>Simulate −50% shock</span>
           </button>
+
           {nextPass && (
             <button
               type="button"
               onClick={() => onSelectSatellite(nextPass.norad_id)}
-              className="flex items-center gap-1.5 rounded border border-hairline bg-panelAlt px-2 py-1 font-mono text-[10px] text-[#CBD5E1] transition hover:border-signalCyan/50 hover:text-signalCyan"
-              title="Inspect satellite"
+              className="text-[11px] text-inkMuted transition-colors hover:text-accent"
             >
-              <Orbit className="h-3 w-3 text-signalCyan" />
-              <span className="truncate">{nextPass.satellite_name}</span>
+              Next pass: <span className="font-mono text-ink">{nextPass.satellite_name}</span>
               <span
-                className={
-                  nextPass.recommended_modality === "FORCE_SAR_S5P"
-                    ? "text-signalAmber"
-                    : "text-signalEmerald"
-                }
+                className={`ml-1.5 font-mono text-[10px] ${
+                  nextPass.recommended_modality === "FORCE_SAR_S5P" ? "text-warn" : "text-ok"
+                }`}
               >
-                {nextPass.recommended_modality}
+                {nextPass.recommended_modality === "FORCE_SAR_S5P" ? "SAR" : "Optical"}
               </span>
             </button>
           )}
         </div>
       </header>
 
-      <div className="flex-1 space-y-4 overflow-y-auto px-4 py-3">
-        {/* Cloud Honesty Banner */}
+      <div className="flex-1 overflow-y-auto">
+        {/* Discreet Cloud Notice (2px left rule, zero yellow box) */}
         {opticalOccluded && (
-          <section className="rounded border border-signalAmber/60 bg-signalAmber/10 px-3 py-2.5">
-            <div className="flex items-start gap-2">
-              <CloudOff className="mt-0.5 h-4 w-4 shrink-0 text-signalAmber" />
-              <div className="min-w-0 flex-1">
-                <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-signalAmber">
-                  OPTICAL OCCLUDED — CLOUD HONESTY FALLBACK ACTIVE
-                </div>
-                <p className="mt-1 text-[11px] leading-snug text-signalAmber/90">
-                  {activePair?.latest_chip.fallback_reason ||
-                    "Optical imagery is obscured by cloud cover or haze; relying on non-optical fallback modalities."}
-                </p>
-                <div className="mt-2 flex flex-wrap gap-1.5 font-mono text-[9px]">
-                  {STANDARD_FALLBACK_MODALITIES.map((mod) => {
-                    const isReported = activeFallbacks.has(mod);
-                    return (
-                      <span
-                        key={mod}
-                        className={`rounded border px-1.5 py-0.5 ${
-                          isReported || activeFallbacks.size === 0
-                            ? "border-signalAmber/50 bg-obsidian/70 text-signalAmber"
-                            : "border-hairline bg-obsidian/40 text-textMuted"
-                        }`}
-                      >
-                        {mod}
-                      </span>
-                    );
-                  })}
-                  {Array.from(activeFallbacks)
-                    .filter(
-                      (m) =>
-                        !STANDARD_FALLBACK_MODALITIES.includes(
-                          m as (typeof STANDARD_FALLBACK_MODALITIES)[number],
-                        ),
-                    )
-                    .map((mod) => (
-                      <span
-                        key={mod}
-                        className="rounded border border-signalAmber/50 bg-obsidian/70 px-1.5 py-0.5 text-signalAmber"
-                      >
-                        {mod}
-                      </span>
-                    ))}
-                </div>
-              </div>
+          <div className="border-b border-rule px-5 py-3">
+            <div className="border-l-2 border-warn pl-3 text-[12px] leading-snug text-inkMuted">
+              <span className="font-medium text-warn">
+                Cloud cover{latestOpticalCloudPct !== null ? ` (${latestOpticalCloudPct}%)` : ""}
+              </span>
+              {" — "}
+              latest optical scene is obscured. Auto mode prioritizes prior clear imagery or cloud-piercing SAR.
             </div>
-          </section>
+          </div>
         )}
 
-        {/* Interactive Swipe Diff Comparator */}
-        <section>
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#CBD5E1]">
-              <Layers className="h-3.5 w-3.5 text-signalCyan" />
-              <span>Orbital Chip Comparator</span>
-            </div>
-            {chipPairs.length > 1 && (
-              <div className="flex items-center gap-1">
-                {chipPairs.map((pair, idx) => (
+        {/* Full-Width Swipe Comparator */}
+        <section className="border-b border-rule">
+          <div className="flex items-center justify-between border-b border-ruleSubtle px-5">
+            <div className="flex items-center gap-4">
+              {COMP_TABS.map((t) => {
+                const enabled = tabAvailability.has(t.id);
+                const active = tab === t.id;
+                return (
                   <button
-                    key={`${pair.sensor}-${idx}`}
+                    key={t.id}
                     type="button"
-                    onClick={() => setSelectedPairIdx(idx)}
-                    className={`rounded border px-1.5 py-0.5 font-mono text-[9px] transition ${
-                      idx === safePairIdx
-                        ? "border-signalCyan bg-signalCyan/15 text-signalCyan"
-                        : "border-hairline bg-obsidian text-textMuted hover:text-white"
+                    disabled={!enabled}
+                    onClick={() => {
+                      setTab(t.id);
+                      setSplitPct(50);
+                    }}
+                    className={`relative py-2.5 font-mono text-[11px] transition-colors ${
+                      !enabled
+                        ? "cursor-not-allowed text-inkDim/50"
+                        : active
+                          ? "text-ink"
+                          : "text-inkMuted hover:text-ink"
                     }`}
                   >
-                    {pair.sensor}
+                    {t.label}
+                    {active && enabled && (
+                      <span className="absolute inset-x-0 bottom-[-1px] h-[1.5px] bg-accent" />
+                    )}
                   </button>
-                ))}
-              </div>
+                );
+              })}
+            </div>
+            {resolved && (
+              <span className="font-mono text-[10px] tabular-nums text-inkDim">
+                {resolved.pair.sensor} · {resolved.pair.latest_chip.gsd_m} m GSD
+              </span>
             )}
           </div>
 
-          {!activePair ? (
-            <div className="rounded border border-dashed border-hairline bg-obsidian/60 px-4 py-7 text-center">
-              <div className="font-mono text-xs font-semibold text-signalAmber">
-                NO_RECENT_PASS
-              </div>
-              <p className="mt-1 text-[11px] text-textMuted">
-                No co-registered real satellite chip pair is available for {roi.roi_id} in the
-                current bundle. Zero synthetic placeholder imagery is rendered.
-              </p>
+          {!resolved || !resolved.latestRel ? (
+            <div className="px-5 py-10 text-center text-[12px] text-inkDim">
+              No co-registered satellite chip pair available for {roi.roi_id} in the current bundle.
             </div>
           ) : (
-            <div className="rounded border border-hairline bg-obsidian/80 p-2">
-              {/* Band switcher showing ONLY present bands */}
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1">
-                  {availableBands.map((band) => (
-                    <button
-                      key={band}
-                      type="button"
-                      onClick={() => setSelectedBand(band)}
-                      className={`rounded border px-2 py-0.5 font-mono text-[10px] font-semibold transition ${
-                        selectedBand === band
-                          ? "border-signalCyan bg-signalCyan/15 text-signalCyan"
-                          : "border-hairline bg-panel text-textMuted hover:text-white"
-                      }`}
-                    >
-                      {BAND_LABEL[band]}
-                    </button>
-                  ))}
-                  {availableBands.length === 0 && (
-                    <span className="font-mono text-[10px] text-signalAmber">
-                      NO_OVERLAY_BANDS
-                    </span>
+            <div>
+              <div className="relative aspect-[16/10] w-full overflow-hidden bg-canvas select-none">
+                <img
+                  src={resolveArtifactUrl(
+                    resolved.canSwipe && resolved.prevRel ? resolved.prevRel : resolved.latestRel,
                   )}
-                </div>
-                <span className="font-mono text-[9px] text-textMuted">
-                  {activePair.sensor} · {activePair.latest_chip.gsd_m}m GSD
-                </span>
+                  alt={`${roi.name} previous`}
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+
+                {resolved.canSwipe && (
+                  <>
+                    <img
+                      src={resolveArtifactUrl(resolved.latestRel)}
+                      alt={`${roi.name} latest`}
+                      className="absolute inset-0 h-full w-full object-cover"
+                      style={{ clipPath: `inset(0 ${100 - splitPct}% 0 0)` }}
+                    />
+                    <div
+                      className="pointer-events-none absolute inset-y-0 w-px bg-ink"
+                      style={{ left: `${splitPct}%` }}
+                    >
+                      <div className="absolute left-1/2 top-1/2 h-6 w-3 -translate-x-1/2 -translate-y-1/2 rounded-[1px] border border-ink/80 bg-canvas/90" />
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={splitPct}
+                      onChange={(e) => setSplitPct(Number(e.target.value))}
+                      aria-label="Compare before and after imagery"
+                      className="absolute inset-0 z-10 h-full w-full cursor-ew-resize opacity-0"
+                    />
+                    <span className="pointer-events-none absolute bottom-2 left-2 bg-canvas/80 px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-ink">
+                      {resolved.latestLabel}
+                    </span>
+                    <span className="pointer-events-none absolute bottom-2 right-2 bg-canvas/80 px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-inkMuted">
+                      {resolved.prevLabel}
+                    </span>
+                  </>
+                )}
+
+                {!resolved.canSwipe && (
+                  <span className="absolute bottom-2 left-2 bg-canvas/80 px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-ink">
+                    {resolved.latestLabel}
+                  </span>
+                )}
               </div>
 
-              {/* Viewport */}
-              {latestImgRel ? (
-                <div className="relative aspect-[16/10] w-full overflow-hidden rounded border border-hairline bg-[#06080B] select-none">
-                  {/* Base image: previous when swiping, else latest/diff */}
-                  <img
-                    src={resolveArtifactUrl(canSwipeCompare && prevImgRel ? prevImgRel : latestImgRel)}
-                    alt={`${roi.roi_id} ${selectedBand} base`}
-                    className="absolute inset-0 h-full w-full object-contain"
-                  />
-
-                  {/* Top clipped image: latest */}
-                  {canSwipeCompare && (
-                    <>
-                      <img
-                        src={resolveArtifactUrl(latestImgRel)}
-                        alt={`${roi.roi_id} ${selectedBand} latest`}
-                        className="absolute inset-0 h-full w-full object-contain"
-                        style={{
-                          clipPath: `inset(0 ${100 - splitPct}% 0 0)`,
-                        }}
-                      />
-                      {/* Smooth hairline divider */}
-                      <div
-                        className="pointer-events-none absolute top-0 bottom-0 w-px bg-signalCyan shadow-[0_0_6px_rgba(56,189,248,0.85)]"
-                        style={{ left: `${splitPct}%` }}
-                      >
-                        <div className="absolute top-1/2 -left-2.5 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full border border-signalCyan bg-obsidian/95 font-mono text-[9px] text-signalCyan">
-                          ↔
-                        </div>
-                      </div>
-                      <input
-                        type="range"
-                        min={0}
-                        max={100}
-                        value={splitPct}
-                        onChange={(e) => setSplitPct(Number(e.target.value))}
-                        aria-label="Swipe diff comparator"
-                        className="absolute inset-0 z-10 h-full w-full cursor-ew-resize opacity-0"
-                      />
-                      <span className="pointer-events-none absolute left-1.5 top-1.5 rounded border border-signalCyan/50 bg-obsidian/90 px-1.5 py-0.5 font-mono text-[9px] text-signalCyan">
-                        T_k: {formatUtcShort(activePair.latest_chip.acquired_at_utc)}
-                      </span>
-                      <span className="pointer-events-none absolute right-1.5 top-1.5 rounded border border-hairline bg-obsidian/90 px-1.5 py-0.5 font-mono text-[9px] text-[#CBD5E1]">
-                        T_k-1: {formatUtcShort(activePair.previous_chip.acquired_at_utc)}
-                      </span>
-                    </>
-                  )}
-
-                  {!canSwipeCompare && (
-                    <span className="absolute left-1.5 top-1.5 rounded border border-hairline bg-obsidian/90 px-1.5 py-0.5 font-mono text-[9px] text-[#CBD5E1]">
-                      {selectedBand === "diff"
-                        ? "DELTA OVERLAY"
-                        : `SINGLE_EPOCH · ${formatUtcShort(activePair.latest_chip.acquired_at_utc)}`}
-                    </span>
-                  )}
-                </div>
-              ) : (
-                <div className="flex aspect-[16/10] w-full items-center justify-center rounded border border-dashed border-hairline bg-[#06080B] font-mono text-[10px] text-textMuted">
-                  BAND_UNAVAILABLE_ON_LATEST_CHIP
-                </div>
-              )}
-
-              {/* Pair metadata & hashes */}
-              <div className="mt-2 space-y-1 font-mono text-[9px] text-textMuted">
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={
-                      activePair.pair_valid ? "text-signalEmerald" : "text-signalAmber"
-                    }
-                  >
-                    {activePair.pair_valid ? "PAIR_VALID" : "PAIR_WARN"} ·{" "}
-                    {activePair.geometry_match_note}
-                  </span>
-                  <span>
-                    cloud{" "}
-                    {activePair.latest_chip.cloud_fraction !== null
-                      ? `${Math.round(activePair.latest_chip.cloud_fraction * 100)}%`
-                      : "N/A"}
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                  <span title={activePair.previous_chip.sha256}>
-                    prev: {activePair.previous_chip.sha256.slice(0, 10)}…
-                  </span>
-                  <span title={activePair.latest_chip.sha256}>
-                    curr: {activePair.latest_chip.sha256.slice(0, 10)}…
-                  </span>
-                  {activePair.diff_sha256 && (
-                    <span title={activePair.diff_sha256}>
-                      diff: {activePair.diff_sha256.slice(0, 10)}…
-                    </span>
-                  )}
-                </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-2 font-mono text-[10px] text-inkDim">
+                <span>{resolved.bandLabel} · {resolved.note}</span>
+                <span className="tabular-nums">
+                  {resolved.pair.latest_chip.cloud_fraction !== null
+                    ? `Cloud ${Math.round(resolved.pair.latest_chip.cloud_fraction * 100)}%`
+                    : "All-weather"}
+                </span>
               </div>
             </div>
           )}
         </section>
 
-        {/* GeoJSON Detection Counts & Physical Scale Table */}
-        <section>
-          <div className="mb-2 flex items-center justify-between">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#CBD5E1]">
-              <Crosshair className="h-3.5 w-3.5 text-signalCyan" />
-              <span>Physical Detections & Scale</span>
-            </div>
+        {/* Physical Detections & Metrics Table (1px horizontal rules) */}
+        <section className="border-b border-rule px-5 py-4">
+          <div className="mb-2 flex items-baseline justify-between">
+            <h3 className="text-[12px] font-medium text-ink">Detections & metrics</h3>
             {detections && (
-              <span className="font-mono text-[10px] text-textMuted">
-                {detections.status} · {detections.physical_features.length} features
+              <span className="font-mono text-[10px] tabular-nums text-inkDim">
+                {detections.physical_features.length} features
               </span>
             )}
           </div>
 
           {!detections || detections.physical_features.length === 0 ? (
-            <div className="rounded border border-dashed border-hairline bg-obsidian/60 px-3 py-4 text-center font-mono text-[11px] text-textMuted">
-              NO_DETECTION_FEATURES — awaiting verified pass detections for this ROI.
-            </div>
+            <p className="py-3 text-[12px] text-inkDim">
+              No verified detection features attached for this ROI yet.
+            </p>
           ) : (
-            <div className="space-y-2">
-              {Object.keys(detections.summary_counts).length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {Object.entries(detections.summary_counts).map(([k, v]) => (
-                    <span
-                      key={k}
-                      className="rounded border border-hairline bg-obsidian px-2 py-0.5 font-mono text-[10px] text-[#CBD5E1]"
+            <table className="w-full border-collapse text-left">
+              <thead>
+                <tr className="border-b border-rule text-[11px] font-normal text-inkDim">
+                  <th className="py-1.5 pr-2 font-normal">Observable</th>
+                  <th className="py-1.5 px-2 text-right font-normal">Value</th>
+                  <th className="py-1.5 px-2 text-right font-normal">z</th>
+                  <th className="py-1.5 pl-2 text-right font-normal">Conf</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-ruleSubtle">
+                {detections.physical_features.map((feat) => {
+                  const isOpen = expandedProv === feat.feature_id;
+                  return (
+                    <tr
+                      key={feat.feature_id}
+                      onClick={() => setExpandedProv(isOpen ? null : feat.feature_id)}
+                      className="cursor-pointer align-top transition-colors hover:bg-elevated/60"
                     >
-                      {k}: <span className="font-semibold text-white">{v}</span>
-                    </span>
-                  ))}
-                </div>
-              )}
-              <div className="overflow-x-auto rounded border border-hairline bg-obsidian/80">
-                <table className="w-full border-collapse text-left font-mono text-[10px]">
-                  <thead className="border-b border-hairline bg-panelAlt/70 text-[9px] uppercase tracking-wider text-textMuted">
-                    <tr>
-                      <th className="px-2 py-1.5">Channel / Detector</th>
-                      <th className="px-2 py-1.5 text-right">Value</th>
-                      <th className="px-2 py-1.5 text-right">Z</th>
-                      <th className="px-2 py-1.5">Conf</th>
-                      <th className="px-2 py-1.5">Provenance</th>
+                      <td className="py-2 pr-2">
+                        <div className="text-[12px] text-ink">{feat.observable_channel}</div>
+                        <div className="text-[10px] text-inkDim">{feat.detector_name}</div>
+                        {isOpen && (
+                          <div className="mt-1.5 space-y-0.5 font-mono text-[10px] tabular-nums text-inkMuted">
+                            <div className="text-inkDim">{feat.physical_scale_note}</div>
+                            <div>T_v {formatUtcShort(feat.acquired_at_utc)}</div>
+                            <div>T_k {formatUtcShort(feat.published_at_utc)}</div>
+                            <div className="break-all text-inkDim">
+                              {feat.source_sha256}
+                            </div>
+                            <div className="text-inkDim">{feat.locator}</div>
+                          </div>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap py-2 px-2 text-right font-mono text-[11px] tabular-nums text-ink">
+                        {feat.value.toLocaleString("en-US", { maximumFractionDigits: 3 })}
+                        <span className="ml-1 text-[10px] text-inkDim">{feat.unit}</span>
+                      </td>
+                      <td
+                        className={`whitespace-nowrap py-2 px-2 text-right font-mono text-[11px] tabular-nums ${
+                          feat.z_score !== null && Math.abs(feat.z_score) >= 2
+                            ? "text-warn"
+                            : "text-inkMuted"
+                        }`}
+                      >
+                        {feat.z_score !== null
+                          ? `${feat.z_score >= 0 ? "+" : ""}${feat.z_score.toFixed(2)}`
+                          : "—"}
+                      </td>
+                      <td
+                        className={`whitespace-nowrap py-2 pl-2 text-right font-mono text-[10px] ${CONFIDENCE_TEXT[feat.confidence]}`}
+                      >
+                        {feat.confidence.toLowerCase()}
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody className="divide-y divide-hairline/70">
-                    {detections.physical_features.map((feat) => (
-                      <tr key={feat.feature_id} className="align-top hover:bg-panelAlt/40">
-                        <td className="px-2 py-1.5">
-                          <div className="font-semibold text-white">
-                            {feat.observable_channel}
-                          </div>
-                          <div className="text-[9px] text-textMuted">{feat.detector_name}</div>
-                          <div className="mt-0.5 text-[9px] leading-snug text-[#94A3B8]">
-                            {feat.physical_scale_note}
-                          </div>
-                        </td>
-                        <td className="whitespace-nowrap px-2 py-1.5 text-right text-[#E5EDF5]">
-                          {feat.value.toLocaleString(undefined, { maximumFractionDigits: 3 })}{" "}
-                          <span className="text-textMuted">{feat.unit}</span>
-                        </td>
-                        <td
-                          className={`whitespace-nowrap px-2 py-1.5 text-right ${
-                            feat.z_score !== null && Math.abs(feat.z_score) >= 2
-                              ? "text-signalAmber"
-                              : "text-[#CBD5E1]"
-                          }`}
-                        >
-                          {feat.z_score !== null
-                            ? `${feat.z_score >= 0 ? "+" : ""}${feat.z_score.toFixed(2)}`
-                            : "—"}
-                        </td>
-                        <td className="whitespace-nowrap px-2 py-1.5">
-                          <span
-                            className={`rounded border px-1 py-0.5 text-[8px] font-semibold ${CONFIDENCE_STYLE[feat.confidence]}`}
-                          >
-                            {feat.confidence}
-                          </span>
-                        </td>
-                        <td className="whitespace-nowrap px-2 py-1.5 text-[9px] text-textMuted">
-                          <div>T_v {formatUtcShort(feat.acquired_at_utc).slice(5, 16)}</div>
-                          <div>T_k {formatUtcShort(feat.published_at_utc).slice(5, 16)}</div>
-                          <div title={`${feat.source_sha256} :: ${feat.locator}`}>
-                            {feat.source_sha256.slice(0, 8)}… · {feat.locator.slice(0, 14)}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+                  );
+                })}
+              </tbody>
+            </table>
           )}
+          <div className="mt-2 font-mono text-[10px] text-inkDim">
+            Click any row to inspect full SHA-256 provenance and bitemporal stamps.
+          </div>
         </section>
 
-        {/* Prediction vs. Reality ACI Card */}
-        <section>
-          <div className="mb-2 flex items-center justify-between">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#CBD5E1]">
-              <Activity className="h-3.5 w-3.5 text-signalCyan" />
-              <span>Prediction vs. Reality (ACI)</span>
-            </div>
+        {/* Prediction vs Reality (ACI) */}
+        <section className="border-b border-rule px-5 py-4">
+          <div className="mb-1 flex items-baseline justify-between">
+            <h3 className="text-[12px] font-medium text-ink">Forecast vs observed (ACI)</h3>
             {surpriseEvent && (
-              <span className="font-mono text-[10px] text-textMuted">
-                max|S| {surpriseEvent.max_abs_surprise.toFixed(2)}
+              <span className="font-mono text-[10px] tabular-nums text-inkMuted">
+                max |S| {surpriseEvent.max_abs_surprise.toFixed(2)}
               </span>
             )}
           </div>
 
           {!surpriseEvent || surpriseEvent.channels.length === 0 ? (
-            <div className="rounded border border-dashed border-hairline bg-obsidian/60 px-3 py-4 text-center font-mono text-[11px] text-textMuted">
-              NO_SURPRISE_EVENT — awaiting pre-overpass forecast pairing.
-            </div>
+            <p className="py-3 text-[12px] text-inkDim">
+              Awaiting pre-overpass forecast pairing for this ROI.
+            </p>
           ) : (
-            <div className="space-y-2">
+            <div className="divide-y divide-ruleSubtle">
               {surpriseEvent.channels.map((ch) => (
-                <AcGaugeBar key={ch.channel} ch={ch} />
+                <AcGaugeRow key={ch.channel} ch={ch} />
               ))}
-              <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[9px] text-textMuted">
-                <span>
-                  <span className="text-signalCyan">│</span> y_hat ·{" "}
-                  <span className="text-[#64748B]">│</span> persistence ·{" "}
-                  <span className="text-signalEmerald">◆</span> y_obs (in-band) ·{" "}
-                  <span className="text-signalCrimson">◆</span> out-of-band
-                </span>
-                <span>pred {formatUtcShort(surpriseEvent.predicted_at_utc).slice(5, 16)}Z</span>
-              </div>
             </div>
           )}
         </section>
 
-        {/* Evidence & Contradiction Panel */}
+        {/* Evidence & Contradictions */}
         {surpriseEvent && (
-          <section>
-            <div className="mb-2 flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#CBD5E1]">
-                <Scale className="h-3.5 w-3.5 text-signalAmber" />
-                <span>Evidence & Contradictions</span>
-              </div>
-              <span
-                className={`rounded border px-1.5 py-0.5 font-mono text-[9px] font-semibold ${RELATION_STYLE[surpriseEvent.relation]}`}
-              >
-                {surpriseEvent.relation}
+          <section className="border-b border-rule px-5 py-4">
+            <div className="mb-3 flex items-baseline justify-between">
+              <h3 className="text-[12px] font-medium text-ink">Evidence & contradictions</h3>
+              <span className={`font-mono text-[10px] ${RELATION_TEXT[surpriseEvent.relation].cls}`}>
+                {RELATION_TEXT[surpriseEvent.relation].label}
               </span>
             </div>
 
-            <div className="mb-2 grid grid-cols-2 gap-2 font-mono text-[10px]">
-              <div className="rounded border border-hairline bg-obsidian/80 px-2.5 py-1.5">
-                <div className="text-[9px] uppercase text-textMuted">Anti-Echo Clusters</div>
-                <div className="mt-0.5 text-sm font-semibold text-white">
-                  {surpriseEvent.anti_echo_cluster_count}
-                </div>
-              </div>
-              <div className="rounded border border-hairline bg-obsidian/80 px-2.5 py-1.5">
-                <div className="text-[9px] uppercase text-textMuted">Contradiction H</div>
-                <div
-                  className={`mt-0.5 text-sm font-semibold ${
-                    surpriseEvent.contradiction_entropy_h >= 0.6
-                      ? "text-signalAmber"
-                      : "text-signalCyan"
-                  }`}
-                >
+            <div className="mb-3 flex items-center gap-6 font-mono text-[11px] tabular-nums text-inkMuted">
+              <span>
+                <span className="text-inkDim">Clusters </span>
+                <span className="text-ink">{surpriseEvent.anti_echo_cluster_count}</span>
+              </span>
+              <span>
+                <span className="text-inkDim">Entropy H </span>
+                <span className={surpriseEvent.contradiction_entropy_h >= 0.6 ? "text-warn" : "text-ink"}>
                   {surpriseEvent.contradiction_entropy_h.toFixed(3)} bits
-                </div>
-              </div>
+                </span>
+              </span>
             </div>
 
             {surpriseEvent.evidence.length === 0 ? (
-              <div className="rounded border border-dashed border-hairline bg-obsidian/60 px-3 py-3 text-center font-mono text-[10px] text-textMuted">
-                NO_QUOTE_CITATIONS_ATTACHED
-              </div>
+              <p className="text-[12px] text-inkDim">No quote citations attached.</p>
             ) : (
-              <div className="space-y-2">
+              <div className="divide-y divide-ruleSubtle">
                 {surpriseEvent.evidence.map((ev) => (
-                  <article
-                    key={ev.evidence_id}
-                    className="rounded border border-hairline bg-obsidian/80 p-2.5"
-                  >
+                  <article key={ev.evidence_id} className="py-3 first:pt-0 last:pb-0">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-mono text-[9px] font-semibold uppercase text-signalCyan">
-                            {ev.source}
-                          </span>
-                          <span
-                            className={`rounded border px-1 py-0.2 font-mono text-[8px] font-semibold ${RELATION_STYLE[ev.direction]}`}
-                          >
-                            {ev.direction}
+                        <div className="flex items-center gap-2 font-mono text-[10px]">
+                          <span className="text-inkMuted">{ev.source}</span>
+                          <span className={RELATION_TEXT[ev.direction].cls}>
+                            {RELATION_TEXT[ev.direction].label}
                           </span>
                         </div>
-                        <div className="mt-0.5 text-[11px] font-medium leading-snug text-white">
+                        <div className="mt-0.5 text-[12px] font-medium leading-snug text-ink">
                           {ev.title}
                         </div>
                       </div>
@@ -760,22 +648,20 @@ export function RoiDrawer({
                           href={ev.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="shrink-0 rounded border border-hairline bg-panel p-1 text-textMuted hover:border-signalCyan/40 hover:text-signalCyan"
-                          title="Open source citation"
+                          className="shrink-0 p-1 text-inkDim transition-colors hover:text-accent"
+                          title="Open source"
                         >
-                          <ExternalLink className="h-3 w-3" />
+                          <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
                         </a>
                       )}
                     </div>
-                    <blockquote className="mt-1.5 border-l-2 border-hairline pl-2 text-[11px] italic leading-snug text-[#CBD5E1]">
+                    <blockquote className="mt-1.5 border-l-2 border-rule pl-2.5 text-[12px] leading-relaxed text-inkMuted">
                       “{ev.verbatim_quote}”
                     </blockquote>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-[9px] text-textMuted">
-                      <span>T_v {formatUtcShort(ev.valid_at_utc).slice(0, 16)}Z</span>
-                      <span>T_k {formatUtcShort(ev.published_at_utc).slice(0, 16)}Z</span>
-                      <span title={`${ev.artifact_sha256} :: ${ev.locator}`}>
-                        sha:{ev.artifact_sha256.slice(0, 8)}…
-                      </span>
+                    <div className="mt-1.5 font-mono text-[10px] tabular-nums text-inkDim">
+                      T_v {formatUtcShort(ev.valid_at_utc).slice(0, 16)} · T_k{" "}
+                      {formatUtcShort(ev.published_at_utc).slice(0, 16)} ·{" "}
+                      {ev.artifact_sha256.slice(0, 10)}
                     </div>
                   </article>
                 ))}
@@ -784,81 +670,69 @@ export function RoiDrawer({
           </section>
         )}
 
-        {/* HypothesisDossier Viewer */}
+        {/* Hypothesis Dossier */}
         {surpriseEvent?.dossier && (
-          <section className="rounded border border-hairline bg-obsidian/80 p-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#CBD5E1]">
-                <FileText className="h-3.5 w-3.5 text-signalCyan" />
-                <span>Hypothesis Dossier</span>
-              </div>
+          <section className="px-5 py-4">
+            <div className="mb-2 flex items-baseline justify-between gap-2">
+              <h3 className="text-[12px] font-medium text-ink">Hypothesis dossier</h3>
               <span
-                className={`flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[9px] font-semibold ${
-                  surpriseEvent.dossier.badge === "LLM_VERIFIED"
-                    ? "border-signalEmerald/50 bg-signalEmerald/10 text-signalEmerald"
-                    : "border-signalCyan/50 bg-signalCyan/10 text-signalCyan"
+                className={`font-mono text-[10px] ${
+                  surpriseEvent.dossier.badge === "LLM_VERIFIED" ? "text-ok" : "text-inkMuted"
                 }`}
               >
-                {surpriseEvent.dossier.badge === "LLM_VERIFIED" ? (
-                  <CheckCircle2 className="h-3 w-3" />
-                ) : (
-                  <AlertTriangle className="h-3 w-3" />
-                )}
-                {surpriseEvent.dossier.badge}
+                {surpriseEvent.dossier.badge === "LLM_VERIFIED"
+                  ? "LLM verified"
+                  : "Deterministic template"}
               </span>
             </div>
 
-            <p className="mt-2 text-[11px] leading-relaxed text-[#E5EDF5]">
+            <p className="text-[12px] leading-relaxed text-inkMuted">
               {surpriseEvent.dossier.summary}
             </p>
 
             {surpriseEvent.dossier.key_findings.length > 0 && (
-              <div className="mt-2.5">
-                <div className="font-mono text-[9px] uppercase tracking-wider text-textMuted">
-                  Key Findings
-                </div>
-                <ul className="mt-1 space-y-1 text-[11px] text-[#CBD5E1]">
-                  {surpriseEvent.dossier.key_findings.map((finding, idx) => (
-                    <li key={idx} className="flex gap-1.5">
-                      <span className="font-mono text-signalCyan">›</span>
-                      <span>{finding}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <ul className="mt-3 space-y-1.5 text-[12px] text-ink">
+                {surpriseEvent.dossier.key_findings.map((finding, idx) => (
+                  <li key={idx} className="flex gap-2">
+                    <span className="font-mono text-inkDim">—</span>
+                    <span className="leading-snug text-inkMuted">{finding}</span>
+                  </li>
+                ))}
+              </ul>
             )}
 
             {surpriseEvent.dossier.contradictions.length > 0 && (
-              <div className="mt-2.5">
-                <div className="font-mono text-[9px] uppercase tracking-wider text-signalAmber">
-                  Contradictions
-                </div>
-                <ul className="mt-1 space-y-1 text-[11px] text-signalAmber/90">
-                  {surpriseEvent.dossier.contradictions.map((c, idx) => (
-                    <li key={idx} className="flex gap-1.5">
-                      <span className="font-mono text-signalAmber">!</span>
-                      <span>{c}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <ul className="mt-3 space-y-1.5 border-l-2 border-warn pl-3 text-[12px] text-warn">
+                {surpriseEvent.dossier.contradictions.map((c, idx) => (
+                  <li key={idx} className="leading-snug">
+                    {c}
+                  </li>
+                ))}
+              </ul>
             )}
 
-            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-hairline/70 pt-2 font-mono text-[9px] text-textMuted">
+            <button
+              type="button"
+              onClick={() => setShowFullDossierSha((v) => !v)}
+              className="mt-4 flex w-full items-center justify-between border-t border-ruleSubtle pt-2.5 text-left font-mono text-[10px] tabular-nums text-inkDim hover:text-inkMuted"
+            >
               <span>
-                {surpriseEvent.dossier.model_name
-                  ? `model: ${surpriseEvent.dossier.model_name}`
-                  : "deterministic template"}
+                {surpriseEvent.dossier.model_name || "template"} · rej{" "}
+                {(surpriseEvent.dossier.grounding_rejection_rate * 100).toFixed(1)}%
               </span>
-              <span>
-                rej {(surpriseEvent.dossier.grounding_rejection_rate * 100).toFixed(1)}% ·{" "}
-                <span title={surpriseEvent.dossier.sha256}>
-                  sha:{surpriseEvent.dossier.sha256.slice(0, 8)}…
-                </span>
+              <span className={showFullDossierSha ? "break-all pl-2" : ""}>
+                {showFullDossierSha
+                  ? surpriseEvent.dossier.sha256
+                  : `${surpriseEvent.dossier.sha256.slice(0, 12)}…`}
               </span>
-            </div>
+            </button>
           </section>
         )}
+
+        {/* Provenance footer (H3 + IDs) */}
+        <div className="border-t border-rule px-5 py-3 font-mono text-[10px] tabular-nums text-inkDim">
+          {roi.roi_id} · H3 r5 {roi.h3_r5} · r7 {roi.h3_r7}
+        </div>
       </div>
     </aside>
   );
