@@ -1,0 +1,165 @@
+{
+  "addendum_to": "docs/PROSPECTIVE_2027_V6_1_MANIFEST.md",
+  "created_at_utc": "2026-12-30T11:13:58.844779+00:00",
+  "base_git_commit": "2c92b24",
+  "winning_architecture": "V61_TITAN_FULL",
+  "hypothesis_hash": "2f14e437d38dfa3d4cbaf623",
+  "pipeline_v6_titan_py": [
+    {
+      "path": "pipeline/v6_titan/__init__.py",
+      "size_bytes": 319,
+      "sha256": "9e5485d437643f7aa33db79e274d5768e15f1f96147624ad4988f6398355b54a"
+    },
+    {
+      "path": "pipeline/v6_titan/allocator_qp.py",
+      "size_bytes": 80303,
+      "sha256": "bd4f9e79aa1d1482fc901040977162eaa82156548f42b732f665d56c66ae88de"
+    },
+    {
+      "path": "pipeline/v6_titan/allocator_v61.py",
+      "size_bytes": 70520,
+      "sha256": "a5122281414ab2d05a182de7689f66da473db84443bab5704e242a0ba03b812e"
+    },
+    {
+      "path": "pipeline/v6_titan/contracts.py",
+      "size_bytes": 11128,
+      "sha256": "ceb473fd34f4bb6478c22107732045c992d74eb6fa36ce716dc7d2742f2bf697"
+    },
+    {
+      "path": "pipeline/v6_titan/data_form345_bulk.py",
+      "size_bytes": 31233,
+      "sha256": "83ead40803176f3177e007abe77c040dfb3ad919611db73a63f2ef118034de63"
+    },
+    {
+      "path": "pipeline/v6_titan/data_macro_etfs.py",
+      "size_bytes": 61184,
+      "sha256": "88c07334190cb89294ca2b5afd4e6684ea49b0e76cdb99cb5223a151519b802d"
+    },
+    {
+      "path": "pipeline/v6_titan/data_portwatch_mf.py",
+      "size_bytes": 36973,
+      "sha256": "53ea0c492b63a5c143f179ce31423287eebae1f9bb79baef418fe64be1db74de"
+    },
+    {
+      "path": "pipeline/v6_titan/data_supplychain_equities.py",
+      "size_bytes": 79858,
+      "sha256": "a97fb867bc24b7a0d48805dbb4bdefeb6e6ecb3f993aa0bd348b401bb5a0ff86"
+    },
+    {
+      "path": "pipeline/v6_titan/engine_portwatch_kalman.py",
+      "size_bytes": 67657,
+      "sha256": "72b75595d594c75f63fd55b8555cf7d885dd8e9e8252ac0b4ed9440e016a63d9"
+    },
+    {
+      "path": "pipeline/v6_titan/engine_rough_har_online.py",
+      "size_bytes": 49267,
+      "sha256": "70509e54501440a415bc024137355e900f25eaea574afacd068b8372da0a1254"
+    },
+    {
+      "path": "pipeline/v6_titan/leontief_v6.py",
+      "size_bytes": 112041,
+      "sha256": "f2d6c240772f13efd529cf2ff889dc7f1e9b3d9a431c310791c36b7ee041ab47"
+    },
+    {
+      "path": "pipeline/v6_titan/metrics.py",
+      "size_bytes": 21381,
+      "sha256": "d69c64f0de6aeb44e5983c8cd893755222c969e574a705fe4477487f3fea141f"
+    },
+    {
+      "path": "pipeline/v6_titan/registry.py",
+      "size_bytes": 7066,
+      "sha256": "585049b10b19e882d22ebc7d20672aa6b88ad713121af18c4ef04bbdb4f6f606"
+    },
+    {
+      "path": "pipeline/v6_titan/sleeve_e2_v61.py",
+      "size_bytes": 44931,
+      "sha256": "17bfe5cfad6f780f88c895ef29250becf5ddee04ea4cec045eafb064d05ea6e3"
+    },
+    {
+      "path": "pipeline/v6_titan/sleeve_e3_v61.py",
+      "size_bytes": 49496,
+      "sha256": "bdb28e01f6157979ab6ccbce1f0b881fb88b38ec3dd54be4be3e47a9fd276a0b"
+    },
+    {
+      "path": "pipeline/v6_titan/sleeves_e6_e7.py",
+      "size_bytes": 71715,
+      "sha256": "3787cc6a4e09a89d0e17a5d5f9b406afc8032092f62544fad18ce1702ee0c910"
+    },
+    {
+      "path": "pipeline/v6_titan/sleeves_macro_vol.py",
+      "size_bytes": 44976,
+      "sha256": "5825cada67f2239f65ee5ee453d1d47ad96218ac86afd8d2df4062fd07ea6a53"
+    },
+    {
+      "path": "pipeline/v6_titan/sleeves_micro_event.py",
+      "size_bytes": 78857,
+      "sha256": "14b4f5d114392bbd364dd95afb3d265d8e2163754cb08320f21e4b0ecc3cf7e1"
+    }
+  ],
+  "prospective_logger_py": [
+    {
+      "path": "scripts/v6_titan/log_prospective_2027.py",
+      "size_bytes": 27106,
+      "sha256": "ffbdfe4f02821a43baefda9d67585485f2bcdeb9c13bb1edeca0e51bb1471c4f"
+    }
+  ],
+  "frozen_artifact_json": [
+    {
+      "path": "data/v6_titan/leontief_v6_frozen.json",
+      "size_bytes": 169683,
+      "sha256": "55923ffab3c5af765852d2ef51f648480e0700bd929ff6d2f4014b708af38128"
+    },
+    {
+      "path": "data/v6_titan/v6_1_allocator_dev_val_results.json",
+      "size_bytes": 91085,
+      "sha256": "aea5ac15b65ee0f2810799d5b46ced01a462f68bd21113fec1027642146f13df"
+    },
+    {
+      "path": "data/v6_titan/v6_1_certification_report.json",
+      "size_bytes": 117850,
+      "sha256": "e1e6638013bdbeed392ca7fe9d198e094576b4549fcd6c0a92315bfc435cb727"
+    }
+  ],
+  "frozen_artifact_parquet": [
+    {
+      "path": "data/v6_titan/macro_etfs_2010_2026.parquet",
+      "size_bytes": 72088707,
+      "sha256": "4857d0ec3e3340863311c1c48ad94948e139221d93899fb066fb1c69a3bce242"
+    },
+    {
+      "path": "data/v6_titan/supplychain_equities_2010_2026.parquet",
+      "size_bytes": 62897276,
+      "sha256": "a6bae7f5ba6327e37eef5f5e0bdb893dc3525f842547d05619df52607dd4ef4b"
+    },
+    {
+      "path": "data/v6_titan/form345_bulk_2010_2026.parquet",
+      "size_bytes": 136279,
+      "sha256": "2d23f245b2854ed9b8ace61107011dd8d28c06c69a9ab74c5672285b0ec42d0c"
+    },
+    {
+      "path": "data/v6_titan/edgar_events_2010_2026.parquet",
+      "size_bytes": 849893,
+      "sha256": "438a59002338e643be56e577bb610c2bd65b4b830d6d8488086910040660c0f4"
+    },
+    {
+      "path": "data/v6_titan/leontief_shocks_tk_audited.parquet",
+      "size_bytes": 183887,
+      "sha256": "e0841b0731bf9763f04cc2382a0d3f56e6271d9c0318ade7f8a5ab1bbb60e05b"
+    },
+    {
+      "path": "data/v6_titan/portwatch_unified_mf.parquet",
+      "size_bytes": 3462923,
+      "sha256": "7ab35db29322527d8b5a5b1c3167abc80a60b94baeb6aadbd98d159f863a7484"
+    },
+    {
+      "path": "data/v6_titan/engine_d_aci_full_2010_2026.parquet",
+      "size_bytes": 2363833,
+      "sha256": "bd564580496103f64da079c7a2cf6f491697fc36f35f29fe7006fc43da192b68"
+    },
+    {
+      "path": "data/v6_titan/v6_experiment_registry.parquet",
+      "size_bytes": 51737,
+      "sha256": "8ec128f7ab6213ba8df650d4f055bb4acf958af21c796f304aa33e4d49648b4e"
+    }
+  ]
+}
