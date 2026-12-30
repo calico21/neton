@@ -39,8 +39,10 @@ PW_VAL_END_DATE = date(2024, 12, 31)
 PW_SEALED_START_DATE = date(2025, 1, 1)
 PW_SEALED_END_DATE = date(2026, 12, 27)
 
-# Closed hypothesis budget across ALL of Neton v6 TITAN
-MAX_V6_TOTAL_TRIALS = 24
+# Closed hypothesis budget across Neton v6.0 + v6.1 TITAN
+MAX_V6_0_TRIALS = 24
+MAX_V6_1_NEW_TRIALS = 14
+MAX_V6_TOTAL_TRIALS = 33
 MAX_V6_TIERS_PER_ENGINE = 4
 
 EngineName = Literal[

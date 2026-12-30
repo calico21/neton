@@ -11,7 +11,7 @@ import numpy as np
 import psycopg
 import pytest
 
-from pipeline.v6_titan.contracts import V6_DEFAULT_PG_DSN
+from pipeline.v6_titan.contracts import MAX_V6_TOTAL_TRIALS, V6_DEFAULT_PG_DSN
 from pipeline.v6_titan.metrics import analytical_dsr, annualized_sortino, panel_dm
 
 
@@ -85,7 +85,9 @@ def test_v6_registry_append_only_trigger_and_exact_live_counts() -> None:
                 v6_row = cur.fetchone()
                 assert v6_row is not None
                 v6_count = int(v6_row[0])
-                assert 1 <= v6_count <= 24, f"Unexpected v6_experiment_registry count: {v6_count}"
+                assert 19 <= v6_count <= MAX_V6_TOTAL_TRIALS, (
+                    f"Unexpected v6_experiment_registry count: {v6_count}"
+                )
 
                 # Probe INSERT -> UPDATE (must fail) -> DELETE (must fail) inside savepoints
                 probe_key = "qa_titan_append_only_probe_rollback"
