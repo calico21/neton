@@ -82,26 +82,35 @@ def render_rgb_webp(
     *,
     valid_mask: BoolArray | None = None,
     quality: int = 82,
+    saturation: float = 0.92,
 ) -> bytes:
-    """Render true-color RGB surface reflectance (0..1) into compressed WebP."""
+    """Render true-color RGB surface reflectance (0..1) into calibrated WebP.
+
+    Uses a physical zero black-point (`lo = 0.0`) with a gentle clamped upper
+    shoulder (`p99` in `[0.34, 0.85]`) so bright arid scenes (e.g. Atacama /
+    Escondida) never clip the blue channel to zero or turn overly orange, while
+    clouds stay naturally white.
+    """
     if red.shape != green.shape or red.shape != blue.shape:
         raise ValueError(f"RGB band shape mismatch: {red.shape}, {green.shape}, {blue.shape}")
-    # Preserve real cloud reflectance via gentle absolute ceiling so bright clouds stay white.
     stack = np.stack([red, green, blue], axis=-1).astype(np.float32)
     mask = np.all(np.isfinite(stack), axis=-1)
     if valid_mask is not None:
         mask = mask & valid_mask
 
+    lo = 0.0
     if int(np.count_nonzero(mask)) < 64:
-        lo, hi = 0.02, 0.35
+        hi = 0.36
     else:
         vals = stack[mask]
-        lo = max(0.0, float(np.percentile(vals, 2.0)))
-        hi = max(lo + 0.08, float(np.percentile(vals, 98.0)))
-        hi = min(hi, 0.95)
+        hi = float(np.clip(np.percentile(vals, 99.0), 0.34, 0.85))
 
     norm = np.clip((stack - lo) / max(hi - lo, 1e-5), 0.0, 1.0)
-    gamma = np.power(norm, 1.0 / 1.18)
+    # Gentle sRGB-like lift without destroying desert color neutrality.
+    gamma = np.power(norm, 1.0 / 1.45)
+    if 0.0 <= saturation < 1.0:
+        lum = (0.299 * gamma[..., 0] + 0.587 * gamma[..., 1] + 0.114 * gamma[..., 2])[..., None]
+        gamma = np.clip(lum + (gamma - lum) * saturation, 0.0, 1.0)
     rgb = np.clip(np.round(gamma * 255.0), 0, 255).astype(np.uint8)
     if valid_mask is not None:
         rgb[~mask] = 0

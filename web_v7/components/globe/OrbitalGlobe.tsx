@@ -30,8 +30,11 @@ import {
 } from "./orbital_math";
 import {
   computeBboxFlyToTarget,
+  computeGibsLodAlpha,
   loadTransparentChipImage,
   resolveMosaicEntries,
+  type LayerPriority,
+  type MosaicLayerEntry,
 } from "./chip_mosaic";
 import {
   buildGibsUrlTemplate,
@@ -99,6 +102,8 @@ export interface OrbitalGlobeProps {
   layers: LiveLayersPayload | null;
   enabledLayers: Record<string, boolean>;
   spectralMode: UnifiedSpectralMode;
+  layerPriority: LayerPriority;
+  hiResEnabled: boolean;
   chipOpacity: number;
   globalSwipe: boolean;
   refreshNonce: number;
@@ -119,6 +124,8 @@ export interface OrbitalGlobeProps {
     compareDate: string | null;
     layerId: string | null;
     loading: boolean;
+    staticBaseActive: boolean;
+    hiResInfo: string | null;
   }) => void;
 }
 
@@ -214,6 +221,8 @@ export function OrbitalGlobe({
   layers,
   enabledLayers,
   spectralMode,
+  layerPriority,
+  hiResEnabled,
   chipOpacity,
   globalSwipe,
   refreshNonce,
@@ -238,11 +247,17 @@ export function OrbitalGlobe({
   const labelLayerRef = useRef<CesiumTypes.ImageryLayer | null>(null);
   const gibsLayersRef = useRef<CesiumTypes.ImageryLayer[]>([]);
   const gibsCompareLayersRef = useRef<CesiumTypes.ImageryLayer[]>([]);
+  const hiResLayerRef = useRef<CesiumTypes.ImageryLayer | null>(null);
   const chipLayersRef = useRef<CesiumTypes.ImageryLayer[]>([]);
   const chipOpacityRef = useRef<number>(chipOpacity);
   chipOpacityRef.current = chipOpacity;
   const [globalSplitPct, setGlobalSplitPct] = useState(50);
   const [gibsSwipeDates, setGibsSwipeDates] = useState<{ left: string; right: string } | null>(null);
+  const [gibsEffectiveDate, setGibsEffectiveDate] = useState<string | null>(null);
+  const [gibsCompareDate, setGibsCompareDate] = useState<string | null>(null);
+  const [gibsLoading, setGibsLoading] = useState<boolean>(false);
+  const [hiResInfo, setHiResInfo] = useState<string | null>(null);
+  const lastHiResKeyRef = useRef<string>("");
 
   const satDsRef = useRef<CesiumTypes.CustomDataSource | null>(null);
   const orbitDsRef = useRef<CesiumTypes.CustomDataSource | null>(null);
@@ -292,6 +307,12 @@ export function OrbitalGlobe({
 
   const modeSpec = SPECTRAL_MODE_MAP[spectralMode];
   const effectiveChipMode = modeSpec.chipMode;
+  const zoomedInClose = cameraReadout.altMeters < 400_000;
+  const gibsLodAlpha = computeGibsLodAlpha(cameraReadout.altMeters);
+  const staticBaseActive = Boolean(modeSpec.gibs) && gibsLodAlpha < 0.15;
+
+  const gibsLodAlphaRef = useRef<number>(gibsLodAlpha);
+  gibsLodAlphaRef.current = gibsLodAlpha;
 
   const mosaicEntries = useMemo(() => {
     if (!effectiveChipMode) return [];
@@ -299,8 +320,30 @@ export function OrbitalGlobe({
       liveMode,
       tVCutoff,
       tKCutoff,
+      priority: layerPriority,
+      gibsEffectiveDate,
+      cameraAltMeters: zoomedInClose ? 200_000 : 1_000_000,
     });
-  }, [chips, effectiveChipMode, liveMode, tVCutoff, tKCutoff]);
+  }, [chips, effectiveChipMode, liveMode, tVCutoff, tKCutoff, layerPriority, gibsEffectiveDate, zoomedInClose]);
+
+  const topMosaicByRoi = useMemo(() => {
+    const map = new Map<string, MosaicLayerEntry>();
+    for (const entry of mosaicEntries) {
+      map.set(entry.roiId, entry); // later entries are drawn on top
+    }
+    return map;
+  }, [mosaicEntries]);
+
+  useEffect(() => {
+    onGibsStatusRef.current?.({
+      effectiveDate: gibsEffectiveDate,
+      compareDate: gibsCompareDate,
+      layerId: modeSpec.gibs?.layerId ?? null,
+      loading: gibsLoading,
+      staticBaseActive,
+      hiResInfo,
+    });
+  }, [gibsEffectiveDate, gibsCompareDate, modeSpec.gibs, gibsLoading, staticBaseActive, hiResInfo]);
 
   const getMarkerIcon = (color: string, shape: "circle" | "diamond" | "triangle" | "square") => {
     const key = `${shape}:${color}`;
@@ -605,6 +648,7 @@ export function OrbitalGlobe({
       labelLayerRef.current = null;
       gibsLayersRef.current = [];
       gibsCompareLayersRef.current = [];
+      hiResLayerRef.current = null;
       chipLayersRef.current = [];
       satDsRef.current = null;
       orbitDsRef.current = null;
@@ -642,7 +686,10 @@ export function OrbitalGlobe({
     };
 
     const enforceZOrder = () => {
-      // Always keep R2 ROI chips strictly ABOVE GIBS Level 1, and labels strictly on top.
+      // Always keep MPC 10m above GIBS, R2 ROI chips strictly ABOVE MPC, and labels strictly on top.
+      if (hiResLayerRef.current && viewer.imageryLayers.contains(hiResLayerRef.current)) {
+        viewer.imageryLayers.raiseToTop(hiResLayerRef.current);
+      }
       for (const layer of chipLayersRef.current) {
         if (viewer.imageryLayers.contains(layer)) {
           viewer.imageryLayers.raiseToTop(layer);
@@ -656,24 +703,15 @@ export function OrbitalGlobe({
     if (!showGlobal || !gibsSpec) {
       clearGibsLayers();
       setGibsSwipeDates(null);
-      onGibsStatusRef.current?.({
-        effectiveDate: null,
-        compareDate: null,
-        layerId: null,
-        loading: false,
-      });
+      setGibsEffectiveDate(null);
+      setGibsCompareDate(null);
+      setGibsLoading(false);
       return;
     }
 
     const anchorIso = liveMode ? new Date().toISOString() : tVCutoff || new Date().toISOString();
     const rawAnchorDate = toUtcDateString(anchorIso);
-
-    onGibsStatusRef.current?.({
-      effectiveDate: null,
-      compareDate: null,
-      layerId: gibsSpec.layerId,
-      loading: true,
-    });
+    setGibsLoading(true);
 
     (async () => {
       const effectiveDate = await probeEffectiveGibsDate(gibsSpec, rawAnchorDate, 2);
@@ -700,7 +738,7 @@ export function OrbitalGlobe({
         });
 
         const layer = new Cesium.ImageryLayer(provider, {
-          alpha: chipOpacityRef.current,
+          alpha: chipOpacityRef.current * gibsLodAlphaRef.current,
           brightness: gibsSpec.usesBlackAlphaMask ? 1.02 : 1.0,
           contrast: 1.04,
           colorToAlpha: gibsSpec.usesBlackAlphaMask ? Cesium.Color.BLACK : undefined,
@@ -742,12 +780,9 @@ export function OrbitalGlobe({
       gibsCompareLayersRef.current = addedCompare;
       enforceZOrder();
 
-      onGibsStatusRef.current?.({
-        effectiveDate,
-        compareDate,
-        layerId: gibsSpec.layerId,
-        loading: false,
-      });
+      setGibsEffectiveDate(effectiveDate);
+      setGibsCompareDate(compareDate);
+      setGibsLoading(false);
     })();
 
     return () => {
@@ -832,10 +867,13 @@ export function OrbitalGlobe({
 
       clearChipLayers();
 
-      // Insert sequentially ABOVE World_Imagery (0) + GIBS Level 1 layers, BELOW labels overlay
+      // Insert sequentially ABOVE World_Imagery (0) + GIBS Level 1 + optional MPC 10m layers, BELOW labels
       const added: CesiumTypes.ImageryLayer[] = [];
       let insertIndex =
-        1 + gibsLayersRef.current.length + gibsCompareLayersRef.current.length;
+        1 +
+        gibsLayersRef.current.length +
+        gibsCompareLayersRef.current.length +
+        (hiResLayerRef.current ? 1 : 0);
       for (const { provider } of providers) {
         const layer = viewer.imageryLayers.addImageryProvider(provider, insertIndex);
         layer.alpha = chipOpacityRef.current;
@@ -859,18 +897,112 @@ export function OrbitalGlobe({
     };
   }, [mosaicEntries, enabledLayers.chips, effectiveChipMode, viewerReadyTick]);
 
-  // Instant in-place opacity update for both Level 1 (GIBS) and Level 2 (R2 chips)
+  // On-demand 10m Microsoft Planetary Computer STAC/TiTiler layer when zoomed close (< 350 km)
   useEffect(() => {
+    const Cesium = cesiumRef.current;
+    const viewer = viewerRef.current;
+    if (!Cesium || !viewer || viewer.isDestroyed()) return;
+
+    const removeHiRes = () => {
+      if (hiResLayerRef.current && viewer.imageryLayers.contains(hiResLayerRef.current)) {
+        viewer.imageryLayers.remove(hiResLayerRef.current, true);
+      }
+      hiResLayerRef.current = null;
+      lastHiResKeyRef.current = "";
+    };
+
+    const mpcMode =
+      spectralMode === "swir" ? "swir" : spectralMode === "sar" ? "sar" : spectralMode === "rgb" || spectralMode === "auto" ? "rgb" : null;
+    if (!hiResEnabled || !mpcMode || cameraReadout.altMeters >= 350_000) {
+      removeHiRes();
+      setHiResInfo(null);
+      return;
+    }
+
+    const latCell = Math.round(cameraReadout.lat * 2) / 2;
+    const lonCell = Math.round(cameraReadout.lon * 2) / 2;
+    const tvDate = toUtcDateString(liveMode ? new Date().toISOString() : tVCutoff || new Date().toISOString());
+    const key = `${mpcMode}:${latCell}:${lonCell}:${tvDate}`;
+    if (lastHiResKeyRef.current === key) return;
+
+    let cancelled = false;
+    const pad = 0.22;
+    const bbox = `${(lonCell - pad).toFixed(3)},${(latCell - pad).toFixed(3)},${(lonCell + pad).toFixed(3)},${(latCell + pad).toFixed(3)}`;
+
+    (async () => {
+      try {
+        const res = await fetch(
+          `/api/live/hi-res?action=search&bbox=${encodeURIComponent(bbox)}&mode=${mpcMode}&tv=${tvDate}`,
+        );
+        if (!res.ok || cancelled || viewer.isDestroyed()) return;
+        const data = (await res.json()) as {
+          tileUrl?: string;
+          itemId?: string;
+          collection?: string;
+          acquiredAtUtc?: string | null;
+          cloudCoverPct?: number | null;
+        };
+        if (!data.tileUrl || !data.itemId || cancelled || viewer.isDestroyed()) {
+          setHiResInfo("No recent MPC scene");
+          return;
+        }
+
+        const provider = new Cesium.UrlTemplateImageryProvider({
+          url: data.tileUrl,
+          tilingScheme: new Cesium.WebMercatorTilingScheme(),
+          minimumLevel: 9,
+          maximumLevel: 14,
+          credit: `MPC ${data.collection} ${data.itemId.slice(0, 18)}`,
+        });
+        provider.errorEvent.addEventListener((err) => {
+          err.retry = false;
+        });
+
+        removeHiRes();
+        const insertIndex =
+          1 + gibsLayersRef.current.length + gibsCompareLayersRef.current.length;
+        const layer = viewer.imageryLayers.addImageryProvider(provider, insertIndex);
+        layer.alpha = chipOpacityRef.current;
+        hiResLayerRef.current = layer;
+        lastHiResKeyRef.current = key;
+
+        // Keep verified R2 chips above dynamic MPC tiles, labels on top
+        for (const cl of chipLayersRef.current) {
+          if (viewer.imageryLayers.contains(cl)) viewer.imageryLayers.raiseToTop(cl);
+        }
+        if (labelLayerRef.current && viewer.imageryLayers.contains(labelLayerRef.current)) {
+          viewer.imageryLayers.raiseToTop(labelLayerRef.current);
+        }
+
+        const dateLabel = data.acquiredAtUtc ? data.acquiredAtUtc.slice(0, 10) : "—";
+        const ccLabel = data.cloudCoverPct !== null && data.cloudCoverPct !== undefined ? ` · ${Math.round(data.cloudCoverPct)}% cld` : "";
+        setHiResInfo(`MPC 10m ${mpcMode.toUpperCase()} · ${dateLabel}${ccLabel}`);
+      } catch {
+        // Silent fail keeps static Esri base cleanly visible
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [hiResEnabled, spectralMode, cameraReadout.altMeters, cameraReadout.lat, cameraReadout.lon, liveMode, tVCutoff, viewerReadyTick]);
+
+  // Instant in-place opacity + LOD alpha update (smooth GIBS fade 1,800 km -> 380 km)
+  useEffect(() => {
+    const gibsAlpha = chipOpacity * gibsLodAlpha;
     for (const layer of gibsLayersRef.current) {
-      layer.alpha = chipOpacity;
+      layer.alpha = gibsAlpha;
     }
     for (const layer of gibsCompareLayersRef.current) {
-      layer.alpha = chipOpacity;
+      layer.alpha = gibsAlpha;
+    }
+    if (hiResLayerRef.current) {
+      hiResLayerRef.current.alpha = chipOpacity;
     }
     for (const layer of chipLayersRef.current) {
       layer.alpha = chipOpacity;
     }
-  }, [chipOpacity]);
+  }, [chipOpacity, gibsLodAlpha]);
 
   // Build & continuously propagate satellites, swaths, and orbit tracks
   useEffect(() => {
@@ -1162,11 +1294,27 @@ export function OrbitalGlobe({
             ? Cesium.Color.fromCssColorString("#E6E9ED").withAlpha(0.85)
             : baseColor.withAlpha(0.72);
 
+        const topChip = topMosaicByRoi.get(roi.roi_id);
+        const ageText =
+          topChip && topChip.ageDeltaDays !== null
+            ? topChip.ageDeltaDays === 0
+              ? `${topChip.sensor === "SAR_C" ? "S1" : "S2"} today`
+              : `${topChip.sensor === "SAR_C" ? "S1" : "S2"} ${topChip.ageDeltaDays > 0 ? `+${topChip.ageDeltaDays}` : topChip.ageDeltaDays}d vs GIBS`
+            : null;
+        const fbText = topChip?.fallbackLabel ?? null;
+
         hoverLookupRef.current.set(`roi:${roi.roi_id}`, {
           kind: roi.category.replace("_", " "),
           title: roi.name,
-          subtitle: `${roi.country} · ${statusLabel}`,
-          accent: hex,
+          subtitle: [
+            roi.country,
+            statusLabel,
+            ageText,
+            fbText,
+          ]
+            .filter(Boolean)
+            .join(" · "),
+          accent: fbText ? "#B89352" : hex,
         });
 
         if (showH3) {
@@ -1199,16 +1347,21 @@ export function OrbitalGlobe({
             });
           }
 
-          // When selected or hovered, draw the exact imagery chip bbox frame
-          if ((isSelected || isHovered) && roi.bbox?.length === 4) {
+          // When selected, hovered, or showing an explicit fallback chip, draw the exact bbox frame
+          if ((isSelected || isHovered || Boolean(fbText)) && roi.bbox?.length === 4) {
             const [w, s, e, n] = roi.bbox;
+            const bboxStroke = fbText
+              ? "#B89352"
+              : isSelected
+                ? "#E6E9ED"
+                : "#8A939E";
             roiDs.entities.add({
               id: `roi_bbox:${roi.roi_id}`,
               polyline: {
                 positions: Cesium.Cartesian3.fromDegreesArray([w, s, e, s, e, n, w, n, w, s]),
-                width: isSelected ? 1.4 : 1.0,
+                width: isSelected ? 1.4 : fbText ? 1.2 : 1.0,
                 material: new Cesium.PolylineDashMaterialProperty({
-                  color: Cesium.Color.fromCssColorString(isSelected ? "#E6E9ED" : "#8A939E").withAlpha(0.8),
+                  color: Cesium.Color.fromCssColorString(bboxStroke).withAlpha(fbText ? 0.92 : 0.8),
                   dashLength: 10,
                 }),
                 clampToGround: true,
@@ -1222,6 +1375,8 @@ export function OrbitalGlobe({
           isHovered ||
           (roiColorMode === "surprise" && (evt?.max_abs_surprise ?? 0) >= 2.0);
 
+        const labelSuffix = [statusLabel, ageText, fbText].filter(Boolean).join(" · ");
+
         roiDs.entities.add({
           id: `roi:${roi.roi_id}`,
           position: Cesium.Cartesian3.fromDegrees(roi.lon, roi.lat, 500),
@@ -1232,7 +1387,7 @@ export function OrbitalGlobe({
             outlineWidth: 1.5,
           },
           label: {
-            text: isSelected ? `${roi.name}  ·  ${statusLabel}` : roi.name,
+            text: isSelected ? `${roi.name}  ·  ${labelSuffix}` : roi.name,
             font: isSelected
               ? "600 11px 'IBM Plex Sans', ui-sans-serif, sans-serif"
               : "500 10px 'IBM Plex Sans', ui-sans-serif, sans-serif",
@@ -1264,6 +1419,7 @@ export function OrbitalGlobe({
     hoveredRoiId,
     enabledLayers.h3,
     simTimeIso,
+    topMosaicByRoi,
     viewerReadyTick,
   ]);
 

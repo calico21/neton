@@ -215,13 +215,23 @@ async function fetchFirms(): Promise<LiveLayerSnapshot> {
       items: [],
     };
   }
-  const url = `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${encodeURIComponent(key)}/VIIRS_SNPP_NRT/48,23,58,31/1`;
+  const sources = ["VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT"] as const;
   try {
-    const safe = assertSafeExternalUrl(url);
-    const res = await fetch(safe.toString(), { signal: AbortSignal.timeout(7000) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const csv = await res.text();
-    const lines = csv.split(/\r?\n/).filter(Boolean);
+    let lines: string[] = [];
+    let usedSource: string = sources[0];
+    for (const src of sources) {
+      const url = `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${encodeURIComponent(key)}/${src}/48,23,58,31/1`;
+      const safe = assertSafeExternalUrl(url);
+      const res = await fetch(safe.toString(), { signal: AbortSignal.timeout(7000) });
+      if (!res.ok) continue;
+      const csv = await res.text();
+      const candidateLines = csv.split(/\r?\n/).filter(Boolean);
+      if (candidateLines.length >= 2) {
+        lines = candidateLines;
+        usedSource = src;
+        break;
+      }
+    }
     if (lines.length < 2) {
       return {
         layer_id: "firms",
@@ -232,7 +242,7 @@ async function fetchFirms(): Promise<LiveLayerSnapshot> {
         cadence_hint: "Sub-daily (375m VIIRS)",
         item_count: 0,
         source_url: "https://firms.modaps.eosdis.nasa.gov",
-        note: "0 active detections in Persian Gulf sector",
+        note: "0 active detections in Persian Gulf sector (NOAA-20/21)",
         items: [],
       };
     }
@@ -255,7 +265,7 @@ async function fetchFirms(): Promise<LiveLayerSnapshot> {
         label: `VIIRS FRP ${frp.toFixed(1)} MW`,
         severity: Math.min(1, frp / 50),
         timestamp_utc: acqIdx >= 0 && cols[acqIdx] ? `${cols[acqIdx]}T00:00:00Z` : fetchedAt,
-        meta: { frp_mw: frp },
+        meta: { frp_mw: frp, source: usedSource },
       });
     }
     return {
@@ -267,7 +277,7 @@ async function fetchFirms(): Promise<LiveLayerSnapshot> {
       cadence_hint: "Sub-daily (375m VIIRS)",
       item_count: items.length,
       source_url: "https://firms.modaps.eosdis.nasa.gov",
-      note: "Server-keyed Persian Gulf VIIRS_SNPP_NRT",
+      note: `Server-keyed Persian Gulf ${usedSource}`,
       items,
     };
   } catch {

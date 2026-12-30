@@ -232,6 +232,93 @@ def compute_scl_cloud_fraction(
     return (frac, occluded, reason, source)
 
 
+SCL_NON_CLEAR_VALUES = (0, 1, 3, 8, 9, 10)  # nodata, saturated, shadow, med/high cloud, cirrus
+
+
+def build_scl_clear_mosaic(
+    scenes: list[tuple[str, datetime, NDArray[Any], NDArray[Any]]],
+    *,
+    t_v_utc: datetime,
+    window_days: int = 30,
+) -> dict[str, Any]:
+    """Pixel-wise clearest-recent Sentinel-2 mosaic using real SCL masks (zero inpainting).
+
+    Args:
+        scenes: Sequence of `(item_id, acquired_at_utc, rgb_hwc_float, scl_hw)` tuples.
+        t_v_utc: Valid-time upper cutoff (scenes after `t_v_utc` or older than
+            `t_v_utc - window_days` are strictly excluded).
+        window_days: Lookback window in days (default 30).
+
+    Returns:
+        Dictionary containing:
+        - `rgb`: float32 `(H, W, 3)` mosaic (NaN where no clear pixel exists).
+        - `pixel_age_days`: int16 `(H, W)` age in days from `t_v_utc` (-1 where unfilled).
+        - `clear_mask`: bool `(H, W)` indicating pixels filled by a real clear observation.
+        - `clear_fraction`: float fraction of pixels filled with clear observations.
+        - `median_age_days`: float | None median age of filled pixels.
+        - `max_age_days`: int | None max age of filled pixels.
+        - `source_items`: list[str] item IDs that contributed at least one pixel.
+    """
+    if not scenes:
+        raise ValueError("build_scl_clear_mosaic requires at least one scene")
+
+    first_rgb = np.asarray(scenes[0][2], dtype=np.float32)
+    if first_rgb.ndim != 3 or first_rgb.shape[2] != 3:
+        raise ValueError(f"Expected HxWx3 RGB array, got {first_rgb.shape}")
+    h, w, _ = first_rgb.shape
+
+    mosaic = np.full((h, w, 3), np.nan, dtype=np.float32)
+    pixel_age = np.full((h, w), -1, dtype=np.int16)
+    filled = np.zeros((h, w), dtype=bool)
+    source_items: list[str] = []
+
+    cutoff_min = t_v_utc.timestamp() - window_days * 86400.0
+    cutoff_max = t_v_utc.timestamp()
+
+    # Process strictly newest -> oldest so each pixel receives its freshest clear observation.
+    eligible = [
+        s for s in scenes if cutoff_min <= s[1].timestamp() <= cutoff_max
+    ]
+    eligible.sort(key=lambda s: s[1].timestamp(), reverse=True)
+
+    for item_id, acq_dt, rgb_arr, scl_arr in eligible:
+        rgb = np.asarray(rgb_arr, dtype=np.float32)
+        scl = np.asarray(scl_arr)
+        if rgb.shape != (h, w, 3) or scl.shape != (h, w):
+            continue
+        is_clear = (~np.isin(scl, SCL_NON_CLEAR_VALUES)) & np.all(np.isfinite(rgb), axis=-1)
+        take = is_clear & (~filled)
+        if int(np.count_nonzero(take)) == 0:
+            continue
+        mosaic[take] = rgb[take]
+        age_days = max(0, int((cutoff_max - acq_dt.timestamp()) // 86400.0))
+        pixel_age[take] = age_days
+        filled[take] = True
+        source_items.append(item_id)
+        if bool(np.all(filled)):
+            break
+
+    n_filled = int(np.count_nonzero(filled))
+    clear_frac = round(float(n_filled / max(1, h * w)), 4)
+    if n_filled > 0:
+        ages = pixel_age[filled]
+        median_age: float | None = float(np.median(ages))
+        max_age: int | None = int(np.max(ages))
+    else:
+        median_age = None
+        max_age = None
+
+    return {
+        "rgb": mosaic,
+        "pixel_age_days": pixel_age,
+        "clear_mask": filled,
+        "clear_fraction": clear_frac,
+        "median_age_days": median_age,
+        "max_age_days": max_age,
+        "source_items": source_items,
+    }
+
+
 def _gdal_env() -> dict[str, str]:
     return {
         "GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR",

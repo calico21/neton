@@ -15,6 +15,7 @@ const ALLOWED_UPSTREAM_HOSTS = new Set<string>([
   "api.ioda.inetintel.cc.gatech.edu",
   "firms.modaps.eosdis.nasa.gov",
   "earth-search.aws.element84.com",
+  "planetarycomputer.microsoft.com",
 ]);
 
 const BLOCKED_POLICY_HOSTS = new Set<string>([

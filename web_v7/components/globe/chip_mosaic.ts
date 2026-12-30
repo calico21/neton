@@ -13,6 +13,7 @@ import { resolveArtifactUrl } from "@/lib/data_client";
 import type { ChipArtifact, ChipManifestPayload } from "@/lib/types";
 
 export type ChipDisplayMode = "auto" | "rgb" | "swir" | "sar" | "diff";
+export type LayerPriority = "newest" | "detail";
 
 export interface MosaicLayerEntry {
   id: string;
@@ -28,9 +29,11 @@ export interface MosaicLayerEntry {
   opticalOccluded: boolean;
   tier: number; // 0 = occluded optical fallback, 1 = clear optical / SAR / diff
   isDiff: boolean;
+  fallbackLabel: "SAR fallback" | "SWIR fallback" | null;
+  ageDeltaDays: number | null;
 }
 
-const CLOUD_OCCLUDED_THRESHOLD = 0.55;
+const CLOUD_OCCLUDED_THRESHOLD = 0.4;
 
 function parseMs(iso: string | null | undefined): number {
   if (!iso) return 0;
@@ -41,25 +44,69 @@ function parseMs(iso: string | null | undefined): number {
 function isCloudyOptical(chip: ChipArtifact): boolean {
   if (chip.sensor === "SAR_C") return false;
   if (chip.optical_occluded) return true;
-  if (chip.cloud_fraction !== null && chip.cloud_fraction >= CLOUD_OCCLUDED_THRESHOLD) {
+  if (chip.cloud_fraction !== null && chip.cloud_fraction > CLOUD_OCCLUDED_THRESHOLD) {
     return true;
   }
   return false;
 }
 
 /**
+ * Computes smooth GIBS LOD alpha multiplier so coarse 375m VIIRS tiles fade out cleanly
+ * between 1,800 km and 380 km altitude, uncovering Esri World Imagery without pixelation.
+ */
+export function computeGibsLodAlpha(altMeters: number): number {
+  const FADE_START_M = 1_800_000;
+  const FADE_END_M = 380_000;
+  if (altMeters >= FADE_START_M) return 1.0;
+  if (altMeters <= FADE_END_M) return 0.0;
+  return (altMeters - FADE_END_M) / (FADE_START_M - FADE_END_M);
+}
+
+/**
  * Resolves ordered mosaic entries from bottom (oldest / occluded) to top (newest / clearest).
+ *
+ * Honesty rules:
+ * - In `rgb` mode, NEVER silently substitute SWIR or SAR for RGB.
+ * - In `auto` mode, explicitly tags `SWIR fallback` or `SAR fallback` when optical is occluded.
+ * - In `newest` priority, hides chips older than `gibsEffectiveDate` unless zoomed < 400 km.
  */
 export function resolveMosaicEntries(
   chips: ChipManifestPayload | null | undefined,
   mode: ChipDisplayMode,
-  options?: { liveMode?: boolean; tVCutoff?: string | null; tKCutoff?: string | null },
+  options?: {
+    liveMode?: boolean;
+    tVCutoff?: string | null;
+    tKCutoff?: string | null;
+    priority?: LayerPriority;
+    gibsEffectiveDate?: string | null;
+    cameraAltMeters?: number;
+  },
 ): MosaicLayerEntry[] {
   if (!chips) return [];
 
   const liveMode = options?.liveMode !== false;
   const tKMs = liveMode || !options?.tKCutoff ? Number.POSITIVE_INFINITY : parseMs(options.tKCutoff);
   const tVMs = liveMode || !options?.tVCutoff ? Number.POSITIVE_INFINITY : parseMs(options.tVCutoff);
+  const priority: LayerPriority = options?.priority ?? "detail";
+  const gibsMs = options?.gibsEffectiveDate
+    ? Date.parse(`${options.gibsEffectiveDate.slice(0, 10)}T00:00:00Z`)
+    : null;
+  const zoomedInClose = (options?.cameraAltMeters ?? Number.POSITIVE_INFINITY) < 400_000;
+
+  // Track which ROIs have occluded latest optical so SAR chips can be labeled accurately as fallback
+  const occludedOpticalRois = new Set<string>();
+  for (const [roiId, pairs] of Object.entries(chips.pairs_by_roi || {})) {
+    for (const pair of pairs) {
+      if (pair.sensor !== "SAR_C" && isCloudyOptical(pair.latest_chip)) {
+        occludedOpticalRois.add(roiId);
+      }
+    }
+  }
+
+  const computeDeltaDays = (acqMs: number): number | null => {
+    if (gibsMs === null || !Number.isFinite(gibsMs) || acqMs <= 0) return null;
+    return Math.round((acqMs - gibsMs) / 86_400_000);
+  };
 
   const entries: MosaicLayerEntry[] = [];
 
@@ -93,6 +140,9 @@ export function resolveMosaicEntries(
           opticalOccluded: pair.optical_occluded,
           tier: pair.sensor === "SAR_C" ? 1 : isCloudyOptical(pair.latest_chip) ? 0 : 1,
           isDiff: true,
+          fallbackLabel:
+            pair.sensor === "SAR_C" && occludedOpticalRois.has(roiId) ? "SAR fallback" : null,
+          ageDeltaDays: computeDeltaDays(acqMs),
         });
       }
     }
@@ -102,41 +152,69 @@ export function resolveMosaicEntries(
       const acqMs = parseMs(chip.acquired_at_utc);
       if (!liveMode && (ingMs > tKMs || acqMs > tVMs)) continue;
 
+      const deltaDays = computeDeltaDays(acqMs);
+      // In "newest" priority, never cover a newer global GIBS pass with an older R2 chip
+      // unless the user zooms in close (< 400 km) to inspect high-res ROI detail.
+      if (
+        priority === "newest" &&
+        mode !== "sar" &&
+        !zoomedInClose &&
+        deltaDays !== null &&
+        deltaDays < 0
+      ) {
+        continue;
+      }
+
       const bbox = chip.bbox;
       if (!Array.isArray(bbox) || bbox.length !== 4) continue;
 
       const overlays = chip.overlay_paths || {};
       let selectedBand: "rgb" | "swir" | "sar_vv" | null = null;
       let tier = 1;
+      let fallbackLabel: MosaicLayerEntry["fallbackLabel"] = null;
 
       if (mode === "rgb") {
-        if (overlays.rgb) selectedBand = "rgb";
+        // Strict RGB honesty: never silently substitute SWIR or SAR.
+        if (overlays.rgb) {
+          selectedBand = "rgb";
+          tier = isCloudyOptical(chip) ? 0 : 1;
+        }
       } else if (mode === "swir") {
-        if (overlays.swir) selectedBand = "swir";
+        if (overlays.swir) {
+          selectedBand = "swir";
+          tier = 1;
+        }
       } else if (mode === "sar") {
-        if (overlays.sar_vv) selectedBand = "sar_vv";
+        if (overlays.sar_vv) {
+          selectedBand = "sar_vv";
+          tier = 1;
+        }
       } else {
-        // auto: prioritize clear RGB, allow cloud-piercing SAR above cloudy optical,
-        // and keep occluded optical underneath clearer captures so nothing useful is hidden.
+        // auto: prioritize clear RGB, allow cloud-piercing SAR above cloudy optical
+        // with explicit fallback labels so the analyst always sees what band is displayed.
         const cloudy = isCloudyOptical(chip);
         if (chip.sensor === "SAR_C" && overlays.sar_vv) {
           selectedBand = "sar_vv";
           tier = 1;
+          fallbackLabel = occludedOpticalRois.has(chip.roi_id) ? "SAR fallback" : null;
         } else if (!cloudy && overlays.rgb) {
           selectedBand = "rgb";
           tier = 1;
         } else if (cloudy && overlays.swir) {
           selectedBand = "swir";
           tier = 0;
+          fallbackLabel = "SWIR fallback";
         } else if (overlays.rgb) {
           selectedBand = "rgb";
           tier = cloudy ? 0 : 1;
         } else if (overlays.swir) {
           selectedBand = "swir";
           tier = cloudy ? 0 : 1;
+          fallbackLabel = cloudy ? "SWIR fallback" : null;
         } else if (overlays.sar_vv) {
           selectedBand = "sar_vv";
           tier = 1;
+          fallbackLabel = occludedOpticalRois.has(chip.roi_id) ? "SAR fallback" : null;
         }
       }
 
@@ -158,19 +236,20 @@ export function resolveMosaicEntries(
         opticalOccluded: chip.optical_occluded,
         tier,
         isDiff: false,
+        fallbackLabel,
+        ageDeltaDays: deltaDays,
       });
     }
   }
 
   // Sort ascending: bottom (oldest / tier 0) -> top (newest / tier 1)
   entries.sort((a, b) => {
-    if (mode === "auto" && a.tier !== b.tier) {
+    if (priority === "detail" && mode === "auto" && a.tier !== b.tier) {
       return a.tier - b.tier;
     }
     if (a.acquiredMs !== b.acquiredMs) {
       return a.acquiredMs - b.acquiredMs;
     }
-    // Slight deterministic tie-break: SAR above optical when captured at identical timestamp
     if (a.sensor !== b.sensor) {
       return a.sensor === "SAR_C" ? 1 : -1;
     }

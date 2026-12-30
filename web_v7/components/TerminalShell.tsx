@@ -17,6 +17,7 @@ import type {
   SurpriseEvent,
 } from "@/lib/types";
 import { simulateClientWhatIf, type WhatIfResult } from "@/lib/whatif_math";
+import type { LayerPriority } from "@/components/globe/chip_mosaic";
 import {
   SPECTRAL_MODE_MAP,
   SPECTRAL_MODES,
@@ -72,8 +73,8 @@ const LAYER_META: Array<{ key: string; label: string; dot: string }> = [
 ];
 
 type AutoRefreshMinutes = 0 | 15 | 30;
+type WatchlistFilter = "all" | "pairs" | "clouded" | "alerts";
 
-const LEFT_RAIL_WIDTH_PX = 268;
 const RIGHT_DRAWER_WIDTH_PX = 480;
 
 export function TerminalShell() {
@@ -83,6 +84,9 @@ export function TerminalShell() {
   const [leftRailOpen, setLeftRailOpen] = useState(true);
   const [enabledLayers, setEnabledLayers] = useState<Record<string, boolean>>(DEFAULT_LAYERS);
   const [spectralMode, setSpectralMode] = useState<UnifiedSpectralMode>("auto");
+  const [layerPriority, setLayerPriority] = useState<LayerPriority>("detail");
+  const [hiResEnabled, setHiResEnabled] = useState<boolean>(false);
+  const [watchlistFilter, setWatchlistFilter] = useState<WatchlistFilter>("all");
   const [chipOpacity, setChipOpacity] = useState<number>(0.9);
   const [globalSwipe, setGlobalSwipe] = useState<boolean>(false);
   const [autoRefreshMin, setAutoRefreshMin] = useState<AutoRefreshMinutes>(30);
@@ -92,7 +96,16 @@ export function TerminalShell() {
     compareDate: string | null;
     layerId: string | null;
     loading: boolean;
-  }>({ effectiveDate: null, compareDate: null, layerId: null, loading: false });
+    staticBaseActive: boolean;
+    hiResInfo: string | null;
+  }>({
+    effectiveDate: null,
+    compareDate: null,
+    layerId: null,
+    loading: false,
+    staticBaseActive: false,
+    hiResInfo: null,
+  });
   const [mosaicStats, setMosaicStats] = useState<{ rendered: number; total: number }>({
     rendered: 0,
     total: 0,
@@ -277,13 +290,14 @@ export function TerminalShell() {
           lat: r.lat,
           lon: r.lon,
           bbox: r.bbox,
-          leftInsetPx: leftRailOpen ? LEFT_RAIL_WIDTH_PX : 0,
+          // Left rail is a flex sibling outside <main>; only the right drawer overlays <main>
+          leftInsetPx: 0,
           rightInsetPx: RIGHT_DRAWER_WIDTH_PX,
           nonce: Date.now(),
         });
       }
     },
-    [rois, leftRailOpen],
+    [rois],
   );
 
   const handleSelectSatellite = useCallback((noradId: number) => {
@@ -505,8 +519,33 @@ export function TerminalShell() {
                     </span>
                   </div>
 
-                  {/* Global swipe & auto-refresh micro-row */}
+                  {/* Priority Policy (Newest first vs Detail first) */}
                   <div className="mt-2 flex items-center justify-between gap-2 font-mono text-[10px]">
+                    <span className="text-inkDim">Priority</span>
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setLayerPriority("newest")}
+                        className={`transition-colors ${
+                          layerPriority === "newest" ? "text-accent underline underline-offset-4" : "text-inkDim hover:text-inkMuted"
+                        }`}
+                      >
+                        Newest
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLayerPriority("detail")}
+                        className={`transition-colors ${
+                          layerPriority === "detail" ? "text-accent underline underline-offset-4" : "text-inkDim hover:text-inkMuted"
+                        }`}
+                      >
+                        Detail
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Global swipe, MPC 10m & auto-refresh micro-row */}
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 font-mono text-[10px]">
                     <button
                       type="button"
                       disabled={!activeModeSpec.gibs}
@@ -519,7 +558,17 @@ export function TerminalShell() {
                             : "text-inkMuted hover:text-ink"
                       }`}
                     >
-                      {globalSwipe ? "Swipe: on (7d)" : "Global swipe"}
+                      {globalSwipe ? "Swipe: 7d" : "Swipe"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setHiResEnabled((v) => !v)}
+                      title="Stream 10m Sentinel-2 / Sentinel-1 from Microsoft Planetary Computer when zoomed < 350 km"
+                      className={`transition-colors ${
+                        hiResEnabled ? "text-accent" : "text-inkMuted hover:text-ink"
+                      }`}
+                    >
+                      {hiResEnabled ? "10m: on" : "10m zoom"}
                     </button>
                     <button
                       type="button"
@@ -529,7 +578,7 @@ export function TerminalShell() {
                       title="Cycle auto-refresh interval for live GIBS layers"
                       className="text-inkDim transition-colors hover:text-inkMuted"
                     >
-                      Auto: {autoRefreshMin === 0 ? "off" : `${autoRefreshMin}m`}
+                      {autoRefreshMin === 0 ? "Auto: off" : `Auto: ${autoRefreshMin}m`}
                     </button>
                   </div>
 
@@ -537,7 +586,9 @@ export function TerminalShell() {
                   <div className="mt-2 space-y-0.5 border-t border-ruleSubtle pt-1.5 font-mono text-[9.5px] tabular-nums text-inkDim">
                     {activeModeSpec.gibs ? (
                       <div className="truncate">
-                        Global rolling (NRT, GIBS · {gibsStatus.effectiveDate ?? "…"})
+                        {gibsStatus.staticBaseActive
+                          ? "Static base (Esri · GIBS faded at zoom)"
+                          : `Global rolling (NRT, GIBS · ${gibsStatus.effectiveDate ?? "…"})`}
                       </div>
                     ) : (
                       <div className="truncate text-warn">
@@ -545,6 +596,9 @@ export function TerminalShell() {
                           ? "No public global feed · ROIs only"
                           : "Static Esri basemap only"}
                       </div>
+                    )}
+                    {gibsStatus.hiResInfo && (
+                      <div className="truncate text-accent">{gibsStatus.hiResInfo}</div>
                     )}
                     <div className="truncate">
                       Verified R2 (SHA-256 · {mosaicStats.rendered}/{mosaicStats.total} chips)
@@ -615,19 +669,59 @@ export function TerminalShell() {
                   </div>
                 </div>
 
-                {/* ROI Watchlist (1px horizontal dividers, zero cards) */}
+                {/* ROI Watchlist (1px horizontal dividers, quick filters & status tags) */}
                 <div className="flex flex-1 flex-col overflow-hidden">
-                  <div className="flex items-center justify-between border-b border-rule px-3.5 py-2">
-                    <span className="text-[11px] font-medium text-inkMuted">
-                      Watchlist
-                    </span>
-                    <span className="font-mono text-[10px] tabular-nums text-inkDim">
-                      {rois.length} ROIs
-                    </span>
+                  <div className="border-b border-rule px-3.5 py-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-medium text-inkMuted">
+                        Watchlist
+                      </span>
+                      <span className="font-mono text-[10px] tabular-nums text-inkDim">
+                        {rois.length} ROIs
+                      </span>
+                    </div>
+                    <div className="mt-1.5 flex items-center gap-3 font-mono text-[10px]">
+                      {(
+                        [
+                          { id: "all", label: "All" },
+                          { id: "pairs", label: "Pairs" },
+                          { id: "clouded", label: "Clouded" },
+                          { id: "alerts", label: "Alerts" },
+                        ] as const
+                      ).map((f) => {
+                        const active = watchlistFilter === f.id;
+                        return (
+                          <button
+                            key={f.id}
+                            type="button"
+                            onClick={() => setWatchlistFilter(f.id)}
+                            className={`transition-colors ${
+                              active
+                                ? "text-ink underline decoration-accent underline-offset-4"
+                                : "text-inkDim hover:text-inkMuted"
+                            }`}
+                          >
+                            {f.label}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                   <div className="flex-1 overflow-y-auto">
                     <div className="divide-y divide-ruleSubtle">
                       {[...rois]
+                        .filter((roi) => {
+                          const pairs = bundle?.chips?.pairs_by_roi?.[roi.roi_id] ?? [];
+                          const hasPair = pairs.some((p) => p.pair_valid);
+                          const isClouded = pairs.some(
+                            (p) => p.sensor !== "SAR_C" && p.optical_occluded,
+                          );
+                          const nu = filteredSurpriseByRoi[roi.roi_id]?.max_abs_surprise ?? 0;
+                          if (watchlistFilter === "pairs") return hasPair;
+                          if (watchlistFilter === "clouded") return isClouded;
+                          if (watchlistFilter === "alerts") return nu >= 1.0;
+                          return true;
+                        })
                         .sort((a, b) => {
                           const sa = filteredSurpriseByRoi[a.roi_id]?.max_abs_surprise ?? -1;
                           const sb = filteredSurpriseByRoi[b.roi_id]?.max_abs_surprise ?? -1;
@@ -637,16 +731,35 @@ export function TerminalShell() {
                         .map((roi) => {
                           const ev = filteredSurpriseByRoi[roi.roi_id];
                           const pairs = bundle?.chips?.pairs_by_roi?.[roi.roi_id] ?? [];
-                          const hasChip = pairs.length > 0;
-                          const isOccluded = pairs.some((p) => p.optical_occluded);
+                          const hasPair = pairs.some((p) => p.pair_valid);
+                          const hasSar = pairs.some((p) => p.sensor === "SAR_C");
+                          const isOccluded = pairs.some(
+                            (p) => p.sensor !== "SAR_C" && p.optical_occluded,
+                          );
                           const isSel = selectedRoiId === roi.roi_id;
                           const nu = ev?.max_abs_surprise ?? null;
+                          const tag = hasSar
+                            ? "SAR"
+                            : isOccluded
+                              ? "CLD"
+                              : hasPair
+                                ? "PAIR"
+                                : "—";
+                          const tagColor = hasSar
+                            ? isOccluded
+                              ? "text-warn"
+                              : "text-accent"
+                            : isOccluded
+                              ? "text-warn"
+                              : hasPair
+                                ? "text-ok"
+                                : "text-inkDim";
                           const dotColor =
                             nu !== null && nu >= 2
                               ? "#B85D56"
                               : nu !== null && nu >= 1
                                 ? "#B89352"
-                                : hasChip
+                                : hasPair
                                   ? isOccluded
                                     ? "#B89352"
                                     : "#6B9E78"
@@ -676,22 +789,24 @@ export function TerminalShell() {
                                 </div>
                                 <div className="mt-0.5 pl-[11px] font-mono text-[10px] text-inkDim">
                                   {roi.country} · {roi.category.replace("_", " ")}
-                                  {hasChip ? " · EO" : ""}
                                 </div>
                               </div>
-                              <span
-                                className={`shrink-0 font-mono text-[11px] tabular-nums ${
-                                  nu !== null && nu >= 2
-                                    ? "text-crit"
-                                    : nu !== null && nu >= 1
-                                      ? "text-warn"
-                                      : nu !== null
-                                        ? "text-ink"
-                                        : "text-inkDim"
-                                }`}
-                              >
-                                {nu !== null ? nu.toFixed(1) : "—"}
-                              </span>
+                              <div className="flex shrink-0 items-center gap-2 font-mono text-[10px] tabular-nums">
+                                <span className={tagColor}>{tag}</span>
+                                <span
+                                  className={`w-6 text-right text-[11px] ${
+                                    nu !== null && nu >= 2
+                                      ? "text-crit"
+                                      : nu !== null && nu >= 1
+                                        ? "text-warn"
+                                        : nu !== null
+                                          ? "text-ink"
+                                          : "text-inkDim"
+                                  }`}
+                                >
+                                  {nu !== null ? nu.toFixed(1) : "—"}
+                                </span>
+                              </div>
                             </button>
                           );
                         })}
@@ -741,6 +856,8 @@ export function TerminalShell() {
                 layers={bundle?.layers ?? null}
                 enabledLayers={enabledLayers}
                 spectralMode={spectralMode}
+                layerPriority={layerPriority}
+                hiResEnabled={hiResEnabled}
                 chipOpacity={chipOpacity}
                 globalSwipe={globalSwipe}
                 refreshNonce={refreshNonce}
