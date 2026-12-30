@@ -21,6 +21,9 @@ data/backtests/oof_v4_4/
 data/v5_ultra/*.parquet
 data/v5_ultra/cache/
 data/v5_ultra/oof/
+data/v6_titan/*.parquet
+data/v6_titan/*.npz
+data/v6_titan/cache/
 !data/bronze/.gitkeep
 !data/silver/.gitkeep
 !data/sar/.gitkeep

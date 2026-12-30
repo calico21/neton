@@ -1,0 +1,927 @@
+{
+  "generated_at_utc": "2026-12-30T07:08:32.579499+00:00",
+  "output_parquet": "data/v6_titan/macro_etfs_2010_2026.parquet",
+  "n_rows": 259962,
+  "n_cols": 72,
+  "n_etfs": 63,
+  "n_etfs_requested": 63,
+  "n_indices": 6,
+  "skipped_symbols": [],
+  "asset_class_counts": {
+    "rates": 7,
+    "credit": 4,
+    "fx": 6,
+    "commodities": 15,
+    "equities_broad": 10,
+    "equities_sector": 21
+  },
+  "n_trading_days": 4273,
+  "date_min": "2010-01-04",
+  "date_max": "2026-12-29",
+  "n_investable_rows": 256182,
+  "credit_stress_coverage": {
+    "n_finite": 258874,
+    "pct_finite": 99.581,
+    "n_fallback_hyg_ief": 212821,
+    "n_alfred_hy_oas_chg20": 46053
+  },
+  "lag_verification": {
+    "prev_bar_date_ge_date_violations": 0,
+    "cot_violations_tradable_gt_cutoff": 0,
+    "cot_non_monday_tradable_dates": 0,
+    "cot_min_calendar_lag_days": 6,
+    "tail_right_censor_all_nan": {
+      "fwd_ret_1d": true,
+      "fwd_ret_5d": true,
+      "fwd_ret_20d": true,
+      "rv_next_5d": true,
+      "log_rv_next_5d": true,
+      "rv_next_5d_sq": true
+    }
+  },
+  "quality_checks": {
+    "inf_counts": {},
+    "null_rates": {
+      "date": 0.0,
+      "symbol": 0.0,
+      "asset_class": 0.0,
+      "first_bar_date": 0.0,
+      "prev_bar_date": 0.00024,
+      "open_lag1": 0.00024,
+      "high_lag1": 0.00024,
+      "low_lag1": 0.00024,
+      "close_lag1": 0.00024,
+      "adj_close_lag1": 0.00024,
+      "volume_lag1": 0.00024,
+      "ret_1d": 0.00048,
+      "ret_5d": 0.00145,
+      "ret_10d": 0.00267,
+      "ret_20d": 0.00509,
+      "ret_60d": 0.01478,
+      "ret_120d": 0.02932,
+      "ret_252d": 0.06131,
+      "gk_var": 0.00024,
+      "parkinson_var": 0.00024,
+      "rv_1d": 0.00048,
+      "rv_5d": 0.00145,
+      "rv_22d": 0.00557,
+      "log_rv_1d": 0.00048,
+      "log_rv_5d": 0.00145,
+      "log_rv_22d": 0.00557,
+      "downside_r": 0.00048,
+      "downside_semivar_5d": 0.00145,
+      "downside_semivar_22d": 0.00557,
+      "bv_var_5d": 0.0017,
+      "jump_proxy_5d": 0.0017,
+      "vol_shock_20d": 0.00509,
+      "vix_level": 0.0002,
+      "vix3m_level": 0.0002,
+      "vvix_level": 0.0002,
+      "skew_level": 0.0002,
+      "ovx_level": 0.0002,
+      "tnx_level": 0.0002,
+      "vix_term_slope": 0.0002,
+      "ovx_vix_ratio": 0.0002,
+      "vrp_vix": 0.00459,
+      "vrp_ovx": 0.00459,
+      "rv5_rv22_ratio": 0.00557,
+      "sector_dispersion": 0.00459,
+      "cot_contract": 0.33991,
+      "cot_report_date": 0.35147,
+      "cot_first_tradable_date": 0.35147,
+      "cot_net_pct_oi": 0.35147,
+      "cot_pctl_52w": 0.35848,
+      "cot_flow_4w": 0.35404,
+      "alfred_dgs10": 0.00039,
+      "alfred_dgs10_vol20": 0.00439,
+      "alfred_dgs2": 0.00039,
+      "alfred_t10y2y": 0.00039,
+      "alfred_hy_oas": 0.81849,
+      "alfred_hy_oas_chg20": 0.82285,
+      "alfred_vixcls": 0.00039,
+      "alfred_brent": 0.00039,
+      "credit_stress_proxy": 0.00419,
+      "adj_close_t": 0.0,
+      "open_t": 0.0,
+      "ret_close_t": 0.00024,
+      "fwd_ret_1d": 0.00024,
+      "fwd_ret_5d": 0.00121,
+      "fwd_ret_20d": 0.00485,
+      "rv_next_5d": 0.00121,
+      "log_rv_next_5d": 0.00121,
+      "rv_next_5d_sq": 0.00121,
+      "rv_next_5d_ratio": 0.00654
+    }
+  },
+  "per_symbol": {
+    "SHY": {
+      "asset_class": "rates",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "UST2Y"
+    },
+    "IEF": {
+      "asset_class": "rates",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "UST10Y"
+    },
+    "TLT": {
+      "asset_class": "rates",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "UST10Y"
+    },
+    "TIP": {
+      "asset_class": "rates",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "UST10Y"
+    },
+    "BNDX": {
+      "asset_class": "rates",
+      "n_rows": 3414,
+      "n_investable": 3354,
+      "first_bar_date": "2013-06-04",
+      "first_investable_date": "2013-08-28",
+      "last_date": "2026-12-29",
+      "cot_contract": null
+    },
+    "EMB": {
+      "asset_class": "rates",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": null
+    },
+    "BWX": {
+      "asset_class": "rates",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": null
+    },
+    "LQD": {
+      "asset_class": "credit",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": null
+    },
+    "HYG": {
+      "asset_class": "credit",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": null
+    },
+    "JNK": {
+      "asset_class": "credit",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": null
+    },
+    "BKLN": {
+      "asset_class": "credit",
+      "n_rows": 3980,
+      "n_investable": 3920,
+      "first_bar_date": "2011-03-03",
+      "first_investable_date": "2011-05-27",
+      "last_date": "2026-12-29",
+      "cot_contract": null
+    },
+    "UUP": {
+      "asset_class": "fx",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "DXY"
+    },
+    "FXE": {
+      "asset_class": "fx",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "EUR"
+    },
+    "FXY": {
+      "asset_class": "fx",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "JPY"
+    },
+    "FXF": {
+      "asset_class": "fx",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": null
+    },
+    "FXA": {
+      "asset_class": "fx",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": null
+    },
+    "FXC": {
+      "asset_class": "fx",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": null
+    },
+    "USO": {
+      "asset_class": "commodities",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "WTI"
+    },
+    "BNO": {
+      "asset_class": "commodities",
+      "n_rows": 4170,
+      "n_investable": 4110,
+      "first_bar_date": "2010-06-02",
+      "first_investable_date": "2010-08-26",
+      "last_date": "2026-12-29",
+      "cot_contract": "WTI"
+    },
+    "UNG": {
+      "asset_class": "commodities",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "NATGAS"
+    },
+    "UGA": {
+      "asset_class": "commodities",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "RBOB"
+    },
+    "DBE": {
+      "asset_class": "commodities",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "WTI"
+    },
+    "DBC": {
+      "asset_class": "commodities",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "WTI"
+    },
+    "DBA": {
+      "asset_class": "commodities",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "CORN"
+    },
+    "CORN": {
+      "asset_class": "commodities",
+      "n_rows": 4165,
+      "n_investable": 4105,
+      "first_bar_date": "2010-06-09",
+      "first_investable_date": "2010-09-02",
+      "last_date": "2026-12-29",
+      "cot_contract": "CORN"
+    },
+    "WEAT": {
+      "asset_class": "commodities",
+      "n_rows": 3842,
+      "n_investable": 3782,
+      "first_bar_date": "2011-09-19",
+      "first_investable_date": "2011-12-13",
+      "last_date": "2026-12-29",
+      "cot_contract": "WHEAT"
+    },
+    "SOYB": {
+      "asset_class": "commodities",
+      "n_rows": 3842,
+      "n_investable": 3782,
+      "first_bar_date": "2011-09-19",
+      "first_investable_date": "2011-12-13",
+      "last_date": "2026-12-29",
+      "cot_contract": "SOYBEANS"
+    },
+    "CPER": {
+      "asset_class": "commodities",
+      "n_rows": 3801,
+      "n_investable": 3741,
+      "first_bar_date": "2011-11-15",
+      "first_investable_date": "2012-02-13",
+      "last_date": "2026-12-29",
+      "cot_contract": "COPPER"
+    },
+    "GLD": {
+      "asset_class": "commodities",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "GOLD"
+    },
+    "SLV": {
+      "asset_class": "commodities",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "SILVER"
+    },
+    "PPLT": {
+      "asset_class": "commodities",
+      "n_rows": 4269,
+      "n_investable": 4209,
+      "first_bar_date": "2010-01-08",
+      "first_investable_date": "2010-04-07",
+      "last_date": "2026-12-29",
+      "cot_contract": null
+    },
+    "URA": {
+      "asset_class": "commodities",
+      "n_rows": 4060,
+      "n_investable": 4000,
+      "first_bar_date": "2010-11-05",
+      "first_investable_date": "2011-02-02",
+      "last_date": "2026-12-29",
+      "cot_contract": null
+    },
+    "SPY": {
+      "asset_class": "equities_broad",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "SP500"
+    },
+    "QQQ": {
+      "asset_class": "equities_broad",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "NDX"
+    },
+    "IWM": {
+      "asset_class": "equities_broad",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "SP500"
+    },
+    "EFA": {
+      "asset_class": "equities_broad",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": null
+    },
+    "EEM": {
+      "asset_class": "equities_broad",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": null
+    },
+    "EWJ": {
+      "asset_class": "equities_broad",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": null
+    },
+    "EWT": {
+      "asset_class": "equities_broad",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": null
+    },
+    "EWY": {
+      "asset_class": "equities_broad",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": null
+    },
+    "EWG": {
+      "asset_class": "equities_broad",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": null
+    },
+    "FXI": {
+      "asset_class": "equities_broad",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": null
+    },
+    "XLE": {
+      "asset_class": "equities_sector",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "WTI"
+    },
+    "XOP": {
+      "asset_class": "equities_sector",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "WTI"
+    },
+    "OIH": {
+      "asset_class": "equities_sector",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "WTI"
+    },
+    "XLF": {
+      "asset_class": "equities_sector",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "SP500"
+    },
+    "XLK": {
+      "asset_class": "equities_sector",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "NDX"
+    },
+    "XLI": {
+      "asset_class": "equities_sector",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "SP500"
+    },
+    "XLU": {
+      "asset_class": "equities_sector",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "SP500"
+    },
+    "XLP": {
+      "asset_class": "equities_sector",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "SP500"
+    },
+    "XLV": {
+      "asset_class": "equities_sector",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "SP500"
+    },
+    "XLY": {
+      "asset_class": "equities_sector",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "SP500"
+    },
+    "XLB": {
+      "asset_class": "equities_sector",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "COPPER"
+    },
+    "XME": {
+      "asset_class": "equities_sector",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "COPPER"
+    },
+    "ITA": {
+      "asset_class": "equities_sector",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "SP500"
+    },
+    "JETS": {
+      "asset_class": "equities_sector",
+      "n_rows": 2934,
+      "n_investable": 2874,
+      "first_bar_date": "2015-04-30",
+      "first_investable_date": "2015-07-27",
+      "last_date": "2026-12-29",
+      "cot_contract": "WTI"
+    },
+    "SMH": {
+      "asset_class": "equities_sector",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "NDX"
+    },
+    "SOXX": {
+      "asset_class": "equities_sector",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "NDX"
+    },
+    "IGV": {
+      "asset_class": "equities_sector",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": "NDX"
+    },
+    "BDRY": {
+      "asset_class": "equities_sector",
+      "n_rows": 2205,
+      "n_investable": 2145,
+      "first_bar_date": "2018-03-22",
+      "first_investable_date": "2018-06-18",
+      "last_date": "2026-12-29",
+      "cot_contract": "HO"
+    },
+    "BOAT": {
+      "asset_class": "equities_sector",
+      "n_rows": 1357,
+      "n_investable": 1297,
+      "first_bar_date": "2021-08-04",
+      "first_investable_date": "2021-10-28",
+      "last_date": "2026-12-29",
+      "cot_contract": "HO"
+    },
+    "TAN": {
+      "asset_class": "equities_sector",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": null
+    },
+    "ICLN": {
+      "asset_class": "equities_sector",
+      "n_rows": 4273,
+      "n_investable": 4213,
+      "first_bar_date": "2010-01-04",
+      "first_investable_date": "2010-03-31",
+      "last_date": "2026-12-29",
+      "cot_contract": null
+    }
+  },
+  "indices": {
+    "^VIX": {
+      "n_bars": 4276,
+      "first_date": "2010-01-04",
+      "last_date": "2026-12-29"
+    },
+    "^VIX3M": {
+      "n_bars": 4273,
+      "first_date": "2010-01-04",
+      "last_date": "2026-12-29"
+    },
+    "^VVIX": {
+      "n_bars": 4264,
+      "first_date": "2010-01-04",
+      "last_date": "2026-12-29"
+    },
+    "^SKEW": {
+      "n_bars": 4211,
+      "first_date": "2010-01-04",
+      "last_date": "2026-12-29"
+    },
+    "^OVX": {
+      "n_bars": 4273,
+      "first_date": "2010-01-04",
+      "last_date": "2026-12-29"
+    },
+    "^TNX": {
+      "n_bars": 4271,
+      "first_date": "2010-01-04",
+      "last_date": "2026-12-29"
+    }
+  },
+  "cot": {
+    "WTI": {
+      "codes_used": [
+        "067651"
+      ],
+      "n_reports": 887,
+      "first_report_date": "2010-01-05",
+      "last_report_date": "2026-12-21",
+      "first_tradable_date": "2010-01-11",
+      "last_tradable_date": "2026-12-28"
+    },
+    "RBOB": {
+      "codes_used": [
+        "111659"
+      ],
+      "n_reports": 887,
+      "first_report_date": "2010-01-05",
+      "last_report_date": "2026-12-21",
+      "first_tradable_date": "2010-01-11",
+      "last_tradable_date": "2026-12-28"
+    },
+    "HO": {
+      "codes_used": [
+        "022651"
+      ],
+      "n_reports": 887,
+      "first_report_date": "2010-01-05",
+      "last_report_date": "2026-12-21",
+      "first_tradable_date": "2010-01-11",
+      "last_tradable_date": "2026-12-28"
+    },
+    "NATGAS": {
+      "codes_used": [
+        "023651"
+      ],
+      "n_reports": 887,
+      "first_report_date": "2010-01-05",
+      "last_report_date": "2026-12-21",
+      "first_tradable_date": "2010-01-11",
+      "last_tradable_date": "2026-12-28"
+    },
+    "GOLD": {
+      "codes_used": [
+        "088691"
+      ],
+      "n_reports": 887,
+      "first_report_date": "2010-01-05",
+      "last_report_date": "2026-12-21",
+      "first_tradable_date": "2010-01-11",
+      "last_tradable_date": "2026-12-28"
+    },
+    "SILVER": {
+      "codes_used": [
+        "084691"
+      ],
+      "n_reports": 887,
+      "first_report_date": "2010-01-05",
+      "last_report_date": "2026-12-21",
+      "first_tradable_date": "2010-01-11",
+      "last_tradable_date": "2026-12-28"
+    },
+    "COPPER": {
+      "codes_used": [
+        "085692"
+      ],
+      "n_reports": 887,
+      "first_report_date": "2010-01-05",
+      "last_report_date": "2026-12-21",
+      "first_tradable_date": "2010-01-11",
+      "last_tradable_date": "2026-12-28"
+    },
+    "CORN": {
+      "codes_used": [
+        "002602"
+      ],
+      "n_reports": 887,
+      "first_report_date": "2010-01-05",
+      "last_report_date": "2026-12-21",
+      "first_tradable_date": "2010-01-11",
+      "last_tradable_date": "2026-12-28"
+    },
+    "WHEAT": {
+      "codes_used": [
+        "001602"
+      ],
+      "n_reports": 887,
+      "first_report_date": "2010-01-05",
+      "last_report_date": "2026-12-21",
+      "first_tradable_date": "2010-01-11",
+      "last_tradable_date": "2026-12-28"
+    },
+    "SOYBEANS": {
+      "codes_used": [
+        "005602"
+      ],
+      "n_reports": 887,
+      "first_report_date": "2010-01-05",
+      "last_report_date": "2026-12-21",
+      "first_tradable_date": "2010-01-11",
+      "last_tradable_date": "2026-12-28"
+    },
+    "SP500": {
+      "codes_used": [
+        "13874A"
+      ],
+      "n_reports": 859,
+      "first_report_date": "2010-07-20",
+      "last_report_date": "2026-12-21",
+      "first_tradable_date": "2010-07-26",
+      "last_tradable_date": "2026-12-28"
+    },
+    "NDX": {
+      "codes_used": [
+        "209742"
+      ],
+      "n_reports": 859,
+      "first_report_date": "2010-07-20",
+      "last_report_date": "2026-12-21",
+      "first_tradable_date": "2010-07-26",
+      "last_tradable_date": "2026-12-28"
+    },
+    "UST10Y": {
+      "codes_used": [
+        "043602"
+      ],
+      "n_reports": 859,
+      "first_report_date": "2010-07-20",
+      "last_report_date": "2026-12-21",
+      "first_tradable_date": "2010-07-26",
+      "last_tradable_date": "2026-12-28"
+    },
+    "UST2Y": {
+      "codes_used": [
+        "042601"
+      ],
+      "n_reports": 859,
+      "first_report_date": "2010-07-20",
+      "last_report_date": "2026-12-21",
+      "first_tradable_date": "2010-07-26",
+      "last_tradable_date": "2026-12-28"
+    },
+    "DXY": {
+      "codes_used": [
+        "098662"
+      ],
+      "n_reports": 859,
+      "first_report_date": "2010-07-20",
+      "last_report_date": "2026-12-21",
+      "first_tradable_date": "2010-07-26",
+      "last_tradable_date": "2026-12-28"
+    },
+    "EUR": {
+      "codes_used": [
+        "099741"
+      ],
+      "n_reports": 859,
+      "first_report_date": "2010-07-20",
+      "last_report_date": "2026-12-21",
+      "first_tradable_date": "2010-07-26",
+      "last_tradable_date": "2026-12-28"
+    },
+    "JPY": {
+      "codes_used": [
+        "097741"
+      ],
+      "n_reports": 859,
+      "first_report_date": "2010-07-20",
+      "last_report_date": "2026-12-21",
+      "first_tradable_date": "2010-07-26",
+      "last_tradable_date": "2026-12-28"
+    }
+  },
+  "alfred": {
+    "DGS10": {
+      "n_obs": 4248,
+      "first_obs_date": "2010-01-04",
+      "last_obs_date": "2026-12-28",
+      "lag_rule": "obs_date <= d_{i-2} (strict T+1 business-day lag)"
+    },
+    "DGS2": {
+      "n_obs": 4248,
+      "first_obs_date": "2010-01-04",
+      "last_obs_date": "2026-12-28",
+      "lag_rule": "obs_date <= d_{i-2} (strict T+1 business-day lag)"
+    },
+    "T10Y2Y": {
+      "n_obs": 4249,
+      "first_obs_date": "2010-01-04",
+      "last_obs_date": "2026-12-29",
+      "lag_rule": "obs_date <= d_{i-2} (strict T+1 business-day lag)"
+    },
+    "BAMLH0A0HYM2": {
+      "n_obs": 784,
+      "first_obs_date": "2023-12-31",
+      "last_obs_date": "2026-12-28",
+      "lag_rule": "obs_date <= d_{i-2} (strict T+1 business-day lag)"
+    },
+    "VIXCLS": {
+      "n_obs": 4306,
+      "first_obs_date": "2010-01-04",
+      "last_obs_date": "2026-12-28",
+      "lag_rule": "obs_date <= d_{i-2} (strict T+1 business-day lag)"
+    },
+    "DCOILBRENTEU": {
+      "n_obs": 4295,
+      "first_obs_date": "2010-01-04",
+      "last_obs_date": "2026-12-22",
+      "lag_rule": "obs_date <= d_{i-2} (strict T+1 business-day lag)"
+    }
+  }
+}

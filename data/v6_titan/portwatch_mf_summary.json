@@ -1,0 +1,158 @@
+{
+  "schema_version": "v6_titan.portwatch_unified_mf.v1",
+  "generated_at_utc": "2026-12-30T07:07:32.538026+00:00",
+  "output_parquet": "data/v6_titan/portwatch_unified_mf.parquet",
+  "output_sha256": "7ab35db29322527d8b5a5b1c3167abc80a60b94baeb6aadbd98d159f863a7484",
+  "source_inputs": {
+    "chokepoints_parquet": "data/v5_ultra/portwatch_chokepoints_2019_2026.parquet",
+    "chokepoints_sha256": "ca86ab5d2737a1b069c3100dd349b09a2aedc6ef633b92b819cf6e8bf705d96d",
+    "ports_parquet": "data/v5_ultra/portwatch_ports_2019_2026.parquet",
+    "ports_sha256": "113471e0790162dc3598db71a4de0b038e8e4a249627b4e711c720969645d0f0",
+    "spillover_edges_json": "data/v5_ultra/portwatch_spillover_edges.json",
+    "spillover_edges_sha256": "0eb9b5ac603cf6dba0be4f15be3beeffb7ba577ec543bd2b3e42e94cf85ee153",
+    "physical_shocks_parquet": "data/v5_ultra/physical_shocks_2019_2026.parquet",
+    "physical_shocks_sha256": "0a7a438995f7fcd9e8493b781b11388fa9b0f408da4a1728abb9bc525e6a38a6",
+    "hazard_panel_loaded": true,
+    "hazard_panel_parquet": "data/corpus_2020_2026/hazard_panel_v4_2.parquet",
+    "hazard_panel_sha256": "ae5068680ab9de320f1bd22114dcfdf57a7cb2be5738f713391abf66177eaf11",
+    "shipping_proxies_cache": "data/v6_titan/cache/portwatch_proxies/shipping_proxies_yahoo.json",
+    "shipping_proxies_sha256": "764d70029aab050b56ca1ec67a537ec0a5feb66c947c77441cefac9e5de5ecb2"
+  },
+  "row_counts": {
+    "total": 136192,
+    "chokepoints": 81704,
+    "ports": 54488
+  },
+  "entity_counts": {
+    "total": 47,
+    "chokepoints": 28,
+    "ports": 19
+  },
+  "date_spans": {
+    "overall_min": "2019-01-01",
+    "overall_max": "2026-12-27",
+    "chokepoints_min": "2019-01-01",
+    "chokepoints_max": "2026-12-27",
+    "ports_min": "2019-01-01",
+    "ports_max": "2026-12-25"
+  },
+  "volume_coverage": {
+    "chokepoints_non_null_rate": 1.0,
+    "ports_non_null_rate": 1.0,
+    "chokepoints_zero_count": 2224,
+    "ports_zero_count": 1172
+  },
+  "t_k_lag_audit": {
+    "pub_age_days_at_t_min": 2,
+    "pub_age_days_at_t_max": 8,
+    "first_tradable_minus_obs_min": 2,
+    "first_tradable_minus_obs_max": 8,
+    "obs_minus_weather_min": 1,
+    "obs_minus_weather_max": 1,
+    "all_first_tradable_gt_obs": true,
+    "all_weather_lt_obs": true,
+    "all_proxy_bar_lt_obs": true
+  },
+  "weather_port_mapping": {
+    "port1065": "chokepoint12",
+    "port1091": "chokepoint6",
+    "port1114": "chokepoint9",
+    "port1160": "chokepoint2",
+    "port1188": "chokepoint11",
+    "port1201": "chokepoint5",
+    "port1269": "chokepoint5",
+    "port1348": "chokepoint1",
+    "port1417": "chokepoint12",
+    "port192": "chokepoint1",
+    "port31": "chokepoint1",
+    "port332": null,
+    "port362": "chokepoint6",
+    "port446": "chokepoint9",
+    "port474": "chokepoint5",
+    "port541": "chokepoint11",
+    "port57": "chokepoint9",
+    "port744": "chokepoint6",
+    "port824": "chokepoint11"
+  },
+  "weather_fallback_ports_global_median": [
+    "port332"
+  ],
+  "shipping_proxy_tickers": {
+    "BDRY": {
+      "first_date": "2018-11-01",
+      "last_date": "2026-12-29",
+      "n_bars": 2049
+    },
+    "FRO": {
+      "first_date": "2018-11-01",
+      "last_date": "2026-12-29",
+      "n_bars": 2049
+    },
+    "STNG": {
+      "first_date": "2018-11-01",
+      "last_date": "2026-12-29",
+      "n_bars": 2049
+    },
+    "ZIM": {
+      "first_date": "2021-01-28",
+      "last_date": "2026-12-29",
+      "n_bars": 1487
+    },
+    "SBLK": {
+      "first_date": "2018-11-01",
+      "last_date": "2026-12-29",
+      "n_bars": 2049
+    },
+    "GOGL": {
+      "first_date": "2026-06-26",
+      "last_date": "2026-12-29",
+      "n_bars": 129
+    }
+  },
+  "shock_sources_included": {
+    "asam_maritime_attack": 1414,
+    "primary_onset_exact_utc": 39
+  },
+  "column_non_null_rates": {
+    "obs_date": 1.0,
+    "entity_kind": 1.0,
+    "entity_id": 1.0,
+    "entity_name": 1.0,
+    "country": 0.400082,
+    "iso3": 0.400082,
+    "entity_theater": 0.771132,
+    "volume_count": 1.0,
+    "tanker_count": 1.0,
+    "container_count": 1.0,
+    "dry_bulk_count": 1.0,
+    "general_cargo_count": 1.0,
+    "roro_count": 1.0,
+    "cargo_count": 1.0,
+    "capacity_total": 1.0,
+    "log1p_volume": 1.0,
+    "published_t_k": 1.0,
+    "first_tradable_date": 1.0,
+    "last_pub_obs_date_at_t": 1.0,
+    "pub_age_days_at_t": 1.0,
+    "weather_obs_date": 1.0,
+    "weather_source_entity_id": 1.0,
+    "wind_speed_10m_max": 1.0,
+    "wind_gusts_10m_max": 1.0,
+    "surface_pressure_min": 1.0,
+    "wave_height_max": 0.547587,
+    "proxy_bar_date": 1.0,
+    "proxy_bdry_ret1d": 1.0,
+    "proxy_bdry_ret5d": 1.0,
+    "proxy_bdry_vol_shock": 1.0,
+    "proxy_tanker_ret1d": 1.0,
+    "proxy_tanker_ret5d": 1.0,
+    "proxy_container_ret1d": 0.737723,
+    "proxy_bulk_ret1d": 1.0,
+    "proxy_shipping_composite_ret1d": 1.0,
+    "shock_global_cnt_7d": 1.0,
+    "shock_local_cnt_7d": 1.0,
+    "shock_global_sev_7d": 1.0,
+    "gdelt_conflict_lag1": 0.86334,
+    "source_sha256": 1.0
+  }
+}

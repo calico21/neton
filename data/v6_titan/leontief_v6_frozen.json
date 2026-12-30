@@ -1,0 +1,6009 @@
+{
+  "schema_version": "leontief-v6-titan-1.0.0",
+  "provenance_audit": {
+    "frozen_before_returns": true,
+    "consulted_historical_returns": false,
+    "sign_convention": "+1.0 shock at disruption/chokepoint/port/bottleneck = disruption/tightening/cost spike; + at equity/ETF = positive price/earnings impact; - = negative margin/output impact.",
+    "sources": [
+      "EIA World Oil Transit Chokepoints",
+      "IMF PortWatch Maritime Chokepoints & Ports",
+      "UNCTAD Review of Maritime Transport",
+      "Public semiconductor equipment/foundry/packaging/EDA disclosures",
+      "U.S. DOC BIS Export Administration Regulations",
+      "Public energy, shipping, defense, ag/fertilizer, metals & grid supply chains"
+    ]
+  },
+  "n_nodes": 184,
+  "n_edges": 585,
+  "w0_sha256": "08bea747d3790f17185c4334ef7dba6b66c16ff7b138d7c6e3ca716238c36350",
+  "rho_w0": 0.17888544,
+  "rho_lead_lag": 0.0,
+  "max_spectral_radius_cap": 0.9,
+  "node_type_counts": {
+    "bottleneck": 16,
+    "equity": 132,
+    "etf": 20,
+    "maritime_chokepoint": 10,
+    "strategic_port": 6
+  },
+  "channel_counts": {
+    "freight_rate": 73,
+    "input_cost": 76,
+    "regulatory_access": 13,
+    "revenue_demand": 293,
+    "substitutability": 11,
+    "supply_volume": 119
+  },
+  "nodes": [
+    {
+      "node_id": "CHOKE_HORMUZ",
+      "node_type": "maritime_chokepoint",
+      "cluster": "chokepoint",
+      "name": "Strait of Hormuz",
+      "region": "MENA"
+    },
+    {
+      "node_id": "CHOKE_SUEZ",
+      "node_type": "maritime_chokepoint",
+      "cluster": "chokepoint",
+      "name": "Suez Canal",
+      "region": "MENA"
+    },
+    {
+      "node_id": "CHOKE_BAB_EL_MANDEB",
+      "node_type": "maritime_chokepoint",
+      "cluster": "chokepoint",
+      "name": "Bab el-Mandeb Strait",
+      "region": "MENA"
+    },
+    {
+      "node_id": "CHOKE_MALACCA",
+      "node_type": "maritime_chokepoint",
+      "cluster": "chokepoint",
+      "name": "Strait of Malacca",
+      "region": "APAC"
+    },
+    {
+      "node_id": "CHOKE_PANAMA",
+      "node_type": "maritime_chokepoint",
+      "cluster": "chokepoint",
+      "name": "Panama Canal",
+      "region": "AMERICAS"
+    },
+    {
+      "node_id": "CHOKE_BOSPORUS",
+      "node_type": "maritime_chokepoint",
+      "cluster": "chokepoint",
+      "name": "Bosporus & Turkish Straits",
+      "region": "EMEA"
+    },
+    {
+      "node_id": "CHOKE_GIBRALTAR",
+      "node_type": "maritime_chokepoint",
+      "cluster": "chokepoint",
+      "name": "Strait of Gibraltar",
+      "region": "EMEA"
+    },
+    {
+      "node_id": "CHOKE_TAIWAN_STRAIT",
+      "node_type": "maritime_chokepoint",
+      "cluster": "chokepoint",
+      "name": "Taiwan Strait",
+      "region": "APAC"
+    },
+    {
+      "node_id": "CHOKE_DANISH_STRAITS",
+      "node_type": "maritime_chokepoint",
+      "cluster": "chokepoint",
+      "name": "Danish Straits",
+      "region": "EUROPE"
+    },
+    {
+      "node_id": "CHOKE_CAPE_GOOD_HOPE",
+      "node_type": "maritime_chokepoint",
+      "cluster": "chokepoint",
+      "name": "Cape of Good Hope",
+      "region": "AFRICA"
+    },
+    {
+      "node_id": "PORT_ROTTERDAM",
+      "node_type": "strategic_port",
+      "cluster": "port",
+      "name": "Port of Rotterdam",
+      "region": "EUROPE"
+    },
+    {
+      "node_id": "PORT_SINGAPORE",
+      "node_type": "strategic_port",
+      "cluster": "port",
+      "name": "Port of Singapore",
+      "region": "APAC"
+    },
+    {
+      "node_id": "PORT_KAOHSIUNG",
+      "node_type": "strategic_port",
+      "cluster": "port",
+      "name": "Port of Kaohsiung",
+      "region": "APAC"
+    },
+    {
+      "node_id": "PORT_SHANGHAI",
+      "node_type": "strategic_port",
+      "cluster": "port",
+      "name": "Port of Shanghai",
+      "region": "APAC"
+    },
+    {
+      "node_id": "PORT_FUJAIRAH",
+      "node_type": "strategic_port",
+      "cluster": "port",
+      "name": "Port of Fujairah",
+      "region": "MENA"
+    },
+    {
+      "node_id": "PORT_HOUSTON",
+      "node_type": "strategic_port",
+      "cluster": "port",
+      "name": "Port of Houston",
+      "region": "AMERICAS"
+    },
+    {
+      "node_id": "BN_CRUDE_BRENT",
+      "node_type": "bottleneck",
+      "cluster": "bottleneck",
+      "name": "Brent Crude Physical Supply Tightness",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "BN_REFINING_CRACK",
+      "node_type": "bottleneck",
+      "cluster": "bottleneck",
+      "name": "Complex Refining Capacity & Crack Spread",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "BN_LNG_GLOBAL",
+      "node_type": "bottleneck",
+      "cluster": "bottleneck",
+      "name": "Global LNG Liquefaction & Spot Supply",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "BN_DRY_BULK_FREIGHT",
+      "node_type": "bottleneck",
+      "cluster": "bottleneck",
+      "name": "Dry Bulk Freight & Capesize/Panamax Rates",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "BN_CONTAINER_FREIGHT",
+      "node_type": "bottleneck",
+      "cluster": "bottleneck",
+      "name": "Global Container Freight Rates & TEU Capacity",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "BN_TANKER_FREIGHT",
+      "node_type": "bottleneck",
+      "cluster": "bottleneck",
+      "name": "Crude & Product Tanker Freight Rates",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "BN_EUV_LITHO",
+      "node_type": "bottleneck",
+      "cluster": "bottleneck",
+      "name": "EUV Lithography Tools & Export Access",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "BN_FOUNDRY_LEADING",
+      "node_type": "bottleneck",
+      "cluster": "bottleneck",
+      "name": "Leading-Edge Semiconductor Foundry & Packaging",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "BN_DRAM_NAND",
+      "node_type": "bottleneck",
+      "cluster": "bottleneck",
+      "name": "DRAM / HBM / NAND Memory Supply",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "BN_FERTILIZER_NITROGEN",
+      "node_type": "bottleneck",
+      "cluster": "bottleneck",
+      "name": "Nitrogen / Potash / Phosphate Fertilizer Supply",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "BN_COPPER_METALS",
+      "node_type": "bottleneck",
+      "cluster": "bottleneck",
+      "name": "Refined Copper & Base Metals Supply",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "BN_STEEL_IRON",
+      "node_type": "bottleneck",
+      "cluster": "bottleneck",
+      "name": "Iron Ore, Met Coal & Steel Supply",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "BN_URANIUM_NUCLEAR",
+      "node_type": "bottleneck",
+      "cluster": "bottleneck",
+      "name": "Uranium Fuel & Enrichment Supply",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "BN_GRID_POWER",
+      "node_type": "bottleneck",
+      "cluster": "bottleneck",
+      "name": "Electric Grid Transformers & Power Capacity",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "BN_US_RATES_USD",
+      "node_type": "bottleneck",
+      "cluster": "bottleneck",
+      "name": "US Real Rates & USD Funding Tightness",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "BN_JET_FUEL",
+      "node_type": "bottleneck",
+      "cluster": "bottleneck",
+      "name": "Global Aviation Jet Fuel Supply & Price",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "USO",
+      "node_type": "etf",
+      "cluster": "energy_commodity",
+      "name": "United States Oil Fund",
+      "region": "US"
+    },
+    {
+      "node_id": "BNO",
+      "node_type": "etf",
+      "cluster": "energy_commodity",
+      "name": "United States Brent Oil Fund",
+      "region": "US"
+    },
+    {
+      "node_id": "UNG",
+      "node_type": "etf",
+      "cluster": "energy_commodity",
+      "name": "United States Natural Gas Fund",
+      "region": "US"
+    },
+    {
+      "node_id": "UGA",
+      "node_type": "etf",
+      "cluster": "energy_commodity",
+      "name": "United States Gasoline Fund",
+      "region": "US"
+    },
+    {
+      "node_id": "XLE",
+      "node_type": "etf",
+      "cluster": "energy_equity",
+      "name": "Energy Select Sector SPDR",
+      "region": "US"
+    },
+    {
+      "node_id": "XOP",
+      "node_type": "etf",
+      "cluster": "energy_equity",
+      "name": "SPDR S&P Oil & Gas E&P ETF",
+      "region": "US"
+    },
+    {
+      "node_id": "OIH",
+      "node_type": "etf",
+      "cluster": "energy_equity",
+      "name": "VanEck Oil Services ETF",
+      "region": "US"
+    },
+    {
+      "node_id": "ITA",
+      "node_type": "etf",
+      "cluster": "defense_aero",
+      "name": "iShares U.S. Aerospace & Defense ETF",
+      "region": "US"
+    },
+    {
+      "node_id": "JETS",
+      "node_type": "etf",
+      "cluster": "airlines",
+      "name": "U.S. Global Jets ETF",
+      "region": "US"
+    },
+    {
+      "node_id": "BDRY",
+      "node_type": "etf",
+      "cluster": "shipping",
+      "name": "Breakwave Dry Bulk Shipping ETF",
+      "region": "US"
+    },
+    {
+      "node_id": "BOAT",
+      "node_type": "etf",
+      "cluster": "shipping",
+      "name": "SonicShares Global Shipping ETF",
+      "region": "US"
+    },
+    {
+      "node_id": "SMH",
+      "node_type": "etf",
+      "cluster": "semis",
+      "name": "VanEck Semiconductor ETF",
+      "region": "US"
+    },
+    {
+      "node_id": "SOXX",
+      "node_type": "etf",
+      "cluster": "semis",
+      "name": "iShares Semiconductor ETF",
+      "region": "US"
+    },
+    {
+      "node_id": "GLD",
+      "node_type": "etf",
+      "cluster": "metals_macro",
+      "name": "SPDR Gold Shares",
+      "region": "US"
+    },
+    {
+      "node_id": "SLV",
+      "node_type": "etf",
+      "cluster": "metals_macro",
+      "name": "iShares Silver Trust",
+      "region": "US"
+    },
+    {
+      "node_id": "TLT",
+      "node_type": "etf",
+      "cluster": "rates_macro",
+      "name": "iShares 20+ Year Treasury Bond ETF",
+      "region": "US"
+    },
+    {
+      "node_id": "IEF",
+      "node_type": "etf",
+      "cluster": "rates_macro",
+      "name": "iShares 7-10 Year Treasury Bond ETF",
+      "region": "US"
+    },
+    {
+      "node_id": "UUP",
+      "node_type": "etf",
+      "cluster": "fx_macro",
+      "name": "Invesco DB US Dollar Index Bullish Fund",
+      "region": "US"
+    },
+    {
+      "node_id": "SPY",
+      "node_type": "etf",
+      "cluster": "broad_equity",
+      "name": "SPDR S&P 500 ETF Trust",
+      "region": "US"
+    },
+    {
+      "node_id": "QQQ",
+      "node_type": "etf",
+      "cluster": "broad_equity",
+      "name": "Invesco QQQ Trust",
+      "region": "US"
+    },
+    {
+      "node_id": "FRO",
+      "node_type": "equity",
+      "cluster": "tankers_shipping",
+      "name": "Frontline plc",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "STNG",
+      "node_type": "equity",
+      "cluster": "tankers_shipping",
+      "name": "Scorpio Tankers Inc.",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "INSW",
+      "node_type": "equity",
+      "cluster": "tankers_shipping",
+      "name": "International Seaways Inc.",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "DHT",
+      "node_type": "equity",
+      "cluster": "tankers_shipping",
+      "name": "DHT Holdings Inc.",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "TNK",
+      "node_type": "equity",
+      "cluster": "tankers_shipping",
+      "name": "Teekay Tankers Ltd.",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "TRMD",
+      "node_type": "equity",
+      "cluster": "tankers_shipping",
+      "name": "Torm plc",
+      "region": "EUROPE"
+    },
+    {
+      "node_id": "NAT",
+      "node_type": "equity",
+      "cluster": "tankers_shipping",
+      "name": "Nordic American Tankers Ltd.",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "ASC",
+      "node_type": "equity",
+      "cluster": "tankers_shipping",
+      "name": "Ardmore Shipping Corp.",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "LNG",
+      "node_type": "equity",
+      "cluster": "lng_midstream",
+      "name": "Cheniere Energy Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "FLNG",
+      "node_type": "equity",
+      "cluster": "lng_midstream",
+      "name": "FLEX LNG Ltd.",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "GLNG",
+      "node_type": "equity",
+      "cluster": "lng_midstream",
+      "name": "Golar LNG Ltd.",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "KMI",
+      "node_type": "equity",
+      "cluster": "lng_midstream",
+      "name": "Kinder Morgan Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "WMB",
+      "node_type": "equity",
+      "cluster": "lng_midstream",
+      "name": "Williams Companies Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "SBLK",
+      "node_type": "equity",
+      "cluster": "dry_bulk",
+      "name": "Star Bulk Carriers Corp.",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "GOGL",
+      "node_type": "equity",
+      "cluster": "dry_bulk",
+      "name": "Golden Ocean Group Ltd.",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "DSX",
+      "node_type": "equity",
+      "cluster": "dry_bulk",
+      "name": "Diana Shipping Inc.",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "GNK",
+      "node_type": "equity",
+      "cluster": "dry_bulk",
+      "name": "Genco Shipping & Trading Ltd.",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "ZIM",
+      "node_type": "equity",
+      "cluster": "container_logistics",
+      "name": "ZIM Integrated Shipping Services",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "MATX",
+      "node_type": "equity",
+      "cluster": "container_logistics",
+      "name": "Matson Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "DAC",
+      "node_type": "equity",
+      "cluster": "container_logistics",
+      "name": "Danaos Corp.",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "CMRE",
+      "node_type": "equity",
+      "cluster": "container_logistics",
+      "name": "Costamare Inc.",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "EXPD",
+      "node_type": "equity",
+      "cluster": "container_logistics",
+      "name": "Expeditors International",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "XOM",
+      "node_type": "equity",
+      "cluster": "integrated_oil",
+      "name": "Exxon Mobil Corp.",
+      "region": "US"
+    },
+    {
+      "node_id": "CVX",
+      "node_type": "equity",
+      "cluster": "integrated_oil",
+      "name": "Chevron Corp.",
+      "region": "US"
+    },
+    {
+      "node_id": "SHEL",
+      "node_type": "equity",
+      "cluster": "integrated_oil",
+      "name": "Shell plc",
+      "region": "EUROPE"
+    },
+    {
+      "node_id": "TTE",
+      "node_type": "equity",
+      "cluster": "integrated_oil",
+      "name": "TotalEnergies SE",
+      "region": "EUROPE"
+    },
+    {
+      "node_id": "BP",
+      "node_type": "equity",
+      "cluster": "integrated_oil",
+      "name": "BP plc",
+      "region": "EUROPE"
+    },
+    {
+      "node_id": "EQNR",
+      "node_type": "equity",
+      "cluster": "integrated_oil",
+      "name": "Equinor ASA",
+      "region": "EUROPE"
+    },
+    {
+      "node_id": "VLO",
+      "node_type": "equity",
+      "cluster": "refiners",
+      "name": "Valero Energy Corp.",
+      "region": "US"
+    },
+    {
+      "node_id": "MPC",
+      "node_type": "equity",
+      "cluster": "refiners",
+      "name": "Marathon Petroleum Corp.",
+      "region": "US"
+    },
+    {
+      "node_id": "PSX",
+      "node_type": "equity",
+      "cluster": "refiners",
+      "name": "Phillips 66",
+      "region": "US"
+    },
+    {
+      "node_id": "PBF",
+      "node_type": "equity",
+      "cluster": "refiners",
+      "name": "PBF Energy Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "DINO",
+      "node_type": "equity",
+      "cluster": "refiners",
+      "name": "HF Sinclair Corp.",
+      "region": "US"
+    },
+    {
+      "node_id": "COP",
+      "node_type": "equity",
+      "cluster": "ep",
+      "name": "ConocoPhillips",
+      "region": "US"
+    },
+    {
+      "node_id": "EOG",
+      "node_type": "equity",
+      "cluster": "ep",
+      "name": "EOG Resources Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "OXY",
+      "node_type": "equity",
+      "cluster": "ep",
+      "name": "Occidental Petroleum Corp.",
+      "region": "US"
+    },
+    {
+      "node_id": "DVN",
+      "node_type": "equity",
+      "cluster": "ep",
+      "name": "Devon Energy Corp.",
+      "region": "US"
+    },
+    {
+      "node_id": "FANG",
+      "node_type": "equity",
+      "cluster": "ep",
+      "name": "Diamondback Energy Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "APA",
+      "node_type": "equity",
+      "cluster": "ep",
+      "name": "APA Corp.",
+      "region": "US"
+    },
+    {
+      "node_id": "CTRA",
+      "node_type": "equity",
+      "cluster": "ep",
+      "name": "Coterra Energy Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "EQT",
+      "node_type": "equity",
+      "cluster": "ep",
+      "name": "EQT Corp.",
+      "region": "US"
+    },
+    {
+      "node_id": "AR",
+      "node_type": "equity",
+      "cluster": "ep",
+      "name": "Antero Resources Corp.",
+      "region": "US"
+    },
+    {
+      "node_id": "CNQ",
+      "node_type": "equity",
+      "cluster": "ep",
+      "name": "Canadian Natural Resources Ltd.",
+      "region": "AMERICAS"
+    },
+    {
+      "node_id": "SU",
+      "node_type": "equity",
+      "cluster": "ep",
+      "name": "Suncor Energy Inc.",
+      "region": "AMERICAS"
+    },
+    {
+      "node_id": "SLB",
+      "node_type": "equity",
+      "cluster": "ofs",
+      "name": "SLB (Schlumberger)",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "HAL",
+      "node_type": "equity",
+      "cluster": "ofs",
+      "name": "Halliburton Co.",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "BKR",
+      "node_type": "equity",
+      "cluster": "ofs",
+      "name": "Baker Hughes Co.",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "NOV",
+      "node_type": "equity",
+      "cluster": "ofs",
+      "name": "NOV Inc.",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "RIG",
+      "node_type": "equity",
+      "cluster": "ofs",
+      "name": "Transocean Ltd.",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "VAL",
+      "node_type": "equity",
+      "cluster": "ofs",
+      "name": "Valaris Ltd.",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "ASML",
+      "node_type": "equity",
+      "cluster": "semi_equip",
+      "name": "ASML Holding NV",
+      "region": "EUROPE"
+    },
+    {
+      "node_id": "KLAC",
+      "node_type": "equity",
+      "cluster": "semi_equip",
+      "name": "KLA Corp.",
+      "region": "US"
+    },
+    {
+      "node_id": "LRCX",
+      "node_type": "equity",
+      "cluster": "semi_equip",
+      "name": "Lam Research Corp.",
+      "region": "US"
+    },
+    {
+      "node_id": "AMAT",
+      "node_type": "equity",
+      "cluster": "semi_equip",
+      "name": "Applied Materials Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "ENTG",
+      "node_type": "equity",
+      "cluster": "semi_equip",
+      "name": "Entegris Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "TER",
+      "node_type": "equity",
+      "cluster": "semi_equip",
+      "name": "Teradyne Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "TSM",
+      "node_type": "equity",
+      "cluster": "semi_foundry",
+      "name": "Taiwan Semiconductor Mfg Co.",
+      "region": "APAC"
+    },
+    {
+      "node_id": "INTC",
+      "node_type": "equity",
+      "cluster": "semi_foundry",
+      "name": "Intel Corp.",
+      "region": "US"
+    },
+    {
+      "node_id": "UMC",
+      "node_type": "equity",
+      "cluster": "semi_foundry",
+      "name": "United Microelectronics Corp.",
+      "region": "APAC"
+    },
+    {
+      "node_id": "GFS",
+      "node_type": "equity",
+      "cluster": "semi_foundry",
+      "name": "GlobalFoundries Inc.",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "TXN",
+      "node_type": "equity",
+      "cluster": "semi_foundry",
+      "name": "Texas Instruments Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "NVDA",
+      "node_type": "equity",
+      "cluster": "semi_fabless",
+      "name": "NVIDIA Corp.",
+      "region": "US"
+    },
+    {
+      "node_id": "AMD",
+      "node_type": "equity",
+      "cluster": "semi_fabless",
+      "name": "Advanced Micro Devices Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "AVGO",
+      "node_type": "equity",
+      "cluster": "semi_fabless",
+      "name": "Broadcom Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "QCOM",
+      "node_type": "equity",
+      "cluster": "semi_fabless",
+      "name": "Qualcomm Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "MRVL",
+      "node_type": "equity",
+      "cluster": "semi_fabless",
+      "name": "Marvell Technology Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "ADI",
+      "node_type": "equity",
+      "cluster": "semi_fabless",
+      "name": "Analog Devices Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "NXPI",
+      "node_type": "equity",
+      "cluster": "semi_fabless",
+      "name": "NXP Semiconductors NV",
+      "region": "EUROPE"
+    },
+    {
+      "node_id": "MCHP",
+      "node_type": "equity",
+      "cluster": "semi_fabless",
+      "name": "Microchip Technology Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "ON",
+      "node_type": "equity",
+      "cluster": "semi_fabless",
+      "name": "ON Semiconductor Corp.",
+      "region": "US"
+    },
+    {
+      "node_id": "MPWR",
+      "node_type": "equity",
+      "cluster": "semi_fabless",
+      "name": "Monolithic Power Systems Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "MU",
+      "node_type": "equity",
+      "cluster": "semi_memory",
+      "name": "Micron Technology Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "WDC",
+      "node_type": "equity",
+      "cluster": "semi_memory",
+      "name": "Western Digital Corp.",
+      "region": "US"
+    },
+    {
+      "node_id": "STX",
+      "node_type": "equity",
+      "cluster": "semi_memory",
+      "name": "Seagate Technology Holdings",
+      "region": "US"
+    },
+    {
+      "node_id": "SNPS",
+      "node_type": "equity",
+      "cluster": "semi_eda",
+      "name": "Synopsys Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "CDNS",
+      "node_type": "equity",
+      "cluster": "semi_eda",
+      "name": "Cadence Design Systems Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "ANET",
+      "node_type": "equity",
+      "cluster": "ai_capex",
+      "name": "Arista Networks Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "VRT",
+      "node_type": "equity",
+      "cluster": "ai_capex",
+      "name": "Vertiv Holdings Co.",
+      "region": "US"
+    },
+    {
+      "node_id": "SMCI",
+      "node_type": "equity",
+      "cluster": "ai_capex",
+      "name": "Super Micro Computer Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "DELL",
+      "node_type": "equity",
+      "cluster": "ai_capex",
+      "name": "Dell Technologies Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "LMT",
+      "node_type": "equity",
+      "cluster": "defense",
+      "name": "Lockheed Martin Corp.",
+      "region": "US"
+    },
+    {
+      "node_id": "NOC",
+      "node_type": "equity",
+      "cluster": "defense",
+      "name": "Northrop Grumman Corp.",
+      "region": "US"
+    },
+    {
+      "node_id": "RTX",
+      "node_type": "equity",
+      "cluster": "defense",
+      "name": "RTX Corp.",
+      "region": "US"
+    },
+    {
+      "node_id": "GD",
+      "node_type": "equity",
+      "cluster": "defense",
+      "name": "General Dynamics Corp.",
+      "region": "US"
+    },
+    {
+      "node_id": "LHX",
+      "node_type": "equity",
+      "cluster": "defense",
+      "name": "L3Harris Technologies Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "HII",
+      "node_type": "equity",
+      "cluster": "defense",
+      "name": "Huntington Ingalls Industries",
+      "region": "US"
+    },
+    {
+      "node_id": "LDOS",
+      "node_type": "equity",
+      "cluster": "defense",
+      "name": "Leidos Holdings Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "KTOS",
+      "node_type": "equity",
+      "cluster": "defense",
+      "name": "Kratos Defense & Security",
+      "region": "US"
+    },
+    {
+      "node_id": "BA",
+      "node_type": "equity",
+      "cluster": "aerospace",
+      "name": "Boeing Co.",
+      "region": "US"
+    },
+    {
+      "node_id": "GE",
+      "node_type": "equity",
+      "cluster": "aerospace",
+      "name": "GE Aerospace",
+      "region": "US"
+    },
+    {
+      "node_id": "TDG",
+      "node_type": "equity",
+      "cluster": "aerospace",
+      "name": "TransDigm Group Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "HWM",
+      "node_type": "equity",
+      "cluster": "aerospace",
+      "name": "Howmet Aerospace Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "DAL",
+      "node_type": "equity",
+      "cluster": "airlines",
+      "name": "Delta Air Lines Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "UAL",
+      "node_type": "equity",
+      "cluster": "airlines",
+      "name": "United Airlines Holdings Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "AAL",
+      "node_type": "equity",
+      "cluster": "airlines",
+      "name": "American Airlines Group Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "LUV",
+      "node_type": "equity",
+      "cluster": "airlines",
+      "name": "Southwest Airlines Co.",
+      "region": "US"
+    },
+    {
+      "node_id": "ALK",
+      "node_type": "equity",
+      "cluster": "airlines",
+      "name": "Alaska Air Group Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "JBLU",
+      "node_type": "equity",
+      "cluster": "airlines",
+      "name": "JetBlue Airways Corp.",
+      "region": "US"
+    },
+    {
+      "node_id": "UNP",
+      "node_type": "equity",
+      "cluster": "rail_freight",
+      "name": "Union Pacific Corp.",
+      "region": "US"
+    },
+    {
+      "node_id": "NSC",
+      "node_type": "equity",
+      "cluster": "rail_freight",
+      "name": "Norfolk Southern Corp.",
+      "region": "US"
+    },
+    {
+      "node_id": "CSX",
+      "node_type": "equity",
+      "cluster": "rail_freight",
+      "name": "CSX Corp.",
+      "region": "US"
+    },
+    {
+      "node_id": "CP",
+      "node_type": "equity",
+      "cluster": "rail_freight",
+      "name": "Canadian Pacific Kansas City",
+      "region": "AMERICAS"
+    },
+    {
+      "node_id": "CNI",
+      "node_type": "equity",
+      "cluster": "rail_freight",
+      "name": "Canadian National Railway",
+      "region": "AMERICAS"
+    },
+    {
+      "node_id": "FDX",
+      "node_type": "equity",
+      "cluster": "rail_freight",
+      "name": "FedEx Corp.",
+      "region": "US"
+    },
+    {
+      "node_id": "UPS",
+      "node_type": "equity",
+      "cluster": "rail_freight",
+      "name": "United Parcel Service Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "JBHT",
+      "node_type": "equity",
+      "cluster": "rail_freight",
+      "name": "J.B. Hunt Transport Services",
+      "region": "US"
+    },
+    {
+      "node_id": "NTR",
+      "node_type": "equity",
+      "cluster": "fertilizer_ag",
+      "name": "Nutrien Ltd.",
+      "region": "AMERICAS"
+    },
+    {
+      "node_id": "MOS",
+      "node_type": "equity",
+      "cluster": "fertilizer_ag",
+      "name": "Mosaic Co.",
+      "region": "US"
+    },
+    {
+      "node_id": "CF",
+      "node_type": "equity",
+      "cluster": "fertilizer_ag",
+      "name": "CF Industries Holdings Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "ADM",
+      "node_type": "equity",
+      "cluster": "fertilizer_ag",
+      "name": "Archer-Daniels-Midland Co.",
+      "region": "US"
+    },
+    {
+      "node_id": "BG",
+      "node_type": "equity",
+      "cluster": "fertilizer_ag",
+      "name": "Bunge Global SA",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "DE",
+      "node_type": "equity",
+      "cluster": "fertilizer_ag",
+      "name": "Deere & Co.",
+      "region": "US"
+    },
+    {
+      "node_id": "FCX",
+      "node_type": "equity",
+      "cluster": "metals_mining",
+      "name": "Freeport-McMoRan Inc.",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "SCCO",
+      "node_type": "equity",
+      "cluster": "metals_mining",
+      "name": "Southern Copper Corp.",
+      "region": "AMERICAS"
+    },
+    {
+      "node_id": "RIO",
+      "node_type": "equity",
+      "cluster": "metals_mining",
+      "name": "Rio Tinto plc",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "BHP",
+      "node_type": "equity",
+      "cluster": "metals_mining",
+      "name": "BHP Group Ltd.",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "VALE",
+      "node_type": "equity",
+      "cluster": "metals_mining",
+      "name": "Vale SA",
+      "region": "AMERICAS"
+    },
+    {
+      "node_id": "TECK",
+      "node_type": "equity",
+      "cluster": "metals_mining",
+      "name": "Teck Resources Ltd.",
+      "region": "AMERICAS"
+    },
+    {
+      "node_id": "NUE",
+      "node_type": "equity",
+      "cluster": "metals_mining",
+      "name": "Nucor Corp.",
+      "region": "US"
+    },
+    {
+      "node_id": "STLD",
+      "node_type": "equity",
+      "cluster": "metals_mining",
+      "name": "Steel Dynamics Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "CLF",
+      "node_type": "equity",
+      "cluster": "metals_mining",
+      "name": "Cleveland-Cliffs Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "NEM",
+      "node_type": "equity",
+      "cluster": "metals_mining",
+      "name": "Newmont Corp.",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "CCJ",
+      "node_type": "equity",
+      "cluster": "uranium_nuclear",
+      "name": "Cameco Corp.",
+      "region": "AMERICAS"
+    },
+    {
+      "node_id": "UEC",
+      "node_type": "equity",
+      "cluster": "uranium_nuclear",
+      "name": "Uranium Energy Corp.",
+      "region": "US"
+    },
+    {
+      "node_id": "NXE",
+      "node_type": "equity",
+      "cluster": "uranium_nuclear",
+      "name": "NexGen Energy Ltd.",
+      "region": "AMERICAS"
+    },
+    {
+      "node_id": "BWXT",
+      "node_type": "equity",
+      "cluster": "uranium_nuclear",
+      "name": "BWX Technologies Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "ETN",
+      "node_type": "equity",
+      "cluster": "grid_industrial",
+      "name": "Eaton Corp. plc",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "HUBB",
+      "node_type": "equity",
+      "cluster": "grid_industrial",
+      "name": "Hubbell Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "PWR",
+      "node_type": "equity",
+      "cluster": "grid_industrial",
+      "name": "Quanta Services Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "CAT",
+      "node_type": "equity",
+      "cluster": "grid_industrial",
+      "name": "Caterpillar Inc.",
+      "region": "GLOBAL"
+    },
+    {
+      "node_id": "NEE",
+      "node_type": "equity",
+      "cluster": "grid_industrial",
+      "name": "NextEra Energy Inc.",
+      "region": "US"
+    },
+    {
+      "node_id": "CEG",
+      "node_type": "equity",
+      "cluster": "grid_industrial",
+      "name": "Constellation Energy Corp.",
+      "region": "US"
+    }
+  ],
+  "edges": [
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "BN_CRUDE_BRENT",
+      "channel": "supply_volume",
+      "signed_weight": 0.45,
+      "substitutability_sigma": 0.15,
+      "rationale": "EIA: ~20% global seaborne petroleum liquids transit Hormuz"
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "BN_LNG_GLOBAL",
+      "channel": "supply_volume",
+      "signed_weight": 0.42,
+      "substitutability_sigma": 0.18,
+      "rationale": "EIA: Qatar/UAE LNG exports transit Hormuz"
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "BN_TANKER_FREIGHT",
+      "channel": "freight_rate",
+      "signed_weight": 0.38,
+      "substitutability_sigma": 0.25,
+      "rationale": "Hormuz closure spikes VLCC/product war-risk and ton-miles"
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "BN_REFINING_CRACK",
+      "channel": "input_cost",
+      "signed_weight": 0.25,
+      "substitutability_sigma": 0.28,
+      "rationale": "Middle East distillate/naphtha disruption tightens global cracks"
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "BN_FERTILIZER_NITROGEN",
+      "channel": "supply_volume",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.3,
+      "rationale": "Persian Gulf urea/ammonia exports transit Hormuz"
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "PORT_FUJAIRAH",
+      "channel": "supply_volume",
+      "signed_weight": 0.35,
+      "substitutability_sigma": 0.22,
+      "rationale": "Fujairah bunkering/storage hub absorbs Hormuz bypass flows"
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "BN_US_RATES_USD",
+      "channel": "revenue_demand",
+      "signed_weight": 0.15,
+      "substitutability_sigma": 0.5,
+      "rationale": "Severe oil shock boosts inflation premia and safe-haven USD"
+    },
+    {
+      "src": "CHOKE_SUEZ",
+      "dst": "CHOKE_CAPE_GOOD_HOPE",
+      "channel": "substitutability",
+      "signed_weight": 0.48,
+      "substitutability_sigma": 0.65,
+      "rationale": "Suez disruption reroutes East-West traffic around Cape"
+    },
+    {
+      "src": "CHOKE_SUEZ",
+      "dst": "BN_CONTAINER_FREIGHT",
+      "channel": "freight_rate",
+      "signed_weight": 0.34,
+      "substitutability_sigma": 0.35,
+      "rationale": "Suez closure adds 10-14 transit days lifting TEU rates"
+    },
+    {
+      "src": "CHOKE_SUEZ",
+      "dst": "BN_TANKER_FREIGHT",
+      "channel": "freight_rate",
+      "signed_weight": 0.28,
+      "substitutability_sigma": 0.4,
+      "rationale": "Product/crude tankers lengthen Europe-Asia voyages"
+    },
+    {
+      "src": "CHOKE_SUEZ",
+      "dst": "BN_DRY_BULK_FREIGHT",
+      "channel": "freight_rate",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.45,
+      "rationale": "Grain/fertilizer bulk rerouting increases ton-mile demand"
+    },
+    {
+      "src": "CHOKE_SUEZ",
+      "dst": "BN_LNG_GLOBAL",
+      "channel": "supply_volume",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.4,
+      "rationale": "East-West LNG arbitrage corridor restricted"
+    },
+    {
+      "src": "CHOKE_SUEZ",
+      "dst": "PORT_ROTTERDAM",
+      "channel": "supply_volume",
+      "signed_weight": 0.25,
+      "substitutability_sigma": 0.35,
+      "rationale": "Delays Asia-Europe container and product arrivals at Rotterdam"
+    },
+    {
+      "src": "CHOKE_BAB_EL_MANDEB",
+      "dst": "CHOKE_SUEZ",
+      "channel": "supply_volume",
+      "signed_weight": 0.5,
+      "substitutability_sigma": 0.15,
+      "rationale": "Red Sea southern entrance feeds Suez transit volume"
+    },
+    {
+      "src": "CHOKE_BAB_EL_MANDEB",
+      "dst": "CHOKE_CAPE_GOOD_HOPE",
+      "channel": "substitutability",
+      "signed_weight": 0.42,
+      "substitutability_sigma": 0.65,
+      "rationale": "Houthi/Bab el-Mandeb threat diverts fleets to Cape route"
+    },
+    {
+      "src": "CHOKE_BAB_EL_MANDEB",
+      "dst": "BN_CONTAINER_FREIGHT",
+      "channel": "freight_rate",
+      "signed_weight": 0.36,
+      "substitutability_sigma": 0.3,
+      "rationale": "Red Sea rerouting removes effective global container capacity"
+    },
+    {
+      "src": "CHOKE_BAB_EL_MANDEB",
+      "dst": "BN_TANKER_FREIGHT",
+      "channel": "freight_rate",
+      "signed_weight": 0.26,
+      "substitutability_sigma": 0.35,
+      "rationale": "Red Sea war-risk spikes refined product tanker rates"
+    },
+    {
+      "src": "CHOKE_BAB_EL_MANDEB",
+      "dst": "BN_CRUDE_BRENT",
+      "channel": "supply_volume",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.4,
+      "rationale": "Adds freight friction and delay to Gulf-to-Europe crude"
+    },
+    {
+      "src": "CHOKE_BAB_EL_MANDEB",
+      "dst": "BN_LNG_GLOBAL",
+      "channel": "supply_volume",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.4,
+      "rationale": "Restricts Qatar-to-Europe LNG corridor"
+    },
+    {
+      "src": "CHOKE_CAPE_GOOD_HOPE",
+      "dst": "BN_CONTAINER_FREIGHT",
+      "channel": "freight_rate",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.4,
+      "rationale": "Congestion/weather around Cape amplifies voyage duration"
+    },
+    {
+      "src": "CHOKE_CAPE_GOOD_HOPE",
+      "dst": "BN_TANKER_FREIGHT",
+      "channel": "freight_rate",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.4,
+      "rationale": "Extended Africa rounding tightens tanker utilization"
+    },
+    {
+      "src": "CHOKE_CAPE_GOOD_HOPE",
+      "dst": "BN_DRY_BULK_FREIGHT",
+      "channel": "freight_rate",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.45,
+      "rationale": "Atlantic-Pacific dry bulk Cape corridor tightness"
+    },
+    {
+      "src": "CHOKE_MALACCA",
+      "dst": "PORT_SINGAPORE",
+      "channel": "supply_volume",
+      "signed_weight": 0.5,
+      "substitutability_sigma": 0.15,
+      "rationale": "Singapore transshipment/bunkering sits at Malacca throat"
+    },
+    {
+      "src": "CHOKE_MALACCA",
+      "dst": "BN_CRUDE_BRENT",
+      "channel": "supply_volume",
+      "signed_weight": 0.28,
+      "substitutability_sigma": 0.3,
+      "rationale": "East Asia crude imports transit Malacca"
+    },
+    {
+      "src": "CHOKE_MALACCA",
+      "dst": "BN_LNG_GLOBAL",
+      "channel": "supply_volume",
+      "signed_weight": 0.26,
+      "substitutability_sigma": 0.32,
+      "rationale": "Middle East/Atlantic LNG cargoes to NE Asia use Malacca"
+    },
+    {
+      "src": "CHOKE_MALACCA",
+      "dst": "BN_CONTAINER_FREIGHT",
+      "channel": "freight_rate",
+      "signed_weight": 0.3,
+      "substitutability_sigma": 0.32,
+      "rationale": "Asia-Europe/India boxship congestion amplifies spot TEU"
+    },
+    {
+      "src": "CHOKE_MALACCA",
+      "dst": "BN_TANKER_FREIGHT",
+      "channel": "freight_rate",
+      "signed_weight": 0.26,
+      "substitutability_sigma": 0.32,
+      "rationale": "Rerouting via Lombok/Sunda extends tanker ton-miles"
+    },
+    {
+      "src": "CHOKE_MALACCA",
+      "dst": "BN_REFINING_CRACK",
+      "channel": "input_cost",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.3,
+      "rationale": "Disrupts Singapore/Asia middle distillate hub balance"
+    },
+    {
+      "src": "CHOKE_MALACCA",
+      "dst": "PORT_SHANGHAI",
+      "channel": "supply_volume",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.35,
+      "rationale": "Delays upstream raw/box feeds bound for Shanghai"
+    },
+    {
+      "src": "CHOKE_PANAMA",
+      "dst": "BN_LNG_GLOBAL",
+      "channel": "supply_volume",
+      "signed_weight": 0.25,
+      "substitutability_sigma": 0.42,
+      "rationale": "Draft limits force US Gulf LNG around Cape/Suez"
+    },
+    {
+      "src": "CHOKE_PANAMA",
+      "dst": "BN_DRY_BULK_FREIGHT",
+      "channel": "freight_rate",
+      "signed_weight": 0.28,
+      "substitutability_sigma": 0.38,
+      "rationale": "US Gulf grain exports to Asia absorb Panamax ton-miles"
+    },
+    {
+      "src": "CHOKE_PANAMA",
+      "dst": "BN_CONTAINER_FREIGHT",
+      "channel": "freight_rate",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.4,
+      "rationale": "Asia-US East Coast boxes divert or queue"
+    },
+    {
+      "src": "CHOKE_PANAMA",
+      "dst": "BN_FERTILIZER_NITROGEN",
+      "channel": "supply_volume",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.45,
+      "rationale": "Slows Gulf/Andean fertilizer & ag logistics"
+    },
+    {
+      "src": "CHOKE_PANAMA",
+      "dst": "PORT_HOUSTON",
+      "channel": "supply_volume",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.38,
+      "rationale": "Backlogs US Gulf petrochemical/LNG/refined exports"
+    },
+    {
+      "src": "CHOKE_BOSPORUS",
+      "dst": "BN_DRY_BULK_FREIGHT",
+      "channel": "freight_rate",
+      "signed_weight": 0.26,
+      "substitutability_sigma": 0.35,
+      "rationale": "Black Sea wheat/corn export disruption adds haul length"
+    },
+    {
+      "src": "CHOKE_BOSPORUS",
+      "dst": "BN_FERTILIZER_NITROGEN",
+      "channel": "supply_volume",
+      "signed_weight": 0.28,
+      "substitutability_sigma": 0.3,
+      "rationale": "Black Sea urea/ammonia/potash corridor constrained"
+    },
+    {
+      "src": "CHOKE_BOSPORUS",
+      "dst": "BN_CRUDE_BRENT",
+      "channel": "supply_volume",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.38,
+      "rationale": "CPC/Russian Black Sea crude transit constraint"
+    },
+    {
+      "src": "CHOKE_BOSPORUS",
+      "dst": "BN_TANKER_FREIGHT",
+      "channel": "freight_rate",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.38,
+      "rationale": "Suezmax/Aframax delays lift regional crude freight"
+    },
+    {
+      "src": "CHOKE_BOSPORUS",
+      "dst": "BN_STEEL_IRON",
+      "channel": "supply_volume",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.45,
+      "rationale": "Black Sea steel/semifinished export bottleneck"
+    },
+    {
+      "src": "CHOKE_GIBRALTAR",
+      "dst": "BN_CONTAINER_FREIGHT",
+      "channel": "freight_rate",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.45,
+      "rationale": "Med-Atlantic transshipment gateway friction"
+    },
+    {
+      "src": "CHOKE_GIBRALTAR",
+      "dst": "BN_LNG_GLOBAL",
+      "channel": "supply_volume",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.48,
+      "rationale": "US/Atlantic LNG entering Mediterranean Europe"
+    },
+    {
+      "src": "CHOKE_GIBRALTAR",
+      "dst": "PORT_ROTTERDAM",
+      "channel": "supply_volume",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.48,
+      "rationale": "Med-North Europe feeder disruption"
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "BN_FOUNDRY_LEADING",
+      "channel": "supply_volume",
+      "signed_weight": 0.55,
+      "substitutability_sigma": 0.08,
+      "rationale": "Majority of sub-7nm global foundry capacity on Taiwan"
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "BN_DRAM_NAND",
+      "channel": "supply_volume",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.32,
+      "rationale": "East Asia memory fabs/packaging supply chain risk"
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "PORT_KAOHSIUNG",
+      "channel": "supply_volume",
+      "signed_weight": 0.52,
+      "substitutability_sigma": 0.12,
+      "rationale": "Kaohsiung is Taiwan's primary deepwater semiconductor/box port"
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "PORT_SHANGHAI",
+      "channel": "supply_volume",
+      "signed_weight": 0.3,
+      "substitutability_sigma": 0.3,
+      "rationale": "South-North China coastal shipping disrupted"
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "BN_CONTAINER_FREIGHT",
+      "channel": "freight_rate",
+      "signed_weight": 0.32,
+      "substitutability_sigma": 0.28,
+      "rationale": "Major global liner lane war-risk/rerouting"
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "BN_US_RATES_USD",
+      "channel": "revenue_demand",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.45,
+      "rationale": "Global risk-off shock triggers USD funding demand"
+    },
+    {
+      "src": "CHOKE_DANISH_STRAITS",
+      "dst": "BN_CRUDE_BRENT",
+      "channel": "supply_volume",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.42,
+      "rationale": "Baltic crude export corridor tightening"
+    },
+    {
+      "src": "CHOKE_DANISH_STRAITS",
+      "dst": "BN_FERTILIZER_NITROGEN",
+      "channel": "supply_volume",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.42,
+      "rationale": "Baltic potash/nitrogen export friction"
+    },
+    {
+      "src": "CHOKE_DANISH_STRAITS",
+      "dst": "BN_TANKER_FREIGHT",
+      "channel": "freight_rate",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.45,
+      "rationale": "Aframax shadow-fleet / ice-class delays"
+    },
+    {
+      "src": "CHOKE_DANISH_STRAITS",
+      "dst": "PORT_ROTTERDAM",
+      "channel": "supply_volume",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.48,
+      "rationale": "Baltic-North Sea feeder cargo disruption"
+    },
+    {
+      "src": "PORT_ROTTERDAM",
+      "dst": "BN_REFINING_CRACK",
+      "channel": "input_cost",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.32,
+      "rationale": "ARA Europe refining/storage hub outage tightens distillates"
+    },
+    {
+      "src": "PORT_ROTTERDAM",
+      "dst": "BN_LNG_GLOBAL",
+      "channel": "supply_volume",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.38,
+      "rationale": "Gate terminal is key NW Europe LNG regas entry"
+    },
+    {
+      "src": "PORT_ROTTERDAM",
+      "dst": "BN_CONTAINER_FREIGHT",
+      "channel": "freight_rate",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.38,
+      "rationale": "Europe's largest container port congestion backs up boxes"
+    },
+    {
+      "src": "PORT_SINGAPORE",
+      "dst": "BN_REFINING_CRACK",
+      "channel": "input_cost",
+      "signed_weight": 0.26,
+      "substitutability_sigma": 0.28,
+      "rationale": "Global bunkering/refining pricing benchmark hub"
+    },
+    {
+      "src": "PORT_SINGAPORE",
+      "dst": "BN_CONTAINER_FREIGHT",
+      "channel": "freight_rate",
+      "signed_weight": 0.28,
+      "substitutability_sigma": 0.28,
+      "rationale": "World's largest transshipment port delays cascade globally"
+    },
+    {
+      "src": "PORT_SINGAPORE",
+      "dst": "BN_TANKER_FREIGHT",
+      "channel": "freight_rate",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.35,
+      "rationale": "Floating storage and bunker queues tighten tanker fleet"
+    },
+    {
+      "src": "PORT_KAOHSIUNG",
+      "dst": "BN_FOUNDRY_LEADING",
+      "channel": "supply_volume",
+      "signed_weight": 0.26,
+      "substitutability_sigma": 0.2,
+      "rationale": "Primary export hub for Taiwanese foundry chemicals/wafers"
+    },
+    {
+      "src": "PORT_KAOHSIUNG",
+      "dst": "BN_CONTAINER_FREIGHT",
+      "channel": "freight_rate",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.35,
+      "rationale": "Trans-Pacific electronics liner port disruption"
+    },
+    {
+      "src": "PORT_SHANGHAI",
+      "dst": "BN_CONTAINER_FREIGHT",
+      "channel": "freight_rate",
+      "signed_weight": 0.34,
+      "substitutability_sigma": 0.25,
+      "rationale": "World's busiest container port drives global TEU tightness"
+    },
+    {
+      "src": "PORT_SHANGHAI",
+      "dst": "BN_STEEL_IRON",
+      "channel": "supply_volume",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.35,
+      "rationale": "Yangtze industrial steel/iron ore import hub"
+    },
+    {
+      "src": "PORT_SHANGHAI",
+      "dst": "BN_COPPER_METALS",
+      "channel": "supply_volume",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.38,
+      "rationale": "Key Chinese copper cathode & industrial metal gateway"
+    },
+    {
+      "src": "PORT_SHANGHAI",
+      "dst": "BN_DRY_BULK_FREIGHT",
+      "channel": "freight_rate",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.35,
+      "rationale": "Port queuing absorbs Capesize/Panamax fleet supply"
+    },
+    {
+      "src": "PORT_FUJAIRAH",
+      "dst": "BN_CRUDE_BRENT",
+      "channel": "supply_volume",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.32,
+      "rationale": "Major non-Hormuz Gulf export/storage hub outage"
+    },
+    {
+      "src": "PORT_FUJAIRAH",
+      "dst": "BN_TANKER_FREIGHT",
+      "channel": "freight_rate",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.38,
+      "rationale": "Bunkering disruption disrupts Gulf tanker turnarounds"
+    },
+    {
+      "src": "PORT_HOUSTON",
+      "dst": "BN_REFINING_CRACK",
+      "channel": "input_cost",
+      "signed_weight": 0.3,
+      "substitutability_sigma": 0.25,
+      "rationale": "US Gulf Coast refining cluster represents ~50% US capacity"
+    },
+    {
+      "src": "PORT_HOUSTON",
+      "dst": "BN_LNG_GLOBAL",
+      "channel": "supply_volume",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.32,
+      "rationale": "Sabine/Gulf Coast LNG export corridor friction"
+    },
+    {
+      "src": "PORT_HOUSTON",
+      "dst": "BN_JET_FUEL",
+      "channel": "input_cost",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.32,
+      "rationale": "USGC jet fuel production/Colonial pipeline feed disruption"
+    },
+    {
+      "src": "PORT_HOUSTON",
+      "dst": "BN_FERTILIZER_NITROGEN",
+      "channel": "supply_volume",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.4,
+      "rationale": "USGC ammonia/urea petrochemical export hub"
+    },
+    {
+      "src": "PORT_HOUSTON",
+      "dst": "BN_DRY_BULK_FREIGHT",
+      "channel": "freight_rate",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.42,
+      "rationale": "US Gulf grain export terminal backlog"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "BN_REFINING_CRACK",
+      "channel": "input_cost",
+      "signed_weight": 0.32,
+      "substitutability_sigma": 0.25,
+      "rationale": "Heavy/sour crude scarcity elevates refinery crack volatility"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "BN_JET_FUEL",
+      "channel": "input_cost",
+      "signed_weight": 0.48,
+      "substitutability_sigma": 0.18,
+      "rationale": "Crude price spike directly passes into aviation jet fuel"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "BN_TANKER_FREIGHT",
+      "channel": "freight_rate",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.35,
+      "rationale": "Crude dislocation increases arbitrage voyage lengths"
+    },
+    {
+      "src": "BN_REFINING_CRACK",
+      "dst": "BN_JET_FUEL",
+      "channel": "input_cost",
+      "signed_weight": 0.42,
+      "substitutability_sigma": 0.2,
+      "rationale": "Tight middle-distillate refining spikes jet fuel crack"
+    },
+    {
+      "src": "BN_LNG_GLOBAL",
+      "dst": "BN_FERTILIZER_NITROGEN",
+      "channel": "input_cost",
+      "signed_weight": 0.38,
+      "substitutability_sigma": 0.25,
+      "rationale": "Natural gas/LNG is dominant feedstock for Haber-Bosch ammonia"
+    },
+    {
+      "src": "BN_LNG_GLOBAL",
+      "dst": "BN_GRID_POWER",
+      "channel": "input_cost",
+      "signed_weight": 0.3,
+      "substitutability_sigma": 0.32,
+      "rationale": "Gas price spikes lift marginal power clearing prices"
+    },
+    {
+      "src": "BN_EUV_LITHO",
+      "dst": "BN_FOUNDRY_LEADING",
+      "channel": "supply_volume",
+      "signed_weight": 0.36,
+      "substitutability_sigma": 0.08,
+      "rationale": "EUV tool/service restrictions cap leading-edge wafer ramps"
+    },
+    {
+      "src": "BN_EUV_LITHO",
+      "dst": "BN_DRAM_NAND",
+      "channel": "supply_volume",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.28,
+      "rationale": "Advanced DRAM nodes require EUV lithography layers"
+    },
+    {
+      "src": "BN_FOUNDRY_LEADING",
+      "dst": "BN_DRAM_NAND",
+      "channel": "substitutability",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.35,
+      "rationale": "CoWoS/HBM packaging links foundry and memory bottlenecks"
+    },
+    {
+      "src": "BN_COPPER_METALS",
+      "dst": "BN_GRID_POWER",
+      "channel": "input_cost",
+      "signed_weight": 0.28,
+      "substitutability_sigma": 0.3,
+      "rationale": "Copper scarcity constrains grid cable and transformer builds"
+    },
+    {
+      "src": "BN_STEEL_IRON",
+      "dst": "BN_GRID_POWER",
+      "channel": "input_cost",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.35,
+      "rationale": "Electrical steel/tower costs drive grid expansion costs"
+    },
+    {
+      "src": "BN_URANIUM_NUCLEAR",
+      "dst": "BN_GRID_POWER",
+      "channel": "supply_volume",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.38,
+      "rationale": "Nuclear fuel tightness impacts baseload power reliability"
+    },
+    {
+      "src": "BN_DRY_BULK_FREIGHT",
+      "dst": "BN_FERTILIZER_NITROGEN",
+      "channel": "freight_rate",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.42,
+      "rationale": "Higher bulk freight lifts delivered fertilizer prices"
+    },
+    {
+      "src": "BN_DRY_BULK_FREIGHT",
+      "dst": "BN_STEEL_IRON",
+      "channel": "freight_rate",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.4,
+      "rationale": "Higher Capesize rates lift landed iron ore/met coal costs"
+    },
+    {
+      "src": "BN_CONTAINER_FREIGHT",
+      "dst": "BN_US_RATES_USD",
+      "channel": "revenue_demand",
+      "signed_weight": 0.1,
+      "substitutability_sigma": 0.55,
+      "rationale": "Supply-chain freight inflation nudges yields higher"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "BN_US_RATES_USD",
+      "channel": "revenue_demand",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.45,
+      "rationale": "Energy price shocks raise inflation expectations & rates"
+    },
+    {
+      "src": "BN_GRID_POWER",
+      "dst": "BN_FOUNDRY_LEADING",
+      "channel": "input_cost",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.38,
+      "rationale": "Semiconductor fabs are intensely power-constrained"
+    },
+    {
+      "src": "BN_GRID_POWER",
+      "dst": "BN_STEEL_IRON",
+      "channel": "input_cost",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.42,
+      "rationale": "Electric arc furnaces exposed to industrial power spikes"
+    },
+    {
+      "src": "BN_US_RATES_USD",
+      "dst": "BN_COPPER_METALS",
+      "channel": "revenue_demand",
+      "signed_weight": -0.2,
+      "substitutability_sigma": 0.45,
+      "rationale": "Stronger USD & higher real rates weigh on dollar-priced metals"
+    },
+    {
+      "src": "BN_US_RATES_USD",
+      "dst": "BN_STEEL_IRON",
+      "channel": "revenue_demand",
+      "signed_weight": -0.15,
+      "substitutability_sigma": 0.48,
+      "rationale": "Higher financing costs slow construction/steel demand"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "USO",
+      "channel": "supply_volume",
+      "signed_weight": 0.55,
+      "substitutability_sigma": 0.1,
+      "rationale": "WTI crude ETF tracks global oil tightness"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "BNO",
+      "channel": "supply_volume",
+      "signed_weight": 0.62,
+      "substitutability_sigma": 0.08,
+      "rationale": "Brent crude ETF directly tracks seaborne oil shocks"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "UGA",
+      "channel": "input_cost",
+      "signed_weight": 0.42,
+      "substitutability_sigma": 0.18,
+      "rationale": "Higher crude drives retail gasoline futures"
+    },
+    {
+      "src": "BN_REFINING_CRACK",
+      "dst": "UGA",
+      "channel": "supply_volume",
+      "signed_weight": 0.46,
+      "substitutability_sigma": 0.15,
+      "rationale": "Refining tightness directly spikes RBOB gasoline ETF"
+    },
+    {
+      "src": "BN_LNG_GLOBAL",
+      "dst": "UNG",
+      "channel": "supply_volume",
+      "signed_weight": 0.45,
+      "substitutability_sigma": 0.25,
+      "rationale": "Global LNG pull tightens Henry Hub natural gas balance"
+    },
+    {
+      "src": "BN_DRY_BULK_FREIGHT",
+      "dst": "BDRY",
+      "channel": "freight_rate",
+      "signed_weight": 0.65,
+      "substitutability_sigma": 0.08,
+      "rationale": "BDRY directly tracks Capesize/Panamax/Supramax FFA rates"
+    },
+    {
+      "src": "BN_CONTAINER_FREIGHT",
+      "dst": "BOAT",
+      "channel": "freight_rate",
+      "signed_weight": 0.48,
+      "substitutability_sigma": 0.15,
+      "rationale": "BOAT heavily weights global container/shipping equities"
+    },
+    {
+      "src": "BN_TANKER_FREIGHT",
+      "dst": "BOAT",
+      "channel": "freight_rate",
+      "signed_weight": 0.36,
+      "substitutability_sigma": 0.22,
+      "rationale": "Tanker earnings lift global shipping ETF"
+    },
+    {
+      "src": "BN_JET_FUEL",
+      "dst": "JETS",
+      "channel": "input_cost",
+      "signed_weight": -0.4,
+      "substitutability_sigma": 0.22,
+      "rationale": "Jet fuel is #1 variable cost squeezing airline ETF"
+    },
+    {
+      "src": "BN_FOUNDRY_LEADING",
+      "dst": "SMH",
+      "channel": "supply_volume",
+      "signed_weight": -0.3,
+      "substitutability_sigma": 0.2,
+      "rationale": "Leading-edge wafer halt impairs fabless/foundry earnings"
+    },
+    {
+      "src": "BN_FOUNDRY_LEADING",
+      "dst": "SOXX",
+      "channel": "supply_volume",
+      "signed_weight": -0.28,
+      "substitutability_sigma": 0.22,
+      "rationale": "Broad semiconductor supply disruption hits SOXX"
+    },
+    {
+      "src": "BN_EUV_LITHO",
+      "dst": "SMH",
+      "channel": "regulatory_access",
+      "signed_weight": -0.26,
+      "substitutability_sigma": 0.18,
+      "rationale": "Lithography export bans cut equipment & China AI sales"
+    },
+    {
+      "src": "BN_EUV_LITHO",
+      "dst": "SOXX",
+      "channel": "regulatory_access",
+      "signed_weight": -0.24,
+      "substitutability_sigma": 0.2,
+      "rationale": "BIS controls compress global semi addressable market"
+    },
+    {
+      "src": "BN_US_RATES_USD",
+      "dst": "TLT",
+      "channel": "revenue_demand",
+      "signed_weight": -0.6,
+      "substitutability_sigma": 0.1,
+      "rationale": "Rising US yields mechanically depress long-duration Treasuries"
+    },
+    {
+      "src": "BN_US_RATES_USD",
+      "dst": "IEF",
+      "channel": "revenue_demand",
+      "signed_weight": -0.48,
+      "substitutability_sigma": 0.1,
+      "rationale": "Rising yields lower 7-10Y Treasury prices"
+    },
+    {
+      "src": "BN_US_RATES_USD",
+      "dst": "UUP",
+      "channel": "revenue_demand",
+      "signed_weight": 0.58,
+      "substitutability_sigma": 0.1,
+      "rationale": "Higher US rates and funding stress strengthen USD index"
+    },
+    {
+      "src": "BN_US_RATES_USD",
+      "dst": "GLD",
+      "channel": "revenue_demand",
+      "signed_weight": -0.22,
+      "substitutability_sigma": 0.35,
+      "rationale": "Higher real yields create opportunity cost for gold"
+    },
+    {
+      "src": "BN_US_RATES_USD",
+      "dst": "SLV",
+      "channel": "revenue_demand",
+      "signed_weight": -0.24,
+      "substitutability_sigma": 0.35,
+      "rationale": "Stronger USD & rates weigh on silver"
+    },
+    {
+      "src": "BN_US_RATES_USD",
+      "dst": "QQQ",
+      "channel": "revenue_demand",
+      "signed_weight": -0.28,
+      "substitutability_sigma": 0.3,
+      "rationale": "Long-duration tech multiples sensitive to real discount rates"
+    },
+    {
+      "src": "BN_US_RATES_USD",
+      "dst": "SPY",
+      "channel": "revenue_demand",
+      "signed_weight": -0.18,
+      "substitutability_sigma": 0.35,
+      "rationale": "Tighter financial conditions weigh on broad equities"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "GLD",
+      "channel": "revenue_demand",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.4,
+      "rationale": "Geopolitical energy shocks lift gold safe-haven demand"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "SPY",
+      "channel": "input_cost",
+      "signed_weight": -0.16,
+      "substitutability_sigma": 0.38,
+      "rationale": "Energy supply shock acts as broad corporate/consumer tax"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "ITA",
+      "channel": "revenue_demand",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.42,
+      "rationale": "Kinetic MENA/oil shocks reinforce defense spending sentiment"
+    },
+    {
+      "src": "BN_COPPER_METALS",
+      "dst": "SLV",
+      "channel": "substitutability",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.4,
+      "rationale": "Industrial metals co-move with silver demand"
+    },
+    {
+      "src": "BN_FERTILIZER_NITROGEN",
+      "dst": "SPY",
+      "channel": "input_cost",
+      "signed_weight": -0.06,
+      "substitutability_sigma": 0.55,
+      "rationale": "Food/ag inflation mildly pressures broad margins"
+    },
+    {
+      "src": "BN_CONTAINER_FREIGHT",
+      "dst": "SPY",
+      "channel": "input_cost",
+      "signed_weight": -0.08,
+      "substitutability_sigma": 0.5,
+      "rationale": "Goods freight spikes squeeze importer margins"
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "ITA",
+      "channel": "revenue_demand",
+      "signed_weight": 0.32,
+      "substitutability_sigma": 0.3,
+      "rationale": "Taiwan escalation drives defense procurement expectations"
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "GLD",
+      "channel": "revenue_demand",
+      "signed_weight": 0.28,
+      "substitutability_sigma": 0.3,
+      "rationale": "Major geopolitical flashpoint bids safe-haven gold"
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "ITA",
+      "channel": "revenue_demand",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.35,
+      "rationale": "Middle East escalation lifts defense primes"
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "GLD",
+      "channel": "revenue_demand",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.35,
+      "rationale": "Hormuz crisis drives safe-haven gold inflow"
+    },
+    {
+      "src": "CHOKE_BOSPORUS",
+      "dst": "ITA",
+      "channel": "revenue_demand",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.35,
+      "rationale": "Black Sea war intensity sustains defense backlog"
+    },
+    {
+      "src": "CHOKE_BOSPORUS",
+      "dst": "GLD",
+      "channel": "revenue_demand",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.4,
+      "rationale": "European security shock lifts gold"
+    },
+    {
+      "src": "CHOKE_BAB_EL_MANDEB",
+      "dst": "ITA",
+      "channel": "revenue_demand",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.4,
+      "rationale": "Naval air-defense expenditure lifts defense primes"
+    },
+    {
+      "src": "BN_TANKER_FREIGHT",
+      "dst": "FRO",
+      "channel": "freight_rate",
+      "signed_weight": 0.48,
+      "substitutability_sigma": 0.18,
+      "rationale": "FRO spot charter earnings leverage tanker freight rates"
+    },
+    {
+      "src": "BN_TANKER_FREIGHT",
+      "dst": "DHT",
+      "channel": "freight_rate",
+      "signed_weight": 0.46,
+      "substitutability_sigma": 0.18,
+      "rationale": "DHT spot charter earnings leverage tanker freight rates"
+    },
+    {
+      "src": "BN_TANKER_FREIGHT",
+      "dst": "INSW",
+      "channel": "freight_rate",
+      "signed_weight": 0.42,
+      "substitutability_sigma": 0.18,
+      "rationale": "INSW spot charter earnings leverage tanker freight rates"
+    },
+    {
+      "src": "BN_TANKER_FREIGHT",
+      "dst": "TNK",
+      "channel": "freight_rate",
+      "signed_weight": 0.42,
+      "substitutability_sigma": 0.18,
+      "rationale": "TNK spot charter earnings leverage tanker freight rates"
+    },
+    {
+      "src": "BN_TANKER_FREIGHT",
+      "dst": "NAT",
+      "channel": "freight_rate",
+      "signed_weight": 0.44,
+      "substitutability_sigma": 0.18,
+      "rationale": "NAT spot charter earnings leverage tanker freight rates"
+    },
+    {
+      "src": "BN_TANKER_FREIGHT",
+      "dst": "STNG",
+      "channel": "freight_rate",
+      "signed_weight": 0.45,
+      "substitutability_sigma": 0.18,
+      "rationale": "STNG spot charter earnings leverage tanker freight rates"
+    },
+    {
+      "src": "BN_TANKER_FREIGHT",
+      "dst": "TRMD",
+      "channel": "freight_rate",
+      "signed_weight": 0.43,
+      "substitutability_sigma": 0.18,
+      "rationale": "TRMD spot charter earnings leverage tanker freight rates"
+    },
+    {
+      "src": "BN_TANKER_FREIGHT",
+      "dst": "ASC",
+      "channel": "freight_rate",
+      "signed_weight": 0.4,
+      "substitutability_sigma": 0.18,
+      "rationale": "ASC spot charter earnings leverage tanker freight rates"
+    },
+    {
+      "src": "BN_REFINING_CRACK",
+      "dst": "STNG",
+      "channel": "revenue_demand",
+      "signed_weight": 0.26,
+      "substitutability_sigma": 0.28,
+      "rationale": "STNG product tanker trade flows rise on refining dislocations"
+    },
+    {
+      "src": "BN_REFINING_CRACK",
+      "dst": "TRMD",
+      "channel": "revenue_demand",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.28,
+      "rationale": "TRMD product tanker trade flows rise on refining dislocations"
+    },
+    {
+      "src": "BN_REFINING_CRACK",
+      "dst": "ASC",
+      "channel": "revenue_demand",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.28,
+      "rationale": "ASC product tanker trade flows rise on refining dislocations"
+    },
+    {
+      "src": "BN_LNG_GLOBAL",
+      "dst": "LNG",
+      "channel": "revenue_demand",
+      "signed_weight": 0.45,
+      "substitutability_sigma": 0.2,
+      "rationale": "LNG liquefaction/carrier margins rise on global LNG tightness"
+    },
+    {
+      "src": "BN_LNG_GLOBAL",
+      "dst": "FLNG",
+      "channel": "revenue_demand",
+      "signed_weight": 0.42,
+      "substitutability_sigma": 0.2,
+      "rationale": "FLNG liquefaction/carrier margins rise on global LNG tightness"
+    },
+    {
+      "src": "BN_LNG_GLOBAL",
+      "dst": "GLNG",
+      "channel": "revenue_demand",
+      "signed_weight": 0.38,
+      "substitutability_sigma": 0.2,
+      "rationale": "GLNG liquefaction/carrier margins rise on global LNG tightness"
+    },
+    {
+      "src": "BN_LNG_GLOBAL",
+      "dst": "KMI",
+      "channel": "revenue_demand",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.32,
+      "rationale": "KMI gas pipeline throughput tracks US LNG feedgas demand"
+    },
+    {
+      "src": "BN_LNG_GLOBAL",
+      "dst": "WMB",
+      "channel": "revenue_demand",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.32,
+      "rationale": "WMB gas pipeline throughput tracks US LNG feedgas demand"
+    },
+    {
+      "src": "BN_DRY_BULK_FREIGHT",
+      "dst": "SBLK",
+      "channel": "freight_rate",
+      "signed_weight": 0.48,
+      "substitutability_sigma": 0.18,
+      "rationale": "SBLK TCE rates directly track dry bulk freight indices"
+    },
+    {
+      "src": "BN_DRY_BULK_FREIGHT",
+      "dst": "GOGL",
+      "channel": "freight_rate",
+      "signed_weight": 0.48,
+      "substitutability_sigma": 0.18,
+      "rationale": "GOGL TCE rates directly track dry bulk freight indices"
+    },
+    {
+      "src": "BN_DRY_BULK_FREIGHT",
+      "dst": "DSX",
+      "channel": "freight_rate",
+      "signed_weight": 0.42,
+      "substitutability_sigma": 0.18,
+      "rationale": "DSX TCE rates directly track dry bulk freight indices"
+    },
+    {
+      "src": "BN_DRY_BULK_FREIGHT",
+      "dst": "GNK",
+      "channel": "freight_rate",
+      "signed_weight": 0.44,
+      "substitutability_sigma": 0.18,
+      "rationale": "GNK TCE rates directly track dry bulk freight indices"
+    },
+    {
+      "src": "BN_CONTAINER_FREIGHT",
+      "dst": "ZIM",
+      "channel": "freight_rate",
+      "signed_weight": 0.5,
+      "substitutability_sigma": 0.2,
+      "rationale": "ZIM spot/charter book benefits from TEU rate spikes"
+    },
+    {
+      "src": "BN_CONTAINER_FREIGHT",
+      "dst": "MATX",
+      "channel": "freight_rate",
+      "signed_weight": 0.38,
+      "substitutability_sigma": 0.2,
+      "rationale": "MATX spot/charter book benefits from TEU rate spikes"
+    },
+    {
+      "src": "BN_CONTAINER_FREIGHT",
+      "dst": "DAC",
+      "channel": "freight_rate",
+      "signed_weight": 0.36,
+      "substitutability_sigma": 0.2,
+      "rationale": "DAC spot/charter book benefits from TEU rate spikes"
+    },
+    {
+      "src": "BN_CONTAINER_FREIGHT",
+      "dst": "CMRE",
+      "channel": "freight_rate",
+      "signed_weight": 0.34,
+      "substitutability_sigma": 0.2,
+      "rationale": "CMRE spot/charter book benefits from TEU rate spikes"
+    },
+    {
+      "src": "BN_CONTAINER_FREIGHT",
+      "dst": "EXPD",
+      "channel": "freight_rate",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.35,
+      "rationale": "Freight forwarder gross yield expands on capacity tightness"
+    },
+    {
+      "src": "BN_JET_FUEL",
+      "dst": "EXPD",
+      "channel": "input_cost",
+      "signed_weight": -0.14,
+      "substitutability_sigma": 0.42,
+      "rationale": "Airfreight cost spikes slightly compress forwarding spreads"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "XOM",
+      "channel": "revenue_demand",
+      "signed_weight": 0.36,
+      "substitutability_sigma": 0.22,
+      "rationale": "XOM upstream realization benefits from Brent tightening"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "CVX",
+      "channel": "revenue_demand",
+      "signed_weight": 0.36,
+      "substitutability_sigma": 0.22,
+      "rationale": "CVX upstream realization benefits from Brent tightening"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "SHEL",
+      "channel": "revenue_demand",
+      "signed_weight": 0.38,
+      "substitutability_sigma": 0.22,
+      "rationale": "SHEL upstream realization benefits from Brent tightening"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "TTE",
+      "channel": "revenue_demand",
+      "signed_weight": 0.35,
+      "substitutability_sigma": 0.22,
+      "rationale": "TTE upstream realization benefits from Brent tightening"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "BP",
+      "channel": "revenue_demand",
+      "signed_weight": 0.36,
+      "substitutability_sigma": 0.22,
+      "rationale": "BP upstream realization benefits from Brent tightening"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "EQNR",
+      "channel": "revenue_demand",
+      "signed_weight": 0.4,
+      "substitutability_sigma": 0.22,
+      "rationale": "EQNR upstream realization benefits from Brent tightening"
+    },
+    {
+      "src": "BN_REFINING_CRACK",
+      "dst": "XOM",
+      "channel": "revenue_demand",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.28,
+      "rationale": "XOM integrated downstream benefits from wider crack spreads"
+    },
+    {
+      "src": "BN_REFINING_CRACK",
+      "dst": "CVX",
+      "channel": "revenue_demand",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.28,
+      "rationale": "CVX integrated downstream benefits from wider crack spreads"
+    },
+    {
+      "src": "BN_REFINING_CRACK",
+      "dst": "SHEL",
+      "channel": "revenue_demand",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.28,
+      "rationale": "SHEL integrated downstream benefits from wider crack spreads"
+    },
+    {
+      "src": "BN_REFINING_CRACK",
+      "dst": "TTE",
+      "channel": "revenue_demand",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.28,
+      "rationale": "TTE integrated downstream benefits from wider crack spreads"
+    },
+    {
+      "src": "BN_REFINING_CRACK",
+      "dst": "BP",
+      "channel": "revenue_demand",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.28,
+      "rationale": "BP integrated downstream benefits from wider crack spreads"
+    },
+    {
+      "src": "BN_LNG_GLOBAL",
+      "dst": "SHEL",
+      "channel": "revenue_demand",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.25,
+      "rationale": "SHEL major LNG/European gas trading portfolio"
+    },
+    {
+      "src": "BN_LNG_GLOBAL",
+      "dst": "TTE",
+      "channel": "revenue_demand",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.25,
+      "rationale": "TTE major LNG/European gas trading portfolio"
+    },
+    {
+      "src": "BN_LNG_GLOBAL",
+      "dst": "EQNR",
+      "channel": "revenue_demand",
+      "signed_weight": 0.3,
+      "substitutability_sigma": 0.25,
+      "rationale": "EQNR major LNG/European gas trading portfolio"
+    },
+    {
+      "src": "BN_REFINING_CRACK",
+      "dst": "VLO",
+      "channel": "revenue_demand",
+      "signed_weight": 0.46,
+      "substitutability_sigma": 0.18,
+      "rationale": "VLO gross refining margin driven by distillate/gasoline cracks"
+    },
+    {
+      "src": "BN_REFINING_CRACK",
+      "dst": "MPC",
+      "channel": "revenue_demand",
+      "signed_weight": 0.44,
+      "substitutability_sigma": 0.18,
+      "rationale": "MPC gross refining margin driven by distillate/gasoline cracks"
+    },
+    {
+      "src": "BN_REFINING_CRACK",
+      "dst": "PSX",
+      "channel": "revenue_demand",
+      "signed_weight": 0.38,
+      "substitutability_sigma": 0.18,
+      "rationale": "PSX gross refining margin driven by distillate/gasoline cracks"
+    },
+    {
+      "src": "BN_REFINING_CRACK",
+      "dst": "PBF",
+      "channel": "revenue_demand",
+      "signed_weight": 0.48,
+      "substitutability_sigma": 0.18,
+      "rationale": "PBF gross refining margin driven by distillate/gasoline cracks"
+    },
+    {
+      "src": "BN_REFINING_CRACK",
+      "dst": "DINO",
+      "channel": "revenue_demand",
+      "signed_weight": 0.4,
+      "substitutability_sigma": 0.18,
+      "rationale": "DINO gross refining margin driven by distillate/gasoline cracks"
+    },
+    {
+      "src": "BN_JET_FUEL",
+      "dst": "VLO",
+      "channel": "revenue_demand",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.28,
+      "rationale": "VLO earns elevated margins on high jet fuel cracks"
+    },
+    {
+      "src": "BN_JET_FUEL",
+      "dst": "MPC",
+      "channel": "revenue_demand",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.28,
+      "rationale": "MPC earns elevated margins on high jet fuel cracks"
+    },
+    {
+      "src": "BN_JET_FUEL",
+      "dst": "PBF",
+      "channel": "revenue_demand",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.28,
+      "rationale": "PBF earns elevated margins on high jet fuel cracks"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "COP",
+      "channel": "revenue_demand",
+      "signed_weight": 0.44,
+      "substitutability_sigma": 0.2,
+      "rationale": "COP cash flow directly leveraged to crude realizations"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "EOG",
+      "channel": "revenue_demand",
+      "signed_weight": 0.42,
+      "substitutability_sigma": 0.2,
+      "rationale": "EOG cash flow directly leveraged to crude realizations"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "OXY",
+      "channel": "revenue_demand",
+      "signed_weight": 0.45,
+      "substitutability_sigma": 0.2,
+      "rationale": "OXY cash flow directly leveraged to crude realizations"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "DVN",
+      "channel": "revenue_demand",
+      "signed_weight": 0.44,
+      "substitutability_sigma": 0.2,
+      "rationale": "DVN cash flow directly leveraged to crude realizations"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "FANG",
+      "channel": "revenue_demand",
+      "signed_weight": 0.44,
+      "substitutability_sigma": 0.2,
+      "rationale": "FANG cash flow directly leveraged to crude realizations"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "APA",
+      "channel": "revenue_demand",
+      "signed_weight": 0.46,
+      "substitutability_sigma": 0.2,
+      "rationale": "APA cash flow directly leveraged to crude realizations"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "CNQ",
+      "channel": "revenue_demand",
+      "signed_weight": 0.4,
+      "substitutability_sigma": 0.2,
+      "rationale": "CNQ cash flow directly leveraged to crude realizations"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "SU",
+      "channel": "revenue_demand",
+      "signed_weight": 0.38,
+      "substitutability_sigma": 0.2,
+      "rationale": "SU cash flow directly leveraged to crude realizations"
+    },
+    {
+      "src": "BN_LNG_GLOBAL",
+      "dst": "CTRA",
+      "channel": "revenue_demand",
+      "signed_weight": 0.34,
+      "substitutability_sigma": 0.26,
+      "rationale": "CTRA Appalachian gas realization benefits from global LNG pull"
+    },
+    {
+      "src": "BN_LNG_GLOBAL",
+      "dst": "EQT",
+      "channel": "revenue_demand",
+      "signed_weight": 0.44,
+      "substitutability_sigma": 0.26,
+      "rationale": "EQT Appalachian gas realization benefits from global LNG pull"
+    },
+    {
+      "src": "BN_LNG_GLOBAL",
+      "dst": "AR",
+      "channel": "revenue_demand",
+      "signed_weight": 0.46,
+      "substitutability_sigma": 0.26,
+      "rationale": "AR Appalachian gas realization benefits from global LNG pull"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "CTRA",
+      "channel": "revenue_demand",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.38,
+      "rationale": "Permian liquids share adds oil leverage to Coterra"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "SLB",
+      "channel": "revenue_demand",
+      "signed_weight": 0.36,
+      "substitutability_sigma": 0.25,
+      "rationale": "SLB drilling/completion demand rises with sustained oil tightness"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "HAL",
+      "channel": "revenue_demand",
+      "signed_weight": 0.35,
+      "substitutability_sigma": 0.25,
+      "rationale": "HAL drilling/completion demand rises with sustained oil tightness"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "BKR",
+      "channel": "revenue_demand",
+      "signed_weight": 0.32,
+      "substitutability_sigma": 0.25,
+      "rationale": "BKR drilling/completion demand rises with sustained oil tightness"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "NOV",
+      "channel": "revenue_demand",
+      "signed_weight": 0.34,
+      "substitutability_sigma": 0.25,
+      "rationale": "NOV drilling/completion demand rises with sustained oil tightness"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "RIG",
+      "channel": "revenue_demand",
+      "signed_weight": 0.42,
+      "substitutability_sigma": 0.25,
+      "rationale": "RIG drilling/completion demand rises with sustained oil tightness"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "VAL",
+      "channel": "revenue_demand",
+      "signed_weight": 0.4,
+      "substitutability_sigma": 0.25,
+      "rationale": "VAL drilling/completion demand rises with sustained oil tightness"
+    },
+    {
+      "src": "BN_LNG_GLOBAL",
+      "dst": "BKR",
+      "channel": "revenue_demand",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.3,
+      "rationale": "Baker Hughes supplies LNG liquefaction turbomachinery"
+    },
+    {
+      "src": "BN_EUV_LITHO",
+      "dst": "ASML",
+      "channel": "regulatory_access",
+      "signed_weight": -0.32,
+      "substitutability_sigma": 0.18,
+      "rationale": "ASML faces BIS/export-control revenue cap on advanced tools"
+    },
+    {
+      "src": "BN_EUV_LITHO",
+      "dst": "KLAC",
+      "channel": "regulatory_access",
+      "signed_weight": -0.26,
+      "substitutability_sigma": 0.18,
+      "rationale": "KLAC faces BIS/export-control revenue cap on advanced tools"
+    },
+    {
+      "src": "BN_EUV_LITHO",
+      "dst": "LRCX",
+      "channel": "regulatory_access",
+      "signed_weight": -0.3,
+      "substitutability_sigma": 0.18,
+      "rationale": "LRCX faces BIS/export-control revenue cap on advanced tools"
+    },
+    {
+      "src": "BN_EUV_LITHO",
+      "dst": "AMAT",
+      "channel": "regulatory_access",
+      "signed_weight": -0.28,
+      "substitutability_sigma": 0.18,
+      "rationale": "AMAT faces BIS/export-control revenue cap on advanced tools"
+    },
+    {
+      "src": "BN_EUV_LITHO",
+      "dst": "ENTG",
+      "channel": "regulatory_access",
+      "signed_weight": -0.2,
+      "substitutability_sigma": 0.18,
+      "rationale": "ENTG faces BIS/export-control revenue cap on advanced tools"
+    },
+    {
+      "src": "BN_EUV_LITHO",
+      "dst": "TER",
+      "channel": "regulatory_access",
+      "signed_weight": -0.18,
+      "substitutability_sigma": 0.18,
+      "rationale": "TER faces BIS/export-control revenue cap on advanced tools"
+    },
+    {
+      "src": "BN_FOUNDRY_LEADING",
+      "dst": "TSM",
+      "channel": "supply_volume",
+      "signed_weight": -0.45,
+      "substitutability_sigma": 0.08,
+      "rationale": "Taiwan foundry disruption directly halts TSMC leading-edge wafers"
+    },
+    {
+      "src": "BN_FOUNDRY_LEADING",
+      "dst": "UMC",
+      "channel": "supply_volume",
+      "signed_weight": -0.3,
+      "substitutability_sigma": 0.22,
+      "rationale": "Taiwan-based UMC exposed to cross-strait operational risk"
+    },
+    {
+      "src": "BN_FOUNDRY_LEADING",
+      "dst": "INTC",
+      "channel": "substitutability",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.42,
+      "rationale": "US-based Intel fabs gain strategic alternative value"
+    },
+    {
+      "src": "BN_FOUNDRY_LEADING",
+      "dst": "GFS",
+      "channel": "substitutability",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.38,
+      "rationale": "GlobalFoundries US/EU/SG footprint absorbs non-Taiwan demand"
+    },
+    {
+      "src": "BN_FOUNDRY_LEADING",
+      "dst": "TXN",
+      "channel": "substitutability",
+      "signed_weight": 0.1,
+      "substitutability_sigma": 0.48,
+      "rationale": "US analog fabs slightly insulated from Taiwan leading-edge shock"
+    },
+    {
+      "src": "BN_EUV_LITHO",
+      "dst": "TSM",
+      "channel": "regulatory_access",
+      "signed_weight": -0.2,
+      "substitutability_sigma": 0.18,
+      "rationale": "EUV tool bottlenecks delay TSMC advanced node expansion"
+    },
+    {
+      "src": "BN_GRID_POWER",
+      "dst": "TSM",
+      "channel": "input_cost",
+      "signed_weight": -0.14,
+      "substitutability_sigma": 0.38,
+      "rationale": "Taiwan industrial power reliability is key fab constraint"
+    },
+    {
+      "src": "BN_GRID_POWER",
+      "dst": "INTC",
+      "channel": "input_cost",
+      "signed_weight": -0.1,
+      "substitutability_sigma": 0.42,
+      "rationale": "US fab ramps require reliable utility power"
+    },
+    {
+      "src": "BN_FOUNDRY_LEADING",
+      "dst": "NVDA",
+      "channel": "supply_volume",
+      "signed_weight": -0.38,
+      "substitutability_sigma": 0.15,
+      "rationale": "NVDA depends heavily on TSMC leading-edge wafer/CoWoS supply"
+    },
+    {
+      "src": "BN_FOUNDRY_LEADING",
+      "dst": "AMD",
+      "channel": "supply_volume",
+      "signed_weight": -0.34,
+      "substitutability_sigma": 0.15,
+      "rationale": "AMD depends heavily on TSMC leading-edge wafer/CoWoS supply"
+    },
+    {
+      "src": "BN_FOUNDRY_LEADING",
+      "dst": "AVGO",
+      "channel": "supply_volume",
+      "signed_weight": -0.3,
+      "substitutability_sigma": 0.15,
+      "rationale": "AVGO depends heavily on TSMC leading-edge wafer/CoWoS supply"
+    },
+    {
+      "src": "BN_FOUNDRY_LEADING",
+      "dst": "QCOM",
+      "channel": "supply_volume",
+      "signed_weight": -0.28,
+      "substitutability_sigma": 0.15,
+      "rationale": "QCOM depends heavily on TSMC leading-edge wafer/CoWoS supply"
+    },
+    {
+      "src": "BN_FOUNDRY_LEADING",
+      "dst": "MRVL",
+      "channel": "supply_volume",
+      "signed_weight": -0.28,
+      "substitutability_sigma": 0.15,
+      "rationale": "MRVL depends heavily on TSMC leading-edge wafer/CoWoS supply"
+    },
+    {
+      "src": "BN_FOUNDRY_LEADING",
+      "dst": "MPWR",
+      "channel": "supply_volume",
+      "signed_weight": -0.2,
+      "substitutability_sigma": 0.15,
+      "rationale": "MPWR depends heavily on TSMC leading-edge wafer/CoWoS supply"
+    },
+    {
+      "src": "BN_EUV_LITHO",
+      "dst": "NVDA",
+      "channel": "regulatory_access",
+      "signed_weight": -0.24,
+      "substitutability_sigma": 0.22,
+      "rationale": "NVDA subject to advanced AI/compute export licensing limits"
+    },
+    {
+      "src": "BN_EUV_LITHO",
+      "dst": "AMD",
+      "channel": "regulatory_access",
+      "signed_weight": -0.2,
+      "substitutability_sigma": 0.22,
+      "rationale": "AMD subject to advanced AI/compute export licensing limits"
+    },
+    {
+      "src": "BN_EUV_LITHO",
+      "dst": "AVGO",
+      "channel": "regulatory_access",
+      "signed_weight": -0.16,
+      "substitutability_sigma": 0.22,
+      "rationale": "AVGO subject to advanced AI/compute export licensing limits"
+    },
+    {
+      "src": "BN_EUV_LITHO",
+      "dst": "QCOM",
+      "channel": "regulatory_access",
+      "signed_weight": -0.16,
+      "substitutability_sigma": 0.22,
+      "rationale": "QCOM subject to advanced AI/compute export licensing limits"
+    },
+    {
+      "src": "BN_FOUNDRY_LEADING",
+      "dst": "ADI",
+      "channel": "supply_volume",
+      "signed_weight": -0.14,
+      "substitutability_sigma": 0.35,
+      "rationale": "ADI automotive/industrial MCU supply sensitive to Asian fabs"
+    },
+    {
+      "src": "BN_FOUNDRY_LEADING",
+      "dst": "NXPI",
+      "channel": "supply_volume",
+      "signed_weight": -0.14,
+      "substitutability_sigma": 0.35,
+      "rationale": "NXPI automotive/industrial MCU supply sensitive to Asian fabs"
+    },
+    {
+      "src": "BN_FOUNDRY_LEADING",
+      "dst": "MCHP",
+      "channel": "supply_volume",
+      "signed_weight": -0.14,
+      "substitutability_sigma": 0.35,
+      "rationale": "MCHP automotive/industrial MCU supply sensitive to Asian fabs"
+    },
+    {
+      "src": "BN_FOUNDRY_LEADING",
+      "dst": "ON",
+      "channel": "supply_volume",
+      "signed_weight": -0.15,
+      "substitutability_sigma": 0.35,
+      "rationale": "ON automotive/industrial MCU supply sensitive to Asian fabs"
+    },
+    {
+      "src": "BN_DRAM_NAND",
+      "dst": "MU",
+      "channel": "supply_volume",
+      "signed_weight": 0.28,
+      "substitutability_sigma": 0.25,
+      "rationale": "Memory tightness lifts DRAM/HBM/NAND pricing power for Micron"
+    },
+    {
+      "src": "BN_DRAM_NAND",
+      "dst": "WDC",
+      "channel": "supply_volume",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.32,
+      "rationale": "NAND tightness supports Western Digital flash gross margins"
+    },
+    {
+      "src": "BN_DRAM_NAND",
+      "dst": "STX",
+      "channel": "substitutability",
+      "signed_weight": 0.12,
+      "substitutability_sigma": 0.4,
+      "rationale": "Nearline HDD substitutes partially on NAND tightness"
+    },
+    {
+      "src": "BN_DRAM_NAND",
+      "dst": "NVDA",
+      "channel": "input_cost",
+      "signed_weight": -0.2,
+      "substitutability_sigma": 0.28,
+      "rationale": "NVDA AI server BOM exposed to HBM/DRAM shortage and cost"
+    },
+    {
+      "src": "BN_DRAM_NAND",
+      "dst": "AMD",
+      "channel": "input_cost",
+      "signed_weight": -0.16,
+      "substitutability_sigma": 0.28,
+      "rationale": "AMD AI server BOM exposed to HBM/DRAM shortage and cost"
+    },
+    {
+      "src": "BN_DRAM_NAND",
+      "dst": "SMCI",
+      "channel": "input_cost",
+      "signed_weight": -0.18,
+      "substitutability_sigma": 0.28,
+      "rationale": "SMCI AI server BOM exposed to HBM/DRAM shortage and cost"
+    },
+    {
+      "src": "BN_DRAM_NAND",
+      "dst": "DELL",
+      "channel": "input_cost",
+      "signed_weight": -0.14,
+      "substitutability_sigma": 0.28,
+      "rationale": "DELL AI server BOM exposed to HBM/DRAM shortage and cost"
+    },
+    {
+      "src": "BN_FOUNDRY_LEADING",
+      "dst": "ANET",
+      "channel": "supply_volume",
+      "signed_weight": -0.16,
+      "substitutability_sigma": 0.25,
+      "rationale": "ANET server/networking shipments gated by accelerator wafers"
+    },
+    {
+      "src": "BN_FOUNDRY_LEADING",
+      "dst": "VRT",
+      "channel": "supply_volume",
+      "signed_weight": -0.14,
+      "substitutability_sigma": 0.25,
+      "rationale": "VRT server/networking shipments gated by accelerator wafers"
+    },
+    {
+      "src": "BN_FOUNDRY_LEADING",
+      "dst": "SMCI",
+      "channel": "supply_volume",
+      "signed_weight": -0.2,
+      "substitutability_sigma": 0.25,
+      "rationale": "SMCI server/networking shipments gated by accelerator wafers"
+    },
+    {
+      "src": "BN_FOUNDRY_LEADING",
+      "dst": "DELL",
+      "channel": "supply_volume",
+      "signed_weight": -0.14,
+      "substitutability_sigma": 0.25,
+      "rationale": "DELL server/networking shipments gated by accelerator wafers"
+    },
+    {
+      "src": "BN_GRID_POWER",
+      "dst": "VRT",
+      "channel": "revenue_demand",
+      "signed_weight": 0.3,
+      "substitutability_sigma": 0.25,
+      "rationale": "Power bottlenecks accelerate data-center power/cooling CapEx"
+    },
+    {
+      "src": "BN_US_RATES_USD",
+      "dst": "SNPS",
+      "channel": "revenue_demand",
+      "signed_weight": -0.18,
+      "substitutability_sigma": 0.35,
+      "rationale": "EDA software multiple sensitive to real rate tightening"
+    },
+    {
+      "src": "BN_US_RATES_USD",
+      "dst": "CDNS",
+      "channel": "revenue_demand",
+      "signed_weight": -0.18,
+      "substitutability_sigma": 0.35,
+      "rationale": "EDA software multiple sensitive to real rate tightening"
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "LMT",
+      "channel": "revenue_demand",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.3,
+      "rationale": "LMT defense demand/backlog rises on Indo-Pacific escalation"
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "NOC",
+      "channel": "revenue_demand",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.3,
+      "rationale": "NOC defense demand/backlog rises on Indo-Pacific escalation"
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "RTX",
+      "channel": "revenue_demand",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.3,
+      "rationale": "RTX defense demand/backlog rises on Indo-Pacific escalation"
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "GD",
+      "channel": "revenue_demand",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.3,
+      "rationale": "GD defense demand/backlog rises on Indo-Pacific escalation"
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "LHX",
+      "channel": "revenue_demand",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.3,
+      "rationale": "LHX defense demand/backlog rises on Indo-Pacific escalation"
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "HII",
+      "channel": "revenue_demand",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.3,
+      "rationale": "HII defense demand/backlog rises on Indo-Pacific escalation"
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "LDOS",
+      "channel": "revenue_demand",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.3,
+      "rationale": "LDOS defense demand/backlog rises on Indo-Pacific escalation"
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "KTOS",
+      "channel": "revenue_demand",
+      "signed_weight": 0.26,
+      "substitutability_sigma": 0.3,
+      "rationale": "KTOS defense demand/backlog rises on Indo-Pacific escalation"
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "LMT",
+      "channel": "revenue_demand",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.35,
+      "rationale": "LMT munitions/air-defense orders rise on Gulf escalation"
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "NOC",
+      "channel": "revenue_demand",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.35,
+      "rationale": "NOC munitions/air-defense orders rise on Gulf escalation"
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "RTX",
+      "channel": "revenue_demand",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.35,
+      "rationale": "RTX munitions/air-defense orders rise on Gulf escalation"
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "LHX",
+      "channel": "revenue_demand",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.35,
+      "rationale": "LHX munitions/air-defense orders rise on Gulf escalation"
+    },
+    {
+      "src": "BN_JET_FUEL",
+      "dst": "BA",
+      "channel": "input_cost",
+      "signed_weight": -0.18,
+      "substitutability_sigma": 0.38,
+      "rationale": "BA commercial aftermarket/delivery demand softens on fuel spike"
+    },
+    {
+      "src": "BN_JET_FUEL",
+      "dst": "GE",
+      "channel": "input_cost",
+      "signed_weight": -0.14,
+      "substitutability_sigma": 0.38,
+      "rationale": "GE commercial aftermarket/delivery demand softens on fuel spike"
+    },
+    {
+      "src": "BN_JET_FUEL",
+      "dst": "TDG",
+      "channel": "input_cost",
+      "signed_weight": -0.1,
+      "substitutability_sigma": 0.38,
+      "rationale": "TDG commercial aftermarket/delivery demand softens on fuel spike"
+    },
+    {
+      "src": "BN_JET_FUEL",
+      "dst": "HWM",
+      "channel": "input_cost",
+      "signed_weight": -0.12,
+      "substitutability_sigma": 0.38,
+      "rationale": "HWM commercial aftermarket/delivery demand softens on fuel spike"
+    },
+    {
+      "src": "BN_STEEL_IRON",
+      "dst": "HWM",
+      "channel": "input_cost",
+      "signed_weight": -0.16,
+      "substitutability_sigma": 0.35,
+      "rationale": "Specialty alloy/metals inflation pressures aerospace castings"
+    },
+    {
+      "src": "BN_STEEL_IRON",
+      "dst": "HII",
+      "channel": "input_cost",
+      "signed_weight": -0.16,
+      "substitutability_sigma": 0.38,
+      "rationale": "Shipbuilding margins exposed to marine steel plate costs"
+    },
+    {
+      "src": "CHOKE_BOSPORUS",
+      "dst": "GD",
+      "channel": "revenue_demand",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.38,
+      "rationale": "European ground munitions/armor replenishment lifts GD"
+    },
+    {
+      "src": "BN_JET_FUEL",
+      "dst": "DAL",
+      "channel": "input_cost",
+      "signed_weight": -0.36,
+      "substitutability_sigma": 0.18,
+      "rationale": "DAL operating margin directly compressed by jet fuel spike"
+    },
+    {
+      "src": "BN_JET_FUEL",
+      "dst": "UAL",
+      "channel": "input_cost",
+      "signed_weight": -0.38,
+      "substitutability_sigma": 0.18,
+      "rationale": "UAL operating margin directly compressed by jet fuel spike"
+    },
+    {
+      "src": "BN_JET_FUEL",
+      "dst": "AAL",
+      "channel": "input_cost",
+      "signed_weight": -0.44,
+      "substitutability_sigma": 0.18,
+      "rationale": "AAL operating margin directly compressed by jet fuel spike"
+    },
+    {
+      "src": "BN_JET_FUEL",
+      "dst": "LUV",
+      "channel": "input_cost",
+      "signed_weight": -0.34,
+      "substitutability_sigma": 0.18,
+      "rationale": "LUV operating margin directly compressed by jet fuel spike"
+    },
+    {
+      "src": "BN_JET_FUEL",
+      "dst": "ALK",
+      "channel": "input_cost",
+      "signed_weight": -0.36,
+      "substitutability_sigma": 0.18,
+      "rationale": "ALK operating margin directly compressed by jet fuel spike"
+    },
+    {
+      "src": "BN_JET_FUEL",
+      "dst": "JBLU",
+      "channel": "input_cost",
+      "signed_weight": -0.42,
+      "substitutability_sigma": 0.18,
+      "rationale": "JBLU operating margin directly compressed by jet fuel spike"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "UNP",
+      "channel": "input_cost",
+      "signed_weight": -0.14,
+      "substitutability_sigma": 0.35,
+      "rationale": "UNP diesel/fuel surcharge lag squeezes near-term margin"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "NSC",
+      "channel": "input_cost",
+      "signed_weight": -0.14,
+      "substitutability_sigma": 0.35,
+      "rationale": "NSC diesel/fuel surcharge lag squeezes near-term margin"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "CSX",
+      "channel": "input_cost",
+      "signed_weight": -0.12,
+      "substitutability_sigma": 0.35,
+      "rationale": "CSX diesel/fuel surcharge lag squeezes near-term margin"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "CP",
+      "channel": "input_cost",
+      "signed_weight": -0.12,
+      "substitutability_sigma": 0.35,
+      "rationale": "CP diesel/fuel surcharge lag squeezes near-term margin"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "CNI",
+      "channel": "input_cost",
+      "signed_weight": -0.12,
+      "substitutability_sigma": 0.35,
+      "rationale": "CNI diesel/fuel surcharge lag squeezes near-term margin"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "FDX",
+      "channel": "input_cost",
+      "signed_weight": -0.22,
+      "substitutability_sigma": 0.35,
+      "rationale": "FDX diesel/fuel surcharge lag squeezes near-term margin"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "UPS",
+      "channel": "input_cost",
+      "signed_weight": -0.2,
+      "substitutability_sigma": 0.35,
+      "rationale": "UPS diesel/fuel surcharge lag squeezes near-term margin"
+    },
+    {
+      "src": "BN_CRUDE_BRENT",
+      "dst": "JBHT",
+      "channel": "input_cost",
+      "signed_weight": -0.18,
+      "substitutability_sigma": 0.35,
+      "rationale": "JBHT diesel/fuel surcharge lag squeezes near-term margin"
+    },
+    {
+      "src": "BN_FERTILIZER_NITROGEN",
+      "dst": "UNP",
+      "channel": "revenue_demand",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.38,
+      "rationale": "UNP carries North American potash/grain railcar volumes"
+    },
+    {
+      "src": "BN_FERTILIZER_NITROGEN",
+      "dst": "CP",
+      "channel": "revenue_demand",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.38,
+      "rationale": "CP carries North American potash/grain railcar volumes"
+    },
+    {
+      "src": "BN_FERTILIZER_NITROGEN",
+      "dst": "CNI",
+      "channel": "revenue_demand",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.38,
+      "rationale": "CNI carries North American potash/grain railcar volumes"
+    },
+    {
+      "src": "BN_STEEL_IRON",
+      "dst": "NSC",
+      "channel": "revenue_demand",
+      "signed_weight": 0.12,
+      "substitutability_sigma": 0.4,
+      "rationale": "NSC hauls met coal and industrial steel inputs"
+    },
+    {
+      "src": "BN_STEEL_IRON",
+      "dst": "CSX",
+      "channel": "revenue_demand",
+      "signed_weight": 0.12,
+      "substitutability_sigma": 0.4,
+      "rationale": "CSX hauls met coal and industrial steel inputs"
+    },
+    {
+      "src": "BN_FERTILIZER_NITROGEN",
+      "dst": "NTR",
+      "channel": "revenue_demand",
+      "signed_weight": 0.42,
+      "substitutability_sigma": 0.2,
+      "rationale": "NTR realized nutrient pricing jumps on supply tightening"
+    },
+    {
+      "src": "BN_FERTILIZER_NITROGEN",
+      "dst": "MOS",
+      "channel": "revenue_demand",
+      "signed_weight": 0.44,
+      "substitutability_sigma": 0.2,
+      "rationale": "MOS realized nutrient pricing jumps on supply tightening"
+    },
+    {
+      "src": "BN_FERTILIZER_NITROGEN",
+      "dst": "CF",
+      "channel": "revenue_demand",
+      "signed_weight": 0.46,
+      "substitutability_sigma": 0.2,
+      "rationale": "CF realized nutrient pricing jumps on supply tightening"
+    },
+    {
+      "src": "BN_LNG_GLOBAL",
+      "dst": "CF",
+      "channel": "input_cost",
+      "signed_weight": -0.22,
+      "substitutability_sigma": 0.3,
+      "rationale": "US gas spikes erode North American nitrogen cost advantage slightly"
+    },
+    {
+      "src": "BN_FERTILIZER_NITROGEN",
+      "dst": "ADM",
+      "channel": "input_cost",
+      "signed_weight": -0.14,
+      "substitutability_sigma": 0.35,
+      "rationale": "ADM crop origination/crush faces elevated farmer input stress"
+    },
+    {
+      "src": "BN_FERTILIZER_NITROGEN",
+      "dst": "BG",
+      "channel": "input_cost",
+      "signed_weight": -0.14,
+      "substitutability_sigma": 0.35,
+      "rationale": "BG crop origination/crush faces elevated farmer input stress"
+    },
+    {
+      "src": "BN_DRY_BULK_FREIGHT",
+      "dst": "BG",
+      "channel": "freight_rate",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.4,
+      "rationale": "Global grain logistics trader captures export basis volatility"
+    },
+    {
+      "src": "BN_FERTILIZER_NITROGEN",
+      "dst": "DE",
+      "channel": "revenue_demand",
+      "signed_weight": -0.1,
+      "substitutability_sigma": 0.42,
+      "rationale": "Extreme input costs weigh on farm machinery capex sentiment"
+    },
+    {
+      "src": "BN_COPPER_METALS",
+      "dst": "FCX",
+      "channel": "revenue_demand",
+      "signed_weight": 0.46,
+      "substitutability_sigma": 0.18,
+      "rationale": "FCX EBITDA highly leveraged to copper supply tightness"
+    },
+    {
+      "src": "BN_COPPER_METALS",
+      "dst": "SCCO",
+      "channel": "revenue_demand",
+      "signed_weight": 0.48,
+      "substitutability_sigma": 0.18,
+      "rationale": "SCCO EBITDA highly leveraged to copper supply tightness"
+    },
+    {
+      "src": "BN_COPPER_METALS",
+      "dst": "TECK",
+      "channel": "revenue_demand",
+      "signed_weight": 0.38,
+      "substitutability_sigma": 0.18,
+      "rationale": "TECK EBITDA highly leveraged to copper supply tightness"
+    },
+    {
+      "src": "BN_COPPER_METALS",
+      "dst": "RIO",
+      "channel": "revenue_demand",
+      "signed_weight": 0.3,
+      "substitutability_sigma": 0.22,
+      "rationale": "RIO diversified copper segment benefits from deficits"
+    },
+    {
+      "src": "BN_COPPER_METALS",
+      "dst": "BHP",
+      "channel": "revenue_demand",
+      "signed_weight": 0.3,
+      "substitutability_sigma": 0.22,
+      "rationale": "BHP diversified copper segment benefits from deficits"
+    },
+    {
+      "src": "BN_STEEL_IRON",
+      "dst": "RIO",
+      "channel": "revenue_demand",
+      "signed_weight": 0.36,
+      "substitutability_sigma": 0.2,
+      "rationale": "RIO iron ore seaborne pricing tracks steel/ore tightness"
+    },
+    {
+      "src": "BN_STEEL_IRON",
+      "dst": "BHP",
+      "channel": "revenue_demand",
+      "signed_weight": 0.34,
+      "substitutability_sigma": 0.2,
+      "rationale": "BHP iron ore seaborne pricing tracks steel/ore tightness"
+    },
+    {
+      "src": "BN_STEEL_IRON",
+      "dst": "VALE",
+      "channel": "revenue_demand",
+      "signed_weight": 0.44,
+      "substitutability_sigma": 0.2,
+      "rationale": "VALE iron ore seaborne pricing tracks steel/ore tightness"
+    },
+    {
+      "src": "BN_STEEL_IRON",
+      "dst": "NUE",
+      "channel": "revenue_demand",
+      "signed_weight": 0.34,
+      "substitutability_sigma": 0.24,
+      "rationale": "NUE domestic steel spreads benefit from supply tightness"
+    },
+    {
+      "src": "BN_STEEL_IRON",
+      "dst": "STLD",
+      "channel": "revenue_demand",
+      "signed_weight": 0.34,
+      "substitutability_sigma": 0.24,
+      "rationale": "STLD domestic steel spreads benefit from supply tightness"
+    },
+    {
+      "src": "BN_STEEL_IRON",
+      "dst": "CLF",
+      "channel": "revenue_demand",
+      "signed_weight": 0.38,
+      "substitutability_sigma": 0.24,
+      "rationale": "CLF domestic steel spreads benefit from supply tightness"
+    },
+    {
+      "src": "BN_US_RATES_USD",
+      "dst": "NEM",
+      "channel": "revenue_demand",
+      "signed_weight": -0.24,
+      "substitutability_sigma": 0.32,
+      "rationale": "Gold miner valuation sensitive to real yields & USD"
+    },
+    {
+      "src": "CHOKE_HORMUZ",
+      "dst": "NEM",
+      "channel": "revenue_demand",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.4,
+      "rationale": "Geopolitical escalation boosts safe-haven gold miners"
+    },
+    {
+      "src": "CHOKE_TAIWAN_STRAIT",
+      "dst": "NEM",
+      "channel": "revenue_demand",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.4,
+      "rationale": "Geopolitical shock lifts gold mining cash flow multiples"
+    },
+    {
+      "src": "BN_URANIUM_NUCLEAR",
+      "dst": "CCJ",
+      "channel": "revenue_demand",
+      "signed_weight": 0.46,
+      "substitutability_sigma": 0.18,
+      "rationale": "CCJ uranium price leverage on fuel/enrichment scarcity"
+    },
+    {
+      "src": "BN_URANIUM_NUCLEAR",
+      "dst": "UEC",
+      "channel": "revenue_demand",
+      "signed_weight": 0.48,
+      "substitutability_sigma": 0.18,
+      "rationale": "UEC uranium price leverage on fuel/enrichment scarcity"
+    },
+    {
+      "src": "BN_URANIUM_NUCLEAR",
+      "dst": "NXE",
+      "channel": "revenue_demand",
+      "signed_weight": 0.46,
+      "substitutability_sigma": 0.18,
+      "rationale": "NXE uranium price leverage on fuel/enrichment scarcity"
+    },
+    {
+      "src": "BN_URANIUM_NUCLEAR",
+      "dst": "BWXT",
+      "channel": "revenue_demand",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.3,
+      "rationale": "Nuclear components supplier benefits from reactor buildout"
+    },
+    {
+      "src": "BN_URANIUM_NUCLEAR",
+      "dst": "CEG",
+      "channel": "revenue_demand",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.35,
+      "rationale": "Constellation Energy benefits from nuclear scarcity value"
+    },
+    {
+      "src": "BN_GRID_POWER",
+      "dst": "ETN",
+      "channel": "revenue_demand",
+      "signed_weight": 0.34,
+      "substitutability_sigma": 0.22,
+      "rationale": "ETN electrical/transmission backlog driven by grid bottlenecks"
+    },
+    {
+      "src": "BN_GRID_POWER",
+      "dst": "HUBB",
+      "channel": "revenue_demand",
+      "signed_weight": 0.36,
+      "substitutability_sigma": 0.22,
+      "rationale": "HUBB electrical/transmission backlog driven by grid bottlenecks"
+    },
+    {
+      "src": "BN_GRID_POWER",
+      "dst": "PWR",
+      "channel": "revenue_demand",
+      "signed_weight": 0.34,
+      "substitutability_sigma": 0.22,
+      "rationale": "PWR electrical/transmission backlog driven by grid bottlenecks"
+    },
+    {
+      "src": "BN_GRID_POWER",
+      "dst": "CAT",
+      "channel": "revenue_demand",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.32,
+      "rationale": "Power-gen/backup turbines and heavy gear benefit from grid strain"
+    },
+    {
+      "src": "BN_GRID_POWER",
+      "dst": "NEE",
+      "channel": "revenue_demand",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.35,
+      "rationale": "Regulated/renewable buildout accelerates on power tightness"
+    },
+    {
+      "src": "BN_GRID_POWER",
+      "dst": "CEG",
+      "channel": "revenue_demand",
+      "signed_weight": 0.28,
+      "substitutability_sigma": 0.28,
+      "rationale": "Baseload merchant power pricing surges in tight grids"
+    },
+    {
+      "src": "BN_US_RATES_USD",
+      "dst": "NEE",
+      "channel": "revenue_demand",
+      "signed_weight": -0.26,
+      "substitutability_sigma": 0.3,
+      "rationale": "Yield-sensitive utility valuation inversely tracks rates"
+    },
+    {
+      "src": "BN_COPPER_METALS",
+      "dst": "ETN",
+      "channel": "input_cost",
+      "signed_weight": -0.14,
+      "substitutability_sigma": 0.38,
+      "rationale": "Switchgear/transformer BOM exposed to refined copper spikes"
+    },
+    {
+      "src": "BN_COPPER_METALS",
+      "dst": "HUBB",
+      "channel": "input_cost",
+      "signed_weight": -0.14,
+      "substitutability_sigma": 0.38,
+      "rationale": "Grid hardware margins sensitive to copper input cost"
+    },
+    {
+      "src": "BNO",
+      "dst": "XOM",
+      "channel": "revenue_demand",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.25,
+      "rationale": "Brent crude price move leads XOM integrated upstream"
+    },
+    {
+      "src": "BNO",
+      "dst": "CVX",
+      "channel": "revenue_demand",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.25,
+      "rationale": "Brent crude price move leads CVX integrated upstream"
+    },
+    {
+      "src": "BNO",
+      "dst": "SHEL",
+      "channel": "revenue_demand",
+      "signed_weight": 0.26,
+      "substitutability_sigma": 0.25,
+      "rationale": "Brent crude price move leads SHEL integrated upstream"
+    },
+    {
+      "src": "BNO",
+      "dst": "BP",
+      "channel": "revenue_demand",
+      "signed_weight": 0.25,
+      "substitutability_sigma": 0.25,
+      "rationale": "Brent crude price move leads BP integrated upstream"
+    },
+    {
+      "src": "BNO",
+      "dst": "TTE",
+      "channel": "revenue_demand",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.25,
+      "rationale": "Brent crude price move leads TTE integrated upstream"
+    },
+    {
+      "src": "BNO",
+      "dst": "EQNR",
+      "channel": "revenue_demand",
+      "signed_weight": 0.26,
+      "substitutability_sigma": 0.25,
+      "rationale": "Brent crude price move leads EQNR integrated upstream"
+    },
+    {
+      "src": "USO",
+      "dst": "COP",
+      "channel": "revenue_demand",
+      "signed_weight": 0.28,
+      "substitutability_sigma": 0.22,
+      "rationale": "WTI crude move leads COP E&P realizations"
+    },
+    {
+      "src": "USO",
+      "dst": "EOG",
+      "channel": "revenue_demand",
+      "signed_weight": 0.28,
+      "substitutability_sigma": 0.22,
+      "rationale": "WTI crude move leads EOG E&P realizations"
+    },
+    {
+      "src": "USO",
+      "dst": "OXY",
+      "channel": "revenue_demand",
+      "signed_weight": 0.28,
+      "substitutability_sigma": 0.22,
+      "rationale": "WTI crude move leads OXY E&P realizations"
+    },
+    {
+      "src": "USO",
+      "dst": "DVN",
+      "channel": "revenue_demand",
+      "signed_weight": 0.28,
+      "substitutability_sigma": 0.22,
+      "rationale": "WTI crude move leads DVN E&P realizations"
+    },
+    {
+      "src": "USO",
+      "dst": "FANG",
+      "channel": "revenue_demand",
+      "signed_weight": 0.28,
+      "substitutability_sigma": 0.22,
+      "rationale": "WTI crude move leads FANG E&P realizations"
+    },
+    {
+      "src": "USO",
+      "dst": "APA",
+      "channel": "revenue_demand",
+      "signed_weight": 0.3,
+      "substitutability_sigma": 0.22,
+      "rationale": "WTI crude move leads APA E&P realizations"
+    },
+    {
+      "src": "USO",
+      "dst": "CNQ",
+      "channel": "revenue_demand",
+      "signed_weight": 0.26,
+      "substitutability_sigma": 0.22,
+      "rationale": "WTI crude move leads CNQ E&P realizations"
+    },
+    {
+      "src": "USO",
+      "dst": "SU",
+      "channel": "revenue_demand",
+      "signed_weight": 0.25,
+      "substitutability_sigma": 0.22,
+      "rationale": "WTI crude move leads SU E&P realizations"
+    },
+    {
+      "src": "USO",
+      "dst": "SLB",
+      "channel": "revenue_demand",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.28,
+      "rationale": "WTI crude strength supports SLB oilfield service beta"
+    },
+    {
+      "src": "USO",
+      "dst": "HAL",
+      "channel": "revenue_demand",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.28,
+      "rationale": "WTI crude strength supports HAL oilfield service beta"
+    },
+    {
+      "src": "USO",
+      "dst": "BKR",
+      "channel": "revenue_demand",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.28,
+      "rationale": "WTI crude strength supports BKR oilfield service beta"
+    },
+    {
+      "src": "USO",
+      "dst": "RIG",
+      "channel": "revenue_demand",
+      "signed_weight": 0.25,
+      "substitutability_sigma": 0.28,
+      "rationale": "WTI crude strength supports RIG oilfield service beta"
+    },
+    {
+      "src": "USO",
+      "dst": "VAL",
+      "channel": "revenue_demand",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.28,
+      "rationale": "WTI crude strength supports VAL oilfield service beta"
+    },
+    {
+      "src": "UNG",
+      "dst": "EQT",
+      "channel": "revenue_demand",
+      "signed_weight": 0.3,
+      "substitutability_sigma": 0.26,
+      "rationale": "Natural gas move leads EQT gas/midstream cash flow"
+    },
+    {
+      "src": "UNG",
+      "dst": "AR",
+      "channel": "revenue_demand",
+      "signed_weight": 0.3,
+      "substitutability_sigma": 0.26,
+      "rationale": "Natural gas move leads AR gas/midstream cash flow"
+    },
+    {
+      "src": "UNG",
+      "dst": "CTRA",
+      "channel": "revenue_demand",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.26,
+      "rationale": "Natural gas move leads CTRA gas/midstream cash flow"
+    },
+    {
+      "src": "UNG",
+      "dst": "LNG",
+      "channel": "revenue_demand",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.26,
+      "rationale": "Natural gas move leads LNG gas/midstream cash flow"
+    },
+    {
+      "src": "UNG",
+      "dst": "KMI",
+      "channel": "revenue_demand",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.26,
+      "rationale": "Natural gas move leads KMI gas/midstream cash flow"
+    },
+    {
+      "src": "UNG",
+      "dst": "WMB",
+      "channel": "revenue_demand",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.26,
+      "rationale": "Natural gas move leads WMB gas/midstream cash flow"
+    },
+    {
+      "src": "UGA",
+      "dst": "VLO",
+      "channel": "revenue_demand",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.26,
+      "rationale": "Gasoline futures move leads VLO refining realization"
+    },
+    {
+      "src": "UGA",
+      "dst": "MPC",
+      "channel": "revenue_demand",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.26,
+      "rationale": "Gasoline futures move leads MPC refining realization"
+    },
+    {
+      "src": "UGA",
+      "dst": "PSX",
+      "channel": "revenue_demand",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.26,
+      "rationale": "Gasoline futures move leads PSX refining realization"
+    },
+    {
+      "src": "UGA",
+      "dst": "PBF",
+      "channel": "revenue_demand",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.26,
+      "rationale": "Gasoline futures move leads PBF refining realization"
+    },
+    {
+      "src": "UGA",
+      "dst": "DINO",
+      "channel": "revenue_demand",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.26,
+      "rationale": "Gasoline futures move leads DINO refining realization"
+    },
+    {
+      "src": "BNO",
+      "dst": "DAL",
+      "channel": "input_cost",
+      "signed_weight": -0.2,
+      "substitutability_sigma": 0.28,
+      "rationale": "Crude rally pressures DAL fuel cost expectations"
+    },
+    {
+      "src": "BNO",
+      "dst": "UAL",
+      "channel": "input_cost",
+      "signed_weight": -0.2,
+      "substitutability_sigma": 0.28,
+      "rationale": "Crude rally pressures UAL fuel cost expectations"
+    },
+    {
+      "src": "BNO",
+      "dst": "AAL",
+      "channel": "input_cost",
+      "signed_weight": -0.22,
+      "substitutability_sigma": 0.28,
+      "rationale": "Crude rally pressures AAL fuel cost expectations"
+    },
+    {
+      "src": "BNO",
+      "dst": "LUV",
+      "channel": "input_cost",
+      "signed_weight": -0.18,
+      "substitutability_sigma": 0.28,
+      "rationale": "Crude rally pressures LUV fuel cost expectations"
+    },
+    {
+      "src": "BNO",
+      "dst": "ALK",
+      "channel": "input_cost",
+      "signed_weight": -0.18,
+      "substitutability_sigma": 0.28,
+      "rationale": "Crude rally pressures ALK fuel cost expectations"
+    },
+    {
+      "src": "BNO",
+      "dst": "JBLU",
+      "channel": "input_cost",
+      "signed_weight": -0.2,
+      "substitutability_sigma": 0.28,
+      "rationale": "Crude rally pressures JBLU fuel cost expectations"
+    },
+    {
+      "src": "BDRY",
+      "dst": "SBLK",
+      "channel": "freight_rate",
+      "signed_weight": 0.32,
+      "substitutability_sigma": 0.2,
+      "rationale": "Dry bulk FFA index leads SBLK shipping equities"
+    },
+    {
+      "src": "BDRY",
+      "dst": "GOGL",
+      "channel": "freight_rate",
+      "signed_weight": 0.32,
+      "substitutability_sigma": 0.2,
+      "rationale": "Dry bulk FFA index leads GOGL shipping equities"
+    },
+    {
+      "src": "BDRY",
+      "dst": "DSX",
+      "channel": "freight_rate",
+      "signed_weight": 0.28,
+      "substitutability_sigma": 0.2,
+      "rationale": "Dry bulk FFA index leads DSX shipping equities"
+    },
+    {
+      "src": "BDRY",
+      "dst": "GNK",
+      "channel": "freight_rate",
+      "signed_weight": 0.28,
+      "substitutability_sigma": 0.2,
+      "rationale": "Dry bulk FFA index leads GNK shipping equities"
+    },
+    {
+      "src": "BOAT",
+      "dst": "FRO",
+      "channel": "freight_rate",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.25,
+      "rationale": "Global shipping basket leads FRO spot carrier sentiment"
+    },
+    {
+      "src": "BOAT",
+      "dst": "STNG",
+      "channel": "freight_rate",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.25,
+      "rationale": "Global shipping basket leads STNG spot carrier sentiment"
+    },
+    {
+      "src": "BOAT",
+      "dst": "INSW",
+      "channel": "freight_rate",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.25,
+      "rationale": "Global shipping basket leads INSW spot carrier sentiment"
+    },
+    {
+      "src": "BOAT",
+      "dst": "DHT",
+      "channel": "freight_rate",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.25,
+      "rationale": "Global shipping basket leads DHT spot carrier sentiment"
+    },
+    {
+      "src": "BOAT",
+      "dst": "ZIM",
+      "channel": "freight_rate",
+      "signed_weight": 0.26,
+      "substitutability_sigma": 0.25,
+      "rationale": "Global shipping basket leads ZIM spot carrier sentiment"
+    },
+    {
+      "src": "BOAT",
+      "dst": "MATX",
+      "channel": "freight_rate",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.25,
+      "rationale": "Global shipping basket leads MATX spot carrier sentiment"
+    },
+    {
+      "src": "GLD",
+      "dst": "NEM",
+      "channel": "revenue_demand",
+      "signed_weight": 0.42,
+      "substitutability_sigma": 0.15,
+      "rationale": "Gold spot ETF directly leads senior gold miner NEM"
+    },
+    {
+      "src": "SLV",
+      "dst": "FCX",
+      "channel": "revenue_demand",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.35,
+      "rationale": "Silver/industrial metals move co-moves with FCX"
+    },
+    {
+      "src": "SLV",
+      "dst": "SCCO",
+      "channel": "revenue_demand",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.35,
+      "rationale": "Metals complex move co-moves with SCCO"
+    },
+    {
+      "src": "TLT",
+      "dst": "NEE",
+      "channel": "revenue_demand",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.3,
+      "rationale": "Long Treasury rally relieves duration-sensitive utility NEE"
+    },
+    {
+      "src": "TLT",
+      "dst": "CEG",
+      "channel": "revenue_demand",
+      "signed_weight": 0.1,
+      "substitutability_sigma": 0.4,
+      "rationale": "Bond yield shifts mildly influence power utility multiples"
+    },
+    {
+      "src": "UUP",
+      "dst": "FCX",
+      "channel": "revenue_demand",
+      "signed_weight": -0.18,
+      "substitutability_sigma": 0.35,
+      "rationale": "Dollar strength pressures USD-denominated copper miner FCX"
+    },
+    {
+      "src": "UUP",
+      "dst": "NEM",
+      "channel": "revenue_demand",
+      "signed_weight": -0.2,
+      "substitutability_sigma": 0.35,
+      "rationale": "Dollar strength pressures gold miner NEM"
+    },
+    {
+      "src": "UUP",
+      "dst": "VALE",
+      "channel": "revenue_demand",
+      "signed_weight": -0.16,
+      "substitutability_sigma": 0.38,
+      "rationale": "Dollar strength weighs on EM iron ore producer VALE"
+    },
+    {
+      "src": "ASML",
+      "dst": "TSM",
+      "channel": "supply_volume",
+      "signed_weight": 0.32,
+      "substitutability_sigma": 0.1,
+      "rationale": "ASML is sole EUV supplier for TSMC leading-edge nodes"
+    },
+    {
+      "src": "ASML",
+      "dst": "INTC",
+      "channel": "supply_volume",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.15,
+      "rationale": "ASML high-NA EUV drives Intel foundry roadmap"
+    },
+    {
+      "src": "ASML",
+      "dst": "MU",
+      "channel": "supply_volume",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.2,
+      "rationale": "ASML EUV layers enable Micron HBM/DRAM scaling"
+    },
+    {
+      "src": "KLAC",
+      "dst": "TSM",
+      "channel": "supply_volume",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.2,
+      "rationale": "KLAC process tool/material shipments lead TSM output"
+    },
+    {
+      "src": "KLAC",
+      "dst": "INTC",
+      "channel": "supply_volume",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.28,
+      "rationale": "KLAC tools feed Intel fab ramps"
+    },
+    {
+      "src": "KLAC",
+      "dst": "MU",
+      "channel": "supply_volume",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.25,
+      "rationale": "KLAC etch/metrology/materials feed Micron fabs"
+    },
+    {
+      "src": "KLAC",
+      "dst": "NVDA",
+      "channel": "supply_volume",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.3,
+      "rationale": "KLAC leading-edge CapEx signals upstream AI wafer demand"
+    },
+    {
+      "src": "LRCX",
+      "dst": "TSM",
+      "channel": "supply_volume",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.2,
+      "rationale": "LRCX process tool/material shipments lead TSM output"
+    },
+    {
+      "src": "LRCX",
+      "dst": "INTC",
+      "channel": "supply_volume",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.28,
+      "rationale": "LRCX tools feed Intel fab ramps"
+    },
+    {
+      "src": "LRCX",
+      "dst": "MU",
+      "channel": "supply_volume",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.25,
+      "rationale": "LRCX etch/metrology/materials feed Micron fabs"
+    },
+    {
+      "src": "LRCX",
+      "dst": "NVDA",
+      "channel": "supply_volume",
+      "signed_weight": 0.12,
+      "substitutability_sigma": 0.3,
+      "rationale": "LRCX leading-edge CapEx signals upstream AI wafer demand"
+    },
+    {
+      "src": "AMAT",
+      "dst": "TSM",
+      "channel": "supply_volume",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.2,
+      "rationale": "AMAT process tool/material shipments lead TSM output"
+    },
+    {
+      "src": "AMAT",
+      "dst": "INTC",
+      "channel": "supply_volume",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.28,
+      "rationale": "AMAT tools feed Intel fab ramps"
+    },
+    {
+      "src": "AMAT",
+      "dst": "MU",
+      "channel": "supply_volume",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.25,
+      "rationale": "AMAT etch/metrology/materials feed Micron fabs"
+    },
+    {
+      "src": "AMAT",
+      "dst": "NVDA",
+      "channel": "supply_volume",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.3,
+      "rationale": "AMAT leading-edge CapEx signals upstream AI wafer demand"
+    },
+    {
+      "src": "ENTG",
+      "dst": "TSM",
+      "channel": "supply_volume",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.2,
+      "rationale": "ENTG process tool/material shipments lead TSM output"
+    },
+    {
+      "src": "ENTG",
+      "dst": "INTC",
+      "channel": "supply_volume",
+      "signed_weight": 0.12,
+      "substitutability_sigma": 0.28,
+      "rationale": "ENTG tools feed Intel fab ramps"
+    },
+    {
+      "src": "ENTG",
+      "dst": "MU",
+      "channel": "supply_volume",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.25,
+      "rationale": "ENTG etch/metrology/materials feed Micron fabs"
+    },
+    {
+      "src": "ENTG",
+      "dst": "NVDA",
+      "channel": "supply_volume",
+      "signed_weight": 0.08,
+      "substitutability_sigma": 0.3,
+      "rationale": "ENTG leading-edge CapEx signals upstream AI wafer demand"
+    },
+    {
+      "src": "TER",
+      "dst": "TSM",
+      "channel": "supply_volume",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.3,
+      "rationale": "Teradyne automated test systems support TSM packaging"
+    },
+    {
+      "src": "TER",
+      "dst": "NVDA",
+      "channel": "supply_volume",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.32,
+      "rationale": "ATE test demand correlates with GPU ramp volume"
+    },
+    {
+      "src": "TER",
+      "dst": "QCOM",
+      "channel": "supply_volume",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.3,
+      "rationale": "Mobile SoC test demand tracks QCOM volume"
+    },
+    {
+      "src": "TSM",
+      "dst": "NVDA",
+      "channel": "supply_volume",
+      "signed_weight": 0.34,
+      "substitutability_sigma": 0.12,
+      "rationale": "TSMC is primary leading-edge foundry for NVDA"
+    },
+    {
+      "src": "TSM",
+      "dst": "AMD",
+      "channel": "supply_volume",
+      "signed_weight": 0.3,
+      "substitutability_sigma": 0.12,
+      "rationale": "TSMC is primary leading-edge foundry for AMD"
+    },
+    {
+      "src": "TSM",
+      "dst": "AVGO",
+      "channel": "supply_volume",
+      "signed_weight": 0.28,
+      "substitutability_sigma": 0.12,
+      "rationale": "TSMC is primary leading-edge foundry for AVGO"
+    },
+    {
+      "src": "TSM",
+      "dst": "QCOM",
+      "channel": "supply_volume",
+      "signed_weight": 0.26,
+      "substitutability_sigma": 0.12,
+      "rationale": "TSMC is primary leading-edge foundry for QCOM"
+    },
+    {
+      "src": "TSM",
+      "dst": "MRVL",
+      "channel": "supply_volume",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.12,
+      "rationale": "TSMC is primary leading-edge foundry for MRVL"
+    },
+    {
+      "src": "TSM",
+      "dst": "MPWR",
+      "channel": "supply_volume",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.12,
+      "rationale": "TSMC is primary leading-edge foundry for MPWR"
+    },
+    {
+      "src": "UMC",
+      "dst": "NXPI",
+      "channel": "supply_volume",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.32,
+      "rationale": "UMC supplies mature-node wafers to NXP"
+    },
+    {
+      "src": "UMC",
+      "dst": "MCHP",
+      "channel": "supply_volume",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.35,
+      "rationale": "UMC supplies specialty/auto MCU wafers"
+    },
+    {
+      "src": "GFS",
+      "dst": "AMD",
+      "channel": "supply_volume",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.32,
+      "rationale": "GlobalFoundries supplies I/O dies for AMD"
+    },
+    {
+      "src": "GFS",
+      "dst": "QCOM",
+      "channel": "supply_volume",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.35,
+      "rationale": "GlobalFoundries supplies RF/transceiver wafers"
+    },
+    {
+      "src": "TXN",
+      "dst": "ON",
+      "channel": "substitutability",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.42,
+      "rationale": "Analog power peers share industrial/auto pricing cycle"
+    },
+    {
+      "src": "TXN",
+      "dst": "ADI",
+      "channel": "substitutability",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.4,
+      "rationale": "Analog signal-chain pricing cycle co-movement"
+    },
+    {
+      "src": "SNPS",
+      "dst": "NVDA",
+      "channel": "revenue_demand",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.28,
+      "rationale": "SNPS chip-design IP/EDA activity leads NVDA tapeouts"
+    },
+    {
+      "src": "SNPS",
+      "dst": "AMD",
+      "channel": "revenue_demand",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.28,
+      "rationale": "SNPS chip-design IP/EDA activity leads AMD tapeouts"
+    },
+    {
+      "src": "SNPS",
+      "dst": "AVGO",
+      "channel": "revenue_demand",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.28,
+      "rationale": "SNPS chip-design IP/EDA activity leads AVGO tapeouts"
+    },
+    {
+      "src": "SNPS",
+      "dst": "QCOM",
+      "channel": "revenue_demand",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.28,
+      "rationale": "SNPS chip-design IP/EDA activity leads QCOM tapeouts"
+    },
+    {
+      "src": "SNPS",
+      "dst": "MRVL",
+      "channel": "revenue_demand",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.28,
+      "rationale": "SNPS chip-design IP/EDA activity leads MRVL tapeouts"
+    },
+    {
+      "src": "CDNS",
+      "dst": "NVDA",
+      "channel": "revenue_demand",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.28,
+      "rationale": "CDNS chip-design IP/EDA activity leads NVDA tapeouts"
+    },
+    {
+      "src": "CDNS",
+      "dst": "AMD",
+      "channel": "revenue_demand",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.28,
+      "rationale": "CDNS chip-design IP/EDA activity leads AMD tapeouts"
+    },
+    {
+      "src": "CDNS",
+      "dst": "AVGO",
+      "channel": "revenue_demand",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.28,
+      "rationale": "CDNS chip-design IP/EDA activity leads AVGO tapeouts"
+    },
+    {
+      "src": "CDNS",
+      "dst": "QCOM",
+      "channel": "revenue_demand",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.28,
+      "rationale": "CDNS chip-design IP/EDA activity leads QCOM tapeouts"
+    },
+    {
+      "src": "CDNS",
+      "dst": "MRVL",
+      "channel": "revenue_demand",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.28,
+      "rationale": "CDNS chip-design IP/EDA activity leads MRVL tapeouts"
+    },
+    {
+      "src": "MU",
+      "dst": "NVDA",
+      "channel": "supply_volume",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.22,
+      "rationale": "Micron HBM/DRAM supply & cycle leads NVDA AI hardware"
+    },
+    {
+      "src": "MU",
+      "dst": "AMD",
+      "channel": "supply_volume",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.22,
+      "rationale": "Micron HBM/DRAM supply & cycle leads AMD AI hardware"
+    },
+    {
+      "src": "MU",
+      "dst": "SMCI",
+      "channel": "supply_volume",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.22,
+      "rationale": "Micron HBM/DRAM supply & cycle leads SMCI AI hardware"
+    },
+    {
+      "src": "MU",
+      "dst": "DELL",
+      "channel": "supply_volume",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.22,
+      "rationale": "Micron HBM/DRAM supply & cycle leads DELL AI hardware"
+    },
+    {
+      "src": "WDC",
+      "dst": "DELL",
+      "channel": "supply_volume",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.35,
+      "rationale": "SSD/storage shipments feed Dell enterprise systems"
+    },
+    {
+      "src": "STX",
+      "dst": "DELL",
+      "channel": "supply_volume",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.35,
+      "rationale": "Nearline HDD drives feed Dell/cloud storage arrays"
+    },
+    {
+      "src": "NVDA",
+      "dst": "ANET",
+      "channel": "revenue_demand",
+      "signed_weight": 0.28,
+      "substitutability_sigma": 0.18,
+      "rationale": "NVIDIA GPU demand directly pulls ANET AI rack infrastructure"
+    },
+    {
+      "src": "NVDA",
+      "dst": "VRT",
+      "channel": "revenue_demand",
+      "signed_weight": 0.28,
+      "substitutability_sigma": 0.18,
+      "rationale": "NVIDIA GPU demand directly pulls VRT AI rack infrastructure"
+    },
+    {
+      "src": "NVDA",
+      "dst": "SMCI",
+      "channel": "revenue_demand",
+      "signed_weight": 0.32,
+      "substitutability_sigma": 0.18,
+      "rationale": "NVIDIA GPU demand directly pulls SMCI AI rack infrastructure"
+    },
+    {
+      "src": "NVDA",
+      "dst": "DELL",
+      "channel": "revenue_demand",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.18,
+      "rationale": "NVIDIA GPU demand directly pulls DELL AI rack infrastructure"
+    },
+    {
+      "src": "AVGO",
+      "dst": "ANET",
+      "channel": "supply_volume",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.22,
+      "rationale": "Broadcom merchant switch silicon powers Arista Ethernet switches"
+    },
+    {
+      "src": "AMD",
+      "dst": "SMCI",
+      "channel": "revenue_demand",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.3,
+      "rationale": "AMD MI-series/EPYC ramps feed Super Micro server shipments"
+    },
+    {
+      "src": "AMD",
+      "dst": "DELL",
+      "channel": "revenue_demand",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.32,
+      "rationale": "AMD server CPUs/GPUs flow into Dell enterprise racks"
+    },
+    {
+      "src": "MRVL",
+      "dst": "ANET",
+      "channel": "supply_volume",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.3,
+      "rationale": "Marvell optical DSPs connect Arista AI clusters"
+    },
+    {
+      "src": "VRT",
+      "dst": "ETN",
+      "channel": "revenue_demand",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.35,
+      "rationale": "Data-center thermal/power buildout pulls Eaton switchgear"
+    },
+    {
+      "src": "FCX",
+      "dst": "ETN",
+      "channel": "revenue_demand",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.3,
+      "rationale": "FCX copper cycle co-moves with electrification demand at ETN"
+    },
+    {
+      "src": "FCX",
+      "dst": "HUBB",
+      "channel": "revenue_demand",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.3,
+      "rationale": "FCX copper cycle co-moves with electrification demand at HUBB"
+    },
+    {
+      "src": "FCX",
+      "dst": "PWR",
+      "channel": "revenue_demand",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.3,
+      "rationale": "FCX copper cycle co-moves with electrification demand at PWR"
+    },
+    {
+      "src": "FCX",
+      "dst": "CAT",
+      "channel": "revenue_demand",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.3,
+      "rationale": "FCX copper cycle co-moves with electrification demand at CAT"
+    },
+    {
+      "src": "SCCO",
+      "dst": "ETN",
+      "channel": "revenue_demand",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.3,
+      "rationale": "SCCO copper cycle co-moves with electrification demand at ETN"
+    },
+    {
+      "src": "SCCO",
+      "dst": "HUBB",
+      "channel": "revenue_demand",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.3,
+      "rationale": "SCCO copper cycle co-moves with electrification demand at HUBB"
+    },
+    {
+      "src": "SCCO",
+      "dst": "PWR",
+      "channel": "revenue_demand",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.3,
+      "rationale": "SCCO copper cycle co-moves with electrification demand at PWR"
+    },
+    {
+      "src": "SCCO",
+      "dst": "CAT",
+      "channel": "revenue_demand",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.3,
+      "rationale": "SCCO copper cycle co-moves with electrification demand at CAT"
+    },
+    {
+      "src": "RIO",
+      "dst": "CAT",
+      "channel": "revenue_demand",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.32,
+      "rationale": "RIO mining CapEx/commodity cycle leads CAT equipment"
+    },
+    {
+      "src": "RIO",
+      "dst": "ETN",
+      "channel": "revenue_demand",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.32,
+      "rationale": "RIO mining CapEx/commodity cycle leads ETN equipment"
+    },
+    {
+      "src": "RIO",
+      "dst": "HUBB",
+      "channel": "revenue_demand",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.32,
+      "rationale": "RIO mining CapEx/commodity cycle leads HUBB equipment"
+    },
+    {
+      "src": "RIO",
+      "dst": "PWR",
+      "channel": "revenue_demand",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.32,
+      "rationale": "RIO mining CapEx/commodity cycle leads PWR equipment"
+    },
+    {
+      "src": "BHP",
+      "dst": "CAT",
+      "channel": "revenue_demand",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.32,
+      "rationale": "BHP mining CapEx/commodity cycle leads CAT equipment"
+    },
+    {
+      "src": "BHP",
+      "dst": "ETN",
+      "channel": "revenue_demand",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.32,
+      "rationale": "BHP mining CapEx/commodity cycle leads ETN equipment"
+    },
+    {
+      "src": "BHP",
+      "dst": "HUBB",
+      "channel": "revenue_demand",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.32,
+      "rationale": "BHP mining CapEx/commodity cycle leads HUBB equipment"
+    },
+    {
+      "src": "BHP",
+      "dst": "PWR",
+      "channel": "revenue_demand",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.32,
+      "rationale": "BHP mining CapEx/commodity cycle leads PWR equipment"
+    },
+    {
+      "src": "VALE",
+      "dst": "CAT",
+      "channel": "revenue_demand",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.35,
+      "rationale": "Iron ore CapEx supports heavy mining machinery orders"
+    },
+    {
+      "src": "TECK",
+      "dst": "CAT",
+      "channel": "revenue_demand",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.38,
+      "rationale": "Copper/met coal expansion pulls Caterpillar equipment"
+    },
+    {
+      "src": "NUE",
+      "dst": "CAT",
+      "channel": "input_cost",
+      "signed_weight": -0.1,
+      "substitutability_sigma": 0.38,
+      "rationale": "NUE steel price pressure raises machinery BOM at CAT"
+    },
+    {
+      "src": "NUE",
+      "dst": "DE",
+      "channel": "input_cost",
+      "signed_weight": -0.1,
+      "substitutability_sigma": 0.38,
+      "rationale": "NUE steel price pressure raises ag machinery BOM at DE"
+    },
+    {
+      "src": "NUE",
+      "dst": "PWR",
+      "channel": "input_cost",
+      "signed_weight": -0.08,
+      "substitutability_sigma": 0.42,
+      "rationale": "NUE structural steel price feeds utility EPC costs"
+    },
+    {
+      "src": "STLD",
+      "dst": "CAT",
+      "channel": "input_cost",
+      "signed_weight": -0.1,
+      "substitutability_sigma": 0.38,
+      "rationale": "STLD steel price pressure raises machinery BOM at CAT"
+    },
+    {
+      "src": "STLD",
+      "dst": "DE",
+      "channel": "input_cost",
+      "signed_weight": -0.1,
+      "substitutability_sigma": 0.38,
+      "rationale": "STLD steel price pressure raises ag machinery BOM at DE"
+    },
+    {
+      "src": "STLD",
+      "dst": "PWR",
+      "channel": "input_cost",
+      "signed_weight": -0.08,
+      "substitutability_sigma": 0.42,
+      "rationale": "STLD structural steel price feeds utility EPC costs"
+    },
+    {
+      "src": "CLF",
+      "dst": "CAT",
+      "channel": "input_cost",
+      "signed_weight": -0.1,
+      "substitutability_sigma": 0.38,
+      "rationale": "CLF steel price pressure raises machinery BOM at CAT"
+    },
+    {
+      "src": "CLF",
+      "dst": "DE",
+      "channel": "input_cost",
+      "signed_weight": -0.1,
+      "substitutability_sigma": 0.38,
+      "rationale": "CLF steel price pressure raises ag machinery BOM at DE"
+    },
+    {
+      "src": "CLF",
+      "dst": "PWR",
+      "channel": "input_cost",
+      "signed_weight": -0.08,
+      "substitutability_sigma": 0.42,
+      "rationale": "CLF structural steel price feeds utility EPC costs"
+    },
+    {
+      "src": "NTR",
+      "dst": "ADM",
+      "channel": "input_cost",
+      "signed_weight": -0.14,
+      "substitutability_sigma": 0.35,
+      "rationale": "NTR nutrient surge raises upstream farm input cost facing ADM"
+    },
+    {
+      "src": "NTR",
+      "dst": "BG",
+      "channel": "input_cost",
+      "signed_weight": -0.14,
+      "substitutability_sigma": 0.35,
+      "rationale": "NTR nutrient surge raises upstream farm input cost facing BG"
+    },
+    {
+      "src": "NTR",
+      "dst": "DE",
+      "channel": "revenue_demand",
+      "signed_weight": 0.12,
+      "substitutability_sigma": 0.4,
+      "rationale": "NTR ag-boom pricing correlates with farm equipment cycle"
+    },
+    {
+      "src": "MOS",
+      "dst": "ADM",
+      "channel": "input_cost",
+      "signed_weight": -0.14,
+      "substitutability_sigma": 0.35,
+      "rationale": "MOS nutrient surge raises upstream farm input cost facing ADM"
+    },
+    {
+      "src": "MOS",
+      "dst": "BG",
+      "channel": "input_cost",
+      "signed_weight": -0.14,
+      "substitutability_sigma": 0.35,
+      "rationale": "MOS nutrient surge raises upstream farm input cost facing BG"
+    },
+    {
+      "src": "MOS",
+      "dst": "DE",
+      "channel": "revenue_demand",
+      "signed_weight": 0.12,
+      "substitutability_sigma": 0.4,
+      "rationale": "MOS ag-boom pricing correlates with farm equipment cycle"
+    },
+    {
+      "src": "CF",
+      "dst": "ADM",
+      "channel": "input_cost",
+      "signed_weight": -0.14,
+      "substitutability_sigma": 0.35,
+      "rationale": "CF nutrient surge raises upstream farm input cost facing ADM"
+    },
+    {
+      "src": "CF",
+      "dst": "BG",
+      "channel": "input_cost",
+      "signed_weight": -0.14,
+      "substitutability_sigma": 0.35,
+      "rationale": "CF nutrient surge raises upstream farm input cost facing BG"
+    },
+    {
+      "src": "CF",
+      "dst": "DE",
+      "channel": "revenue_demand",
+      "signed_weight": 0.12,
+      "substitutability_sigma": 0.4,
+      "rationale": "CF ag-boom pricing correlates with farm equipment cycle"
+    },
+    {
+      "src": "ADM",
+      "dst": "UNP",
+      "channel": "revenue_demand",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.38,
+      "rationale": "Grain processing/export volume drives UP railcar demand"
+    },
+    {
+      "src": "BG",
+      "dst": "SBLK",
+      "channel": "revenue_demand",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.4,
+      "rationale": "Global grain trade flows lift dry bulk Panamax demand"
+    },
+    {
+      "src": "LNG",
+      "dst": "XOM",
+      "channel": "freight_rate",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.32,
+      "rationale": "LNG export/tanker tightness signals energy pull for XOM"
+    },
+    {
+      "src": "LNG",
+      "dst": "CVX",
+      "channel": "freight_rate",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.32,
+      "rationale": "LNG export/tanker tightness signals energy pull for CVX"
+    },
+    {
+      "src": "LNG",
+      "dst": "VLO",
+      "channel": "freight_rate",
+      "signed_weight": 0.1,
+      "substitutability_sigma": 0.32,
+      "rationale": "LNG shipping strength signals refining export margins for VLO"
+    },
+    {
+      "src": "FRO",
+      "dst": "XOM",
+      "channel": "freight_rate",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.32,
+      "rationale": "FRO export/tanker tightness signals energy pull for XOM"
+    },
+    {
+      "src": "FRO",
+      "dst": "CVX",
+      "channel": "freight_rate",
+      "signed_weight": 0.12,
+      "substitutability_sigma": 0.32,
+      "rationale": "FRO export/tanker tightness signals energy pull for CVX"
+    },
+    {
+      "src": "FRO",
+      "dst": "VLO",
+      "channel": "freight_rate",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.32,
+      "rationale": "FRO shipping strength signals refining export margins for VLO"
+    },
+    {
+      "src": "STNG",
+      "dst": "XOM",
+      "channel": "freight_rate",
+      "signed_weight": 0.12,
+      "substitutability_sigma": 0.32,
+      "rationale": "STNG export/tanker tightness signals energy pull for XOM"
+    },
+    {
+      "src": "STNG",
+      "dst": "CVX",
+      "channel": "freight_rate",
+      "signed_weight": 0.12,
+      "substitutability_sigma": 0.32,
+      "rationale": "STNG export/tanker tightness signals energy pull for CVX"
+    },
+    {
+      "src": "STNG",
+      "dst": "VLO",
+      "channel": "freight_rate",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.32,
+      "rationale": "STNG shipping strength signals refining export margins for VLO"
+    },
+    {
+      "src": "LNG",
+      "dst": "SHEL",
+      "channel": "revenue_demand",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.28,
+      "rationale": "Cheniere LNG export demand mirrors Shell global gas portfolio"
+    },
+    {
+      "src": "FLNG",
+      "dst": "LNG",
+      "channel": "freight_rate",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.28,
+      "rationale": "LNG carrier rates track US liquefaction export arbitrage"
+    },
+    {
+      "src": "GLNG",
+      "dst": "LNG",
+      "channel": "freight_rate",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.32,
+      "rationale": "FLNG vessel utilization tracks global LNG tightness"
+    },
+    {
+      "src": "DHT",
+      "dst": "XOM",
+      "channel": "freight_rate",
+      "signed_weight": 0.12,
+      "substitutability_sigma": 0.35,
+      "rationale": "VLCC spot demand tracks seaborne crude flows"
+    },
+    {
+      "src": "INSW",
+      "dst": "MPC",
+      "channel": "freight_rate",
+      "signed_weight": 0.12,
+      "substitutability_sigma": 0.35,
+      "rationale": "Product/crude tanker movements reflect US refinery exports"
+    },
+    {
+      "src": "COP",
+      "dst": "KMI",
+      "channel": "revenue_demand",
+      "signed_weight": 0.12,
+      "substitutability_sigma": 0.38,
+      "rationale": "COP basin output drives Gulf Coast midstream volumes"
+    },
+    {
+      "src": "EOG",
+      "dst": "KMI",
+      "channel": "revenue_demand",
+      "signed_weight": 0.12,
+      "substitutability_sigma": 0.38,
+      "rationale": "EOG basin output drives Gulf Coast midstream volumes"
+    },
+    {
+      "src": "OXY",
+      "dst": "KMI",
+      "channel": "revenue_demand",
+      "signed_weight": 0.12,
+      "substitutability_sigma": 0.38,
+      "rationale": "OXY basin output drives Gulf Coast midstream volumes"
+    },
+    {
+      "src": "FANG",
+      "dst": "KMI",
+      "channel": "revenue_demand",
+      "signed_weight": 0.12,
+      "substitutability_sigma": 0.38,
+      "rationale": "FANG basin output drives Gulf Coast midstream volumes"
+    },
+    {
+      "src": "EQT",
+      "dst": "WMB",
+      "channel": "revenue_demand",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.3,
+      "rationale": "Appalachian EQT production flows through Williams Transco"
+    },
+    {
+      "src": "AR",
+      "dst": "WMB",
+      "channel": "revenue_demand",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.32,
+      "rationale": "Antero gas volume supports Williams gathering throughput"
+    },
+    {
+      "src": "SLB",
+      "dst": "HAL",
+      "channel": "revenue_demand",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.35,
+      "rationale": "Global oilfield CapEx cycle leads peer completions"
+    },
+    {
+      "src": "BKR",
+      "dst": "LNG",
+      "channel": "supply_volume",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.28,
+      "rationale": "Baker Hughes supplies liquefaction trains to Cheniere"
+    },
+    {
+      "src": "CCJ",
+      "dst": "CEG",
+      "channel": "input_cost",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.35,
+      "rationale": "CCJ nuclear scarcity regime reinforces CEG baseload premium"
+    },
+    {
+      "src": "UEC",
+      "dst": "CEG",
+      "channel": "input_cost",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.35,
+      "rationale": "UEC nuclear scarcity regime reinforces CEG baseload premium"
+    },
+    {
+      "src": "NXE",
+      "dst": "CEG",
+      "channel": "input_cost",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.35,
+      "rationale": "NXE nuclear scarcity regime reinforces CEG baseload premium"
+    },
+    {
+      "src": "BWXT",
+      "dst": "HII",
+      "channel": "supply_volume",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.22,
+      "rationale": "BWXT supplies naval nuclear reactors to Huntington Ingalls"
+    },
+    {
+      "src": "BWXT",
+      "dst": "GD",
+      "channel": "supply_volume",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.25,
+      "rationale": "BWXT supplies submarine nuclear propulsion to GD Electric Boat"
+    },
+    {
+      "src": "ETN",
+      "dst": "PWR",
+      "channel": "supply_volume",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.28,
+      "rationale": "Eaton switchgear equipment feeds Quanta utility EPC projects"
+    },
+    {
+      "src": "HUBB",
+      "dst": "PWR",
+      "channel": "supply_volume",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.28,
+      "rationale": "Hubbell grid connectors/insulators feed Quanta line builds"
+    },
+    {
+      "src": "PWR",
+      "dst": "NEE",
+      "channel": "supply_volume",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.32,
+      "rationale": "EPC transmission capacity enables NextEra renewable connects"
+    },
+    {
+      "src": "GE",
+      "dst": "BA",
+      "channel": "supply_volume",
+      "signed_weight": 0.26,
+      "substitutability_sigma": 0.18,
+      "rationale": "GE/CFM engines gate Boeing narrowbody/widebody deliveries"
+    },
+    {
+      "src": "RTX",
+      "dst": "BA",
+      "channel": "supply_volume",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.22,
+      "rationale": "RTX avionics/interiors/PW engines supply Boeing production"
+    },
+    {
+      "src": "HWM",
+      "dst": "GE",
+      "channel": "supply_volume",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.18,
+      "rationale": "Howmet turbine airfoils/castings gate GE Aerospace engines"
+    },
+    {
+      "src": "HWM",
+      "dst": "RTX",
+      "channel": "supply_volume",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.2,
+      "rationale": "Howmet forged aerospace parts supply Pratt & Whitney"
+    },
+    {
+      "src": "TDG",
+      "dst": "BA",
+      "channel": "supply_volume",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.3,
+      "rationale": "TransDigm proprietary flight components supply OEM/aftermarket"
+    },
+    {
+      "src": "TDG",
+      "dst": "GE",
+      "channel": "revenue_demand",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.32,
+      "rationale": "Commercial flight-hour aftermarket cycle links TDG and GE"
+    },
+    {
+      "src": "BA",
+      "dst": "DAL",
+      "channel": "supply_volume",
+      "signed_weight": 0.12,
+      "substitutability_sigma": 0.38,
+      "rationale": "Aircraft delivery cadence constrains Delta fleet renewal"
+    },
+    {
+      "src": "BA",
+      "dst": "UAL",
+      "channel": "supply_volume",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.35,
+      "rationale": "Boeing delays constrain United capacity growth"
+    },
+    {
+      "src": "BA",
+      "dst": "LUV",
+      "channel": "supply_volume",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.22,
+      "rationale": "Southwest operates an all-Boeing 737 fleet"
+    },
+    {
+      "src": "BA",
+      "dst": "ALK",
+      "channel": "supply_volume",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.28,
+      "rationale": "Alaska Air relies heavily on Boeing 737 deliveries"
+    },
+    {
+      "src": "LMT",
+      "dst": "LHX",
+      "channel": "revenue_demand",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.3,
+      "rationale": "Prime defense backlog pulls L3Harris mission electronics"
+    },
+    {
+      "src": "NOC",
+      "dst": "LHX",
+      "channel": "revenue_demand",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.32,
+      "rationale": "Space/strategic programs pull L3Harris payloads"
+    },
+    {
+      "src": "RTX",
+      "dst": "KTOS",
+      "channel": "substitutability",
+      "signed_weight": 0.12,
+      "substitutability_sigma": 0.42,
+      "rationale": "Autonomous/attritable systems share missile-defense budget"
+    },
+    {
+      "src": "GD",
+      "dst": "LDOS",
+      "channel": "revenue_demand",
+      "signed_weight": 0.12,
+      "substitutability_sigma": 0.4,
+      "rationale": "Defense IT/C4ISR services track prime program awards"
+    },
+    {
+      "src": "UNP",
+      "dst": "JBHT",
+      "channel": "supply_volume",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.25,
+      "rationale": "Intermodal rail line-haul partner to J.B. Hunt"
+    },
+    {
+      "src": "NSC",
+      "dst": "JBHT",
+      "channel": "supply_volume",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.28,
+      "rationale": "Eastern intermodal rail partner to J.B. Hunt"
+    },
+    {
+      "src": "FDX",
+      "dst": "UPS",
+      "channel": "revenue_demand",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.35,
+      "rationale": "Global parcel volume & pricing cycle co-movement"
+    },
+    {
+      "src": "XOM",
+      "dst": "XLE",
+      "channel": "revenue_demand",
+      "signed_weight": 0.22,
+      "substitutability_sigma": 0.15,
+      "rationale": "XOM is a major XLE index constituent"
+    },
+    {
+      "src": "CVX",
+      "dst": "XLE",
+      "channel": "revenue_demand",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.15,
+      "rationale": "CVX is a major XLE index constituent"
+    },
+    {
+      "src": "COP",
+      "dst": "XLE",
+      "channel": "revenue_demand",
+      "signed_weight": 0.1,
+      "substitutability_sigma": 0.15,
+      "rationale": "COP is a major XLE index constituent"
+    },
+    {
+      "src": "EOG",
+      "dst": "XLE",
+      "channel": "revenue_demand",
+      "signed_weight": 0.08,
+      "substitutability_sigma": 0.15,
+      "rationale": "EOG is a major XLE index constituent"
+    },
+    {
+      "src": "SLB",
+      "dst": "XLE",
+      "channel": "revenue_demand",
+      "signed_weight": 0.08,
+      "substitutability_sigma": 0.15,
+      "rationale": "SLB is a major XLE index constituent"
+    },
+    {
+      "src": "MPC",
+      "dst": "XLE",
+      "channel": "revenue_demand",
+      "signed_weight": 0.08,
+      "substitutability_sigma": 0.15,
+      "rationale": "MPC is a major XLE index constituent"
+    },
+    {
+      "src": "PSX",
+      "dst": "XLE",
+      "channel": "revenue_demand",
+      "signed_weight": 0.07,
+      "substitutability_sigma": 0.15,
+      "rationale": "PSX is a major XLE index constituent"
+    },
+    {
+      "src": "VLO",
+      "dst": "XLE",
+      "channel": "revenue_demand",
+      "signed_weight": 0.07,
+      "substitutability_sigma": 0.15,
+      "rationale": "VLO is a major XLE index constituent"
+    },
+    {
+      "src": "OXY",
+      "dst": "XLE",
+      "channel": "revenue_demand",
+      "signed_weight": 0.06,
+      "substitutability_sigma": 0.15,
+      "rationale": "OXY is a major XLE index constituent"
+    },
+    {
+      "src": "WMB",
+      "dst": "XLE",
+      "channel": "revenue_demand",
+      "signed_weight": 0.06,
+      "substitutability_sigma": 0.15,
+      "rationale": "WMB is a major XLE index constituent"
+    },
+    {
+      "src": "KMI",
+      "dst": "XLE",
+      "channel": "revenue_demand",
+      "signed_weight": 0.05,
+      "substitutability_sigma": 0.15,
+      "rationale": "KMI is a major XLE index constituent"
+    },
+    {
+      "src": "COP",
+      "dst": "XOP",
+      "channel": "revenue_demand",
+      "signed_weight": 0.12,
+      "substitutability_sigma": 0.2,
+      "rationale": "COP drives XOP E&P equal-weight basket"
+    },
+    {
+      "src": "EOG",
+      "dst": "XOP",
+      "channel": "revenue_demand",
+      "signed_weight": 0.12,
+      "substitutability_sigma": 0.2,
+      "rationale": "EOG drives XOP E&P equal-weight basket"
+    },
+    {
+      "src": "OXY",
+      "dst": "XOP",
+      "channel": "revenue_demand",
+      "signed_weight": 0.11,
+      "substitutability_sigma": 0.2,
+      "rationale": "OXY drives XOP E&P equal-weight basket"
+    },
+    {
+      "src": "DVN",
+      "dst": "XOP",
+      "channel": "revenue_demand",
+      "signed_weight": 0.1,
+      "substitutability_sigma": 0.2,
+      "rationale": "DVN drives XOP E&P equal-weight basket"
+    },
+    {
+      "src": "FANG",
+      "dst": "XOP",
+      "channel": "revenue_demand",
+      "signed_weight": 0.11,
+      "substitutability_sigma": 0.2,
+      "rationale": "FANG drives XOP E&P equal-weight basket"
+    },
+    {
+      "src": "APA",
+      "dst": "XOP",
+      "channel": "revenue_demand",
+      "signed_weight": 0.09,
+      "substitutability_sigma": 0.2,
+      "rationale": "APA drives XOP E&P equal-weight basket"
+    },
+    {
+      "src": "EQT",
+      "dst": "XOP",
+      "channel": "revenue_demand",
+      "signed_weight": 0.09,
+      "substitutability_sigma": 0.2,
+      "rationale": "EQT drives XOP E&P equal-weight basket"
+    },
+    {
+      "src": "AR",
+      "dst": "XOP",
+      "channel": "revenue_demand",
+      "signed_weight": 0.09,
+      "substitutability_sigma": 0.2,
+      "rationale": "AR drives XOP E&P equal-weight basket"
+    },
+    {
+      "src": "CTRA",
+      "dst": "XOP",
+      "channel": "revenue_demand",
+      "signed_weight": 0.09,
+      "substitutability_sigma": 0.2,
+      "rationale": "CTRA drives XOP E&P equal-weight basket"
+    },
+    {
+      "src": "SLB",
+      "dst": "OIH",
+      "channel": "revenue_demand",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.15,
+      "rationale": "SLB is a core OIH oil services constituent"
+    },
+    {
+      "src": "HAL",
+      "dst": "OIH",
+      "channel": "revenue_demand",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.15,
+      "rationale": "HAL is a core OIH oil services constituent"
+    },
+    {
+      "src": "BKR",
+      "dst": "OIH",
+      "channel": "revenue_demand",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.15,
+      "rationale": "BKR is a core OIH oil services constituent"
+    },
+    {
+      "src": "NOV",
+      "dst": "OIH",
+      "channel": "revenue_demand",
+      "signed_weight": 0.12,
+      "substitutability_sigma": 0.15,
+      "rationale": "NOV is a core OIH oil services constituent"
+    },
+    {
+      "src": "RIG",
+      "dst": "OIH",
+      "channel": "revenue_demand",
+      "signed_weight": 0.1,
+      "substitutability_sigma": 0.15,
+      "rationale": "RIG is a core OIH oil services constituent"
+    },
+    {
+      "src": "VAL",
+      "dst": "OIH",
+      "channel": "revenue_demand",
+      "signed_weight": 0.1,
+      "substitutability_sigma": 0.15,
+      "rationale": "VAL is a core OIH oil services constituent"
+    },
+    {
+      "src": "LMT",
+      "dst": "ITA",
+      "channel": "revenue_demand",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.18,
+      "rationale": "LMT is a core ITA aerospace & defense constituent"
+    },
+    {
+      "src": "RTX",
+      "dst": "ITA",
+      "channel": "revenue_demand",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.18,
+      "rationale": "RTX is a core ITA aerospace & defense constituent"
+    },
+    {
+      "src": "NOC",
+      "dst": "ITA",
+      "channel": "revenue_demand",
+      "signed_weight": 0.12,
+      "substitutability_sigma": 0.18,
+      "rationale": "NOC is a core ITA aerospace & defense constituent"
+    },
+    {
+      "src": "GD",
+      "dst": "ITA",
+      "channel": "revenue_demand",
+      "signed_weight": 0.11,
+      "substitutability_sigma": 0.18,
+      "rationale": "GD is a core ITA aerospace & defense constituent"
+    },
+    {
+      "src": "BA",
+      "dst": "ITA",
+      "channel": "revenue_demand",
+      "signed_weight": 0.12,
+      "substitutability_sigma": 0.18,
+      "rationale": "BA is a core ITA aerospace & defense constituent"
+    },
+    {
+      "src": "GE",
+      "dst": "ITA",
+      "channel": "revenue_demand",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.18,
+      "rationale": "GE is a core ITA aerospace & defense constituent"
+    },
+    {
+      "src": "LHX",
+      "dst": "ITA",
+      "channel": "revenue_demand",
+      "signed_weight": 0.09,
+      "substitutability_sigma": 0.18,
+      "rationale": "LHX is a core ITA aerospace & defense constituent"
+    },
+    {
+      "src": "TDG",
+      "dst": "ITA",
+      "channel": "revenue_demand",
+      "signed_weight": 0.09,
+      "substitutability_sigma": 0.18,
+      "rationale": "TDG is a core ITA aerospace & defense constituent"
+    },
+    {
+      "src": "HWM",
+      "dst": "ITA",
+      "channel": "revenue_demand",
+      "signed_weight": 0.07,
+      "substitutability_sigma": 0.18,
+      "rationale": "HWM is a core ITA aerospace & defense constituent"
+    },
+    {
+      "src": "HII",
+      "dst": "ITA",
+      "channel": "revenue_demand",
+      "signed_weight": 0.06,
+      "substitutability_sigma": 0.18,
+      "rationale": "HII is a core ITA aerospace & defense constituent"
+    },
+    {
+      "src": "DAL",
+      "dst": "JETS",
+      "channel": "revenue_demand",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.15,
+      "rationale": "DAL is a core JETS airline constituent"
+    },
+    {
+      "src": "UAL",
+      "dst": "JETS",
+      "channel": "revenue_demand",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.15,
+      "rationale": "UAL is a core JETS airline constituent"
+    },
+    {
+      "src": "AAL",
+      "dst": "JETS",
+      "channel": "revenue_demand",
+      "signed_weight": 0.16,
+      "substitutability_sigma": 0.15,
+      "rationale": "AAL is a core JETS airline constituent"
+    },
+    {
+      "src": "LUV",
+      "dst": "JETS",
+      "channel": "revenue_demand",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.15,
+      "rationale": "LUV is a core JETS airline constituent"
+    },
+    {
+      "src": "ALK",
+      "dst": "JETS",
+      "channel": "revenue_demand",
+      "signed_weight": 0.12,
+      "substitutability_sigma": 0.15,
+      "rationale": "ALK is a core JETS airline constituent"
+    },
+    {
+      "src": "JBLU",
+      "dst": "JETS",
+      "channel": "revenue_demand",
+      "signed_weight": 0.1,
+      "substitutability_sigma": 0.15,
+      "rationale": "JBLU is a core JETS airline constituent"
+    },
+    {
+      "src": "NVDA",
+      "dst": "SMH",
+      "channel": "revenue_demand",
+      "signed_weight": 0.2,
+      "substitutability_sigma": 0.15,
+      "rationale": "NVDA is a major SMH semiconductor constituent"
+    },
+    {
+      "src": "TSM",
+      "dst": "SMH",
+      "channel": "revenue_demand",
+      "signed_weight": 0.14,
+      "substitutability_sigma": 0.15,
+      "rationale": "TSM is a major SMH semiconductor constituent"
+    },
+    {
+      "src": "AVGO",
+      "dst": "SMH",
+      "channel": "revenue_demand",
+      "signed_weight": 0.11,
+      "substitutability_sigma": 0.15,
+      "rationale": "AVGO is a major SMH semiconductor constituent"
+    },
+    {
+      "src": "ASML",
+      "dst": "SMH",
+      "channel": "revenue_demand",
+      "signed_weight": 0.08,
+      "substitutability_sigma": 0.15,
+      "rationale": "ASML is a major SMH semiconductor constituent"
+    },
+    {
+      "src": "AMD",
+      "dst": "SMH",
+      "channel": "revenue_demand",
+      "signed_weight": 0.08,
+      "substitutability_sigma": 0.15,
+      "rationale": "AMD is a major SMH semiconductor constituent"
+    },
+    {
+      "src": "KLAC",
+      "dst": "SMH",
+      "channel": "revenue_demand",
+      "signed_weight": 0.07,
+      "substitutability_sigma": 0.15,
+      "rationale": "KLAC is a major SMH semiconductor constituent"
+    },
+    {
+      "src": "LRCX",
+      "dst": "SMH",
+      "channel": "revenue_demand",
+      "signed_weight": 0.07,
+      "substitutability_sigma": 0.15,
+      "rationale": "LRCX is a major SMH semiconductor constituent"
+    },
+    {
+      "src": "AMAT",
+      "dst": "SMH",
+      "channel": "revenue_demand",
+      "signed_weight": 0.07,
+      "substitutability_sigma": 0.15,
+      "rationale": "AMAT is a major SMH semiconductor constituent"
+    },
+    {
+      "src": "MU",
+      "dst": "SMH",
+      "channel": "revenue_demand",
+      "signed_weight": 0.07,
+      "substitutability_sigma": 0.15,
+      "rationale": "MU is a major SMH semiconductor constituent"
+    },
+    {
+      "src": "QCOM",
+      "dst": "SMH",
+      "channel": "revenue_demand",
+      "signed_weight": 0.07,
+      "substitutability_sigma": 0.15,
+      "rationale": "QCOM is a major SMH semiconductor constituent"
+    },
+    {
+      "src": "MRVL",
+      "dst": "SMH",
+      "channel": "revenue_demand",
+      "signed_weight": 0.06,
+      "substitutability_sigma": 0.15,
+      "rationale": "MRVL is a major SMH semiconductor constituent"
+    },
+    {
+      "src": "INTC",
+      "dst": "SMH",
+      "channel": "revenue_demand",
+      "signed_weight": 0.05,
+      "substitutability_sigma": 0.15,
+      "rationale": "INTC is a major SMH semiconductor constituent"
+    },
+    {
+      "src": "NVDA",
+      "dst": "SOXX",
+      "channel": "revenue_demand",
+      "signed_weight": 0.12,
+      "substitutability_sigma": 0.18,
+      "rationale": "NVDA is a major SOXX semiconductor constituent"
+    },
+    {
+      "src": "AVGO",
+      "dst": "SOXX",
+      "channel": "revenue_demand",
+      "signed_weight": 0.1,
+      "substitutability_sigma": 0.18,
+      "rationale": "AVGO is a major SOXX semiconductor constituent"
+    },
+    {
+      "src": "AMD",
+      "dst": "SOXX",
+      "channel": "revenue_demand",
+      "signed_weight": 0.09,
+      "substitutability_sigma": 0.18,
+      "rationale": "AMD is a major SOXX semiconductor constituent"
+    },
+    {
+      "src": "QCOM",
+      "dst": "SOXX",
+      "channel": "revenue_demand",
+      "signed_weight": 0.09,
+      "substitutability_sigma": 0.18,
+      "rationale": "QCOM is a major SOXX semiconductor constituent"
+    },
+    {
+      "src": "TXN",
+      "dst": "SOXX",
+      "channel": "revenue_demand",
+      "signed_weight": 0.08,
+      "substitutability_sigma": 0.18,
+      "rationale": "TXN is a major SOXX semiconductor constituent"
+    },
+    {
+      "src": "ADI",
+      "dst": "SOXX",
+      "channel": "revenue_demand",
+      "signed_weight": 0.07,
+      "substitutability_sigma": 0.18,
+      "rationale": "ADI is a major SOXX semiconductor constituent"
+    },
+    {
+      "src": "NXPI",
+      "dst": "SOXX",
+      "channel": "revenue_demand",
+      "signed_weight": 0.06,
+      "substitutability_sigma": 0.18,
+      "rationale": "NXPI is a major SOXX semiconductor constituent"
+    },
+    {
+      "src": "MCHP",
+      "dst": "SOXX",
+      "channel": "revenue_demand",
+      "signed_weight": 0.06,
+      "substitutability_sigma": 0.18,
+      "rationale": "MCHP is a major SOXX semiconductor constituent"
+    },
+    {
+      "src": "ON",
+      "dst": "SOXX",
+      "channel": "revenue_demand",
+      "signed_weight": 0.06,
+      "substitutability_sigma": 0.18,
+      "rationale": "ON is a major SOXX semiconductor constituent"
+    },
+    {
+      "src": "MPWR",
+      "dst": "SOXX",
+      "channel": "revenue_demand",
+      "signed_weight": 0.05,
+      "substitutability_sigma": 0.18,
+      "rationale": "MPWR is a major SOXX semiconductor constituent"
+    },
+    {
+      "src": "MU",
+      "dst": "SOXX",
+      "channel": "revenue_demand",
+      "signed_weight": 0.07,
+      "substitutability_sigma": 0.18,
+      "rationale": "MU is a major SOXX semiconductor constituent"
+    },
+    {
+      "src": "MRVL",
+      "dst": "SOXX",
+      "channel": "revenue_demand",
+      "signed_weight": 0.06,
+      "substitutability_sigma": 0.18,
+      "rationale": "MRVL is a major SOXX semiconductor constituent"
+    },
+    {
+      "src": "INTC",
+      "dst": "SOXX",
+      "channel": "revenue_demand",
+      "signed_weight": 0.06,
+      "substitutability_sigma": 0.18,
+      "rationale": "INTC is a major SOXX semiconductor constituent"
+    },
+    {
+      "src": "KLAC",
+      "dst": "SOXX",
+      "channel": "revenue_demand",
+      "signed_weight": 0.05,
+      "substitutability_sigma": 0.18,
+      "rationale": "KLAC is a major SOXX semiconductor constituent"
+    },
+    {
+      "src": "LRCX",
+      "dst": "SOXX",
+      "channel": "revenue_demand",
+      "signed_weight": 0.05,
+      "substitutability_sigma": 0.18,
+      "rationale": "LRCX is a major SOXX semiconductor constituent"
+    },
+    {
+      "src": "AMAT",
+      "dst": "SOXX",
+      "channel": "revenue_demand",
+      "signed_weight": 0.05,
+      "substitutability_sigma": 0.18,
+      "rationale": "AMAT is a major SOXX semiconductor constituent"
+    },
+    {
+      "src": "SMH",
+      "dst": "QQQ",
+      "channel": "revenue_demand",
+      "signed_weight": 0.24,
+      "substitutability_sigma": 0.22,
+      "rationale": "Semiconductors are major growth/CapEx engine of Nasdaq-100"
+    },
+    {
+      "src": "SOXX",
+      "dst": "QQQ",
+      "channel": "revenue_demand",
+      "signed_weight": 0.18,
+      "substitutability_sigma": 0.25,
+      "rationale": "Broad semiconductor index tracks tech benchmark QQQ"
+    },
+    {
+      "src": "QQQ",
+      "dst": "SPY",
+      "channel": "revenue_demand",
+      "signed_weight": 0.42,
+      "substitutability_sigma": 0.2,
+      "rationale": "Mega-cap tech/semis drive S&P 500 index weight"
+    },
+    {
+      "src": "XLE",
+      "dst": "SPY",
+      "channel": "revenue_demand",
+      "signed_weight": 0.1,
+      "substitutability_sigma": 0.35,
+      "rationale": "Energy sector contributes to S&P 500 earnings"
+    },
+    {
+      "src": "ITA",
+      "dst": "SPY",
+      "channel": "revenue_demand",
+      "signed_weight": 0.08,
+      "substitutability_sigma": 0.4,
+      "rationale": "Aerospace & defense industrial contribution to S&P 500"
+    },
+    {
+      "src": "ANET",
+      "dst": "QQQ",
+      "channel": "revenue_demand",
+      "signed_weight": 0.06,
+      "substitutability_sigma": 0.38,
+      "rationale": "AI networking growth exposure inside tech benchmarks"
+    },
+    {
+      "src": "SNPS",
+      "dst": "QQQ",
+      "channel": "revenue_demand",
+      "signed_weight": 0.06,
+      "substitutability_sigma": 0.38,
+      "rationale": "EDA software constituent in Nasdaq-100"
+    },
+    {
+      "src": "CDNS",
+      "dst": "QQQ",
+      "channel": "revenue_demand",
+      "signed_weight": 0.06,
+      "substitutability_sigma": 0.38,
+      "rationale": "EDA software constituent in Nasdaq-100"
+    },
+    {
+      "src": "CAT",
+      "dst": "SPY",
+      "channel": "revenue_demand",
+      "signed_weight": 0.05,
+      "substitutability_sigma": 0.42,
+      "rationale": "Heavy industrial bellwether reflects global cycle"
+    },
+    {
+      "src": "UNP",
+      "dst": "SPY",
+      "channel": "revenue_demand",
+      "signed_weight": 0.04,
+      "substitutability_sigma": 0.45,
+      "rationale": "Rail freight volume tracks US industrial activity"
+    }
+  ]
+}

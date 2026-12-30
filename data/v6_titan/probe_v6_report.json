@@ -1,0 +1,180 @@
+{
+  "probed_at_utc": "2026-12-30T07:05:11.562196+00:00",
+  "yahoo": {
+    "SPY": {
+      "status": 200,
+      "bars": 4273,
+      "first": "2010-01-04",
+      "last": "2026-12-29"
+    },
+    "TLT": {
+      "status": 200,
+      "bars": 4273,
+      "first": "2010-01-04",
+      "last": "2026-12-29"
+    },
+    "USO": {
+      "status": 200,
+      "bars": 4273,
+      "first": "2010-01-04",
+      "last": "2026-12-29"
+    },
+    "GLD": {
+      "status": 200,
+      "bars": 4273,
+      "first": "2010-01-04",
+      "last": "2026-12-29"
+    },
+    "BDRY": {
+      "status": 200,
+      "bars": 2205,
+      "first": "2018-03-22",
+      "last": "2026-12-29"
+    },
+    "BOAT": {
+      "status": 200,
+      "bars": 1357,
+      "first": "2021-08-04",
+      "last": "2026-12-29"
+    },
+    "^VIX": {
+      "status": 200,
+      "bars": 4432,
+      "first": "2010-01-04",
+      "last": "2026-12-29"
+    },
+    "^VIX3M": {
+      "status": 200,
+      "bars": 4273,
+      "first": "2010-01-04",
+      "last": "2026-12-29"
+    },
+    "^VVIX": {
+      "status": 200,
+      "bars": 4273,
+      "first": "2010-01-04",
+      "last": "2026-12-29"
+    },
+    "^SKEW": {
+      "status": 200,
+      "bars": 4273,
+      "first": "2010-01-04",
+      "last": "2026-12-29"
+    },
+    "^OVX": {
+      "status": 200,
+      "bars": 4273,
+      "first": "2010-01-04",
+      "last": "2026-12-29"
+    },
+    "^TNX": {
+      "status": 200,
+      "bars": 4273,
+      "first": "2010-01-04",
+      "last": "2026-12-29"
+    },
+    "FRO": {
+      "status": 200,
+      "bars": 4273,
+      "first": "2010-01-04",
+      "last": "2026-12-29"
+    },
+    "NVDA": {
+      "status": 200,
+      "bars": 4273,
+      "first": "2010-01-04",
+      "last": "2026-12-29"
+    },
+    "TSM": {
+      "status": 200,
+      "bars": 4273,
+      "first": "2010-01-04",
+      "last": "2026-12-29"
+    },
+    "LMT": {
+      "status": 200,
+      "bars": 4273,
+      "first": "2010-01-04",
+      "last": "2026-12-29"
+    },
+    "NTR": {
+      "status": 200,
+      "bars": 2260,
+      "first": "2018-01-02",
+      "last": "2026-12-29"
+    },
+    "XOM": {
+      "status": 200,
+      "bars": 4273,
+      "first": "2010-01-04",
+      "last": "2026-12-29"
+    }
+  },
+  "cftc": {
+    "disagg_2010": {
+      "status": 200,
+      "content_length": "1004704"
+    },
+    "disagg_2026": {
+      "status": 200,
+      "content_length": "2508875"
+    },
+    "tff_2010": {
+      "status": 200,
+      "content_length": "148054"
+    },
+    "tff_2026": {
+      "status": 200,
+      "content_length": "753605"
+    }
+  },
+  "alfred": {
+    "DGS10": {
+      "status": 200,
+      "rows": 4431,
+      "first": "2010-01-04,3.85",
+      "last": "2026-12-28,5.04"
+    },
+    "T10Y2Y": {
+      "status": 200,
+      "rows": 4432,
+      "first": "2010-01-04,2.76",
+      "last": "2026-12-29,0.22"
+    },
+    "BAMLH0A0HYM2": {
+      "status": 200,
+      "rows": 791,
+      "first": "2023-12-31,3.39",
+      "last": "2026-12-28,3.52"
+    },
+    "VIXCLS": {
+      "status": 200,
+      "rows": 4430,
+      "first": "2010-01-04,20.04",
+      "last": "2026-12-28,15.43"
+    },
+    "DCOILBRENTEU": {
+      "status": 200,
+      "rows": 4427,
+      "first": "2010-01-04,79.05",
+      "last": "2026-12-22,93.05"
+    }
+  },
+  "sec_edgar": {
+    "company_tickers": {
+      "status": 200,
+      "count": 10304
+    },
+    "sample_cik_nvda": {
+      "status": 200,
+      "recent_filings": 1000,
+      "form4_recent_count": 550,
+      "form8k_recent_count": 62,
+      "older_files": 1
+    }
+  },
+  "federal_register": {
+    "status": 200,
+    "count": 3011
+  }
+}

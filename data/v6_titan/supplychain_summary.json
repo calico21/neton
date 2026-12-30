@@ -1,0 +1,100 @@
+{
+  "built_at_utc": "2026-12-30T07:19:43.623286+00:00",
+  "elapsed_sec": 228.69,
+  "equities": {
+    "parquet_path": "data/v6_titan/supplychain_equities_2010_2026.parquet",
+    "n_rows": 588052,
+    "n_live_equities": 146,
+    "n_candidate_equities": 148,
+    "n_benchmark_etfs_loaded": 11,
+    "date_min": "2010-01-04",
+    "date_max": "2026-12-29",
+    "sub_industry_counts": {
+      "defense_aero_airlines": 25,
+      "fert_ag_metals_uranium_grid": 36,
+      "refiners_ep_oilfield": 29,
+      "semis_ai_capex": 32,
+      "shipping_tankers_lng": 24
+    },
+    "skipped_tickers": {
+      "CTRA": "insufficient_valid_bars(<65)",
+      "VAL": "insufficient_valid_bars(<65)"
+    },
+    "skipped_benchmarks": {},
+    "prev_bar_date_violations": 0,
+    "inf_count": 0,
+    "tail_censor_ok": {
+      "fwd_ret_1d": true,
+      "fwd_ret_5d": true,
+      "fwd_ret_10d": true
+    },
+    "investable_rows": 579292
+  },
+  "sec_edgar": {
+    "issuers_selected": 65,
+    "form4_metadata_candidates": 63576,
+    "form4_candidate_bursts": 5642,
+    "form4_xmls_inspected": 900,
+    "form4_xmls_fetched_live": 361,
+    "form4_xmls_cache_hits": 539,
+    "form4_verified_code_p_filings": 73,
+    "form4_cluster_events": 13,
+    "eight_k_events": 10408
+  },
+  "federal_register": {
+    "bis_events": 240,
+    "ofac_events": 271,
+    "total_fedreg_events": 511
+  },
+  "llm_grounding": {
+    "ollama_available": true,
+    "ollama_model": "qwen3.5:9b-q4_K_M",
+    "llm_targets_selected": 32,
+    "llm_attempted": 32,
+    "llm_grounded": 31,
+    "llm_rejected": 1,
+    "llm_errors": 0,
+    "llm_rejection_rate": 0.0312,
+    "llm_elapsed_sec": 138.12,
+    "llm_grounding_violations": 0
+  },
+  "events": {
+    "parquet_path": "data/v6_titan/edgar_events_2010_2026.parquet",
+    "n_events": 10932,
+    "source_counts": {
+      "FEDREG_BIS": 240,
+      "FEDREG_OFAC": 271,
+      "SEC_8K": 10408,
+      "SEC_FORM4": 13
+    },
+    "polarity_source_counts": {
+      "form4_tx_code_P": 13,
+      "lexicon_fallback": 10888,
+      "llm_grounded": 31
+    },
+    "split_counts": {
+      "FEDREG_BIS": {
+        "DEV_2010_2022": 133,
+        "SEALED_2025_2026": 44,
+        "VAL_2023_2024": 63
+      },
+      "FEDREG_OFAC": {
+        "DEV_2010_2022": 144,
+        "SEALED_2025_2026": 70,
+        "VAL_2023_2024": 57
+      },
+      "SEC_8K": {
+        "DEV_2010_2022": 8001,
+        "SEALED_2025_2026": 1225,
+        "VAL_2023_2024": 1182
+      },
+      "SEC_FORM4": {
+        "DEV_2010_2022": 13
+      }
+    },
+    "first_tradable_date_violations": 0,
+    "first_tradable_holiday_adjusted": 356,
+    "date_min": "2010-01-04",
+    "date_max": "2026-12-29"
+  }
+}
