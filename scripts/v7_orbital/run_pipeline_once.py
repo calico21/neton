@@ -307,23 +307,33 @@ def _fetch_live_layers(now_iso: str) -> LiveLayersPayload:
             )
         else:
             try:
-                used_source = "VIIRS_NOAA20_NRT"
-                r = None
+                had_ok_response = False
+                used_source: str | None = None
+                ok_empty_sources: list[str] = []
+                last_error: str | None = None
                 lines: list[str] = []
                 for src in ("VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT"):
                     firms_url = (
                         f"https://firms.modaps.eosdis.nasa.gov/api/area/csv/"
                         f"{firms_key}/{src}/44,12,62,36/2"
                     )
-                    resp = client.get(firms_url)
-                    r = resp
+                    try:
+                        resp = client.get(firms_url)
+                    except Exception as req_exc:
+                        last_error = f"{src} error: {type(req_exc).__name__}"
+                        continue
+                    if resp.status_code != 200:
+                        last_error = f"{src} HTTP {resp.status_code}"
+                        continue
+                    had_ok_response = True
                     candidate_lines = [ln for ln in resp.text.splitlines() if ln.strip()]
-                    if resp.status_code == 200 and len(candidate_lines) >= 2:
+                    if len(candidate_lines) >= 2:
                         lines = candidate_lines
                         used_source = src
                         break
+                    ok_empty_sources.append(src)
                 items = []
-                if r is not None and r.status_code == 200 and len(lines) >= 2:
+                if used_source is not None and len(lines) >= 2:
                     hdr = lines[0].split(",")
                     li = hdr.index("latitude")
                     lo = hdr.index("longitude")
@@ -346,16 +356,26 @@ def _fetch_live_layers(now_iso: str) -> LiveLayersPayload:
                                 meta={"frp_mw": frp, "source": used_source},
                             )
                         )
+                if used_source is not None:
+                    note = f"Persian Gulf / Red Sea 2-day {used_source} (key kept server-side)"
+                elif ok_empty_sources:
+                    used_source = ok_empty_sources[0]
+                    note_parts = [f"0 rows on {'/'.join(ok_empty_sources)}"]
+                    if last_error:
+                        note_parts.append(last_error)
+                    note = f"Persian Gulf / Red Sea 2-day ({'; '.join(note_parts)})"
+                else:
+                    note = f"Persian Gulf / Red Sea 2-day failed ({last_error or 'unknown'})"
                 layers["firms"] = LiveLayerSnapshot(
                     layer_id="firms",
                     label="NASA FIRMS VIIRS Thermal Hotspots",
-                    status="OK" if (r is not None and r.status_code == 200) else "DEGRADED",
+                    status="OK" if had_ok_response else "DEGRADED",
                     fetched_at_utc=now_iso,
                     age_s=0.0,
                     cadence_hint="Sub-daily (375m VIIRS)",
                     item_count=len(items),
                     source_url="https://firms.modaps.eosdis.nasa.gov",
-                    note=f"Persian Gulf / Red Sea 2-day {used_source} (key kept server-side)",
+                    note=note,
                     items=items,
                 )
             except Exception as exc:

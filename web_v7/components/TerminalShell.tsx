@@ -1,8 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { PanelLeftClose, PanelLeftOpen, RefreshCw } from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PanelLeftClose, PanelLeftOpen, RefreshCw, Search } from "lucide-react";
 import {
   formatRelativeAge,
   formatUtcShort,
@@ -26,6 +26,7 @@ import {
 import type { OrbitalGlobeFocusTarget } from "@/components/globe/OrbitalGlobe";
 import { RoiDrawer } from "@/components/inspector/RoiDrawer";
 import { SatellitePanel } from "@/components/inspector/SatellitePanel";
+import { CommandPalette } from "@/components/inspector/CommandPalette";
 import { CausalGraphPanel } from "@/components/graph/CausalGraphPanel";
 import { TimeTravelBar } from "@/components/timetravel/TimeTravelBar";
 import { SensorHealthPanel } from "@/components/health/SensorHealthPanel";
@@ -76,6 +77,50 @@ type AutoRefreshMinutes = 0 | 15 | 30;
 type WatchlistFilter = "all" | "pairs" | "clouded" | "alerts";
 
 const RIGHT_DRAWER_WIDTH_PX = 480;
+const GLOBAL_RESET_VIEW = { lat: 24, lon: 28, altMeters: 15_800_000 };
+
+function computeAdaptiveRoiAltMeters(roi: {
+  roi_id: string;
+  name: string;
+  category: string;
+}): number {
+  const id = roi.roi_id.toLowerCase();
+  const name = roi.name.toLowerCase();
+  if (
+    id.includes("mine") ||
+    id.includes("escondida") ||
+    id.includes("atacama") ||
+    name.includes("mine")
+  ) {
+    return 12_000;
+  }
+  if (
+    [
+      "roi_hormuz",
+      "roi_suez",
+      "roi_bab_el_mandeb",
+      "roi_malacca",
+      "roi_bosporus",
+      "roi_gibraltar",
+      "roi_taiwan_strait",
+      "roi_baltic_estlink",
+      "roi_panama",
+    ].includes(id)
+  ) {
+    return 45_000;
+  }
+  if (
+    roi.category === "semiconductor" ||
+    roi.category === "energy_materials" ||
+    id.includes("rotterdam") ||
+    id.includes("lng") ||
+    id.includes("port") ||
+    id.includes("terminal")
+  ) {
+    return 3_500;
+  }
+  return 25_000;
+}
 
 export function TerminalShell() {
   const [bundle, setBundle] = useState<NetonBundle | null>(null);
@@ -87,6 +132,15 @@ export function TerminalShell() {
   const [layerPriority, setLayerPriority] = useState<LayerPriority>("detail");
   const [hiResEnabled, setHiResEnabled] = useState<boolean>(false);
   const [hideMpcClouds, setHideMpcClouds] = useState<boolean>(false);
+  const [showAllChips, setShowAllChips] = useState<boolean>(false);
+  const [paletteOpen, setPaletteOpen] = useState<boolean>(false);
+  const camUrlRef = useRef<{ lat: number; lon: number; altMeters: number }>({
+    lat: GLOBAL_RESET_VIEW.lat,
+    lon: GLOBAL_RESET_VIEW.lon,
+    altMeters: GLOBAL_RESET_VIEW.altMeters,
+  });
+  const urlInitAppliedRef = useRef<boolean>(false);
+  const urlSyncTimerRef = useRef<number | null>(null);
   const [watchlistFilter, setWatchlistFilter] = useState<WatchlistFilter>("all");
   const [chipOpacity, setChipOpacity] = useState<number>(0.9);
   const [globalSwipe, setGlobalSwipe] = useState<boolean>(false);
@@ -122,6 +176,42 @@ export function TerminalShell() {
   const [liveMode, setLiveMode] = useState(true);
   const [tVCutoff, setTVCutoff] = useState<string>("");
   const [tKCutoff, setTKCutoff] = useState<string>("");
+
+  const scheduleUrlSync = useCallback(
+    (override?: {
+      roiId?: string | null;
+      band?: UnifiedSpectralMode;
+      hires?: boolean;
+      live?: boolean;
+      tv?: string;
+    }) => {
+      if (typeof window === "undefined") return;
+      if (urlSyncTimerRef.current !== null) {
+        window.clearTimeout(urlSyncTimerRef.current);
+      }
+      urlSyncTimerRef.current = window.setTimeout(() => {
+        const sp = new URLSearchParams();
+        const rId = override?.roiId !== undefined ? override.roiId : selectedRoiId;
+        const b = override?.band ?? spectralMode;
+        const hr = override?.hires ?? hiResEnabled;
+        const isLive = override?.live ?? liveMode;
+        const tvVal = override?.tv ?? tVCutoff;
+        if (rId) sp.set("roi", rId);
+        const c = camUrlRef.current;
+        sp.set("lat", c.lat.toFixed(3));
+        sp.set("lon", c.lon.toFixed(3));
+        sp.set("alt", String(Math.round(c.altMeters)));
+        sp.set("band", b);
+        if (hr) sp.set("hires", "1");
+        if (!isLive && tvVal) sp.set("tv", tvVal);
+        const next = `${window.location.pathname}?${sp.toString()}`;
+        if (next !== `${window.location.pathname}${window.location.search}`) {
+          window.history.replaceState(null, "", next);
+        }
+      }, 600);
+    },
+    [selectedRoiId, spectralMode, hiResEnabled, liveMode, tVCutoff],
+  );
 
   // Optional auto-refresh for global rolling GIBS layers in Live mode
   useEffect(() => {
@@ -291,6 +381,7 @@ export function TerminalShell() {
           lat: r.lat,
           lon: r.lon,
           bbox: r.bbox,
+          altMeters: computeAdaptiveRoiAltMeters(r),
           // Left rail is a flex sibling outside <main>; only the right drawer overlays <main>
           leftInsetPx: 0,
           rightInsetPx: RIGHT_DRAWER_WIDTH_PX,
@@ -325,6 +416,113 @@ export function TerminalShell() {
     },
     [bundle],
   );
+
+  const handleResetCamera = useCallback(() => {
+    setSelectedRoiId(null);
+    setSelectedNoradId(null);
+    setFocusTarget({
+      lat: GLOBAL_RESET_VIEW.lat,
+      lon: GLOBAL_RESET_VIEW.lon,
+      altMeters: GLOBAL_RESET_VIEW.altMeters,
+      nonce: Date.now(),
+    });
+  }, []);
+
+  const handleCameraChange = useCallback(
+    (cam: { lat: number; lon: number; altMeters: number }) => {
+      camUrlRef.current = cam;
+      scheduleUrlSync();
+    },
+    [scheduleUrlSync],
+  );
+
+  // Restore permalink parameters once after bundle loads
+  useEffect(() => {
+    if (loading || urlInitAppliedRef.current || typeof window === "undefined") return;
+    urlInitAppliedRef.current = true;
+    const sp = new URLSearchParams(window.location.search);
+    const band = sp.get("band") as UnifiedSpectralMode | null;
+    if (band && band in SPECTRAL_MODE_MAP) setSpectralMode(band);
+    if (sp.get("hires") === "1") setHiResEnabled(true);
+    const tv = sp.get("tv");
+    if (tv) {
+      setLiveMode(false);
+      setTVCutoff(tv);
+    }
+    const roiParam = sp.get("roi");
+    const lat = Number(sp.get("lat"));
+    const lon = Number(sp.get("lon"));
+    const alt = Number(sp.get("alt"));
+    if (roiParam && rois.some((r) => r.roi_id === roiParam)) {
+      setSelectedRoiId(roiParam);
+      const r = rois.find((x) => x.roi_id === roiParam)!;
+      setFocusTarget({
+        lat: Number.isFinite(lat) && sp.has("lat") ? lat : r.lat,
+        lon: Number.isFinite(lon) && sp.has("lon") ? lon : r.lon,
+        altMeters: Number.isFinite(alt) && alt >= 500 ? alt : computeAdaptiveRoiAltMeters(r),
+        leftInsetPx: 0,
+        rightInsetPx: RIGHT_DRAWER_WIDTH_PX,
+        nonce: Date.now(),
+      });
+    } else if (sp.has("lat") && sp.has("lon") && Number.isFinite(lat) && Number.isFinite(lon)) {
+      setFocusTarget({
+        lat,
+        lon,
+        altMeters: Number.isFinite(alt) && alt >= 500 ? alt : GLOBAL_RESET_VIEW.altMeters,
+        nonce: Date.now(),
+      });
+    }
+  }, [loading, rois]);
+
+  // Debounced URL permalink sync via history.replaceState (zero pushState spam)
+  useEffect(() => {
+    if (loading || typeof window === "undefined") return;
+    const id = window.setTimeout(() => {
+      const sp = new URLSearchParams();
+      if (selectedRoiId) sp.set("roi", selectedRoiId);
+      const c = camUrlRef.current;
+      sp.set("lat", c.lat.toFixed(3));
+      sp.set("lon", c.lon.toFixed(3));
+      sp.set("alt", String(Math.round(c.altMeters)));
+      sp.set("band", spectralMode);
+      if (hiResEnabled) sp.set("hires", "1");
+      if (!liveMode && tVCutoff) sp.set("tv", tVCutoff);
+      const next = `${window.location.pathname}?${sp.toString()}`;
+      if (next !== `${window.location.pathname}${window.location.search}`) {
+        window.history.replaceState(null, "", next);
+      }
+    }, 600);
+    return () => window.clearTimeout(id);
+  }, [loading, selectedRoiId, spectralMode, hiResEnabled, liveMode, tVCutoff]);
+
+  // Global keyboard shortcuts (Cmd/Ctrl+K palette, 1-5 bands, M 10m, C clouds, S swipe, R reset)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+        return;
+      }
+      const el = e.target as HTMLElement | null;
+      const tag = el?.tagName;
+      if (tag === "TEXTAREA" || tag === "SELECT") return;
+      if (tag === "INPUT" && (el as HTMLInputElement).type !== "range") return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      const k = e.key.toLowerCase();
+      if (k === "1") setSpectralMode("auto");
+      else if (k === "2") setSpectralMode("rgb");
+      else if (k === "3") setSpectralMode("swir");
+      else if (k === "4") setSpectralMode("ir");
+      else if (k === "5") setSpectralMode("night");
+      else if (k === "m") setHiResEnabled((v) => !v);
+      else if (k === "c") setHideMpcClouds((v) => !v);
+      else if (k === "s") setGlobalSwipe((v) => (SPECTRAL_MODE_MAP[spectralMode].gibs ? !v : false));
+      else if (k === "r") handleResetCamera();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [spectralMode, handleResetCamera]);
 
   const toggleLayer = (key: string) => {
     setEnabledLayers((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -378,6 +576,16 @@ export function TerminalShell() {
         </div>
 
         <div className="hidden items-center gap-4 font-mono text-[11px] tabular-nums text-inkMuted lg:flex">
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            className="flex items-center gap-1.5 border border-rule bg-elevated px-2 py-0.5 text-[10px] text-inkMuted transition-colors hover:border-inkDim hover:text-ink"
+            title="Jump to ROI or ticker (Cmd/Ctrl+K)"
+          >
+            <Search className="h-3 w-3" strokeWidth={1.5} />
+            <span>Jump</span>
+            <span className="text-inkDim">⌘K</span>
+          </button>
           <span>
             <span className="text-ink">{tles.length}</span>{" "}
             <span className="text-inkDim">sats</span>
@@ -583,6 +791,16 @@ export function TerminalShell() {
                         {hideMpcClouds ? "Esri base" : "Hide clouds"}
                       </button>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => setShowAllChips((v) => !v)}
+                      title="Show all R2 raster chips simultaneously instead of selected ROI only"
+                      className={`transition-colors ${
+                        showAllChips ? "text-accent" : "text-inkDim hover:text-inkMuted"
+                      }`}
+                    >
+                      {showAllChips ? "All chips: on" : "All chips"}
+                    </button>
                     <button
                       type="button"
                       onClick={() =>
@@ -870,6 +1088,7 @@ export function TerminalShell() {
                 enabledLayers={enabledLayers}
                 spectralMode={spectralMode}
                 layerPriority={layerPriority}
+                showAllChips={showAllChips}
                 hiResEnabled={hiResEnabled}
                 hideMpcClouds={hideMpcClouds}
                 chipOpacity={chipOpacity}
@@ -886,6 +1105,7 @@ export function TerminalShell() {
                 focusTarget={focusTarget}
                 onSelectRoi={handleSelectRoi}
                 onSelectSatellite={handleSelectSatellite}
+                onCameraChange={handleCameraChange}
                 onMosaicStats={setMosaicStats}
                 onGibsStatus={setGibsStatus}
               />
@@ -984,6 +1204,13 @@ export function TerminalShell() {
             return next;
           });
         }}
+      />
+
+      <CommandPalette
+        open={paletteOpen}
+        rois={rois}
+        onSelectRoi={handleSelectRoi}
+        onClose={() => setPaletteOpen(false)}
       />
     </div>
   );

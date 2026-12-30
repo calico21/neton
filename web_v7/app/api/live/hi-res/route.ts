@@ -9,6 +9,7 @@ export const runtime = "nodejs";
 const ALLOWED_COLLECTIONS = new Set(["sentinel-2-l2a", "sentinel-1-rtc"]);
 const SAFE_ITEM_ID = /^[A-Za-z0-9_.-]{4,160}$/;
 const SAFE_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const SAFE_ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
 
 interface StacFeature {
   id: string;
@@ -22,7 +23,6 @@ interface StacFeature {
 async function handleSearch(params: URLSearchParams) {
   const bboxRaw = params.get("bbox") || "";
   const mode = (params.get("mode") || "rgb").toLowerCase();
-  const tvRaw = params.get("tv") || new Date().toISOString().slice(0, 10);
 
   const bboxParts = bboxRaw.split(",").map(Number);
   if (
@@ -42,16 +42,26 @@ async function handleSearch(params: URLSearchParams) {
     return NextResponse.json({ error: "Invalid mode (rgb|swir|sar)" }, { status: 400 });
   }
 
-  const tvDate = SAFE_DATE.test(tvRaw) ? tvRaw : new Date().toISOString().slice(0, 10);
-  const startDateObj = new Date(`${tvDate}T00:00:00Z`);
-  startDateObj.setUTCDate(startDateObj.getUTCDate() - 45);
-  const startDate = startDateObj.toISOString().slice(0, 10);
+  const tvRaw = (params.get("tv") || "").trim();
+  let tvMaxMs: number;
+  if (SAFE_ISO_UTC.test(tvRaw)) {
+    tvMaxMs = Date.parse(tvRaw);
+  } else if (SAFE_DATE.test(tvRaw)) {
+    tvMaxMs = Date.parse(`${tvRaw}T23:59:59.999Z`);
+  } else {
+    tvMaxMs = Date.now();
+  }
+  if (!Number.isFinite(tvMaxMs)) {
+    tvMaxMs = Date.now();
+  }
+  const tvMaxIso = new Date(tvMaxMs).toISOString();
+  const startIso = new Date(tvMaxMs - 45 * 86_400_000).toISOString();
   const collection = mode === "sar" ? "sentinel-1-rtc" : "sentinel-2-l2a";
 
   const stacUrl = new URL("https://planetarycomputer.microsoft.com/api/stac/v1/search");
   stacUrl.searchParams.set("collections", collection);
   stacUrl.searchParams.set("bbox", bboxParts.map((n) => n.toFixed(4)).join(","));
-  stacUrl.searchParams.set("datetime", `${startDate}T00:00:00Z/${tvDate}T23:59:59Z`);
+  stacUrl.searchParams.set("datetime", `${startIso}/${tvMaxIso}`);
   stacUrl.searchParams.set("limit", "15");
   stacUrl.searchParams.set("sortby", "-datetime");
 
@@ -69,7 +79,14 @@ async function handleSearch(params: URLSearchParams) {
   }
 
   const data = (await upstream.json()) as { features?: StacFeature[] };
-  const features = Array.isArray(data?.features) ? data.features : [];
+  const rawFeatures = Array.isArray(data?.features) ? data.features : [];
+  // Strict server-side no-lookahead guard: drop any item acquired after T_v.
+  const features = rawFeatures.filter((f) => {
+    const dt = f.properties?.datetime;
+    if (!dt) return false;
+    const ms = Date.parse(dt);
+    return Number.isFinite(ms) && ms <= tvMaxMs;
+  });
   if (features.length === 0) {
     return NextResponse.json({ item: null, collection, note: "No recent items in bbox" }, {
       headers: { "Cache-Control": "public, s-maxage=1800, stale-while-revalidate=3600" },
@@ -206,7 +223,7 @@ async function handleTile(params: URLSearchParams) {
     status: 200,
     headers: {
       "Content-Type": contentType,
-      "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800",
+      "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
       "X-Neton-Source": "mpc-titiler",
     },
   });

@@ -301,8 +301,10 @@ export function formatCoord(deg: number, pos: string, neg: string): string {
 }
 
 export function formatAltKm(altMeters: number): string {
+  if (altMeters < 1000) return `${Math.max(0, Math.round(altMeters))} m`;
   const km = altMeters / 1000;
   if (km >= 1000) return `${(km / 1000).toFixed(2)}k km`;
+  if (km < 10) return `${km.toFixed(1)} km`;
   return `${Math.round(km)} km`;
 }
 

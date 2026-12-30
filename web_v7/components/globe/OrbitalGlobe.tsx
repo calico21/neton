@@ -103,6 +103,7 @@ export interface OrbitalGlobeProps {
   enabledLayers: Record<string, boolean>;
   spectralMode: UnifiedSpectralMode;
   layerPriority: LayerPriority;
+  showAllChips?: boolean;
   hiResEnabled: boolean;
   hideMpcClouds?: boolean;
   chipOpacity: number;
@@ -119,6 +120,7 @@ export interface OrbitalGlobeProps {
   focusTarget?: OrbitalGlobeFocusTarget | null;
   onSelectRoi: (roiId: string) => void;
   onSelectSatellite: (noradId: number) => void;
+  onCameraChange?: (cam: { lat: number; lon: number; altMeters: number }) => void;
   onMosaicStats?: (stats: { rendered: number; total: number }) => void;
   onGibsStatus?: (status: {
     effectiveDate: string | null;
@@ -223,6 +225,7 @@ export function OrbitalGlobe({
   enabledLayers,
   spectralMode,
   layerPriority,
+  showAllChips = false,
   hiResEnabled,
   hideMpcClouds = false,
   chipOpacity,
@@ -239,6 +242,7 @@ export function OrbitalGlobe({
   focusTarget,
   onSelectRoi,
   onSelectSatellite,
+  onCameraChange,
   onMosaicStats,
   onGibsStatus,
 }: OrbitalGlobeProps) {
@@ -259,8 +263,18 @@ export function OrbitalGlobe({
   const [gibsCompareDate, setGibsCompareDate] = useState<string | null>(null);
   const [gibsLoading, setGibsLoading] = useState<boolean>(false);
   const [hiResInfo, setHiResInfo] = useState<string | null>(null);
+  const [hiResDateLabel, setHiResDateLabel] = useState<string | null>(null);
   const [hiResHighCloud, setHiResHighCloud] = useState<boolean>(false);
+  const [hiResInRange, setHiResInRange] = useState<boolean>(false);
+  const [hiResViewportCell, setHiResViewportCell] = useState<{ lat: number; lon: number }>({
+    lat: DEFAULT_CAMERA.lat,
+    lon: DEFAULT_CAMERA.lon,
+  });
   const lastHiResKeyRef = useRef<string>("");
+  const hiResReqIdRef = useRef<number>(0);
+  const hiResAbortRef = useRef<AbortController | null>(null);
+  const onCameraChangeRef = useRef(onCameraChange);
+  onCameraChangeRef.current = onCameraChange;
 
   const satDsRef = useRef<CesiumTypes.CustomDataSource | null>(null);
   const orbitDsRef = useRef<CesiumTypes.CustomDataSource | null>(null);
@@ -317,7 +331,7 @@ export function OrbitalGlobe({
   const gibsLodAlphaRef = useRef<number>(gibsLodAlpha);
   gibsLodAlphaRef.current = gibsLodAlpha;
 
-  const mosaicEntries = useMemo(() => {
+  const allMosaicEntries = useMemo(() => {
     if (!effectiveChipMode) return [];
     return resolveMosaicEntries(chips, effectiveChipMode, {
       liveMode,
@@ -329,13 +343,20 @@ export function OrbitalGlobe({
     });
   }, [chips, effectiveChipMode, liveMode, tVCutoff, tKCutoff, layerPriority, gibsEffectiveDate, zoomedInClose]);
 
+  // Seamless default: render R2 raster chip only for the selected ROI unless `All chips` is enabled.
+  const mosaicEntries = useMemo(() => {
+    if (showAllChips) return allMosaicEntries;
+    if (!selectedRoiId) return [];
+    return allMosaicEntries.filter((e) => e.roiId === selectedRoiId);
+  }, [allMosaicEntries, showAllChips, selectedRoiId]);
+
   const topMosaicByRoi = useMemo(() => {
     const map = new Map<string, MosaicLayerEntry>();
-    for (const entry of mosaicEntries) {
+    for (const entry of allMosaicEntries) {
       map.set(entry.roiId, entry); // later entries are drawn on top
     }
     return map;
-  }, [mosaicEntries]);
+  }, [allMosaicEntries]);
 
   useEffect(() => {
     onGibsStatusRef.current?.({
@@ -416,18 +437,19 @@ export function OrbitalGlobe({
 
         Cesium.Ion.defaultAccessToken = "";
 
-        const satelliteImagery = new Cesium.ImageryLayer(
-          new Cesium.UrlTemplateImageryProvider({
-            url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-            maximumLevel: 18,
-            credit: "Esri, Maxar, Earthstar Geographics, GIS User Community",
-          }),
-          {
-            brightness: 0.88,
-            contrast: 1.06,
-            saturation: 0.9,
-          },
-        );
+        const esriProvider = new Cesium.UrlTemplateImageryProvider({
+          url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+          maximumLevel: 18,
+          credit: "Esri, Maxar, Earthstar Geographics, GIS User Community",
+        });
+        esriProvider.errorEvent.addEventListener((err) => {
+          err.retry = false;
+        });
+        const satelliteImagery = new Cesium.ImageryLayer(esriProvider, {
+          brightness: 0.88,
+          contrast: 1.06,
+          saturation: 0.9,
+        });
 
         viewer = new Cesium.Viewer(containerRef.current, {
           baseLayer: satelliteImagery,
@@ -478,8 +500,8 @@ export function OrbitalGlobe({
           scene.skyAtmosphere.saturationShift = -0.55;
           scene.skyAtmosphere.brightnessShift = -0.32;
         }
-        // Allow close inspection of 10m/30m ROI satellite chips
-        scene.screenSpaceCameraController.minimumZoomDistance = 12_000;
+        // Allow very close port/refinery/facility inspection down to 500 m
+        scene.screenSpaceCameraController.minimumZoomDistance = 500;
         scene.screenSpaceCameraController.maximumZoomDistance = 42_000_000;
 
         const initialAnchor = simClockAnchorRef.current;
@@ -522,25 +544,45 @@ export function OrbitalGlobe({
         orbitDsRef.current = orbitDs;
         satDsRef.current = satDs;
 
+        let moveEndTimer: number | null = null;
         const onCameraChanged = () => {
           const now = performance.now();
-          if (now - lastCamHudMs < 240 || !viewer || viewer.isDestroyed()) return;
+          if (now - lastCamHudMs < 200 || !viewer || viewer.isDestroyed()) return;
           lastCamHudMs = now;
           const carto = viewer.camera.positionCartographic;
           if (!carto) return;
-          setCameraReadout({
-            lat: Cesium.Math.toDegrees(carto.latitude),
-            lon: Cesium.Math.toDegrees(carto.longitude),
-            altMeters: carto.height,
-          });
+          const lat = Cesium.Math.toDegrees(carto.latitude);
+          const lon = Cesium.Math.toDegrees(carto.longitude);
+          const altMeters = carto.height;
+          setCameraReadout({ lat, lon, altMeters });
+          onCameraChangeRef.current?.({ lat, lon, altMeters });
+        };
+        const onCameraMoveEnd = () => {
+          onCameraChanged();
+          if (moveEndTimer !== null) window.clearTimeout(moveEndTimer);
+          moveEndTimer = window.setTimeout(() => {
+            if (!viewer || viewer.isDestroyed()) return;
+            const carto = viewer.camera.positionCartographic;
+            if (!carto) return;
+            const lat = Cesium.Math.toDegrees(carto.latitude);
+            const lon = Cesium.Math.toDegrees(carto.longitude);
+            const altMeters = carto.height;
+            setHiResViewportCell({
+              lat: Math.round(lat * 2) / 2,
+              lon: Math.round(lon * 2) / 2,
+            });
+            setHiResInRange((prev) => (prev ? altMeters <= 260_000 : altMeters < 180_000));
+            onCameraChangeRef.current?.({ lat, lon, altMeters });
+          }, 500);
         };
         viewer.camera.percentageChanged = 0.01;
         viewer.camera.changed.addEventListener(onCameraChanged);
-        viewer.camera.moveEnd.addEventListener(onCameraChanged);
+        viewer.camera.moveEnd.addEventListener(onCameraMoveEnd);
         removeCameraListener = () => {
+          if (moveEndTimer !== null) window.clearTimeout(moveEndTimer);
           if (viewer && !viewer.isDestroyed()) {
             viewer.camera.changed.removeEventListener(onCameraChanged);
-            viewer.camera.moveEnd.removeEventListener(onCameraChanged);
+            viewer.camera.moveEnd.removeEventListener(onCameraMoveEnd);
           }
         };
 
@@ -905,7 +947,14 @@ export function OrbitalGlobe({
     };
   }, [mosaicEntries, enabledLayers.chips, effectiveChipMode, viewerReadyTick]);
 
-  // On-demand 10m Microsoft Planetary Computer STAC/TiTiler layer (Alt 10..220 km, z=9..14 native)
+  // Sync hysteresis when zooming via flyTo or toggling hiResEnabled directly
+  useEffect(() => {
+    setHiResInRange((prev) =>
+      prev ? cameraReadout.altMeters <= 260_000 : cameraReadout.altMeters < 180_000,
+    );
+  }, [cameraReadout.altMeters]);
+
+  // On-demand 10m MPC STAC/TiTiler layer (hysteresis: on < 180 km, off > 260 km; debounced + AbortController)
   const mpcLodAlpha =
     cameraReadout.altMeters >= 25_000
       ? 1.0
@@ -919,6 +968,10 @@ export function OrbitalGlobe({
     if (!Cesium || !viewer || viewer.isDestroyed()) return;
 
     const removeHiRes = () => {
+      if (hiResAbortRef.current) {
+        hiResAbortRef.current.abort();
+        hiResAbortRef.current = null;
+      }
       if (hiResLayerRef.current && viewer.imageryLayers.contains(hiResLayerRef.current)) {
         viewer.imageryLayers.remove(hiResLayerRef.current, true);
       }
@@ -928,9 +981,10 @@ export function OrbitalGlobe({
 
     const mpcMode =
       spectralMode === "swir" ? "swir" : spectralMode === "sar" ? "sar" : spectralMode === "rgb" || spectralMode === "auto" ? "rgb" : null;
-    if (!hiResEnabled || !mpcMode || cameraReadout.altMeters >= 220_000) {
+    if (!hiResEnabled || !mpcMode || !hiResInRange) {
       removeHiRes();
       setHiResInfo(null);
+      setHiResDateLabel(null);
       setHiResHighCloud(false);
       viewer.scene.requestRender();
       return;
@@ -941,22 +995,32 @@ export function OrbitalGlobe({
       return;
     }
 
-    const latCell = Math.round(cameraReadout.lat * 2) / 2;
-    const lonCell = Math.round(cameraReadout.lon * 2) / 2;
-    const tvDate = toUtcDateString(liveMode ? new Date().toISOString() : tVCutoff || new Date().toISOString());
-    const key = `${mpcMode}:${latCell}:${lonCell}:${tvDate}`;
+    const latCell = hiResViewportCell.lat;
+    const lonCell = hiResViewportCell.lon;
+    // Strict no-lookahead: pass exact ISO T_v in Replay mode
+    const tvParam = liveMode
+      ? new Date().toISOString()
+      : tVCutoff || new Date().toISOString();
+    const key = `${mpcMode}:${latCell}:${lonCell}:${tvParam.slice(0, 16)}`;
     if (lastHiResKeyRef.current === key) return;
 
-    let cancelled = false;
+    if (hiResAbortRef.current) {
+      hiResAbortRef.current.abort();
+    }
+    const controller = new AbortController();
+    hiResAbortRef.current = controller;
+    const reqId = ++hiResReqIdRef.current;
+
     const pad = 0.22;
     const bbox = `${(lonCell - pad).toFixed(3)},${(latCell - pad).toFixed(3)},${(lonCell + pad).toFixed(3)},${(latCell + pad).toFixed(3)}`;
 
     (async () => {
       try {
         const res = await fetch(
-          `/api/live/hi-res?action=search&bbox=${encodeURIComponent(bbox)}&mode=${mpcMode}&tv=${tvDate}`,
+          `/api/live/hi-res?action=search&bbox=${encodeURIComponent(bbox)}&mode=${mpcMode}&tv=${encodeURIComponent(tvParam)}`,
+          { signal: controller.signal },
         );
-        if (!res.ok || cancelled || viewer.isDestroyed()) return;
+        if (!res.ok || reqId !== hiResReqIdRef.current || viewer.isDestroyed()) return;
         const data = (await res.json()) as {
           tileUrl?: string;
           itemId?: string;
@@ -966,8 +1030,10 @@ export function OrbitalGlobe({
           cloudCoverPct?: number | null;
           highCloud?: boolean;
         };
-        if (!data.tileUrl || !data.itemId || cancelled || viewer.isDestroyed()) {
+        if (reqId !== hiResReqIdRef.current || viewer.isDestroyed()) return;
+        if (!data.tileUrl || !data.itemId) {
           setHiResInfo("No recent MPC scene");
+          setHiResDateLabel(null);
           setHiResHighCloud(false);
           return;
         }
@@ -991,7 +1057,9 @@ export function OrbitalGlobe({
           err.retry = false;
         });
 
-        removeHiRes();
+        if (hiResLayerRef.current && viewer.imageryLayers.contains(hiResLayerRef.current)) {
+          viewer.imageryLayers.remove(hiResLayerRef.current, true);
+        }
         const insertIndex =
           1 + gibsLayersRef.current.length + gibsCompareLayersRef.current.length;
         const layer = viewer.imageryLayers.addImageryProvider(provider, insertIndex);
@@ -1014,22 +1082,24 @@ export function OrbitalGlobe({
         viewer.scene.requestRender();
 
         const dateLabel = data.acquiredAtUtc ? data.acquiredAtUtc.slice(0, 10) : "—";
+        setHiResDateLabel(data.acquiredAtUtc ? data.acquiredAtUtc.slice(0, 10) : null);
         const ccLabel =
           data.cloudCoverPct !== null && data.cloudCoverPct !== undefined
             ? ` · ${Math.round(data.cloudCoverPct)}% cld${isCloudy ? " (dimmed)" : ""}`
             : "";
         setHiResInfo(`MPC 10m ${mpcMode.toUpperCase()} · ${dateLabel}${ccLabel}`);
-      } catch {
+      } catch (err) {
+        if ((err as Error)?.name === "AbortError") return;
         // Silent fail keeps static Esri base cleanly visible
       }
     })();
 
     return () => {
-      cancelled = true;
+      controller.abort();
     };
-  }, [hiResEnabled, spectralMode, cameraReadout.altMeters, cameraReadout.lat, cameraReadout.lon, liveMode, tVCutoff, viewerReadyTick, hideMpcClouds, layerPriority, mpcLodAlpha]);
+  }, [hiResEnabled, spectralMode, hiResInRange, hiResViewportCell.lat, hiResViewportCell.lon, cameraReadout.altMeters, liveMode, tVCutoff, viewerReadyTick, hideMpcClouds, layerPriority, mpcLodAlpha]);
 
-  // Instant in-place opacity + LOD alpha + show=false culling (GIBS 1800->380 km, MPC 25->10 km)
+  // Instant in-place opacity + LOD alpha + label fade (<5km) + show=false culling
   useEffect(() => {
     const gibsAlpha = chipOpacity * gibsLodAlpha;
     const gibsVisible = gibsAlpha > 0.02;
@@ -1051,11 +1121,16 @@ export function OrbitalGlobe({
     for (const layer of chipLayersRef.current) {
       layer.alpha = chipOpacity;
     }
+    if (labelLayerRef.current) {
+      const alt = cameraReadout.altMeters;
+      labelLayerRef.current.alpha =
+        alt >= 5_000 ? 0.42 : alt <= 1_500 ? 0.1 : 0.1 + ((alt - 1_500) / 3_500) * 0.32;
+    }
     const viewer = viewerRef.current;
     if (viewer && !viewer.isDestroyed()) {
       viewer.scene.requestRender();
     }
-  }, [chipOpacity, gibsLodAlpha, mpcLodAlpha, hideMpcClouds, hiResHighCloud, layerPriority]);
+  }, [chipOpacity, gibsLodAlpha, mpcLodAlpha, hideMpcClouds, hiResHighCloud, layerPriority, cameraReadout.altMeters]);
 
   // Build & continuously propagate satellites, swaths, and orbit tracks
   useEffect(() => {
@@ -1700,9 +1775,12 @@ export function OrbitalGlobe({
       });
       destLon = computed.lon;
       destLat = computed.lat;
-      destAlt = computed.altMeters;
+      if (focusTarget.altMeters === undefined) {
+        destAlt = computed.altMeters;
+      }
     }
 
+    viewer.camera.cancelFlight();
     viewer.camera.flyTo({
       destination: Cesium.Cartesian3.fromDegrees(destLon, destLat, destAlt),
       duration: 1.05,
@@ -1718,6 +1796,27 @@ export function OrbitalGlobe({
       }, 0),
     [enabledLayers, layers],
   );
+
+  // Approximate ground sample distance (m/px) for current camera altitude
+  const viewportHeightPx =
+    (typeof window !== "undefined" ? viewerRef.current?.canvas?.clientHeight || window.innerHeight : 900) || 900;
+  const metersPerPx = (2 * Math.max(100, cameraReadout.altMeters) * Math.tan(Math.PI / 6)) / Math.max(300, viewportHeightPx);
+  const mppLabel =
+    metersPerPx >= 1000
+      ? `${(metersPerPx / 1000).toFixed(1)} km/px`
+      : metersPerPx >= 10
+        ? `${Math.round(metersPerPx)} m/px`
+        : `${metersPerPx.toFixed(1)} m/px`;
+
+  const selectedTopChip = selectedRoiId ? topMosaicByRoi.get(selectedRoiId) : undefined;
+  const effectiveSourceBadge =
+    selectedTopChip && cameraReadout.altMeters < 180_000 && enabledLayers.chips !== false
+      ? `R2 ${selectedTopChip.acquiredAtUtc.slice(0, 10)}`
+      : hiResEnabled && hiResDateLabel && mpcLodAlpha > 0.15 && !(hideMpcClouds && hiResHighCloud)
+        ? `S2 10m ${hiResDateLabel}`
+        : modeSpec.gibs && gibsEffectiveDate && gibsLodAlpha > 0.15
+          ? `GIBS ${gibsEffectiveDate}`
+          : "Esri static";
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-canvas select-none">
@@ -1881,6 +1980,11 @@ export function OrbitalGlobe({
           <span className="text-ink">{formatCoord(cameraReadout.lon, "E", "W")}</span>
           <span className="text-inkDim">Alt</span>
           <span className="text-ink">{formatAltKm(cameraReadout.altMeters)}</span>
+          <span className="text-inkDim">{mppLabel}</span>
+          <span className="text-inkDim">·</span>
+          <span className={effectiveSourceBadge === "Esri static" ? "text-inkMuted" : "text-accent"}>
+            {effectiveSourceBadge}
+          </span>
         </span>
         {activeLayerCount > 0 && (
           <>
