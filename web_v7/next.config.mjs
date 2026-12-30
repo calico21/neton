@@ -30,6 +30,7 @@ const nextConfig = {
       "https://server.arcgisonline.com",
       "https://tile.openstreetmap.org",
       "https://*.tile.openstreetmap.org",
+      "https://gibs.earthdata.nasa.gov",
       dataOrigin,
     ]
       .filter(Boolean)
@@ -38,7 +39,7 @@ const nextConfig = {
       "default-src 'self'",
       "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:",
       "style-src 'self' 'unsafe-inline'",
-      `img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org ${dataOrigin}`.trim(),
+      `img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://gibs.earthdata.nasa.gov ${dataOrigin}`.trim(),
       "font-src 'self' data:",
       "worker-src 'self' blob:",
       `connect-src ${connectSrc}`,

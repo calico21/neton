@@ -12,7 +12,7 @@
 import { resolveArtifactUrl } from "@/lib/data_client";
 import type { ChipArtifact, ChipManifestPayload } from "@/lib/types";
 
-export type ChipDisplayMode = "auto" | "rgb" | "swir" | "diff";
+export type ChipDisplayMode = "auto" | "rgb" | "swir" | "sar" | "diff";
 
 export interface MosaicLayerEntry {
   id: string;
@@ -113,6 +113,8 @@ export function resolveMosaicEntries(
         if (overlays.rgb) selectedBand = "rgb";
       } else if (mode === "swir") {
         if (overlays.swir) selectedBand = "swir";
+      } else if (mode === "sar") {
+        if (overlays.sar_vv) selectedBand = "sar_vv";
       } else {
         // auto: prioritize clear RGB, allow cloud-piercing SAR above cloudy optical,
         // and keep occluded optical underneath clearer captures so nothing useful is hidden.

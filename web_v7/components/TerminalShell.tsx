@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, RefreshCw } from "lucide-react";
 import {
   formatRelativeAge,
   formatUtcShort,
@@ -17,7 +17,11 @@ import type {
   SurpriseEvent,
 } from "@/lib/types";
 import { simulateClientWhatIf, type WhatIfResult } from "@/lib/whatif_math";
-import type { ChipDisplayMode } from "@/components/globe/chip_mosaic";
+import {
+  SPECTRAL_MODE_MAP,
+  SPECTRAL_MODES,
+  type UnifiedSpectralMode,
+} from "@/components/globe/gibs_layers";
 import type { OrbitalGlobeFocusTarget } from "@/components/globe/OrbitalGlobe";
 import { RoiDrawer } from "@/components/inspector/RoiDrawer";
 import { SatellitePanel } from "@/components/inspector/SatellitePanel";
@@ -41,6 +45,7 @@ const OrbitalGlobe = dynamic(
 type ActiveTab = "globe" | "graph" | "health" | "market";
 
 const DEFAULT_LAYERS: Record<string, boolean> = {
+  gibs: true,
   chips: true,
   h3: true,
   arcs: true,
@@ -54,6 +59,7 @@ const DEFAULT_LAYERS: Record<string, boolean> = {
 };
 
 const LAYER_META: Array<{ key: string; label: string; dot: string }> = [
+  { key: "gibs", label: "Global rolling (GIBS)", dot: "#6C9BC2" },
   { key: "chips", label: "Satellite chips (R2)", dot: "#E6E9ED" },
   { key: "h3", label: "ROI boundaries", dot: "#6C9BC2" },
   { key: "arcs", label: "Supply arcs", dot: "#5B7E9D" },
@@ -65,12 +71,7 @@ const LAYER_META: Array<{ key: string; label: string; dot: string }> = [
   { key: "firms", label: "FIRMS thermal", dot: "#B57A57" },
 ];
 
-const CHIP_MODES: Array<{ id: ChipDisplayMode; label: string }> = [
-  { id: "auto", label: "Auto" },
-  { id: "rgb", label: "RGB" },
-  { id: "swir", label: "SWIR" },
-  { id: "diff", label: "DIFF" },
-];
+type AutoRefreshMinutes = 0 | 15 | 30;
 
 const LEFT_RAIL_WIDTH_PX = 268;
 const RIGHT_DRAWER_WIDTH_PX = 480;
@@ -81,8 +82,17 @@ export function TerminalShell() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("globe");
   const [leftRailOpen, setLeftRailOpen] = useState(true);
   const [enabledLayers, setEnabledLayers] = useState<Record<string, boolean>>(DEFAULT_LAYERS);
-  const [chipMode, setChipMode] = useState<ChipDisplayMode>("auto");
-  const [chipOpacity, setChipOpacity] = useState<number>(0.92);
+  const [spectralMode, setSpectralMode] = useState<UnifiedSpectralMode>("auto");
+  const [chipOpacity, setChipOpacity] = useState<number>(0.9);
+  const [globalSwipe, setGlobalSwipe] = useState<boolean>(false);
+  const [autoRefreshMin, setAutoRefreshMin] = useState<AutoRefreshMinutes>(30);
+  const [refreshNonce, setRefreshNonce] = useState<number>(0);
+  const [gibsStatus, setGibsStatus] = useState<{
+    effectiveDate: string | null;
+    compareDate: string | null;
+    layerId: string | null;
+    loading: boolean;
+  }>({ effectiveDate: null, compareDate: null, layerId: null, loading: false });
   const [mosaicStats, setMosaicStats] = useState<{ rendered: number; total: number }>({
     rendered: 0,
     total: 0,
@@ -98,6 +108,17 @@ export function TerminalShell() {
   const [liveMode, setLiveMode] = useState(true);
   const [tVCutoff, setTVCutoff] = useState<string>("");
   const [tKCutoff, setTKCutoff] = useState<string>("");
+
+  // Optional auto-refresh for global rolling GIBS layers in Live mode
+  useEffect(() => {
+    if (!liveMode || autoRefreshMin === 0) return;
+    const id = window.setInterval(() => {
+      setRefreshNonce((n) => n + 1);
+    }, autoRefreshMin * 60_000);
+    return () => window.clearInterval(id);
+  }, [liveMode, autoRefreshMin]);
+
+  const activeModeSpec = SPECTRAL_MODE_MAP[spectralMode];
 
   // Load bundle on mount + best-effort live proxy refresh
   useEffect(() => {
@@ -380,31 +401,82 @@ export function TerminalShell() {
             {/* Collapsible Docked Left Rail (268px) */}
             {leftRailOpen ? (
               <aside className="z-10 flex w-[268px] shrink-0 flex-col border-r border-rule bg-surface">
-                {/* Imagery Mosaic Mode & Opacity */}
+                {/* Unified Spectral Mode & Opacity */}
                 <div className="border-b border-rule px-3.5 py-2.5">
-                  <div className="mb-2 flex items-center justify-between">
-                    <span className="text-[11px] font-medium text-inkMuted">
-                      Imagery mosaic
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setLeftRailOpen(false)}
-                      aria-label="Collapse sidebar"
-                      className="text-inkDim transition-colors hover:text-ink"
-                    >
-                      <PanelLeftClose className="h-3.5 w-3.5" strokeWidth={1.5} />
-                    </button>
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-[11px] font-medium text-inkMuted">
+                        Imagery
+                      </span>
+                      <span
+                        className={`font-mono text-[10px] ${
+                          activeModeSpec.scope === "global"
+                            ? "text-accent"
+                            : activeModeSpec.scope === "rois"
+                              ? "text-warn"
+                              : "text-inkDim"
+                        }`}
+                      >
+                        {activeModeSpec.scopeLabel}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setRefreshNonce((n) => n + 1)}
+                        aria-label="Refresh global layers"
+                        title="Refresh global rolling imagery"
+                        className="text-inkDim transition-colors hover:text-ink"
+                      >
+                        <RefreshCw
+                          className={`h-3 w-3 ${gibsStatus.loading ? "text-accent" : ""}`}
+                          strokeWidth={1.5}
+                        />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLeftRailOpen(false)}
+                        aria-label="Collapse sidebar"
+                        className="text-inkDim transition-colors hover:text-ink"
+                      >
+                        <PanelLeftClose className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="flex items-center gap-3.5 border-b border-ruleSubtle">
-                    {CHIP_MODES.map((m) => {
-                      const active = chipMode === m.id;
+                  {/* Clean 2-row underlined selector (8 modes) */}
+                  <div className="grid grid-cols-4 gap-x-2 border-b border-ruleSubtle">
+                    {SPECTRAL_MODES.slice(0, 4).map((m) => {
+                      const active = spectralMode === m.id;
                       return (
                         <button
                           key={m.id}
                           type="button"
-                          onClick={() => setChipMode(m.id)}
-                          className={`relative pb-1.5 font-mono text-[11px] transition-colors ${
+                          onClick={() => setSpectralMode(m.id)}
+                          className={`relative pb-1.5 pt-0.5 text-left font-mono text-[11px] transition-colors ${
+                            active ? "text-ink" : "text-inkDim hover:text-inkMuted"
+                          }`}
+                        >
+                          {m.label}
+                          {active && (
+                            <span className="absolute inset-x-0 bottom-[-1px] h-[1.5px] bg-accent" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="grid grid-cols-4 gap-x-2 border-b border-ruleSubtle pt-1.5">
+                    {SPECTRAL_MODES.slice(4).map((m) => {
+                      const active = spectralMode === m.id;
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => {
+                            setSpectralMode(m.id);
+                            if (!m.gibs) setGlobalSwipe(false);
+                          }}
+                          className={`relative pb-1.5 pt-0.5 text-left font-mono text-[11px] transition-colors ${
                             active ? "text-ink" : "text-inkDim hover:text-inkMuted"
                           }`}
                         >
@@ -425,15 +497,58 @@ export function TerminalShell() {
                       max={100}
                       value={Math.round(chipOpacity * 100)}
                       onChange={(e) => setChipOpacity(Number(e.target.value) / 100)}
-                      aria-label="Chip overlay opacity"
+                      aria-label="Imagery overlay opacity"
                       className="neton-slider h-1 flex-1 cursor-pointer bg-rule"
                     />
                     <span className="w-8 text-right font-mono text-[10px] tabular-nums text-inkMuted">
                       {Math.round(chipOpacity * 100)}%
                     </span>
                   </div>
-                  <div className="mt-1 font-mono text-[10px] tabular-nums text-inkDim">
-                    {mosaicStats.rendered}/{mosaicStats.total} scenes · oldest under newest
+
+                  {/* Global swipe & auto-refresh micro-row */}
+                  <div className="mt-2 flex items-center justify-between gap-2 font-mono text-[10px]">
+                    <button
+                      type="button"
+                      disabled={!activeModeSpec.gibs}
+                      onClick={() => setGlobalSwipe((v) => !v)}
+                      className={`transition-colors ${
+                        !activeModeSpec.gibs
+                          ? "cursor-not-allowed text-inkDim/40"
+                          : globalSwipe
+                            ? "text-accent"
+                            : "text-inkMuted hover:text-ink"
+                      }`}
+                    >
+                      {globalSwipe ? "Swipe: on (7d)" : "Global swipe"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setAutoRefreshMin((m) => (m === 30 ? 15 : m === 15 ? 0 : 30))
+                      }
+                      title="Cycle auto-refresh interval for live GIBS layers"
+                      className="text-inkDim transition-colors hover:text-inkMuted"
+                    >
+                      Auto: {autoRefreshMin === 0 ? "off" : `${autoRefreshMin}m`}
+                    </button>
+                  </div>
+
+                  {/* Explicit bitemporal provenance line */}
+                  <div className="mt-2 space-y-0.5 border-t border-ruleSubtle pt-1.5 font-mono text-[9.5px] tabular-nums text-inkDim">
+                    {activeModeSpec.gibs ? (
+                      <div className="truncate">
+                        Global rolling (NRT, GIBS · {gibsStatus.effectiveDate ?? "…"})
+                      </div>
+                    ) : (
+                      <div className="truncate text-warn">
+                        {activeModeSpec.scope === "rois"
+                          ? "No public global feed · ROIs only"
+                          : "Static Esri basemap only"}
+                      </div>
+                    )}
+                    <div className="truncate">
+                      Verified R2 (SHA-256 · {mosaicStats.rendered}/{mosaicStats.total} chips)
+                    </div>
                   </div>
                 </div>
 
@@ -625,8 +740,10 @@ export function TerminalShell() {
                 graph={bundle?.graph ?? null}
                 layers={bundle?.layers ?? null}
                 enabledLayers={enabledLayers}
-                chipMode={chipMode}
+                spectralMode={spectralMode}
                 chipOpacity={chipOpacity}
+                globalSwipe={globalSwipe}
+                refreshNonce={refreshNonce}
                 liveMode={liveMode}
                 tVCutoff={tVCutoff}
                 tKCutoff={tKCutoff}
@@ -639,6 +756,7 @@ export function TerminalShell() {
                 onSelectRoi={handleSelectRoi}
                 onSelectSatellite={handleSelectSatellite}
                 onMosaicStats={setMosaicStats}
+                onGibsStatus={setGibsStatus}
               />
 
               {/* Right Contextual Dossier Inspector */}
