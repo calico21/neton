@@ -307,14 +307,23 @@ def _fetch_live_layers(now_iso: str) -> LiveLayersPayload:
             )
         else:
             try:
-                firms_url = (
-                    f"https://firms.modaps.eosdis.nasa.gov/api/area/csv/"
-                    f"{firms_key}/VIIRS_SNPP_NRT/44,12,62,36/2"
-                )
-                r = client.get(firms_url)
-                lines = [ln for ln in r.text.splitlines() if ln.strip()]
+                used_source = "VIIRS_NOAA20_NRT"
+                r = None
+                lines: list[str] = []
+                for src in ("VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT"):
+                    firms_url = (
+                        f"https://firms.modaps.eosdis.nasa.gov/api/area/csv/"
+                        f"{firms_key}/{src}/44,12,62,36/2"
+                    )
+                    resp = client.get(firms_url)
+                    r = resp
+                    candidate_lines = [ln for ln in resp.text.splitlines() if ln.strip()]
+                    if resp.status_code == 200 and len(candidate_lines) >= 2:
+                        lines = candidate_lines
+                        used_source = src
+                        break
                 items = []
-                if r.status_code == 200 and len(lines) >= 2:
+                if r is not None and r.status_code == 200 and len(lines) >= 2:
                     hdr = lines[0].split(",")
                     li = hdr.index("latitude")
                     lo = hdr.index("longitude")
@@ -334,19 +343,19 @@ def _fetch_live_layers(now_iso: str) -> LiveLayersPayload:
                                 label=f"VIIRS FRP {frp:.1f} MW",
                                 severity=min(1.0, frp / 50.0),
                                 timestamp_utc=ts,
-                                meta={"frp_mw": frp},
+                                meta={"frp_mw": frp, "source": used_source},
                             )
                         )
                 layers["firms"] = LiveLayerSnapshot(
                     layer_id="firms",
                     label="NASA FIRMS VIIRS Thermal Hotspots",
-                    status="OK" if r.status_code == 200 else "DEGRADED",
+                    status="OK" if (r is not None and r.status_code == 200) else "DEGRADED",
                     fetched_at_utc=now_iso,
                     age_s=0.0,
                     cadence_hint="Sub-daily (375m VIIRS)",
                     item_count=len(items),
                     source_url="https://firms.modaps.eosdis.nasa.gov",
-                    note="Persian Gulf / Red Sea 2-day VIIRS_SNPP_NRT (key kept server-side)",
+                    note=f"Persian Gulf / Red Sea 2-day {used_source} (key kept server-side)",
                     items=items,
                 )
             except Exception as exc:
