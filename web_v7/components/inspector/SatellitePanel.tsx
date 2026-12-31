@@ -3,14 +3,23 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { useEffect, useMemo, useState } from "react";
-import { Check, Copy, ExternalLink, X } from "lucide-react";
+import { Check, Copy, Crosshair, ExternalLink, X } from "lucide-react";
 import { formatUtcShort, resolveArtifactUrl } from "@/lib/data_client";
-import type { ChipArtifact, OverpassEvent, TleRecord } from "@/lib/types";
+import type { AtlasRoi, ChipArtifact, OverpassEvent, TleRecord } from "@/lib/types";
+import {
+  compileSatRecs,
+  computeSatelliteTelemetry,
+  computeUpcomingRoisForSatellite,
+  formatMinutesCompact,
+} from "@/components/globe/orbital_math";
 
 export interface SatellitePanelProps {
   satellite: TleRecord;
   passes: OverpassEvent[];
   chips: ChipArtifact[];
+  atlasRois?: AtlasRoi[];
+  tracking?: boolean;
+  onToggleTrack?: () => void;
   onSelectRoi: (roiId: string) => void;
   onClose: () => void;
 }
@@ -44,11 +53,28 @@ export function SatellitePanel({
   satellite,
   passes,
   chips,
+  atlasRois = [],
+  tracking = false,
+  onToggleTrack,
   onSelectRoi,
   onClose,
 }: SatellitePanelProps) {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [copiedSha, setCopiedSha] = useState(false);
+
+  const satEntry = useMemo(() => compileSatRecs([satellite])[0] ?? null, [satellite]);
+  const telemetry = useMemo(
+    () => (satEntry ? computeSatelliteTelemetry(satEntry.satrec, new Date(nowMs)) : null),
+    [satEntry, nowMs],
+  );
+  const atlasCrossings = useMemo(
+    () =>
+      satEntry && atlasRois.length > 0
+        ? computeUpcomingRoisForSatellite(satEntry, atlasRois, new Date(Math.floor(nowMs / 60_000) * 60_000), 24, 12)
+        : [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [satEntry, atlasRois, Math.floor(nowMs / 60_000)],
+  );
 
   useEffect(() => {
     const id = window.setInterval(() => setNowMs(Date.now()), 1000);
@@ -85,6 +111,22 @@ export function SatellitePanel({
           <p className="mt-1 font-mono text-[11px] tabular-nums text-inkMuted">
             NORAD {satellite.norad_id} · {satellite.constellation} · {satellite.sensor_class}
           </p>
+          <div className="mt-2 flex items-center gap-2">
+            {onToggleTrack && (
+              <button
+                type="button"
+                onClick={onToggleTrack}
+                className={`inline-flex items-center gap-1.5 border px-2 py-0.5 font-mono text-[10px] transition-colors ${
+                  tracking
+                    ? "border-accent bg-accent/20 text-ink"
+                    : "border-rule bg-canvas text-inkMuted hover:text-ink"
+                }`}
+              >
+                <Crosshair className="h-3 w-3" strokeWidth={1.6} />
+                <span>{tracking ? "Tracking Sat" : "Track Sat"}</span>
+              </button>
+            )}
+          </div>
         </div>
         <button
           type="button"
@@ -109,6 +151,34 @@ export function SatellitePanel({
 
         {/* Telemetry Specifications */}
         <section className="grid grid-cols-2 gap-x-6 gap-y-3 border-b border-rule px-5 py-4">
+          {telemetry && (
+            <>
+              <div>
+                <div className="text-[11px] text-inkDim">Live altitude</div>
+                <div className="mt-0.5 font-mono text-[13px] tabular-nums text-accent">
+                  {telemetry.altKm} km
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-inkDim">Orbital speed</div>
+                <div className="mt-0.5 font-mono text-[13px] tabular-nums text-ok">
+                  {telemetry.speedKmS} km/s
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-inkDim">Inclination</div>
+                <div className="mt-0.5 font-mono text-[13px] tabular-nums text-ink">
+                  {telemetry.inclinationDeg}°
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-inkDim">Ground track heading</div>
+                <div className="mt-0.5 font-mono text-[13px] tabular-nums text-ink">
+                  {telemetry.headingDeg}°
+                </div>
+              </div>
+            </>
+          )}
           <div>
             <div className="text-[11px] text-inkDim">Resolution</div>
             <div className="mt-0.5 font-mono text-[13px] tabular-nums text-ink">
@@ -182,6 +252,40 @@ export function SatellitePanel({
             <div className="whitespace-nowrap">{satellite.line2}</div>
           </div>
         </section>
+
+        {/* 24h Atlas ROI Crossings (SGP4 over 337 ROIs) */}
+        {atlasCrossings.length > 0 && (
+          <section className="border-b border-rule px-5 py-4">
+            <div className="mb-2 flex items-baseline justify-between">
+              <h3 className="text-[12px] font-medium text-ink">24h Atlas ROI Crossings</h3>
+              <span className="font-mono text-[10px] tabular-nums text-inkDim">
+                {atlasCrossings.length}
+              </span>
+            </div>
+            <div className="divide-y divide-ruleSubtle">
+              {atlasCrossings.map((c) => (
+                <button
+                  key={c.roiId}
+                  type="button"
+                  onClick={() => onSelectRoi(c.roiId)}
+                  className="flex w-full items-center justify-between gap-2 py-2 text-left hover:bg-elevated/60"
+                >
+                  <div className="min-w-0">
+                    <div className="truncate text-[11.5px] font-medium text-ink">
+                      {c.roiName}
+                    </div>
+                    <div className="font-mono text-[9.5px] text-inkDim">
+                      {c.category} · {c.distKm} km off-nadir
+                    </div>
+                  </div>
+                  <span className="shrink-0 font-mono text-[10.5px] tabular-nums text-accent">
+                    T−{formatMinutesCompact(c.inMinutes)}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Upcoming Overpasses */}
         <section className="border-b border-rule px-5 py-4">

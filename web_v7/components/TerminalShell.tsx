@@ -2,21 +2,60 @@
 
 import dynamic from "next/dynamic";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { PanelLeftClose, PanelLeftOpen, RefreshCw, Ruler, Search } from "lucide-react";
+import {
+  Activity,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Radio,
+  RefreshCw,
+  Ruler,
+  Search,
+  Sun,
+  Waves,
+  Zap,
+} from "lucide-react";
 import {
   formatRelativeAge,
   formatUtcShort,
+  loadGlobalAtlas,
+  loadHazards,
   loadNetonBundle,
   loadRoiDetections,
+  loadSubseaCables,
 } from "@/lib/data_client";
+import {
+  ATLAS_CATEGORY_META,
+  ATLAS_CATEGORY_ORDER,
+  CORRIDOR_BOOKMARKS,
+  type CorridorBookmark,
+} from "@/lib/corridors";
 import type {
+  AtlasCategory,
+  AtlasChannel,
   ChipArtifact,
+  GlobalAtlasPayload,
+  GlobeProjectionMode,
+  HazardEvent,
+  HazardRoiAlert,
+  HazardsPayload,
   NetonBundle,
   OverpassEvent,
   RoiDetectionsPayload,
+  SubseaCableFeature,
+  SubseaCablesPayload,
   SurpriseEvent,
 } from "@/lib/types";
-import { simulateClientWhatIf, type WhatIfResult } from "@/lib/whatif_math";
+import {
+  simulateAtlasShock,
+  simulateClientWhatIf,
+  type AtlasShockResult,
+  type WhatIfResult,
+} from "@/lib/whatif_math";
+import {
+  compileSatRecs,
+  computeNextPassesForRoi,
+  haversineKm,
+} from "@/components/globe/orbital_math";
 import type { LayerPriority } from "@/components/globe/chip_mosaic";
 import {
   getDefaultModeForSource,
@@ -30,6 +69,9 @@ import {
 } from "@/components/globe/gibs_layers";
 import type { OrbitalGlobeFocusTarget } from "@/components/globe/OrbitalGlobe";
 import { RoiDrawer } from "@/components/inspector/RoiDrawer";
+import { AtlasRoiDrawer } from "@/components/inspector/AtlasRoiDrawer";
+import { ShockSimPanel } from "@/components/inspector/ShockSimPanel";
+import { SitrepDrawer } from "@/components/inspector/SitrepDrawer";
 import { SatellitePanel } from "@/components/inspector/SatellitePanel";
 import { CommandPalette } from "@/components/inspector/CommandPalette";
 import { CausalGraphPanel } from "@/components/graph/CausalGraphPanel";
@@ -183,6 +225,23 @@ export function TerminalShell() {
   const [whatIfResult, setWhatIfResult] = useState<WhatIfResult | null>(null);
   const [focusTarget, setFocusTarget] = useState<OrbitalGlobeFocusTarget | null>(null);
 
+  // Global Atlas (337 ROIs, 294 arcs), Subsea Cables, Hazards, Terminator, Shock Sim & Sitrep state
+  const [atlas, setAtlas] = useState<GlobalAtlasPayload | null>(null);
+  const [subsea, setSubsea] = useState<SubseaCablesPayload | null>(null);
+  const [hazards, setHazards] = useState<HazardsPayload | null>(null);
+  const [activeCategories, setActiveCategories] = useState<AtlasCategory[] | "all">("all");
+  const [activeChannel, setActiveChannel] = useState<AtlasChannel | "all">("all");
+  const [arcMode, setArcMode] = useState<"global" | "focused">("global");
+  const [animateFlow, setAnimateFlow] = useState<boolean>(false);
+  const [showSubsea, setShowSubsea] = useState<boolean>(false);
+  const [showTerminator, setShowTerminator] = useState<boolean>(true);
+  const [showHazards, setShowHazards] = useState<boolean>(true);
+  const [projectionMode, setProjectionMode] = useState<GlobeProjectionMode>("3d");
+  const [shockSimOpen, setShockSimOpen] = useState<boolean>(false);
+  const [atlasShock, setAtlasShock] = useState<AtlasShockResult | null>(null);
+  const [sitrepOpen, setSitrepOpen] = useState<boolean>(false);
+  const [trackSatNoradId, setTrackSatNoradId] = useState<number | null>(null);
+
   // Dual-time state
   const [liveMode, setLiveMode] = useState(true);
   const [tVCutoff, setTVCutoff] = useState<string>("");
@@ -242,9 +301,17 @@ export function TerminalShell() {
   useEffect(() => {
     let active = true;
     (async () => {
-      const data = await loadNetonBundle();
+      const [data, atlasData, subseaData, hazardsData] = await Promise.all([
+        loadNetonBundle(),
+        loadGlobalAtlas(),
+        loadSubseaCables(),
+        loadHazards(null),
+      ]);
       if (!active) return;
       setBundle(data);
+      if (atlasData) setAtlas(atlasData);
+      if (subseaData) setSubsea(subseaData);
+      if (hazardsData) setHazards(hazardsData);
       const maxTv =
         data.surprise?.events
           .map((e) => e.acquired_at_utc)
@@ -297,6 +364,19 @@ export function TerminalShell() {
       active = false;
     };
   }, [selectedRoiId]);
+
+  // Keep USGS/EONET hazards strictly bitemporal (time <= T_v) during Replay
+  useEffect(() => {
+    if (loading) return;
+    let active = true;
+    const cutoff = liveMode ? null : tVCutoff || null;
+    loadHazards(cutoff).then((h) => {
+      if (active && h) setHazards(h);
+    });
+    return () => {
+      active = false;
+    };
+  }, [loading, liveMode, tVCutoff]);
 
   const rois = useMemo(() => bundle?.rois?.rois ?? [], [bundle]);
   const tles = useMemo(() => bundle?.tles?.satellites ?? [], [bundle]);
@@ -361,10 +441,55 @@ export function TerminalShell() {
     () => rois.find((r) => r.roi_id === selectedRoiId) ?? null,
     [rois, selectedRoiId],
   );
+  const selectedAtlasRoi = useMemo(
+    () => (atlas?.rois.find((r) => r.roi_id === selectedRoiId) ?? null),
+    [atlas, selectedRoiId],
+  );
   const selectedSat = useMemo(
     () => tles.find((s) => s.norad_id === selectedNoradId) ?? null,
     [tles, selectedNoradId],
   );
+
+  // Automatic spatial proximity cross-match: USGS M>=4.5 or EONET within < 250 km of Semis / Energy / Minerals ROIs
+  const hazardAlerts = useMemo<HazardRoiAlert[]>(() => {
+    if (!atlas || !hazards?.events?.length) return [];
+    const alerts: HazardRoiAlert[] = [];
+    const watchRois = atlas.rois.filter(
+      (r) => r.category === "semiconductor" || r.category === "energy" || r.category === "minerals" || r.category === "chokepoint",
+    );
+    for (const ev of hazards.events) {
+      if (ev.source === "usgs" && (ev.magnitude ?? 0) < 4.5) continue;
+      for (const r of watchRois) {
+        if (Math.abs(ev.lat - r.lat) > 2.8) continue;
+        const dKm = haversineKm(ev.lat, ev.lon, r.lat, r.lon);
+        if (dKm <= 250) {
+          alerts.push({
+            alertId: `${ev.event_id}:${r.roi_id}`,
+            hazard: ev,
+            roi: r,
+            distanceKm: dKm,
+          });
+        }
+      }
+    }
+    alerts.sort((a, b) => a.distanceKm - b.distanceKm);
+    return alerts.slice(0, 24);
+  }, [atlas, hazards]);
+
+  // Real SGP4 next S2/S1 pass predictions for top active ROIs shown in Sitrep Drawer
+  const criticalPasses = useMemo(() => {
+    if (!tles.length || !atlas) return [];
+    const compiled = compileSatRecs(tles);
+    const refDate = liveMode || !tVCutoff ? new Date() : new Date(tVCutoff);
+    const targets = ["roi_hormuz", "roi_suez", "roi_tsmc_tainan", "roi_malacca", "roi_escondida_mine"];
+    return targets
+      .map((id) => atlas.rois.find((r) => r.roi_id === id))
+      .filter((r): r is NonNullable<typeof r> => Boolean(r))
+      .map((r) => {
+        const pred = computeNextPassesForRoi(compiled, r.lat, r.lon, refDate, 72);
+        return { roiId: r.roi_id, roiName: r.name, s2: pred.nextS2, s1: pred.nextS1 };
+      });
+  }, [tles, atlas, liveMode, tVCutoff]);
 
   const selectedSatPasses: OverpassEvent[] = useMemo(() => {
     if (!selectedSat || !bundle?.passes) return [];
@@ -388,23 +513,86 @@ export function TerminalShell() {
     (roiId: string) => {
       setSelectedRoiId(roiId);
       setSelectedNoradId(null);
+      setTrackSatNoradId(null);
       setActiveTab("globe");
-      const r = rois.find((x) => x.roi_id === roiId);
-      if (r) {
+      const activeMatch = rois.find((x) => x.roi_id === roiId);
+      const atlasMatch = atlas?.rois.find((x) => x.roi_id === roiId);
+      const target = activeMatch ?? atlasMatch;
+      if (target) {
         setFocusTarget({
-          lat: r.lat,
-          lon: r.lon,
-          bbox: r.bbox,
-          altMeters: computeAdaptiveRoiAltMeters(r),
-          // Left rail is a flex sibling outside <main>; only the right drawer overlays <main>
+          lat: target.lat,
+          lon: target.lon,
+          bbox: target.bbox,
+          altMeters: activeMatch
+            ? computeAdaptiveRoiAltMeters(activeMatch)
+            : atlasMatch?.default_alt_m ?? 20_000,
           leftInsetPx: 0,
           rightInsetPx: RIGHT_DRAWER_WIDTH_PX,
           nonce: Date.now(),
         });
       }
     },
-    [rois],
+    [rois, atlas],
   );
+
+  const handleSelectCorridor = useCallback((corridor: CorridorBookmark) => {
+    setActiveTab("globe");
+    setActiveCategories(corridor.categories);
+    if (corridor.enableSubsea) setShowSubsea(true);
+    setSelectedRoiId(null);
+    setSelectedNoradId(null);
+    setTrackSatNoradId(null);
+    setFocusTarget({
+      lat: corridor.lat,
+      lon: corridor.lon,
+      altMeters: corridor.altMeters,
+      nonce: Date.now(),
+    });
+  }, []);
+
+  const handleRunAtlasShock = useCallback(
+    (roiId: string, magnitude: number, channel: AtlasChannel) => {
+      if (!atlas) return;
+      const res = simulateAtlasShock(atlas, roiId, magnitude, { channel, maxHops: 4 });
+      setAtlasShock(res);
+      setShockSimOpen(true);
+      const seed = atlas.rois.find((r) => r.roi_id === roiId);
+      if (seed) {
+        setFocusTarget({
+          lat: seed.lat,
+          lon: seed.lon,
+          altMeters: 6_800_000,
+          nonce: Date.now(),
+        });
+      }
+    },
+    [atlas],
+  );
+
+  const handleSelectHazard = useCallback((h: HazardEvent) => {
+    setActiveTab("globe");
+    setShowHazards(true);
+    setFocusTarget({
+      lat: h.lat,
+      lon: h.lon,
+      altMeters: 1_800_000,
+      nonce: Date.now(),
+    });
+  }, []);
+
+  const handleSelectCable = useCallback((cable: SubseaCableFeature) => {
+    setActiveTab("globe");
+    setShowSubsea(true);
+    const coords = cable.geometry.type === "LineString"
+      ? (cable.geometry.coordinates as number[][])
+      : ((cable.geometry.coordinates as number[][][])[0] ?? []);
+    if (coords.length > 0) {
+      const mid = coords[Math.floor(coords.length / 2)];
+      if (mid && mid.length >= 2) {
+        setFocusTarget({ lat: mid[1], lon: mid[0], altMeters: 5_500_000, nonce: Date.now() });
+      }
+    }
+  }, []);
 
   const handleSelectSatellite = useCallback((noradId: number) => {
     setSelectedNoradId(noradId);
@@ -546,9 +734,23 @@ export function TerminalShell() {
       else if (k === "m") setHiResEnabled((v) => !v);
       else if (k === "c") setHideMpcClouds((v) => !v);
       else if (k === "d") setMeasureMode((v) => !v);
-      else if (k === "escape") setMeasureMode(false);
+      else if (k === "t") setShowTerminator((v) => !v);
+      else if (k === "k") setShowSubsea((v) => !v);
+      else if (k === "w") {
+        setShockSimOpen((v) => !v);
+        setSelectedRoiId(null);
+        setSelectedNoradId(null);
+      }
+      else if (k === "escape") {
+        setMeasureMode(false);
+        setShockSimOpen(false);
+        setSitrepOpen(false);
+      }
       else if (k === "s") setGlobalSwipe((v) => !v);
-      else if (k === "r") handleResetCamera();
+      else if (k === "r") {
+        setTrackSatNoradId(null);
+        handleResetCamera();
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -621,12 +823,18 @@ export function TerminalShell() {
             <span className="text-inkDim">sats</span>
           </span>
           <span>
-            <span className="text-ink">{rois.length}</span>{" "}
+            <span className="text-ink">{atlas?.count_total ?? rois.length}</span>{" "}
             <span className="text-inkDim">ROIs</span>
           </span>
           <span>
-            <span className="text-ink">{chipCount}</span>{" "}
-            <span className="text-inkDim">chips</span>
+            <span className="text-ink">{atlas?.edge_count ?? 0}</span>{" "}
+            <span className="text-inkDim">arcs</span>
+          </span>
+          <span>
+            <span className={hazardAlerts.length > 0 ? "text-crit" : "text-ink"}>
+              {hazards?.count ?? 0}
+            </span>{" "}
+            <span className="text-inkDim">hazards</span>
           </span>
           {occludedCount > 0 && (
             <span className="text-warn">
@@ -1244,6 +1452,185 @@ export function TerminalShell() {
 
             {/* Full-Bleed 3D Orbital Globe */}
             <main className="relative flex-1 overflow-hidden">
+              {/* Compact Tactical Command Strip (Corridors, Categories, Projection, Arcs, Overlays) */}
+              <div className="pointer-events-auto absolute left-3 right-3 top-2.5 z-20 flex flex-wrap items-center justify-between gap-2">
+                {/* Corridors & Categories */}
+                <div className="flex flex-wrap items-center gap-1 border border-rule bg-surface/90 px-1.5 py-1 backdrop-blur-sm">
+                  {CORRIDOR_BOOKMARKS.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => handleSelectCorridor(c)}
+                      title={c.description}
+                      className="px-1.5 py-0.5 font-mono text-[10px] text-inkMuted transition-colors hover:bg-elevated hover:text-ink"
+                    >
+                      {c.label}
+                    </button>
+                  ))}
+                  <span className="mx-1 h-3 w-px bg-rule" />
+                  <button
+                    type="button"
+                    onClick={() => setActiveCategories("all")}
+                    className={`px-1.5 py-0.5 font-mono text-[10px] transition-colors ${
+                      activeCategories === "all"
+                        ? "bg-accent/20 text-ink"
+                        : "text-inkDim hover:text-inkMuted"
+                    }`}
+                  >
+                    All
+                  </button>
+                  {ATLAS_CATEGORY_ORDER.map((cat) => {
+                    const meta = ATLAS_CATEGORY_META[cat];
+                    const active = activeCategories !== "all" && activeCategories.includes(cat);
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() =>
+                          setActiveCategories((prev) => {
+                            if (prev === "all") return [cat];
+                            if (prev.includes(cat)) {
+                              const next = prev.filter((x) => x !== cat);
+                              return next.length === 0 ? "all" : next;
+                            }
+                            return [...prev, cat];
+                          })
+                        }
+                        className={`flex items-center gap-1 px-1.5 py-0.5 font-mono text-[10px] transition-colors ${
+                          active
+                            ? "bg-elevated text-ink"
+                            : "text-inkDim hover:text-inkMuted"
+                        }`}
+                      >
+                        <span
+                          className="h-[5px] w-[5px] rounded-full"
+                          style={{ backgroundColor: meta.color }}
+                        />
+                        <span>{meta.short}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Projection, Arcs & Tactical Overlays */}
+                <div className="flex flex-wrap items-center gap-1 border border-rule bg-surface/90 px-1.5 py-1 font-mono text-[10px] backdrop-blur-sm">
+                  {(["3d", "columbus", "2d"] as GlobeProjectionMode[]).map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => setProjectionMode(mode)}
+                      className={`px-1.5 py-0.5 transition-colors ${
+                        projectionMode === mode
+                          ? "bg-accent/20 text-ink"
+                          : "text-inkDim hover:text-inkMuted"
+                      }`}
+                    >
+                      {mode === "3d" ? "3D" : mode === "columbus" ? "2.5D" : "2D"}
+                    </button>
+                  ))}
+                  <span className="mx-1 h-3 w-px bg-rule" />
+                  <button
+                    type="button"
+                    onClick={() => setArcMode((m) => (m === "global" ? "focused" : "global"))}
+                    className={`px-1.5 py-0.5 transition-colors ${
+                      arcMode === "focused" ? "text-accent" : "text-inkDim hover:text-inkMuted"
+                    }`}
+                    title="Switch between Global Network and Focused Chain"
+                  >
+                    {arcMode === "focused" ? "Focused" : "Global Net"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAnimateFlow((v) => !v)}
+                    className={`px-1.5 py-0.5 transition-colors ${
+                      animateFlow ? "text-accent" : "text-inkDim hover:text-inkMuted"
+                    }`}
+                    title="Toggle dashed flow visualization on arcs"
+                  >
+                    Flow
+                  </button>
+                  <span className="mx-1 h-3 w-px bg-rule" />
+                  <button
+                    type="button"
+                    onClick={() => setShowTerminator((v) => !v)}
+                    className={`flex items-center gap-1 px-1.5 py-0.5 transition-colors ${
+                      showTerminator ? "text-warn" : "text-inkDim hover:text-inkMuted"
+                    }`}
+                    title="Toggle solar terminator Day/Night line (T)"
+                  >
+                    <Sun className="h-3 w-3" />
+                    <span>T</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowSubsea((v) => !v)}
+                    className={`flex items-center gap-1 px-1.5 py-0.5 transition-colors ${
+                      showSubsea ? "text-[#3EC6DE]" : "text-inkDim hover:text-inkMuted"
+                    }`}
+                    title="Toggle TeleGeography subsea fiber cables (K)"
+                  >
+                    <Waves className="h-3 w-3" />
+                    <span>K</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowHazards((v) => !v)}
+                    className={`flex items-center gap-1 px-1.5 py-0.5 transition-colors ${
+                      showHazards ? "text-crit" : "text-inkDim hover:text-inkMuted"
+                    }`}
+                    title="Toggle USGS M>=4.0 & NASA EONET hazards"
+                  >
+                    <Activity className="h-3 w-3" />
+                    <span>{hazards?.count ?? 0}</span>
+                  </button>
+                  <span className="mx-1 h-3 w-px bg-rule" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShockSimOpen((v) => !v);
+                      setSelectedRoiId(null);
+                      setSelectedNoradId(null);
+                    }}
+                    className={`flex items-center gap-1 px-1.5 py-0.5 transition-colors ${
+                      shockSimOpen || atlasShock ? "bg-crit/20 text-crit" : "text-inkMuted hover:text-ink"
+                    }`}
+                    title="Interactive What-If Shock Simulator (W)"
+                  >
+                    <Zap className="h-3 w-3" />
+                    <span>Shock</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSitrepOpen((v) => !v)}
+                    className={`flex items-center gap-1 px-1.5 py-0.5 transition-colors ${
+                      sitrepOpen ? "bg-ok/20 text-ok" : "text-inkMuted hover:text-ink"
+                    }`}
+                    title="Live Sitrep Feed & Proximity Alerts"
+                  >
+                    <Radio className="h-3 w-3" />
+                    <span>Sitrep</span>
+                    {hazardAlerts.length > 0 && (
+                      <span className="rounded bg-crit px-1 text-[8.5px] text-white">
+                        {hazardAlerts.length}
+                      </span>
+                    )}
+                  </button>
+                  <select
+                    value={activeChannel}
+                    onChange={(e) => setActiveChannel(e.target.value as AtlasChannel | "all")}
+                    aria-label="Filter arc channel"
+                    className="ml-1 border border-rule bg-canvas px-1 py-0.5 font-mono text-[9.5px] text-inkMuted focus:outline-none"
+                  >
+                    <option value="all">All ch</option>
+                    <option value="supply_volume">Supply</option>
+                    <option value="input_cost">Cost</option>
+                    <option value="revenue_demand">Demand</option>
+                    <option value="regulatory_access">Reg</option>
+                    <option value="liquidity_funding">Fund</option>
+                  </select>
+                </div>
+              </div>
+
               <OrbitalGlobe
                 rois={rois}
                 tles={tles}
@@ -1283,9 +1670,23 @@ export function TerminalShell() {
                 onCameraChange={handleCameraChange}
                 onMosaicStats={setMosaicStats}
                 onGibsStatus={setGibsStatus}
+                atlas={atlas}
+                activeCategories={activeCategories}
+                activeChannel={activeChannel}
+                arcMode={arcMode}
+                animateFlow={animateFlow}
+                showSubsea={showSubsea}
+                showTerminator={showTerminator}
+                showHazards={showHazards}
+                subsea={subsea}
+                hazards={hazards}
+                hazardAlerts={hazardAlerts}
+                atlasShock={atlasShock}
+                projectionMode={projectionMode}
+                trackSatNoradId={trackSatNoradId}
               />
 
-              {/* Right Contextual Dossier Inspector */}
+              {/* Right Contextual Dossier Inspector (ACTIVE_CHIP or STRATEGIC_ATLAS) */}
               {selectedRoi && (
                 <div className="absolute right-0 top-0 z-20 h-full w-full max-w-[480px] border-l border-rule bg-surface">
                   <RoiDrawer
@@ -1301,17 +1702,72 @@ export function TerminalShell() {
                 </div>
               )}
 
+              {!selectedRoi && selectedAtlasRoi && atlas && (
+                <div className="absolute right-0 top-0 z-20 h-full w-full max-w-[440px] border-l border-rule bg-surface">
+                  <AtlasRoiDrawer
+                    roi={selectedAtlasRoi}
+                    atlas={atlas}
+                    tles={tles}
+                    hazardAlerts={hazardAlerts}
+                    simTimeMs={liveMode || !tVCutoff ? Date.now() : Date.parse(tVCutoff)}
+                    onSelectRoi={handleSelectRoi}
+                    onSimulateShock={(roiId) => {
+                      setSelectedRoiId(null);
+                      handleRunAtlasShock(roiId, -0.6, "supply_volume");
+                    }}
+                    onClose={() => setSelectedRoiId(null)}
+                  />
+                </div>
+              )}
+
               {selectedSat && (
                 <div className="absolute right-0 top-0 z-20 h-full w-full max-w-[400px] border-l border-rule bg-surface">
                   <SatellitePanel
                     satellite={selectedSat}
                     passes={selectedSatPasses}
                     chips={selectedSatChips}
+                    atlasRois={atlas?.rois ?? []}
+                    tracking={trackSatNoradId === selectedSat.norad_id}
+                    onToggleTrack={() =>
+                      setTrackSatNoradId((cur) =>
+                        cur === selectedSat.norad_id ? null : selectedSat.norad_id,
+                      )
+                    }
                     onSelectRoi={handleSelectRoi}
-                    onClose={() => setSelectedNoradId(null)}
+                    onClose={() => {
+                      setTrackSatNoradId(null);
+                      setSelectedNoradId(null);
+                    }}
                   />
                 </div>
               )}
+
+              <ShockSimPanel
+                open={shockSimOpen}
+                atlas={atlas}
+                shockResult={atlasShock}
+                defaultRoiId={selectedRoiId}
+                onRunShock={handleRunAtlasShock}
+                onResetShock={() => setAtlasShock(null)}
+                onJumpToRoi={(roiId) => {
+                  handleSelectRoi(roiId);
+                }}
+                onClose={() => setShockSimOpen(false)}
+              />
+
+              <SitrepDrawer
+                open={sitrepOpen}
+                hazardAlerts={hazardAlerts}
+                hazards={hazards}
+                layers={bundle?.layers ?? null}
+                tles={bundle?.tles ?? null}
+                criticalPasses={criticalPasses}
+                onJumpToRoi={handleSelectRoi}
+                onJumpToLatLon={(lat, lon, altMeters = 1_800_000) => {
+                  setFocusTarget({ lat, lon, altMeters, nonce: Date.now() });
+                }}
+                onClose={() => setSitrepOpen(false)}
+              />
             </main>
           </>
         )}
@@ -1384,7 +1840,15 @@ export function TerminalShell() {
       <CommandPalette
         open={paletteOpen}
         rois={rois}
+        atlasRois={atlas?.rois ?? []}
+        satellites={tles}
+        hazards={hazards?.events ?? []}
+        subseaCables={subsea?.features ?? []}
         onSelectRoi={handleSelectRoi}
+        onSelectSatellite={handleSelectSatellite}
+        onSelectHazard={handleSelectHazard}
+        onSelectCorridor={handleSelectCorridor}
+        onSelectCable={handleSelectCable}
         onClose={() => setPaletteOpen(false)}
       />
     </div>

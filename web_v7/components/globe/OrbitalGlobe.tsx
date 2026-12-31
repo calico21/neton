@@ -5,23 +5,33 @@ import type * as CesiumTypes from "cesium";
 import { resolveArtifactUrl } from "@/lib/data_client";
 import type {
   AssetMasksGeoJson,
+  AtlasCategory,
+  AtlasChannel,
   ChipManifestPayload,
+  GlobalAtlasPayload,
+  GlobeProjectionMode,
   GraphCausalPayload,
+  HazardRoiAlert,
+  HazardsPayload,
   LayerItem,
   LiveLayersPayload,
   PassesPayload,
   RoiDefinition,
+  SubseaCablesPayload,
   SurpriseEventsPayload,
   TleRecord,
   VisionDetectionProperties,
   VisionDetectionsGeoJson,
 } from "@/lib/types";
-import type { WhatIfResult } from "@/lib/whatif_math";
+import type { AtlasShockResult, WhatIfResult } from "@/lib/whatif_math";
+import { formatLocalSolarTime, isDaylightAt } from "@/lib/solar_math";
 import {
   buildGreatCircleArc,
   compileSatRecs,
   computeOrbitTracks,
+  computeSatelliteTelemetry,
   EDGE_CHANNEL_COLORS,
+  findNearestRoi,
   formatAltKm,
   formatCoord,
   formatUtcClock,
@@ -32,6 +42,8 @@ import {
   SENSOR_COLORS,
   type SatRecEntry,
 } from "./orbital_math";
+import { getSatelliteIconDataUrl } from "./satellite_icons";
+import { useGlobalAtlasLayers } from "./useGlobalAtlasLayers";
 import {
   computeBboxFlyToTarget,
   computeGibsLodAlpha,
@@ -144,6 +156,21 @@ export interface OrbitalGlobeProps {
     staticBaseActive: boolean;
     hiResInfo: string | null;
   }) => void;
+  // Global Atlas & Tactical Extensions
+  atlas?: GlobalAtlasPayload | null;
+  activeCategories?: AtlasCategory[] | "all";
+  activeChannel?: AtlasChannel | "all";
+  arcMode?: "global" | "focused";
+  animateFlow?: boolean;
+  showSubsea?: boolean;
+  showTerminator?: boolean;
+  showHazards?: boolean;
+  subsea?: SubseaCablesPayload | null;
+  hazards?: HazardsPayload | null;
+  hazardAlerts?: HazardRoiAlert[];
+  atlasShock?: AtlasShockResult | null;
+  projectionMode?: GlobeProjectionMode;
+  trackSatNoradId?: number | null;
 }
 
 interface ActiveLayerTooltip {
@@ -267,6 +294,20 @@ export function OrbitalGlobe({
   onCameraChange,
   onMosaicStats,
   onGibsStatus,
+  atlas = null,
+  activeCategories = "all",
+  activeChannel = "all",
+  arcMode = "global",
+  animateFlow = false,
+  showSubsea = false,
+  showTerminator = false,
+  showHazards = true,
+  subsea = null,
+  hazards = null,
+  hazardAlerts = [],
+  atlasShock = null,
+  projectionMode = "3d",
+  trackSatNoradId = null,
 }: OrbitalGlobeProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const cesiumRef = useRef<typeof CesiumTypes | null>(null);
@@ -309,6 +350,20 @@ export function OrbitalGlobe({
     err: number;
     avgMs: number;
   }>({ loading: 0, ok: 0, err: 0, avgMs: 0 });
+  const [cursorTelemetry, setCursorTelemetry] = useState<{
+    lat: number;
+    lon: number;
+    isDay: boolean;
+    solarTime: string;
+    nearestName: string | null;
+    nearestKm: number | null;
+  } | null>(null);
+  const atlasRef = useRef<GlobalAtlasPayload | null>(atlas);
+  atlasRef.current = atlas;
+  const trackSatRef = useRef<number | null>(trackSatNoradId);
+  trackSatRef.current = trackSatNoradId;
+  const hazardsRef = useRef<HazardsPayload | null>(hazards);
+  hazardsRef.current = hazards;
 
   const resetTelemetry = () => {
     telemetryTokenRef.current += 1;
@@ -793,6 +848,7 @@ export function OrbitalGlobe({
           if (!viewer || viewer.isDestroyed()) return null;
           const picked = viewer.scene.pick(position);
           if (!picked || !picked.id) return null;
+          if (typeof picked.id === "string") return picked.id;
           const id = picked.id instanceof Cesium.Entity ? picked.id.id : null;
           return typeof id === "string" ? id : null;
         };
@@ -889,6 +945,32 @@ export function OrbitalGlobe({
             onSelectRoiRef.current(roiId);
             return;
           }
+          if (id.startsWith("hazard:")) {
+            const evId = id.slice(7);
+            const ev = hazardsRef.current?.events.find((x) => x.event_id === evId);
+            if (ev) {
+              setActiveVisionTooltip(null);
+              setActiveLayerTooltip({
+                layerId: ev.source,
+                layerLabel: ev.source === "usgs" ? "USGS Earthquake" : `NASA EONET (${ev.kind})`,
+                color: ev.source === "usgs" ? "#FF6B6B" : "#FF9F43",
+                item: {
+                  item_id: ev.event_id,
+                  lat: ev.lat,
+                  lon: ev.lon,
+                  label: ev.title,
+                  severity: ev.magnitude !== null ? Math.min(1, ev.magnitude / 8) : 0.6,
+                  timestamp_utc: ev.time_utc,
+                  meta: {
+                    magnitude: ev.magnitude,
+                    depth_km: ev.depth_km,
+                    kind: ev.kind,
+                  },
+                },
+              });
+            }
+            return;
+          }
           if (id.startsWith("vision:")) {
             const detProps = visionLookupRef.current.get(id) ?? null;
             setActiveLayerTooltip(null);
@@ -911,6 +993,27 @@ export function OrbitalGlobe({
           const now = performance.now();
           if (now - lastHoverMs < 65 || !viewer || viewer.isDestroyed()) return;
           lastHoverMs = now;
+
+          // Update live cursor telemetry (lat/lon, local solar DAY/NIGHT, nearest Atlas ROI)
+          const cart = viewer.camera.pickEllipsoid(movement.endPosition, viewer.scene.globe.ellipsoid);
+          if (cart) {
+            const cg = Cesium.Cartographic.fromCartesian(cart);
+            const lat = Cesium.Math.toDegrees(cg.latitude);
+            const lon = Cesium.Math.toDegrees(cg.longitude);
+            const refDate = new Date(simClockAnchorRef.current.simMs);
+            const near = atlasRef.current ? findNearestRoi(lat, lon, atlasRef.current.rois) : null;
+            setCursorTelemetry({
+              lat,
+              lon,
+              isDay: isDaylightAt(lat, lon, refDate),
+              solarTime: formatLocalSolarTime(lon, refDate),
+              nearestName: near ? near.roi.name.split(" (")[0] : null,
+              nearestKm: near ? Math.round(near.distanceKm) : null,
+            });
+          } else {
+            setCursorTelemetry(null);
+          }
+
           const id = resolveEntityId(movement.endPosition);
           if (id === lastHoverId) return;
           lastHoverId = id;
@@ -965,6 +1068,20 @@ export function OrbitalGlobe({
           if (info) {
             canvas.style.cursor = "pointer";
             setHoverReadout(info);
+          } else if (roiId && atlasRef.current) {
+            const ar = atlasRef.current.rois.find((x) => x.roi_id === roiId);
+            if (ar) {
+              canvas.style.cursor = "pointer";
+              setHoverReadout({
+                kind: `${ar.category.replace(/_/g, " ")} · ${ar.monitoring_tier === "ACTIVE_CHIP" ? "ACTIVE" : "ATLAS"}`,
+                title: ar.name,
+                subtitle: `${ar.country_iso} · ${ar.h3_r7}${ar.linked_tickers.length ? ` · ${ar.linked_tickers.slice(0, 2).join("/")}` : ""}`,
+                accent: ar.monitoring_tier === "ACTIVE_CHIP" ? "#E6F1FF" : "#61AFEF",
+              });
+            } else {
+              canvas.style.cursor = "grab";
+              setHoverReadout(null);
+            }
           } else {
             canvas.style.cursor = "grab";
             setHoverReadout(null);
@@ -2102,16 +2219,19 @@ export function OrbitalGlobe({
           return interpolate(s, s.prevGround, s.nextGround, result ?? scratchGroundPos);
         }, false);
 
+        const tel = computeSatelliteTelemetry(entry.satrec, initDate);
+        const headingRad = tel ? -((tel.headingDeg * Math.PI) / 180) : 0;
+
         satDs.entities.add({
           id: `sat:${entry.record.norad_id}`,
           position: satPosProp,
-          point: {
-            pixelSize: isSelected ? 8.5 : 5.5,
-            color: baseColor,
-            outlineColor: isSelected
-              ? Cesium.Color.fromCssColorString("#E6E9ED")
-              : Cesium.Color.fromCssColorString("#0B0D10"),
-            outlineWidth: isSelected ? 2 : 1.2,
+          billboard: {
+            image: getSatelliteIconDataUrl(entry.record.sensor_class, isSelected),
+            width: isSelected ? 30 : 22,
+            height: isSelected ? 30 : 22,
+            rotation: headingRad,
+            alignedAxis: Cesium.Cartesian3.UNIT_Z,
+            disableDepthTestDistance: Number.POSITIVE_INFINITY,
           },
           label: {
             text: entry.shortLabel,
@@ -2120,16 +2240,16 @@ export function OrbitalGlobe({
               : "500 9.5px 'IBM Plex Mono', ui-monospace, monospace",
             fillColor: isSelected
               ? Cesium.Color.fromCssColorString("#E6E9ED")
-              : baseColor.withAlpha(0.88),
+              : baseColor.withAlpha(0.92),
             outlineColor: Cesium.Color.fromCssColorString("#0B0D10"),
             outlineWidth: 3,
             style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-            pixelOffset: new Cesium.Cartesian2(9, -7),
+            pixelOffset: new Cesium.Cartesian2(14, -7),
             horizontalOrigin: Cesium.HorizontalOrigin.LEFT,
             verticalOrigin: Cesium.VerticalOrigin.CENTER,
             distanceDisplayCondition: new Cesium.DistanceDisplayCondition(
               0,
-              isSelected ? 45_000_000 : 30_000_000,
+              isSelected ? 45_000_000 : 32_000_000,
             ),
           },
         });
@@ -2142,10 +2262,11 @@ export function OrbitalGlobe({
               semiMajorAxis: entry.swathRadiusMeters,
               semiMinorAxis: entry.swathRadiusMeters,
               height: 400,
-              fill: false,
+              fill: true,
+              material: baseColor.withAlpha(isSelected ? 0.14 : 0.05),
               outline: true,
-              outlineColor: baseColor.withAlpha(isSelected ? 0.65 : 0.28),
-              outlineWidth: isSelected ? 1.2 : 1.0,
+              outlineColor: baseColor.withAlpha(isSelected ? 0.85 : 0.36),
+              outlineWidth: isSelected ? 1.6 : 1.0,
             },
           });
 
@@ -2159,8 +2280,8 @@ export function OrbitalGlobe({
                 const curGnd = interpolate(s, s.prevGround, s.nextGround, new Cesium.Cartesian3());
                 return [curSat, curGnd];
               }, false),
-              width: isSelected ? 1.1 : 0.7,
-              material: baseColor.withAlpha(isSelected ? 0.48 : 0.2),
+              width: isSelected ? 1.5 : 0.85,
+              material: baseColor.withAlpha(isSelected ? 0.65 : 0.28),
               arcType: Cesium.ArcType.NONE,
             },
           });
@@ -2213,9 +2334,26 @@ export function OrbitalGlobe({
         rebuildOrbitTracks(simMs);
       }
 
+      // Track Sat camera lock when user activates Track Sat
+      if (trackSatRef.current !== null && !viewer.isDestroyed()) {
+        const ts = satStatesRef.current.get(trackSatRef.current);
+        if (ts) {
+          const geo = propagateGeodetic(ts.entry.satrec, simDate);
+          if (geo) {
+            viewer.camera.setView({
+              destination: Cesium.Cartesian3.fromDegrees(
+                geo.lon,
+                geo.lat,
+                Math.max(2_200_000, geo.altMeters + 2_200_000),
+              ),
+            });
+          }
+        }
+      }
+
       // Under requestRenderMode, only trigger re-renders when orbital altitudes are actually visible
       const camAlt = viewer.camera.positionCartographic?.height ?? 0;
-      if (camAlt > 300_000) {
+      if (camAlt > 300_000 || trackSatRef.current !== null) {
         viewer.scene.requestRender();
       }
     };
@@ -2349,35 +2487,38 @@ export function OrbitalGlobe({
 
         const labelSuffix = [statusLabel, ageText, fbText].filter(Boolean).join(" · ");
 
-        roiDs.entities.add({
-          id: `roi:${roi.roi_id}`,
-          position: Cesium.Cartesian3.fromDegrees(roi.lon, roi.lat, 500),
-          point: {
-            pixelSize: isSelected ? 7 : isHighPriority ? 5.5 : 4.5,
-            color: isSelected ? Cesium.Color.fromCssColorString("#E6E9ED") : baseColor,
-            outlineColor: Cesium.Color.fromCssColorString("#0B0D10"),
-            outlineWidth: 1.5,
-          },
-          label: {
-            text: isSelected ? `${roi.name}  ·  ${labelSuffix}` : roi.name,
-            font: isSelected
-              ? "600 11px 'IBM Plex Sans', ui-sans-serif, sans-serif"
-              : "500 10px 'IBM Plex Sans', ui-sans-serif, sans-serif",
-            fillColor: isSelected
-              ? Cesium.Color.fromCssColorString("#E6E9ED")
-              : Cesium.Color.fromCssColorString("#D3D8DF"),
-            outlineColor: Cesium.Color.fromCssColorString("#0B0D10"),
-            outlineWidth: 3,
-            style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-            pixelOffset: new Cesium.Cartesian2(0, -10),
-            horizontalOrigin: Cesium.HorizontalOrigin.CENTER,
-            verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
-            distanceDisplayCondition: new Cesium.DistanceDisplayCondition(
-              0,
-              isHighPriority ? 26_000_000 : 8_000_000,
-            ),
-          },
-        });
+        // When Global Atlas is active, GPU PointPrimitiveCollection/LabelCollection renders all 337 ROI markers & decluttered labels
+        if (!atlas) {
+          roiDs.entities.add({
+            id: `roi:${roi.roi_id}`,
+            position: Cesium.Cartesian3.fromDegrees(roi.lon, roi.lat, 500),
+            point: {
+              pixelSize: isSelected ? 7 : isHighPriority ? 5.5 : 4.5,
+              color: isSelected ? Cesium.Color.fromCssColorString("#E6E9ED") : baseColor,
+              outlineColor: Cesium.Color.fromCssColorString("#0B0D10"),
+              outlineWidth: 1.5,
+            },
+            label: {
+              text: isSelected ? `${roi.name}  ·  ${labelSuffix}` : roi.name,
+              font: isSelected
+                ? "600 11px 'IBM Plex Sans', ui-sans-serif, sans-serif"
+                : "500 10px 'IBM Plex Sans', ui-sans-serif, sans-serif",
+              fillColor: isSelected
+                ? Cesium.Color.fromCssColorString("#E6E9ED")
+                : Cesium.Color.fromCssColorString("#D3D8DF"),
+              outlineColor: Cesium.Color.fromCssColorString("#0B0D10"),
+              outlineWidth: 3,
+              style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+              pixelOffset: new Cesium.Cartesian2(0, -10),
+              horizontalOrigin: Cesium.HorizontalOrigin.CENTER,
+              verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+              distanceDisplayCondition: new Cesium.DistanceDisplayCondition(
+                0,
+                isHighPriority ? 26_000_000 : 8_000_000,
+              ),
+            },
+          });
+        }
       }
     } finally {
       roiDs.entities.resumeEvents();
@@ -2392,6 +2533,7 @@ export function OrbitalGlobe({
     enabledLayers.h3,
     simTimeIso,
     topMosaicByRoi,
+    atlas,
     viewerReadyTick,
   ]);
 
@@ -2472,7 +2614,8 @@ export function OrbitalGlobe({
     if (!Cesium || !viewer || !arcDs || viewer.isDestroyed()) return;
 
     arcDs.entities.removeAll();
-    if (!enabledLayers.arcs || !graph) return;
+    // When Global Atlas is loaded, useGlobalAtlasLayers renders all 294 typed routed arcs instead
+    if (atlas || !enabledLayers.arcs || !graph) return;
 
     const roiById = new Map(rois.map((r) => [r.roi_id, r]));
     const coordByNode = new Map<string, { lat: number; lon: number }>();
@@ -2524,7 +2667,32 @@ export function OrbitalGlobe({
     } finally {
       arcDs.entities.resumeEvents();
     }
-  }, [enabledLayers.arcs, graph, rois, whatIfResult, viewerReadyTick]);
+  }, [enabledLayers.arcs, graph, rois, whatIfResult, atlas, viewerReadyTick]);
+
+  // Global Atlas 337 ROIs, 294 typed routed arcs, 735 subsea cables, USGS/EONET hazards, solar terminator & projection mode
+  useGlobalAtlasLayers({
+    Cesium: cesiumRef.current,
+    viewer: viewerRef.current,
+    viewerReadyTick,
+    atlas,
+    activeCategories,
+    activeChannel,
+    arcMode,
+    animateFlow,
+    showAtlas: enabledLayers.atlas !== false,
+    showArcs: enabledLayers.arcs !== false,
+    showSubsea,
+    showTerminator,
+    showHazards,
+    subsea,
+    hazards,
+    hazardAlerts,
+    atlasShock,
+    selectedRoiId,
+    hoveredRoiId,
+    simTimeMs: hudClockMs,
+    projectionMode,
+  });
 
   // Switchable live intelligence layers
   useEffect(() => {
@@ -2948,6 +3116,28 @@ export function OrbitalGlobe({
                 <span>{sensorClass.replace("_", " ")}</span>
               </span>
             ),
+          )}
+        </div>
+      )}
+
+      {/* Crosshair Cursor Telemetry (lat/lon, DAY/NIGHT solar, nearest ROI) */}
+      {cursorTelemetry && !webglError && (
+        <div className="pointer-events-none absolute bottom-11 left-3 z-20 hidden items-center gap-2.5 border border-rule bg-canvas/85 px-2.5 py-1 font-mono text-[9.5px] tabular-nums text-inkMuted md:flex">
+          <span className="text-ink">
+            {formatCoord(cursorTelemetry.lat, "N", "S")} {formatCoord(cursorTelemetry.lon, "E", "W")}
+          </span>
+          <span className="h-2.5 w-px bg-rule" />
+          <span className={cursorTelemetry.isDay ? "text-warn" : "text-accent"}>
+            {cursorTelemetry.isDay ? "DAY" : "NIGHT"} {cursorTelemetry.solarTime}
+          </span>
+          {cursorTelemetry.nearestName && cursorTelemetry.nearestKm !== null && (
+            <>
+              <span className="h-2.5 w-px bg-rule" />
+              <span className="truncate max-w-[200px]">
+                Near <span className="text-ink">{cursorTelemetry.nearestName}</span>{" "}
+                <span className="text-inkDim">{cursorTelemetry.nearestKm} km</span>
+              </span>
+            </>
           )}
         </div>
       )}

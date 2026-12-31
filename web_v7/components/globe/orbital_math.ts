@@ -335,3 +335,264 @@ export function normalizePolygonRing(ring: [number, number][]): number[] {
   }
   return flat;
 }
+
+// -----------------------------------------------------------------------------
+// Haversine, Waypoint Maritime Arcs & SGP4 Pass Prediction (320+ Global Atlas)
+// -----------------------------------------------------------------------------
+
+const EARTH_RADIUS_KM = 6371.0;
+
+export function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const toRad = Math.PI / 180;
+  const dLat = (lat2 - lat1) * toRad;
+  let dLon = lon2 - lon1;
+  if (dLon > 180) dLon -= 360;
+  else if (dLon < -180) dLon += 360;
+  const dLonRad = dLon * toRad;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.sin(dLonRad / 2) ** 2;
+  return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
+export function findNearestRoi<T extends { lat: number; lon: number }>(
+  lat: number,
+  lon: number,
+  rois: T[],
+): { roi: T; distanceKm: number } | null {
+  if (!rois.length) return null;
+  let best = rois[0];
+  let bestDist = haversineKm(lat, lon, best.lat, best.lon);
+  for (let i = 1; i < rois.length; i++) {
+    const d = haversineKm(lat, lon, rois[i].lat, rois[i].lon);
+    if (d < bestDist) {
+      bestDist = d;
+      best = rois[i];
+    }
+  }
+  return { roi: best, distanceKm: bestDist };
+}
+
+/**
+ * Convert [[lon, lat], ...] maritime oceanic waypoints into smooth, slightly elevated
+ * geodesic polylines split cleanly at the antimeridian so routes never wrap across Earth.
+ */
+export function buildWaypointArc(
+  waypoints: [number, number][],
+  baseHeightM = 18_000,
+): GeodeticPoint[][] {
+  if (!waypoints || waypoints.length < 2) return [];
+  const pts: GeodeticPoint[] = [];
+  for (let i = 0; i < waypoints.length; i++) {
+    const [lon, lat] = waypoints[i];
+    if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
+    pts.push({
+      lon: normalizeLonDeg(lon),
+      lat: clampLatDeg(lat),
+      altMeters: baseHeightM,
+    });
+  }
+  if (pts.length < 2) return [];
+  // Subdivide long segments gently so lines hug Earth curvature smoothly
+  const dense: GeodeticPoint[] = [pts[0]];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i];
+    const b = pts[i + 1];
+    let dLon = b.lon - a.lon;
+    if (Math.abs(dLon) > 180) {
+      dense.push(b);
+      continue;
+    }
+    const dist = haversineKm(a.lat, a.lon, b.lat, b.lon);
+    const steps = Math.max(1, Math.min(8, Math.ceil(dist / 650)));
+    for (let s = 1; s <= steps; s++) {
+      const t = s / steps;
+      dense.push({
+        lon: normalizeLonDeg(a.lon + dLon * t),
+        lat: clampLatDeg(a.lat + (b.lat - a.lat) * t),
+        altMeters: baseHeightM,
+      });
+    }
+  }
+  return splitAntimeridianSegments(dense);
+}
+
+export interface SatelliteTelemetry {
+  altKm: number;
+  speedKmS: number;
+  inclinationDeg: number;
+  headingDeg: number;
+  lat: number;
+  lon: number;
+}
+
+export function computeSatelliteTelemetry(satrec: SatRec, date: Date): SatelliteTelemetry | null {
+  try {
+    const pv = satellite.propagate(satrec, date);
+    if (!pv.position || typeof pv.position === "boolean" || !pv.velocity || typeof pv.velocity === "boolean") {
+      return null;
+    }
+    const gmst = satellite.gstime(date);
+    const geo = satellite.eciToGeodetic(pv.position, gmst);
+    const speedKmS = Math.sqrt(
+      pv.velocity.x ** 2 + pv.velocity.y ** 2 + pv.velocity.z ** 2,
+    );
+    const lat = clampLatDeg(satellite.degreesLat(geo.latitude));
+    const lon = normalizeLonDeg(satellite.degreesLong(geo.longitude));
+
+    // Estimate ground track heading from +10s sample
+    let headingDeg = 0;
+    const ahead = propagateGeodetic(satrec, new Date(date.getTime() + 10_000));
+    if (ahead) {
+      const dLon = (ahead.lon - lon) * Math.cos(((lat + ahead.lat) * 0.5 * Math.PI) / 180);
+      const dLat = ahead.lat - lat;
+      headingDeg = ((Math.atan2(dLon, dLat) * 180) / Math.PI + 360) % 360;
+    }
+
+    return {
+      altKm: Number(geo.height.toFixed(1)),
+      speedKmS: Number(speedKmS.toFixed(2)),
+      inclinationDeg: Number(((satrec.inclo * 180) / Math.PI).toFixed(2)),
+      headingDeg: Number(headingDeg.toFixed(1)),
+      lat,
+      lon,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export interface RoiPassPrediction {
+  noradId: number;
+  satName: string;
+  sensorClass: TleRecord["sensor_class"];
+  tcaUtc: string;
+  inMinutes: number;
+  minDistKm: number;
+}
+
+/**
+ * Real SGP4 coarse-to-fine next-pass predictor for ANY ROI on Earth.
+ * Uses each satellite's true swath half-width (+ generous margin for look angle).
+ */
+export function computeNextPassesForRoi(
+  sats: SatRecEntry[],
+  lat: number,
+  lon: number,
+  refDate: Date,
+  horizonHours = 72,
+): { nextS2: RoiPassPrediction | null; nextS1: RoiPassPrediction | null; upcoming: RoiPassPrediction[] } {
+  const refMs = refDate.getTime();
+  const s2Matches: RoiPassPrediction[] = [];
+  const s1Matches: RoiPassPrediction[] = [];
+  const allMatches: RoiPassPrediction[] = [];
+
+  for (const s of sats) {
+    const isS2 = /^SENTINEL[- ]?2/i.test(s.record.name);
+    const isS1 = /^SENTINEL[- ]?1/i.test(s.record.name);
+    const halfSwathKm = Math.max(120, s.record.swath_km * 0.55);
+    const stepMin = isS1 || isS2 ? 2.5 : 4;
+    const totalSteps = Math.floor((horizonHours * 60) / stepMin);
+    let bestDist = Number.POSITIVE_INFINITY;
+    let bestMs = 0;
+
+    for (let i = 1; i <= totalSteps; i++) {
+      const tMs = refMs + i * stepMin * 60_000;
+      const geo = propagateGeodetic(s.satrec, new Date(tMs));
+      if (!geo) continue;
+      // Fast latitude gate before haversine
+      if (Math.abs(geo.lat - lat) > 12) continue;
+      const dKm = haversineKm(lat, lon, geo.lat, geo.lon);
+      if (dKm <= halfSwathKm) {
+        if (dKm < bestDist) {
+          bestDist = dKm;
+          bestMs = tMs;
+        }
+      } else if (bestDist < Number.POSITIVE_INFINITY) {
+        const pred: RoiPassPrediction = {
+          noradId: s.record.norad_id,
+          satName: s.record.name,
+          sensorClass: s.record.sensor_class,
+          tcaUtc: new Date(bestMs).toISOString(),
+          inMinutes: Math.max(0, Math.round((bestMs - refMs) / 60_000)),
+          minDistKm: Math.round(bestDist),
+        };
+        allMatches.push(pred);
+        if (isS2) s2Matches.push(pred);
+        if (isS1) s1Matches.push(pred);
+        break;
+      }
+    }
+  }
+
+  allMatches.sort((a, b) => a.inMinutes - b.inMinutes);
+  s2Matches.sort((a, b) => a.inMinutes - b.inMinutes);
+  s1Matches.sort((a, b) => a.inMinutes - b.inMinutes);
+
+  return {
+    nextS2: s2Matches[0] ?? null,
+    nextS1: s1Matches[0] ?? null,
+    upcoming: allMatches.slice(0, 6),
+  };
+}
+
+export interface SatRoiCrossing {
+  roiId: string;
+  roiName: string;
+  category: string;
+  inMinutes: number;
+  tcaUtc: string;
+  distKm: number;
+}
+
+/**
+ * Predict which ROIs (among 320+ Atlas ROIs) a selected satellite crosses within next `horizonHours`.
+ */
+export function computeUpcomingRoisForSatellite(
+  entry: SatRecEntry,
+  rois: Array<{ roi_id: string; name: string; category: string; lat: number; lon: number; importance?: number }>,
+  refDate: Date,
+  horizonHours = 24,
+  limit = 14,
+): SatRoiCrossing[] {
+  const refMs = refDate.getTime();
+  const radiusKm = Math.min(750, Math.max(160, entry.record.swath_km * 0.55));
+  const latGateDeg = radiusKm / 100 + 2;
+  const seen = new Map<string, SatRoiCrossing>();
+  const stepMin = 2.5;
+  const totalSteps = Math.floor((horizonHours * 60) / stepMin);
+
+  for (let i = 1; i <= totalSteps; i++) {
+    const tMs = refMs + i * stepMin * 60_000;
+    const geo = propagateGeodetic(entry.satrec, new Date(tMs));
+    if (!geo) continue;
+    for (const r of rois) {
+      if (Math.abs(geo.lat - r.lat) > latGateDeg) continue;
+      if (seen.has(r.roi_id)) continue;
+      const dKm = haversineKm(r.lat, r.lon, geo.lat, geo.lon);
+      if (dKm <= radiusKm) {
+        seen.set(r.roi_id, {
+          roiId: r.roi_id,
+          roiName: r.name,
+          category: r.category,
+          inMinutes: Math.max(0, Math.round((tMs - refMs) / 60_000)),
+          tcaUtc: new Date(tMs).toISOString(),
+          distKm: Math.round(dKm),
+        });
+      }
+    }
+    if (seen.size >= limit * 2) break;
+  }
+
+  return Array.from(seen.values())
+    .sort((a, b) => a.inMinutes - b.inMinutes)
+    .slice(0, limit);
+}
+
+export function formatMinutesCompact(minutes: number): string {
+  if (minutes < 60) return `${minutes}m`;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h >= 48) return `${Math.floor(h / 24)}d ${h % 24}h`;
+  return `${h}h ${String(m).padStart(2, "0")}m`;
+}

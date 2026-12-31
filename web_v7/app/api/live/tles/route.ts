@@ -18,9 +18,17 @@ const TARGET_SPECS: Array<{
 }> = [
   { match: /^SENTINEL-1[A-D]\b/i, constellation: "Copernicus Sentinel-1", sensor_class: "SAR_C", nominal_resolution_m: 10, swath_km: 250 },
   { match: /^SENTINEL-2[A-C]\b/i, constellation: "Copernicus Sentinel-2", sensor_class: "OPTICAL_MSI", nominal_resolution_m: 10, swath_km: 290 },
+  { match: /^SENTINEL-3[A-B]\b/i, constellation: "Copernicus Sentinel-3", sensor_class: "OPTICAL_MSI", nominal_resolution_m: 300, swath_km: 1270 },
   { match: /^SENTINEL-5P\b/i, constellation: "Copernicus Sentinel-5P", sensor_class: "ATMOS_TROPOMI", nominal_resolution_m: 3500, swath_km: 2600 },
+  { match: /^SENTINEL-6A\b/i, constellation: "Copernicus Sentinel-6", sensor_class: "SAR_C", nominal_resolution_m: 300, swath_km: 150 },
   { match: /^LANDSAT [89]\b/i, constellation: "USGS/NASA Landsat", sensor_class: "THERMAL_TIRS", nominal_resolution_m: 30, swath_km: 185 },
   { match: /^(SUOMI NPP|NOAA[- ]20|NOAA[- ]21)\b/i, constellation: "JPSS VIIRS", sensor_class: "VIIRS_THERMAL", nominal_resolution_m: 375, swath_km: 3040 },
+  { match: /^TERRA$/i, constellation: "NASA EOS", sensor_class: "THERMAL_TIRS", nominal_resolution_m: 250, swath_km: 2330 },
+  { match: /^AQUA$/i, constellation: "NASA EOS", sensor_class: "THERMAL_TIRS", nominal_resolution_m: 250, swath_km: 2330 },
+  { match: /^CRYOSAT[- ]?2\b/i, constellation: "ESA Earth Explorer", sensor_class: "SAR_C", nominal_resolution_m: 250, swath_km: 150 },
+  { match: /^SWOT\b/i, constellation: "NASA/CNES SWOT", sensor_class: "SAR_C", nominal_resolution_m: 100, swath_km: 120 },
+  { match: /^METOP[- ]?[BC]\b/i, constellation: "EUMETSAT MetOp", sensor_class: "ATMOS_TROPOMI", nominal_resolution_m: 1000, swath_km: 2900 },
+  { match: /^TERRASAR[- ]?X\b/i, constellation: "DLR TerraSAR-X", sensor_class: "SAR_C", nominal_resolution_m: 3, swath_km: 30 },
 ];
 
 function parseEpochUtc(line1: string): string {
@@ -88,6 +96,9 @@ export async function GET(req: NextRequest) {
   const urls = [
     "https://celestrak.org/NORAD/elements/gp.php?GROUP=resource&FORMAT=tle",
     "https://celestrak.org/NORAD/elements/gp.php?GROUP=weather&FORMAT=tle",
+    "https://celestrak.org/NORAD/elements/gp.php?GROUP=science&FORMAT=tle",
+    "https://celestrak.org/NORAD/elements/gp.php?CATNR=62261&FORMAT=tle",
+    "https://celestrak.org/NORAD/elements/gp.php?CATNR=25994&FORMAT=tle",
   ];
   const byId = new Map<number, ReturnType<typeof parse3le>[number]>();
   const warnings: string[] = [];

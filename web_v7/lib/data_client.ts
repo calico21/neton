@@ -2,7 +2,9 @@ import type {
   AssetMasksGeoJson,
   BundleManifest,
   ChipManifestPayload,
+  GlobalAtlasPayload,
   GraphCausalPayload,
+  HazardsPayload,
   LiveLayersPayload,
   MarketShadowPayload,
   NetonBundle,
@@ -10,6 +12,7 @@ import type {
   RoiDetectionsPayload,
   RoisPayload,
   SensorHealthPayload,
+  SubseaCablesPayload,
   SurpriseEventsPayload,
   TlesPayload,
   VisionDetectionsGeoJson,
@@ -95,6 +98,57 @@ export async function loadNetonBundle(): Promise<NetonBundle> {
 export async function loadRoiDetections(roiId: string): Promise<RoiDetectionsPayload | null> {
   if (!/^[a-z0-9_]+$/i.test(roiId)) return null;
   return fetchJsonOrNull<RoiDetectionsPayload>(`detections/${roiId}.json`);
+}
+
+export async function loadGlobalAtlas(): Promise<GlobalAtlasPayload | null> {
+  try {
+    const res = await fetch("/global_atlas.json", { cache: "no-store" });
+    if (!res.ok) return null;
+    return (await res.json()) as GlobalAtlasPayload;
+  } catch {
+    return null;
+  }
+}
+
+export async function loadSubseaCables(): Promise<SubseaCablesPayload | null> {
+  try {
+    const res = await fetch("/api/live/subsea");
+    if (res.ok) return (await res.json()) as SubseaCablesPayload;
+  } catch {
+    // fallback below
+  }
+  try {
+    const res = await fetch("/subsea_cables.json");
+    if (!res.ok) return null;
+    return (await res.json()) as SubseaCablesPayload;
+  } catch {
+    return null;
+  }
+}
+
+export async function loadHazards(tvCutoff?: string | null): Promise<HazardsPayload | null> {
+  const qs = tvCutoff ? `?tv=${encodeURIComponent(tvCutoff)}` : "";
+  try {
+    const res = await fetch(`/api/live/hazards${qs}`);
+    if (res.ok) return (await res.json()) as HazardsPayload;
+  } catch {
+    // fallback below
+  }
+  try {
+    const res = await fetch("/hazards_snapshot.json");
+    if (!res.ok) return null;
+    const raw = (await res.json()) as HazardsPayload;
+    if (tvCutoff) {
+      const tvMs = Date.parse(tvCutoff);
+      if (Number.isFinite(tvMs)) {
+        const filtered = raw.events.filter((e) => Date.parse(e.time_utc) <= tvMs);
+        return { ...raw, status: "DEGRADED", count: filtered.length, events: filtered };
+      }
+    }
+    return { ...raw, status: "DEGRADED" };
+  } catch {
+    return null;
+  }
 }
 
 export function formatUtcShort(iso: string | null | undefined): string {

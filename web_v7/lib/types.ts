@@ -498,3 +498,141 @@ export interface NetonBundle {
   visionDetections?: VisionDetectionsGeoJson | null;
   visionSummary?: VisionSummaryPayload | null;
 }
+
+// -----------------------------------------------------------------------------
+// Global Orbital Atlas (320+ real ROIs & 200+ typed routed arcs)
+// -----------------------------------------------------------------------------
+
+export type AtlasCategory =
+  | "chokepoint"
+  | "port"
+  | "semiconductor"
+  | "energy"
+  | "minerals"
+  | "ai_power_space";
+
+export type AtlasChannel =
+  | "supply_volume"
+  | "input_cost"
+  | "revenue_demand"
+  | "regulatory_access"
+  | "liquidity_funding";
+
+export type AtlasEdgeMode =
+  | "maritime"
+  | "air_equipment"
+  | "pipeline"
+  | "subsea_power_data"
+  | "regulatory";
+
+export type MonitoringTier = "ACTIVE_CHIP" | "STRATEGIC_ATLAS";
+
+export interface AtlasRoi {
+  roi_id: string;
+  name: string;
+  country_iso: string;
+  country: string;
+  region: string;
+  category: AtlasCategory;
+  sub_sector: string;
+  lat: number;
+  lon: number;
+  bbox: [number, number, number, number];
+  h3_r5: string;
+  h3_r7: string;
+  monitoring_tier: MonitoringTier;
+  importance: 1 | 2 | 3 | 4 | 5;
+  default_alt_m: number;
+  linked_tickers: string[];
+  linked_node_ids: string[];
+  un_locode: string | null;
+  qid: string | null;
+  notes: string;
+}
+
+export interface AtlasEdge {
+  edge_id: string;
+  src: string;
+  dst: string;
+  channel: AtlasChannel;
+  mode: AtlasEdgeMode;
+  weight: number;
+  substitutability_sigma: number;
+  lag_days: number;
+  commodity: string;
+  rationale: string;
+  waypoints?: [number, number][];
+}
+
+export interface GlobalAtlasPayload {
+  schema_version: string;
+  generated_at_utc: string;
+  generator: string;
+  count_total: number;
+  count_by_tier: Record<MonitoringTier, number>;
+  count_by_category: Record<AtlasCategory, number>;
+  edge_count: number;
+  edge_count_by_channel: Record<string, number>;
+  edge_count_by_mode: Record<string, number>;
+  sha256: string;
+  rois: AtlasRoi[];
+  edges: AtlasEdge[];
+}
+
+export interface HazardEvent {
+  event_id: string;
+  source: "usgs" | "eonet";
+  kind: string;
+  title: string;
+  lat: number;
+  lon: number;
+  time_utc: string;
+  magnitude: number | null;
+  depth_km: number | null;
+  url: string | null;
+}
+
+export interface HazardsPayload {
+  schema_version: string;
+  fetched_at_utc: string;
+  tv_cutoff_utc?: string | null;
+  status: FeedStatus;
+  source?: string;
+  usgs_status?: FeedStatus;
+  eonet_status?: FeedStatus;
+  count: number;
+  events: HazardEvent[];
+}
+
+export interface SubseaCableFeature {
+  type: "Feature";
+  properties: {
+    id: string;
+    name: string;
+    color?: string;
+  };
+  geometry: {
+    type: "LineString" | "MultiLineString";
+    coordinates: number[][] | number[][][];
+  };
+}
+
+export interface SubseaCablesPayload {
+  schema_version: string;
+  source: string;
+  license_note?: string;
+  fetched_at_utc: string;
+  sha256?: string;
+  count: number;
+  type: "FeatureCollection";
+  features: SubseaCableFeature[];
+}
+
+export type GlobeProjectionMode = "3d" | "columbus" | "2d";
+
+export interface HazardRoiAlert {
+  alertId: string;
+  hazard: HazardEvent;
+  roi: AtlasRoi;
+  distanceKm: number;
+}

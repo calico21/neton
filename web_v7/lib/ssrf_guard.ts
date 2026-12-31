@@ -16,6 +16,9 @@ const ALLOWED_UPSTREAM_HOSTS = new Set<string>([
   "firms.modaps.eosdis.nasa.gov",
   "earth-search.aws.element84.com",
   "planetarycomputer.microsoft.com",
+  "earthquake.usgs.gov",
+  "eonet.gsfc.nasa.gov",
+  "www.submarinecablemap.com",
 ]);
 
 const BLOCKED_POLICY_HOSTS = new Set<string>([
