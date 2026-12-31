@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import type * as CesiumTypes from "cesium";
 import { ATLAS_CATEGORY_META, ATLAS_CHANNEL_META } from "@/lib/corridors";
-import { computeTerminatorGeometry } from "@/lib/solar_math";
+import { computeSubsolarPoint, computeTerminatorAlpha } from "@/lib/solar_math";
 import type {
   AtlasCategory,
   AtlasChannel,
@@ -39,6 +39,8 @@ export interface UseGlobalAtlasLayersParams {
   hoveredRoiId: string | null;
   simTimeMs: number;
   projectionMode: GlobeProjectionMode;
+  labelLayerRef?: React.MutableRefObject<CesiumTypes.ImageryLayer | null>;
+  terminatorLayerRef?: React.MutableRefObject<CesiumTypes.ImageryLayer | null>;
 }
 
 /**
@@ -74,6 +76,8 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
     hoveredRoiId,
     simTimeMs,
     projectionMode,
+    labelLayerRef,
+    terminatorLayerRef,
   } = params;
 
   const pointsRef = useRef<CesiumTypes.PointPrimitiveCollection | null>(null);
@@ -83,7 +87,9 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
   const shockDsRef = useRef<CesiumTypes.CustomDataSource | null>(null);
   const subseaDsRef = useRef<CesiumTypes.CustomDataSource | null>(null);
   const hazardDsRef = useRef<CesiumTypes.CustomDataSource | null>(null);
-  const termDsRef = useRef<CesiumTypes.CustomDataSource | null>(null);
+  const localTermLayerRef = useRef<CesiumTypes.ImageryLayer | null>(null);
+  const termBucketRef = useRef<number | null>(null);
+  const pointMetaRef = useRef<Array<{ p: CesiumTypes.PointPrimitive; l: CesiumTypes.Label; pos: CesiumTypes.Cartesian3 }>>([]);
 
   const visibleRoiSet = useMemo(() => {
     if (!atlas) return new Set<string>();
@@ -159,11 +165,9 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
     const shockDs = new Cesium.CustomDataSource("neton-atlas-shock");
     const subseaDs = new Cesium.CustomDataSource("neton-subsea");
     const hazardDs = new Cesium.CustomDataSource("neton-hazards");
-    const termDs = new Cesium.CustomDataSource("neton-terminator");
 
     viewer.scene.primitives.add(points);
     viewer.scene.primitives.add(labels);
-    void viewer.dataSources.add(termDs);
     void viewer.dataSources.add(subseaDs);
     void viewer.dataSources.add(atlasArcDs);
     void viewer.dataSources.add(atlasBboxDs);
@@ -177,18 +181,19 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
     shockDsRef.current = shockDs;
     subseaDsRef.current = subseaDs;
     hazardDsRef.current = hazardDs;
-    termDsRef.current = termDs;
 
     return () => {
       if (!viewer.isDestroyed()) {
         viewer.scene.primitives.remove(points);
         viewer.scene.primitives.remove(labels);
-        viewer.dataSources.remove(termDs, true);
         viewer.dataSources.remove(subseaDs, true);
         viewer.dataSources.remove(atlasArcDs, true);
         viewer.dataSources.remove(atlasBboxDs, true);
         viewer.dataSources.remove(shockDs, true);
         viewer.dataSources.remove(hazardDs, true);
+        if (localTermLayerRef.current && viewer.imageryLayers.contains(localTermLayerRef.current)) {
+          viewer.imageryLayers.remove(localTermLayerRef.current, true);
+        }
       }
       pointsRef.current = null;
       labelsRef.current = null;
@@ -197,9 +202,11 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
       shockDsRef.current = null;
       subseaDsRef.current = null;
       hazardDsRef.current = null;
-      termDsRef.current = null;
+      localTermLayerRef.current = null;
+      termBucketRef.current = null;
+      if (terminatorLayerRef) terminatorLayerRef.current = null;
     };
-  }, [Cesium, viewer, viewerReadyTick]);
+  }, [Cesium, viewer, viewerReadyTick, terminatorLayerRef]);
 
   // 2. Render 337 Global Atlas ROIs using GPU PointPrimitiveCollection + decluttered LabelCollection
   useEffect(() => {
@@ -211,6 +218,7 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
     points.removeAll();
     labels.removeAll();
     bboxDs.entities.removeAll();
+    pointMetaRef.current = [];
 
     if (!showAtlas || !atlas) {
       viewer.scene.requestRender();
@@ -219,6 +227,14 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
 
     const shockActive = Boolean(atlasShock);
     const focusActive = Boolean(focusGraph.focusId);
+    const is3d = viewer.scene.mode === Cesium.SceneMode.SCENE3D;
+    const camPos = viewer.camera.positionWC;
+    const camAlt = viewer.camera.positionCartographic?.height ?? 15_000_000;
+    const occluder = is3d
+      ? new Cesium.EllipsoidalOccluder(viewer.scene.globe.ellipsoid, camPos)
+      : null;
+    // Allow tiny relief tolerance only when zoomed very close (< 5 km); enforce real occlusion at orbital altitudes
+    const depthDist = camAlt < 5_000 ? Number.POSITIVE_INFINITY : 0;
 
     for (const r of atlas.rois) {
       if (!visibleRoiSet.has(r.roi_id)) continue;
@@ -239,9 +255,9 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
 
       const catColor = Cesium.Color.fromCssColorString(ATLAS_CATEGORY_META[r.category].color);
       let color = catColor;
-      let outlineColor = Cesium.Color.fromCssColorString("#0B0E12");
-      let outlineWidth = 1.4;
-      let pixelSize = isActiveChip ? 7.8 : r.importance >= 5 ? 6.2 : r.importance >= 4 ? 5.0 : 4.2;
+      let outlineColor = Cesium.Color.fromCssColorString("#06090F").withAlpha(0.95);
+      let outlineWidth = 1.9;
+      let pixelSize = isActiveChip ? 8.2 : r.importance >= 5 ? 6.6 : r.importance >= 4 ? 5.4 : 4.6;
 
       if (isShockSeed) {
         color = Cesium.Color.fromCssColorString("#FF4D4F");
@@ -251,39 +267,41 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
       } else if (isShocked) {
         const sev = Math.min(1, Math.abs(shockDelta) / 40);
         color = Cesium.Color.fromCssColorString(sev > 0.45 ? "#E06C75" : "#E5A04B");
-        outlineColor = Cesium.Color.WHITE.withAlpha(0.7);
-        outlineWidth = 1.6;
-        pixelSize = 6.5 + sev * 4.5;
+        outlineColor = Cesium.Color.fromCssColorString("#06090F");
+        outlineWidth = 2.0;
+        pixelSize = 6.8 + sev * 4.5;
       } else if (shockActive) {
-        color = catColor.withAlpha(0.22);
-        pixelSize = 3.5;
+        color = catColor.withAlpha(0.24);
+        pixelSize = 3.8;
       } else if (isAlerted) {
         outlineColor = Cesium.Color.fromCssColorString("#FF7B72");
         outlineWidth = 2.2;
-        pixelSize = 8.2;
+        pixelSize = 8.4;
       } else if (isActiveChip) {
-        outlineColor = Cesium.Color.fromCssColorString("#E6F1FF").withAlpha(0.85);
-        outlineWidth = 1.8;
+        outlineColor = Cesium.Color.fromCssColorString("#06090F");
+        outlineWidth = 2.2;
       } else if (focusActive && !inFocusChain && !isSelected && !isHovered) {
         color = catColor.withAlpha(0.26);
-        outlineWidth = 0.8;
+        outlineWidth = 1.0;
       }
 
       if (isSelected || isHovered) {
         outlineColor = Cesium.Color.WHITE;
-        outlineWidth = 2.3;
-        pixelSize = Math.max(pixelSize, 9.2);
+        outlineWidth = 2.4;
+        pixelSize = Math.max(pixelSize, 9.5);
       }
 
-      const pos = Cesium.Cartesian3.fromDegrees(r.lon, r.lat, 800);
-      points.add({
+      const pos = Cesium.Cartesian3.fromDegrees(r.lon, r.lat, 0);
+      const visible = occluder ? occluder.isPointVisible(pos) : true;
+      const p = points.add({
         position: pos,
         pixelSize,
         color,
         outlineColor,
         outlineWidth,
         id: `roi:${r.roi_id}`,
-        disableDepthTestDistance: Number.POSITIVE_INFINITY,
+        disableDepthTestDistance: depthDist,
+        show: visible,
       });
 
       // Decluttered distance-conditioned labels: selected/hovered/shocked always visible
@@ -308,7 +326,7 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
           ? `${r.name.split(" (")[0]} ${shockDelta > 0 ? "+" : ""}${shockDelta}%`
           : r.name.split(" (")[0];
 
-      labels.add({
+      const l = labels.add({
         position: pos,
         text: labelText,
         font:
@@ -322,19 +340,22 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
             ? Cesium.Color.WHITE
             : isShocked
               ? Cesium.Color.fromCssColorString("#FFD8A8")
-              : Cesium.Color.fromCssColorString("#C9D4E2").withAlpha(
-                  focusActive && !inFocusChain ? 0.18 : 0.9,
+              : Cesium.Color.fromCssColorString("#DCE5F2").withAlpha(
+                  focusActive && !inFocusChain ? 0.18 : 0.94,
                 ),
-        outlineColor: Cesium.Color.fromCssColorString("#090C10"),
-        outlineWidth: 3,
+        outlineColor: Cesium.Color.fromCssColorString("#06090F"),
+        outlineWidth: 3.2,
         style: Cesium.LabelStyle.FILL_AND_OUTLINE,
         pixelOffset: new Cesium.Cartesian2(0, -10),
         horizontalOrigin: Cesium.HorizontalOrigin.CENTER,
         verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
         distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, maxLabelDist),
         id: `roi:${r.roi_id}`,
-        disableDepthTestDistance: Number.POSITIVE_INFINITY,
+        disableDepthTestDistance: depthDist,
+        show: visible,
       });
+
+      pointMetaRef.current.push({ p, l, pos });
 
       // Selected or hovered bbox frame ONLY (keeps global view ultra crisp)
       if ((isSelected || isHovered) && r.bbox?.length === 4) {
@@ -368,6 +389,50 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
     focusGraph,
     viewerReadyTick,
   ]);
+
+  // 2b. EllipsoidalOccluder visibility sync on camera rotation/zoom & scene morph (3D only)
+  useEffect(() => {
+    if (!Cesium || !viewer || viewer.isDestroyed()) return;
+    const updateOcclusion = () => {
+      if (viewer.isDestroyed()) return;
+      const items = pointMetaRef.current;
+      if (!items.length) return;
+      const is3d = viewer.scene.mode === Cesium.SceneMode.SCENE3D;
+      const camAlt = viewer.camera.positionCartographic?.height ?? 15_000_000;
+      const depthDist = camAlt < 5_000 ? Number.POSITIVE_INFINITY : 0;
+      if (!is3d) {
+        for (const item of items) {
+          item.p.show = true;
+          item.l.show = true;
+          item.p.disableDepthTestDistance = depthDist;
+          item.l.disableDepthTestDistance = depthDist;
+        }
+        return;
+      }
+      const occluder = new Cesium.EllipsoidalOccluder(
+        viewer.scene.globe.ellipsoid,
+        viewer.camera.positionWC,
+      );
+      for (const item of items) {
+        const vis = occluder.isPointVisible(item.pos);
+        item.p.show = vis;
+        item.l.show = vis;
+        item.p.disableDepthTestDistance = depthDist;
+        item.l.disableDepthTestDistance = depthDist;
+      }
+    };
+    updateOcclusion();
+    viewer.camera.changed.addEventListener(updateOcclusion);
+    viewer.camera.moveEnd.addEventListener(updateOcclusion);
+    viewer.scene.morphComplete.addEventListener(updateOcclusion);
+    return () => {
+      if (!viewer.isDestroyed()) {
+        viewer.camera.changed.removeEventListener(updateOcclusion);
+        viewer.camera.moveEnd.removeEventListener(updateOcclusion);
+        viewer.scene.morphComplete.removeEventListener(updateOcclusion);
+      }
+    };
+  }, [Cesium, viewer, viewerReadyTick]);
 
   // 3. Render 290+ Typed Physically-Routed Arcs (oceanic waypoints + geodesic curves + 1/2-hop focus)
   useEffect(() => {
@@ -651,17 +716,18 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
 
           hazardDs.entities.add({
             id: `hazard:${ev.event_id}`,
-            position: Cesium.Cartesian3.fromDegrees(ev.lon, ev.lat, 700),
+            position: Cesium.Cartesian3.fromDegrees(ev.lon, ev.lat, 0),
             point: {
               pixelSize: isMajor ? 7.5 : 5,
               color: c,
-              outlineColor: Cesium.Color.fromCssColorString("#0B0E12"),
-              outlineWidth: 1.2,
+              outlineColor: Cesium.Color.fromCssColorString("#06090F"),
+              outlineWidth: 1.5,
+              disableDepthTestDistance: 0,
             },
             ellipse: {
               semiMajorAxis: radiusM,
               semiMinorAxis: radiusM,
-              height: 700,
+              height: 0,
               material: c.withAlpha(isMajor ? 0.14 : 0.08),
               outline: true,
               outlineColor: c.withAlpha(isMajor ? 0.8 : 0.55),
@@ -671,11 +737,11 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
           if (isMajor) {
             hazardDs.entities.add({
               id: `hazard_outer:${ev.event_id}`,
-              position: Cesium.Cartesian3.fromDegrees(ev.lon, ev.lat, 700),
+              position: Cesium.Cartesian3.fromDegrees(ev.lon, ev.lat, 0),
               ellipse: {
                 semiMajorAxis: radiusM * 1.9,
                 semiMinorAxis: radiusM * 1.9,
-                height: 700,
+                height: 0,
                 fill: false,
                 outline: true,
                 outlineColor: c.withAlpha(0.35),
@@ -691,12 +757,13 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
           const c = Cesium.Color.fromCssColorString(colorHex);
           hazardDs.entities.add({
             id: `hazard:${ev.event_id}`,
-            position: Cesium.Cartesian3.fromDegrees(ev.lon, ev.lat, 700),
+            position: Cesium.Cartesian3.fromDegrees(ev.lon, ev.lat, 0),
             point: {
               pixelSize: 6.2,
               color: c,
-              outlineColor: Cesium.Color.fromCssColorString("#0B0E12"),
-              outlineWidth: 1.4,
+              outlineColor: Cesium.Color.fromCssColorString("#06090F"),
+              outlineWidth: 1.6,
+              disableDepthTestDistance: 0,
             },
           });
         }
@@ -707,61 +774,92 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
     viewer.scene.requestRender();
   }, [Cesium, viewer, showHazards, hazards, viewerReadyTick]);
 
-  // 7. Real Astronomical Solar Terminator synced to T_v (key `T`)
+  // 7. Real Astronomical Solar Terminator as equirectangular SingleTileImageryProvider (ZERO Z-fighting / flicker)
   useEffect(() => {
-    const termDs = termDsRef.current;
-    if (!Cesium || !viewer || viewer.isDestroyed() || !termDs) return;
+    if (!Cesium || !viewer || viewer.isDestroyed()) return;
 
-    termDs.entities.removeAll();
+    const existing = localTermLayerRef.current;
     if (!showTerminator) {
+      if (existing && viewer.imageryLayers.contains(existing)) {
+        existing.show = false;
+      }
       viewer.scene.requestRender();
       return;
     }
 
-    const { terminatorLine, nightPolygon, subsolar } = computeTerminatorGeometry(
-      new Date(simTimeMs),
-      4,
-    );
-    const nightFlat: number[] = [];
-    for (const [lon, lat] of nightPolygon) nightFlat.push(lon, lat);
-    const lineFlat: number[] = [];
-    for (const [lon, lat] of terminatorLine) lineFlat.push(lon, lat);
-
-    termDs.entities.suspendEvents();
-    try {
-      termDs.entities.add({
-        id: "solar_night_shade",
-        polygon: {
-          hierarchy: new Cesium.PolygonHierarchy(Cesium.Cartesian3.fromDegreesArray(nightFlat)),
-          material: Cesium.Color.fromCssColorString("#02050B").withAlpha(0.38),
-          height: 300,
-          outline: false,
-        },
-      });
-      termDs.entities.add({
-        id: "solar_terminator_line",
-        polyline: {
-          positions: Cesium.Cartesian3.fromDegreesArray(lineFlat),
-          width: 1.6,
-          material: Cesium.Color.fromCssColorString("#F4C46B").withAlpha(0.68),
-          clampToGround: true,
-        },
-      });
-      termDs.entities.add({
-        id: "solar_subsolar_pt",
-        position: Cesium.Cartesian3.fromDegrees(subsolar.lon, subsolar.lat, 5_000),
-        point: {
-          pixelSize: 6.5,
-          color: Cesium.Color.fromCssColorString("#FFD97D"),
-          outlineColor: Cesium.Color.fromCssColorString("#F4A236").withAlpha(0.65),
-          outlineWidth: 3,
-        },
-      });
-    } finally {
-      termDs.entities.resumeEvents();
+    // Regenerate strictly in >= 60 s buckets (never per second, never on camera.changed)
+    const bucket = Math.floor(simTimeMs / 60_000);
+    if (existing && viewer.imageryLayers.contains(existing) && termBucketRef.current === bucket) {
+      if (!existing.show) {
+        existing.show = true;
+        viewer.scene.requestRender();
+      }
+      return;
     }
+
+    const width = 512;
+    const height = 256;
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const sub = computeSubsolarPoint(new Date(bucket * 60_000));
+    const DEG2RAD = Math.PI / 180;
+    const RAD2DEG = 180 / Math.PI;
+    const sinSubLat = Math.sin(sub.lat * DEG2RAD);
+    const cosSubLat = Math.cos(sub.lat * DEG2RAD);
+
+    const img = ctx.createImageData(width, height);
+    const data = img.data;
+    for (let y = 0; y < height; y++) {
+      // Top row = +90°N, bottom row = -90°S
+      const latDeg = 90 - ((y + 0.5) / height) * 180;
+      const latRad = latDeg * DEG2RAD;
+      const sinLat = Math.sin(latRad);
+      const cosLat = Math.cos(latRad);
+      for (let x = 0; x < width; x++) {
+        const lonDeg = -180 + ((x + 0.5) / width) * 360;
+        const dLam = (lonDeg - sub.lon) * DEG2RAD;
+        const cosZ = Math.max(
+          -1,
+          Math.min(1, sinLat * sinSubLat + cosLat * cosSubLat * Math.cos(dLam)),
+        );
+        const elevDeg = 90 - Math.acos(cosZ) * RAD2DEG;
+        const alpha = computeTerminatorAlpha(elevDeg);
+        const idx = (y * width + x) * 4;
+        data[idx] = 4;
+        data[idx + 1] = 8;
+        data[idx + 2] = 16;
+        data[idx + 3] = Math.round(alpha * 255);
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+
+    const provider = new Cesium.SingleTileImageryProvider({
+      url: canvas.toDataURL("image/png"),
+      rectangle: Cesium.Rectangle.MAX_VALUE,
+      tileWidth: width,
+      tileHeight: height,
+    });
+    const nextLayer = new Cesium.ImageryLayer(provider, { alpha: 1.0 });
+    nextLayer.show = true;
+
+    // Atomic double-buffered swap: add new layer BEFORE removing previous one (zero blank frames)
+    viewer.imageryLayers.add(nextLayer);
+    if (labelLayerRef?.current && viewer.imageryLayers.contains(labelLayerRef.current)) {
+      viewer.imageryLayers.raiseToTop(labelLayerRef.current);
+    }
+    if (existing && viewer.imageryLayers.contains(existing)) {
+      viewer.imageryLayers.remove(existing, true);
+    }
+    localTermLayerRef.current = nextLayer;
+    termBucketRef.current = bucket;
+    if (terminatorLayerRef) terminatorLayerRef.current = nextLayer;
+
     viewer.scene.requestRender();
-  }, [Cesium, viewer, showTerminator, simTimeMs, viewerReadyTick]);
+  }, [Cesium, viewer, showTerminator, simTimeMs, viewerReadyTick, labelLayerRef, terminatorLayerRef]);
 
   // 8. Projection mode switcher: 3D / 2.5D Columbus / 2D Flat
   useEffect(() => {

@@ -315,6 +315,7 @@ export function OrbitalGlobe({
 
   const esriLayerRef = useRef<CesiumTypes.ImageryLayer | null>(null);
   const labelLayerRef = useRef<CesiumTypes.ImageryLayer | null>(null);
+  const terminatorLayerRef = useRef<CesiumTypes.ImageryLayer | null>(null);
   const gibsLayersRef = useRef<CesiumTypes.ImageryLayer[]>([]);
   const gibsCompareLayersRef = useRef<CesiumTypes.ImageryLayer[]>([]);
   const hiResLayersRef = useRef<CesiumTypes.ImageryLayer[]>([]);
@@ -692,6 +693,7 @@ export function OrbitalGlobe({
         scene.backgroundColor = Cesium.Color.fromCssColorString("#0B0E12");
         scene.globe.baseColor = Cesium.Color.fromCssColorString("#0B0E12");
         scene.globe.enableLighting = false;
+        scene.globe.translucency.enabled = false;
         scene.globe.showGroundAtmosphere = true;
         scene.globe.dynamicAtmosphereLighting = false;
         scene.globe.depthTestAgainstTerrain = false;
@@ -918,7 +920,7 @@ export function OrbitalGlobe({
                   showBackground: true,
                   backgroundPadding: new Cesium.Cartesian2(6, 3),
                   pixelOffset: new Cesium.Cartesian2(0, -10),
-                  disableDepthTestDistance: Number.POSITIVE_INFINITY,
+                  disableDepthTestDistance: 0,
                 },
               });
             }
@@ -1165,6 +1167,9 @@ export function OrbitalGlobe({
         if (viewer.imageryLayers.contains(layer)) {
           viewer.imageryLayers.raiseToTop(layer);
         }
+      }
+      if (terminatorLayerRef.current && viewer.imageryLayers.contains(terminatorLayerRef.current)) {
+        viewer.imageryLayers.raiseToTop(terminatorLayerRef.current);
       }
       if (labelLayerRef.current && viewer.imageryLayers.contains(labelLayerRef.current)) {
         viewer.imageryLayers.raiseToTop(labelLayerRef.current);
@@ -1419,6 +1424,9 @@ export function OrbitalGlobe({
       }
 
       // Always keep subtle geographic labels layer pinned on top of all imagery
+      if (terminatorLayerRef.current && viewer.imageryLayers.contains(terminatorLayerRef.current)) {
+        viewer.imageryLayers.raiseToTop(terminatorLayerRef.current);
+      }
       if (labelLayerRef.current && viewer.imageryLayers.contains(labelLayerRef.current)) {
         viewer.imageryLayers.raiseToTop(labelLayerRef.current);
       }
@@ -1755,6 +1763,9 @@ export function OrbitalGlobe({
         return;
       }
       compareSourceLayersRef.current = added;
+      if (terminatorLayerRef.current && viewer.imageryLayers.contains(terminatorLayerRef.current)) {
+        viewer.imageryLayers.raiseToTop(terminatorLayerRef.current);
+      }
       if (labelLayerRef.current && viewer.imageryLayers.contains(labelLayerRef.current)) {
         viewer.imageryLayers.raiseToTop(labelLayerRef.current);
       }
@@ -2231,7 +2242,7 @@ export function OrbitalGlobe({
             height: isSelected ? 30 : 22,
             rotation: headingRad,
             alignedAxis: Cesium.Cartesian3.UNIT_Z,
-            disableDepthTestDistance: Number.POSITIVE_INFINITY,
+            disableDepthTestDistance: 0,
           },
           label: {
             text: entry.shortLabel,
@@ -2670,6 +2681,7 @@ export function OrbitalGlobe({
   }, [enabledLayers.arcs, graph, rois, whatIfResult, atlas, viewerReadyTick]);
 
   // Global Atlas 337 ROIs, 294 typed routed arcs, 735 subsea cables, USGS/EONET hazards, solar terminator & projection mode
+  const terminatorMinuteMs = Math.floor(hudClockMs / 60_000) * 60_000;
   useGlobalAtlasLayers({
     Cesium: cesiumRef.current,
     viewer: viewerRef.current,
@@ -2690,8 +2702,10 @@ export function OrbitalGlobe({
     atlasShock,
     selectedRoiId,
     hoveredRoiId,
-    simTimeMs: hudClockMs,
+    simTimeMs: terminatorMinuteMs,
     projectionMode,
+    labelLayerRef,
+    terminatorLayerRef,
   });
 
   // Switchable live intelligence layers

@@ -76,6 +76,22 @@ export function isDaylightAt(latDeg: number, lonDeg: number, date: Date): boolea
 }
 
 /**
+ * Smooth twilight night-mask opacity from solar elevation angle (deg).
+ * - <= -8°: full night overlay (0.56)
+ * - >= +2°: full daylight (0.0)
+ * - (-8°, +2°): smoothstep twilight transition
+ */
+export function computeTerminatorAlpha(elevationDeg: number): number {
+  const low = -8.0;
+  const high = 2.0;
+  if (elevationDeg <= low) return 0.56;
+  if (elevationDeg >= high) return 0.0;
+  const t = (high - elevationDeg) / (high - low); // 0 at day edge, 1 at night edge
+  const smooth = t * t * (3 - 2 * t);
+  return 0.56 * smooth;
+}
+
+/**
  * Approximate local solar time HH:MM for display in crosshair/inspector telemetry.
  */
 export function formatLocalSolarTime(lonDeg: number, date: Date): string {
