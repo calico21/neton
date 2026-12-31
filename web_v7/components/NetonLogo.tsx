@@ -11,8 +11,8 @@ export function NetonLogo({ className = "", size = 28 }: NetonLogoProps) {
     <Image
       src="/neton-logo.png"
       alt="Neton"
-      width={500}
-      height={282}
+      width={584}
+      height={339}
       unoptimized
       priority
       className={className}
