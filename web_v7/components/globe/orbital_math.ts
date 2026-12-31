@@ -226,11 +226,13 @@ export function buildGreatCircleArc(
   if (omega < 1e-4) return [];
 
   const sinOmega = Math.sin(omega);
-  const peakHeightM = Math.min(1_100_000, Math.max(40_000, omega * 580_000));
+  // Low, subtle parabolic lift hugging the globe (<= 165 km on long transoceanic links)
+  const peakHeightM = Math.min(165_000, Math.max(14_000, omega * 95_000));
+  const minSteps = Math.max(steps, omega > 0.6 ? 48 : 28);
 
   const points: GeodeticPoint[] = [];
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
+  for (let i = 0; i <= minSteps; i++) {
+    const t = i / minSteps;
     let x: number;
     let y: number;
     let z: number;
@@ -375,44 +377,65 @@ export function findNearestRoi<T extends { lat: number; lon: number }>(
 }
 
 /**
- * Convert [[lon, lat], ...] maritime oceanic waypoints into smooth, slightly elevated
- * geodesic polylines split cleanly at the antimeridian so routes never wrap across Earth.
+ * Smooth maritime oceanic waypoints using 3 passes of Chaikin corner-cutting
+ * (preserving exact start/end ports and unwrapping across the antimeridian),
+ * then subdivide along spherical curvature hugging the ocean at 8–35 km.
  */
 export function buildWaypointArc(
   waypoints: [number, number][],
-  baseHeightM = 18_000,
+  baseHeightM = 14_000,
 ): GeodeticPoint[][] {
   if (!waypoints || waypoints.length < 2) return [];
-  const pts: GeodeticPoint[] = [];
-  for (let i = 0; i < waypoints.length; i++) {
-    const [lon, lat] = waypoints[i];
+
+  // Filter finite points and unwrap longitudes continuously to avoid antimeridian snaps
+  const unwrapped: Array<[number, number]> = [];
+  for (const [lon, lat] of waypoints) {
     if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
-    pts.push({
-      lon: normalizeLonDeg(lon),
-      lat: clampLatDeg(lat),
-      altMeters: baseHeightM,
-    });
-  }
-  if (pts.length < 2) return [];
-  // Subdivide long segments gently so lines hug Earth curvature smoothly
-  const dense: GeodeticPoint[] = [pts[0]];
-  for (let i = 0; i < pts.length - 1; i++) {
-    const a = pts[i];
-    const b = pts[i + 1];
-    let dLon = b.lon - a.lon;
-    if (Math.abs(dLon) > 180) {
-      dense.push(b);
-      continue;
+    if (unwrapped.length === 0) {
+      unwrapped.push([lon, clampLatDeg(lat)]);
+    } else {
+      let adjLon = lon;
+      const prevLon = unwrapped[unwrapped.length - 1][0];
+      while (adjLon - prevLon > 180) adjLon -= 360;
+      while (adjLon - prevLon < -180) adjLon += 360;
+      unwrapped.push([adjLon, clampLatDeg(lat)]);
     }
-    const dist = haversineKm(a.lat, a.lon, b.lat, b.lon);
-    const steps = Math.max(1, Math.min(8, Math.ceil(dist / 650)));
-    for (let s = 1; s <= steps; s++) {
-      const t = s / steps;
-      dense.push({
-        lon: normalizeLonDeg(a.lon + dLon * t),
-        lat: clampLatDeg(a.lat + (b.lat - a.lat) * t),
-        altMeters: baseHeightM,
-      });
+  }
+  if (unwrapped.length < 2) return [];
+
+  // 3 passes of Chaikin corner-cutting spline smoothing (eliminates rigid Dijkstra elbows)
+  let smoothed = unwrapped;
+  for (let pass = 0; pass < 3; pass++) {
+    if (smoothed.length < 3) break;
+    const next: Array<[number, number]> = [smoothed[0]];
+    for (let i = 0; i < smoothed.length - 1; i++) {
+      const [x0, y0] = smoothed[i];
+      const [x1, y1] = smoothed[i + 1];
+      next.push([x0 * 0.75 + x1 * 0.25, y0 * 0.75 + y1 * 0.25]);
+      next.push([x0 * 0.25 + x1 * 0.75, y0 * 0.25 + y1 * 0.75]);
+    }
+    next.push(smoothed[smoothed.length - 1]);
+    smoothed = next;
+  }
+
+  // Subdivide any remaining segment longer than ~2 deg (~220 km) so lines hug Earth smoothly
+  const dense: GeodeticPoint[] = [];
+  const totalSegs = smoothed.length - 1;
+  let runningIdx = 0;
+  for (let i = 0; i < totalSegs; i++) {
+    const [x0, y0] = smoothed[i];
+    const [x1, y1] = smoothed[i + 1];
+    const distKm = haversineKm(y0, normalizeLonDeg(x0), y1, normalizeLonDeg(x1));
+    const sub = Math.max(1, Math.min(6, Math.ceil(distKm / 240)));
+    for (let s = i === 0 ? 0 : 1; s <= sub; s++) {
+      const t = s / sub;
+      const lon = normalizeLonDeg(x0 + (x1 - x0) * t);
+      const lat = clampLatDeg(y0 + (y1 - y0) * t);
+      const frac = totalSegs > 0 ? Math.min(1, runningIdx / Math.max(1, totalSegs * 1.4)) : 0.5;
+      // Gentle nautical height hugging ocean surface (8–35 km)
+      const altMeters = baseHeightM + Math.sin(Math.PI * Math.min(1, frac)) * 18_000;
+      dense.push({ lon, lat, altMeters });
+      runningIdx++;
     }
   }
   return splitAntimeridianSegments(dense);
@@ -596,4 +619,45 @@ export function formatMinutesCompact(minutes: number): string {
   const m = minutes % 60;
   if (h >= 48) return `${Math.floor(h / 24)}d ${h % 24}h`;
   return `${h}h ${String(m).padStart(2, "0")}m`;
+}
+
+/**
+ * Compute 4 geodesic ground quadrilateral corners [NW, NE, SE, SW] centered on
+ * the sub-satellite point and rotated by the satellite's orbital ground-track heading.
+ */
+export function computeFootprintCorners(
+  latDeg: number,
+  lonDeg: number,
+  halfSizeMeters: number,
+  headingDeg = 0,
+): Array<{ lat: number; lon: number }> {
+  const R = 6_371_008.8;
+  const deg2rad = Math.PI / 180;
+  const rad2deg = 180 / Math.PI;
+  const phi1 = latDeg * deg2rad;
+  const lam1 = lonDeg * deg2rad;
+  const sinPhi1 = Math.sin(phi1);
+  const cosPhi1 = Math.cos(phi1);
+  const diagMeters = halfSizeMeters * Math.SQRT2;
+  const angDist = diagMeters / R;
+  const sinD = Math.sin(angDist);
+  const cosD = Math.cos(angDist);
+
+  const relBearings = [-45, 45, 135, 225];
+  return relBearings.map((rel) => {
+    const theta = (headingDeg + rel) * deg2rad;
+    const phi2 = Math.asin(
+      Math.max(-1, Math.min(1, sinPhi1 * cosD + cosPhi1 * sinD * Math.cos(theta))),
+    );
+    const lam2 =
+      lam1 +
+      Math.atan2(
+        Math.sin(theta) * sinD * cosPhi1,
+        cosD - sinPhi1 * Math.sin(phi2),
+      );
+    return {
+      lat: clampLatDeg(phi2 * rad2deg),
+      lon: normalizeLonDeg(lam2 * rad2deg),
+    };
+  });
 }

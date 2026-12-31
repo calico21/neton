@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
-import { formatUtcShort } from "@/lib/data_client";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Pause, Play, SkipBack } from "lucide-react";
 import type { SurpriseEvent } from "@/lib/types";
 
 export interface TimeTravelBarProps {
@@ -16,16 +16,47 @@ export interface TimeTravelBarProps {
   onToggleLive: () => void;
 }
 
+const MONTH_SHORT = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
 function toMs(iso: string): number {
   const t = new Date(iso).getTime();
   return Number.isNaN(t) ? 0 : t;
 }
 
+function formatDayShort(ms: number): string {
+  const d = new Date(ms);
+  return `${d.getUTCDate()} ${MONTH_SHORT[d.getUTCMonth()]}`;
+}
+
+function formatUtcReadout(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "— UTC";
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(d.getUTCDate()).padStart(2, "0");
+  const hh = String(d.getUTCHours()).padStart(2, "0");
+  const mm = String(d.getUTCMinutes()).padStart(2, "0");
+  return `${y}-${m}-${day} ${hh}:${mm} UTC`;
+}
+
 function tickColor(ev: SurpriseEvent): string {
-  if (ev.relation === "CONTRADICTS") return "var(--signal-crit)";
-  if (ev.max_abs_surprise >= 2.0) return "var(--signal-warn)";
-  if (ev.relation === "CORROBORATES") return "var(--signal-ok)";
-  return "var(--accent)";
+  if (ev.relation === "CONTRADICTS") return "#D66862";
+  if (ev.max_abs_surprise >= 2.0) return "#D9A85B";
+  if (ev.relation === "CORROBORATES") return "#4CC38A";
+  return "rgba(255,255,255,0.42)";
 }
 
 export function TimeTravelBar({
@@ -39,12 +70,17 @@ export function TimeTravelBar({
   onChangeTK,
   onToggleLive,
 }: TimeTravelBarProps) {
-  const { vMinMs, vMaxMs, kMinMs, kMaxMs } = useMemo(() => {
-    const vMax = toMs(tVMax);
-    const kMax = toMs(tKMax);
+  const [playing, setPlaying] = useState(false);
+  const [tkOpen, setTkOpen] = useState(false);
+  const tkPopoverRef = useRef<HTMLDivElement | null>(null);
+  const tkBtnRef = useRef<HTMLButtonElement | null>(null);
 
-    let vMin = vMax - 7 * 86400 * 1000;
-    let kMin = kMax - 7 * 86400 * 1000;
+  const { vMinMs, vMaxMs, kMinMs, kMaxMs } = useMemo(() => {
+    const vMax = toMs(tVMax) || Date.now();
+    const kMax = toMs(tKMax) || vMax;
+
+    let vMin = vMax - 6 * 86400 * 1000;
+    let kMin = kMax - 6 * 86400 * 1000;
 
     if (events.length > 0) {
       const eventV = events.map((e) => toMs(e.acquired_at_utc)).filter((t) => t > 0);
@@ -63,71 +99,176 @@ export function TimeTravelBar({
   const kCutoffMs = Math.max(kMinMs, Math.min(kMaxMs, toMs(tKCutoff) || kMaxMs));
   const lookaheadFlag = !liveMode && vCutoffMs > kCutoffMs;
 
-  const vTicks = useMemo(() => {
+  const vPct = ((vCutoffMs - vMinMs) / Math.max(1, vMaxMs - vMinMs)) * 100;
+  const kPct = ((kCutoffMs - kMinMs) / Math.max(1, kMaxMs - kMinMs)) * 100;
+
+  // Lightweight playback timer — runs ONLY while playing === true
+  const vCutoffRef = useRef(vCutoffMs);
+  vCutoffRef.current = vCutoffMs;
+
+  useEffect(() => {
+    if (!playing) return;
+    const stepMs = Math.max(60_000, Math.round((vMaxMs - vMinMs) / 60));
+    const id = window.setInterval(() => {
+      const next = vCutoffRef.current + stepMs;
+      if (next >= vMaxMs) {
+        onChangeTV(new Date(vMaxMs).toISOString());
+        setPlaying(false);
+      } else {
+        onChangeTV(new Date(next).toISOString());
+      }
+    }, 650);
+    return () => window.clearInterval(id);
+  }, [playing, vMinMs, vMaxMs, onChangeTV]);
+
+  // Close Tk popover on outside click / Escape
+  useEffect(() => {
+    if (!tkOpen) return;
+    const onDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        tkPopoverRef.current?.contains(target) ||
+        tkBtnRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setTkOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setTkOpen(false);
+    };
+    window.addEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [tkOpen]);
+
+  const dateLabels = useMemo(() => {
+    const span = Math.max(1, vMaxMs - vMinMs);
+    const shortSpan = span < 4 * 86400 * 1000;
+    const fracs = [0, 0.25, 0.5, 0.75, 1];
+    const fmt = (ms: number) => {
+      if (!shortSpan) return formatDayShort(ms);
+      const d = new Date(ms);
+      if (Number.isNaN(d.getTime())) return "—";
+      const hh = String(d.getUTCHours()).padStart(2, "0");
+      const mm = String(d.getUTCMinutes()).padStart(2, "0");
+      return `${formatDayShort(ms)} ${hh}:${mm}`;
+    };
+    return fracs.map((f, idx) => ({
+      key: idx,
+      pct: f * 100,
+      label: idx === 4 ? `${formatDayShort(vMaxMs)} (Live)` : fmt(vMinMs + span * f),
+    }));
+  }, [vMinMs, vMaxMs]);
+
+  const rulerTicks = useMemo(() => {
+    const count = 20;
+    return Array.from({ length: count + 1 }, (_, i) => ({
+      i,
+      pct: (i / count) * 100,
+      major: i % 5 === 0,
+    }));
+  }, []);
+
+  const eventTicks = useMemo(() => {
     const span = Math.max(1, vMaxMs - vMinMs);
     return events.map((ev) => ({
       id: ev.event_id,
       pct: Math.max(0, Math.min(100, ((toMs(ev.acquired_at_utc) - vMinMs) / span) * 100)),
       color: tickColor(ev),
-      title: `T_v ${formatUtcShort(ev.acquired_at_utc)} · ${ev.roi_id}`,
     }));
   }, [events, vMinMs, vMaxMs]);
 
-  const kTicks = useMemo(() => {
-    const span = Math.max(1, kMaxMs - kMinMs);
-    return events.map((ev) => ({
-      id: ev.event_id,
-      pct: Math.max(0, Math.min(100, ((toMs(ev.observed_published_at_utc) - kMinMs) / span) * 100)),
-      color: tickColor(ev),
-      title: `T_k ${formatUtcShort(ev.observed_published_at_utc)} · ${ev.roi_id}`,
-    }));
-  }, [events, kMinMs, kMaxMs]);
-
-  const vPct = ((vCutoffMs - vMinMs) / Math.max(1, vMaxMs - vMinMs)) * 100;
-  const kPct = ((kCutoffMs - kMinMs) / Math.max(1, kMaxMs - kMinMs)) * 100;
+  const handleTogglePlay = () => {
+    if (playing) {
+      setPlaying(false);
+      return;
+    }
+    if (vCutoffMs >= vMaxMs) {
+      onChangeTV(new Date(vMinMs).toISOString());
+    }
+    setPlaying(true);
+  };
 
   return (
     <footer
-      aria-label="Dual-time replay controls"
-      className="flex h-[48px] shrink-0 items-center gap-4 border-t border-rule bg-surface px-3.5 text-ink"
+      aria-label="Dual-time replay timeline"
+      className="neton-glass fixed bottom-[18px] left-1/2 z-30 flex h-[46px] w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-3 rounded-[12px] px-3 sm:px-4 lg:w-[clamp(560px,52vw,760px)]"
     >
-      {/* Live / Replay Switch */}
-      <button
-        type="button"
-        aria-pressed={liveMode}
-        onClick={onToggleLive}
-        className="flex min-h-[28px] shrink-0 items-center gap-2 rounded-[2px] border border-ruleCtrl bg-elevated px-2.5 py-1 font-mono text-[11px] transition-colors hover:border-ruleCtrlHover"
-      >
-        <span
-          aria-hidden="true"
-          className={`h-[6px] w-[6px] rounded-full ${liveMode ? "bg-ok" : "bg-warn"}`}
-        />
-        <span className={liveMode ? "text-ink" : "text-warn"}>
-          {liveMode ? "Live" : "Replay"}
-        </span>
-      </button>
-
-      {/* Valid Time (T_v) Ruler */}
-      <div className="flex min-w-0 flex-1 items-center gap-2.5">
-        <label
-          htmlFor="neton-tv-scrubber"
-          className="hidden shrink-0 font-mono text-[11px] text-inkMuted sm:inline"
+      {/* Playback Controls */}
+      <div className="flex shrink-0 items-center gap-1">
+        <button
+          type="button"
+          onClick={() => {
+            setPlaying(false);
+            onChangeTV(new Date(vMinMs).toISOString());
+          }}
+          aria-label="Jump to start of timeline"
+          title="Jump to start"
+          className="flex h-7 w-7 items-center justify-center rounded-full text-[#D4D7DC] transition-colors hover:bg-[rgba(255,255,255,0.06)] hover:text-[#F2F4F7]"
         >
-          Valid <span className="text-accent">T_v</span>
-        </label>
-        <div className="relative flex h-5 flex-1 items-center">
-          <div className="absolute inset-x-0 h-[3px] rounded-[1px] bg-sunken ring-1 ring-ruleCtrl/60">
-            <div className="h-full bg-accent/80" style={{ width: `${vPct}%` }} />
+          <SkipBack className="h-3.5 w-3.5" strokeWidth={1.6} />
+        </button>
+        <button
+          type="button"
+          onClick={handleTogglePlay}
+          aria-label={playing ? "Pause timeline replay" : "Play timeline replay"}
+          aria-pressed={playing}
+          title={playing ? "Pause" : "Play"}
+          className="flex h-7 w-7 items-center justify-center rounded-full text-[#D4D7DC] transition-colors hover:bg-[rgba(255,255,255,0.06)] hover:text-[#F2F4F7]"
+        >
+          {playing ? (
+            <Pause className="h-3.5 w-3.5" strokeWidth={1.7} />
+          ) : (
+            <Play className="h-3.5 w-3.5 translate-x-[0.5px]" strokeWidth={1.7} />
+          )}
+        </button>
+      </div>
+
+      {/* Tick Ruler + Amber Progress + Thumb */}
+      <div className="relative flex min-w-0 flex-1 flex-col justify-center">
+        <div className="relative flex h-[22px] items-center">
+          {/* Baseline track */}
+          <div className="absolute inset-x-0 h-[2px] rounded-full bg-[rgba(255,255,255,0.12)]">
+            <div
+              className="h-full rounded-full"
+              style={{
+                width: `${vPct}%`,
+                background: "linear-gradient(90deg, rgba(217,168,91,0.32) 0%, #D9A85B 100%)",
+              }}
+            />
           </div>
-          {vTicks.map((t) => (
+
+          {/* Major & Minor Tick Marks */}
+          {rulerTicks.map((t) => (
+            <span
+              key={t.i}
+              aria-hidden="true"
+              className="pointer-events-none absolute w-px"
+              style={{
+                left: `${t.pct}%`,
+                height: t.major ? "9px" : "4px",
+                top: t.major ? "2px" : "4px",
+                backgroundColor: t.major
+                  ? "rgba(255,255,255,0.28)"
+                  : "rgba(255,255,255,0.16)",
+              }}
+            />
+          ))}
+
+          {/* Real event markers */}
+          {eventTicks.map((t) => (
             <span
               key={t.id}
-              title={t.title}
               aria-hidden="true"
-              className="pointer-events-none absolute h-2.5 w-px opacity-80"
+              className="pointer-events-none absolute bottom-[2px] h-[3px] w-[3px] -translate-x-1/2 rounded-full opacity-90"
               style={{ left: `${t.pct}%`, backgroundColor: t.color }}
             />
           ))}
+
           <input
             id="neton-tv-scrubber"
             type="range"
@@ -135,65 +276,126 @@ export function TimeTravelBar({
             max={vMaxMs}
             step={1000}
             value={vCutoffMs}
-            onChange={(e) => onChangeTV(new Date(Number(e.target.value)).toISOString())}
+            onChange={(e) => {
+              setPlaying(false);
+              onChangeTV(new Date(Number(e.target.value)).toISOString());
+            }}
             aria-label="Valid time T_v scrubber"
-            className="neton-ruler relative z-10 h-5 w-full cursor-ew-resize appearance-none bg-transparent"
+            className="neton-timeline-range relative z-10 h-[22px] w-full"
           />
         </div>
-        <span className="hidden shrink-0 font-mono text-[11px] tabular-nums text-inkSecondary lg:inline">
-          {formatUtcShort(tVCutoff).slice(0, 16)}Z
-        </span>
-      </div>
 
-      <span aria-hidden="true" className="h-4 w-px shrink-0 bg-rule" />
-
-      {/* Knowledge Time (T_k) Ruler */}
-      <div className="flex min-w-0 flex-1 items-center gap-2.5">
-        <label
-          htmlFor="neton-tk-scrubber"
-          className="hidden shrink-0 font-mono text-[11px] text-inkMuted sm:inline"
+        {/* 5 trailing date labels */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none hidden items-center justify-between text-[9.5px] leading-none tabular-nums text-[#8E949E] sm:flex"
         >
-          Known <span className="text-warn">T_k</span>
-        </label>
-        <div className="relative flex h-5 flex-1 items-center">
-          <div className="absolute inset-x-0 h-[3px] rounded-[1px] bg-sunken ring-1 ring-ruleCtrl/60">
-            <div className="h-full bg-warn/80" style={{ width: `${kPct}%` }} />
-          </div>
-          {kTicks.map((t) => (
+          {dateLabels.map((d) => (
             <span
-              key={t.id}
-              title={t.title}
-              aria-hidden="true"
-              className="pointer-events-none absolute h-2.5 w-px opacity-80"
-              style={{ left: `${t.pct}%`, backgroundColor: t.color }}
-            />
+              key={d.key}
+              className={d.key === 4 && liveMode ? "text-[#F2F4F7]" : ""}
+            >
+              {d.label}
+            </span>
           ))}
-          <input
-            id="neton-tk-scrubber"
-            type="range"
-            min={kMinMs}
-            max={kMaxMs}
-            step={1000}
-            value={kCutoffMs}
-            onChange={(e) => onChangeTK(new Date(Number(e.target.value)).toISOString())}
-            aria-label="Knowledge time T_k scrubber"
-            className="neton-ruler relative z-10 h-5 w-full cursor-ew-resize appearance-none bg-transparent"
-          />
         </div>
-        <span className="hidden shrink-0 font-mono text-[11px] tabular-nums text-inkSecondary lg:inline">
-          {formatUtcShort(tKCutoff).slice(0, 16)}Z
-        </span>
       </div>
 
-      {lookaheadFlag && (
-        <span
-          role="status"
-          className="shrink-0 rounded-[2px] border border-warn/60 bg-elevated px-2 py-0.5 font-mono text-[11px] text-warn"
-          title="Valid time T_v exceeds Knowledge time T_k; queries still enforce ingested_at <= T_k first."
-        >
-          T_v &gt; T_k
+      {/* Right Readout + T_k Popover Trigger */}
+      <div className="relative flex shrink-0 items-center gap-2">
+        <span className="whitespace-nowrap text-[11px] tabular-nums text-[#F2F4F7] sm:text-[11.5px]">
+          <span className="text-[#8E949E]">Tᵥ: </span>
+          <span className="hidden sm:inline">{formatUtcReadout(tVCutoff || tVMax)}</span>
+          <span className="sm:hidden">
+            {formatUtcReadout(tVCutoff || tVMax).slice(11)}
+          </span>
         </span>
-      )}
+
+        <button
+          ref={tkBtnRef}
+          type="button"
+          aria-expanded={tkOpen}
+          aria-haspopup="dialog"
+          onClick={() => setTkOpen((v) => !v)}
+          title={
+            lookaheadFlag
+              ? "Valid time exceeds Knowledge time; queries enforce ingested_at <= T_k first."
+              : "Adjust Knowledge time T_k independently"
+          }
+          className={`ml-1.5 mr-0.5 flex h-[24px] shrink-0 items-center gap-1 rounded-[6px] border px-2 text-[10.5px] font-medium tabular-nums transition-colors ${
+            lookaheadFlag || tkOpen
+              ? "border-[rgba(217,168,91,0.55)] bg-[rgba(217,168,91,0.16)] text-[#E6BE7A]"
+              : "border-[rgba(255,255,255,0.10)] bg-[rgba(255,255,255,0.03)] text-[#8E949E] hover:border-[rgba(255,255,255,0.20)] hover:text-[#F2F4F7]"
+          }`}
+        >
+          <span>Tₖ</span>
+        </button>
+
+        {tkOpen && (
+          <div
+            ref={tkPopoverRef}
+            role="dialog"
+            aria-label="Knowledge time T_k controls"
+            className="neton-glass-popover absolute bottom-[40px] right-0 z-40 w-[268px] rounded-[12px] p-3.5 text-[#F2F4F7]"
+          >
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="text-[11.5px] font-medium text-[#F2F4F7]">
+                Knowledge Time (Tₖ)
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setPlaying(false);
+                  if (!liveMode) onToggleLive();
+                  else onChangeTK(new Date(kMaxMs).toISOString());
+                  setTkOpen(false);
+                }}
+                className="rounded-full border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.04)] px-2 py-0.5 text-[10.5px] font-medium text-[#4CC38A] transition-colors hover:bg-[rgba(255,255,255,0.09)]"
+              >
+                Live
+              </button>
+            </div>
+
+            <div className="relative flex h-[22px] items-center">
+              <div className="absolute inset-x-0 h-[2px] rounded-full bg-[rgba(255,255,255,0.12)]">
+                <div
+                  className="h-full rounded-full"
+                  style={{
+                    width: `${kPct}%`,
+                    backgroundColor: "#D9A85B",
+                  }}
+                />
+              </div>
+              <input
+                type="range"
+                min={kMinMs}
+                max={kMaxMs}
+                step={1000}
+                value={kCutoffMs}
+                onChange={(e) => {
+                  setPlaying(false);
+                  onChangeTK(new Date(Number(e.target.value)).toISOString());
+                }}
+                aria-label="Knowledge time T_k scrubber"
+                className="neton-timeline-range relative z-10 h-[22px] w-full"
+              />
+            </div>
+
+            <div className="mt-1.5 flex items-center justify-between text-[10.5px] tabular-nums text-[#8E949E]">
+              <span>Cutoff</span>
+              <span className="text-[#F2F4F7]">
+                {formatUtcReadout(tKCutoff || tKMax)}
+              </span>
+            </div>
+
+            {lookaheadFlag && (
+              <div className="mt-2 rounded-[6px] border border-[rgba(217,168,91,0.35)] bg-[rgba(217,168,91,0.10)] px-2 py-1 text-[10.5px] leading-snug text-[#E6BE7A]">
+                Tᵥ &gt; Tₖ active — bitemporal filter enforces ingested_at ≤ Tₖ first.
+              </div>
+            )}
+          </div>
+        )}
+      </div>
     </footer>
   );
 }

@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import type * as CesiumTypes from "cesium";
-import { ATLAS_CATEGORY_META, ATLAS_CHANNEL_META } from "@/lib/corridors";
+import { ATLAS_CATEGORY_META } from "@/lib/corridors";
 import { computeSubsolarPoint, computeTerminatorAlpha } from "@/lib/solar_math";
 import type {
   AtlasCategory,
   AtlasChannel,
+  AtlasEdge,
   AtlasRoi,
   GlobalAtlasPayload,
   GlobeProjectionMode,
@@ -15,23 +16,72 @@ import type {
   SubseaCablesPayload,
 } from "@/lib/types";
 import type { AtlasShockResult } from "@/lib/whatif_math";
-import { compactRoiMapLabel, GLOBE_THEME } from "./globe_theme";
-import { buildGreatCircleArc, buildWaypointArc } from "./orbital_math";
+import { GLOBE_THEME } from "./globe_theme";
+import { buildGreatCircleArc, buildWaypointArc, haversineKm } from "./orbital_math";
 
 interface RoiPointMeta {
   p: CesiumTypes.PointPrimitive;
-  l: CesiumTypes.Label;
   pos: CesiumTypes.Cartesian3;
-  priority: number;
-  text: string;
-  labelAccepted: boolean;
 }
 
-interface LabelBox {
-  left: number;
-  right: number;
-  top: number;
-  bottom: number;
+const STRATEGIC_CHOKEPOINT_RE =
+  /(hormuz|suez|gibraltar|bab[\s_-]*el[\s_-]*mandeb|malacca|singapore|ras[\s_-]*tanura)/i;
+
+const CRITICAL_CORRIDOR_RE =
+  /(bab[\s_-]*el[\s_-]*mandeb|suez|red[\s_-]*sea|kharg|abqaiq|ras[\s_-]*laffan|fujairah|yanbu|basra)/i;
+
+function isStrategicChokepoint(roi: AtlasRoi): boolean {
+  return STRATEGIC_CHOKEPOINT_RE.test(roi.roi_id) || STRATEGIC_CHOKEPOINT_RE.test(roi.name);
+}
+
+function isCriticalCorridor(roi: AtlasRoi): boolean {
+  return CRITICAL_CORRIDOR_RE.test(roi.roi_id) || CRITICAL_CORRIDOR_RE.test(roi.name);
+}
+
+function resolveHarmonicArcColor(
+  edge: AtlasEdge,
+  src: AtlasRoi,
+  dst: AtlasRoi,
+  isTrunk: boolean,
+  distKm: number,
+): string {
+  const palette = GLOBE_THEME.arcPalette;
+  // Coral-red: regulatory access OR high-risk Red Sea / Bab el-Mandeb / Gulf corridor links
+  if (
+    edge.channel === "regulatory_access" ||
+    (edge.mode === "maritime" && isCriticalCorridor(src) && isCriticalCorridor(dst)) ||
+    (isTrunk && (src.category === "chokepoint" && dst.category === "energy"))
+  ) {
+    return palette.criticalDisruption;
+  }
+  // Amber-gold: strategic intercontinental chokepoint trunks & input_cost
+  if (
+    edge.channel === "input_cost" ||
+    (isTrunk && (isStrategicChokepoint(src) || isStrategicChokepoint(dst)))
+  ) {
+    return palette.strategicTrunk;
+  }
+  // Discreet violet: revenue/demand, funding, OR long transoceanic crossings
+  if (
+    edge.channel === "revenue_demand" ||
+    edge.channel === "liquidity_funding" ||
+    distKm > 6_800
+  ) {
+    return palette.demandFunding;
+  }
+  // Emerald-teal: coastal / regional feeders & regional energy/LNG
+  if (
+    !isTrunk &&
+    (edge.mode === "maritime" ||
+      src.category === "energy" ||
+      dst.category === "energy" ||
+      src.category === "minerals" ||
+      dst.category === "minerals")
+  ) {
+    return palette.coastalRegional;
+  }
+  // Contained slate-blue: Europe / Atlantic / Mediterranean / Indian Ocean clusters
+  return palette.europeMed;
 }
 
 export interface UseGlobalAtlasLayersParams {
@@ -45,6 +95,7 @@ export interface UseGlobalAtlasLayersParams {
   animateFlow: boolean;
   showAtlas: boolean;
   showArcs: boolean;
+  showCorridorMesh?: boolean;
   showSubsea: boolean;
   showTerminator: boolean;
   showHazards: boolean;
@@ -61,12 +112,13 @@ export interface UseGlobalAtlasLayersParams {
 }
 
 /**
- * Modular high-performance Cesium layer engine for:
- *  - 320+ Global Atlas ROIs (PointPrimitiveCollection + LabelCollection LOD)
- *  - 290+ Typed Physically-Routed Arcs (oceanic waypoints + geodesic air curves + 1/2-hop focus)
+ * High-performance Cesium layer engine for:
+ *  - 337 Global Atlas ROIs (crisp GPU PointPrimitiveCollection, ZERO permanent labels)
+ *  - 294 Typed Physically-Routed Arcs (oceanic trunk hierarchy + harmonic palette + hover/shock cascade)
+ *  - Optional visual-only Corridor Mesh (proximity links, NEVER mutates atlas.edges)
  *  - 735 TeleGeography Submarine Fiber Optic Cables
- *  - Live USGS Earthquakes (M>=4.0) + NASA EONET natural events with concentric rings
- *  - Real Astronomical Solar Terminator synced to T_v
+ *  - Live USGS Earthquakes (M>=4.0) + NASA EONET natural events
+ *  - Real Astronomical Solar Terminator synced to T_v (bucketed >= 60s, double-buffered)
  *  - Active What-If Shock wave propagation rings & stressed arcs
  *  - 3D / 2.5D Columbus / 2D Flat projection morphing
  */
@@ -82,6 +134,7 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
     animateFlow,
     showAtlas,
     showArcs,
+    showCorridorMesh = false,
     showSubsea,
     showTerminator,
     showHazards,
@@ -98,8 +151,8 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
   } = params;
 
   const pointsRef = useRef<CesiumTypes.PointPrimitiveCollection | null>(null);
-  const labelsRef = useRef<CesiumTypes.LabelCollection | null>(null);
   const atlasArcDsRef = useRef<CesiumTypes.CustomDataSource | null>(null);
+  const corridorMeshDsRef = useRef<CesiumTypes.CustomDataSource | null>(null);
   const atlasBboxDsRef = useRef<CesiumTypes.CustomDataSource | null>(null);
   const shockDsRef = useRef<CesiumTypes.CustomDataSource | null>(null);
   const subseaDsRef = useRef<CesiumTypes.CustomDataSource | null>(null);
@@ -107,7 +160,6 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
   const localTermLayerRef = useRef<CesiumTypes.ImageryLayer | null>(null);
   const termBucketRef = useRef<number | null>(null);
   const pointMetaRef = useRef<RoiPointMeta[]>([]);
-  const declutterFnRef = useRef<(() => void) | null>(null);
 
   const visibleRoiSet = useMemo(() => {
     if (!atlas) return new Set<string>();
@@ -133,9 +185,9 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
     return s;
   }, [hazardAlerts]);
 
-  // 1-hop & 2-hop upstream/downstream sets around focused ROI
+  // 1-hop & 2-hop upstream/downstream sets around hovered or focused ROI
   const focusGraph = useMemo(() => {
-    const focusId = hoveredRoiId ?? selectedRoiId;
+    const focusId = hoveredRoiId ?? (arcMode === "focused" ? selectedRoiId : null);
     const up1 = new Set<string>();
     const up2 = new Set<string>();
     const dn1 = new Set<string>();
@@ -146,7 +198,6 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
       return { focusId: null, up1, up2, dn1, dn2, upEdges, dnEdges };
     }
 
-    // 1-hop
     for (const e of atlas.edges) {
       if (e.dst === focusId) {
         up1.add(e.src);
@@ -157,7 +208,6 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
         dnEdges.add(e.edge_id);
       }
     }
-    // 2-hop
     for (const e of atlas.edges) {
       if (up1.has(e.dst) && e.src !== focusId && !up1.has(e.src)) {
         up2.add(e.src);
@@ -170,14 +220,14 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
     }
 
     return { focusId, up1, up2, dn1, dn2, upEdges, dnEdges };
-  }, [atlas, hoveredRoiId, selectedRoiId]);
+  }, [atlas, hoveredRoiId, selectedRoiId, arcMode]);
 
   // 1. Initialize dedicated GPU collections & data sources once when viewer is ready
   useEffect(() => {
     if (!Cesium || !viewer || viewer.isDestroyed()) return;
 
     const points = new Cesium.PointPrimitiveCollection();
-    const labels = new Cesium.LabelCollection({ scene: viewer.scene });
+    const corridorMeshDs = new Cesium.CustomDataSource("neton-corridor-mesh");
     const atlasArcDs = new Cesium.CustomDataSource("neton-atlas-arcs");
     const atlasBboxDs = new Cesium.CustomDataSource("neton-atlas-bbox");
     const shockDs = new Cesium.CustomDataSource("neton-atlas-shock");
@@ -185,15 +235,15 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
     const hazardDs = new Cesium.CustomDataSource("neton-hazards");
 
     viewer.scene.primitives.add(points);
-    viewer.scene.primitives.add(labels);
     void viewer.dataSources.add(subseaDs);
+    void viewer.dataSources.add(corridorMeshDs);
     void viewer.dataSources.add(atlasArcDs);
     void viewer.dataSources.add(atlasBboxDs);
     void viewer.dataSources.add(shockDs);
     void viewer.dataSources.add(hazardDs);
 
     pointsRef.current = points;
-    labelsRef.current = labels;
+    corridorMeshDsRef.current = corridorMeshDs;
     atlasArcDsRef.current = atlasArcDs;
     atlasBboxDsRef.current = atlasBboxDs;
     shockDsRef.current = shockDs;
@@ -203,8 +253,8 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
     return () => {
       if (!viewer.isDestroyed()) {
         viewer.scene.primitives.remove(points);
-        viewer.scene.primitives.remove(labels);
         viewer.dataSources.remove(subseaDs, true);
+        viewer.dataSources.remove(corridorMeshDs, true);
         viewer.dataSources.remove(atlasArcDs, true);
         viewer.dataSources.remove(atlasBboxDs, true);
         viewer.dataSources.remove(shockDs, true);
@@ -214,7 +264,7 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
         }
       }
       pointsRef.current = null;
-      labelsRef.current = null;
+      corridorMeshDsRef.current = null;
       atlasArcDsRef.current = null;
       atlasBboxDsRef.current = null;
       shockDsRef.current = null;
@@ -226,15 +276,13 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
     };
   }, [Cesium, viewer, viewerReadyTick, terminatorLayerRef]);
 
-  // 2. Render 337 Global Atlas ROIs using GPU PointPrimitiveCollection + decluttered LabelCollection
+  // 2. Render 337 Global Atlas ROIs as crisp small luminous dots (ZERO permanent labels)
   useEffect(() => {
     const points = pointsRef.current;
-    const labels = labelsRef.current;
     const bboxDs = atlasBboxDsRef.current;
-    if (!Cesium || !viewer || viewer.isDestroyed() || !points || !labels || !bboxDs) return;
+    if (!Cesium || !viewer || viewer.isDestroyed() || !points || !bboxDs) return;
 
     points.removeAll();
-    labels.removeAll();
     bboxDs.entities.removeAll();
     pointMetaRef.current = [];
 
@@ -244,21 +292,20 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
     }
 
     const shockActive = Boolean(atlasShock);
+    // Only dim unrelated dots when actively hovering, in Focused arc mode, or running a Shock simulation
     const focusActive = Boolean(focusGraph.focusId);
     const is3d = viewer.scene.mode === Cesium.SceneMode.SCENE3D;
     const camPos = viewer.camera.positionWC;
-    const camAlt = viewer.camera.positionCartographic?.height ?? 15_000_000;
+    const camAlt = viewer.camera.positionCartographic?.height ?? 16_200_000;
     const occluder = is3d
       ? new Cesium.EllipsoidalOccluder(viewer.scene.globe.ellipsoid, camPos)
       : null;
-    // Allow tiny relief tolerance only when zoomed very close (< 5 km); enforce real occlusion at orbital altitudes
     const depthDist = camAlt < 5_000 ? Number.POSITIVE_INFINITY : 0;
 
     const catBaseOutline = Cesium.Color.fromCssColorString(GLOBE_THEME.roi.activeChip.outlineColor);
-    const atlasOutline = Cesium.Color.fromCssColorString(GLOBE_THEME.roi.atlas.outlineColor);
+    const atlasOutline = Cesium.Color.fromCssColorString(GLOBE_THEME.roi.atlas.outlineColor).withAlpha(0.55);
     const selectedOutline = Cesium.Color.fromCssColorString(GLOBE_THEME.roi.selected.outlineColor);
     const alertedOutline = Cesium.Color.fromCssColorString(GLOBE_THEME.roi.alerted.outlineColor);
-    const labelOutline = Cesium.Color.fromCssColorString(GLOBE_THEME.labels.outlineColor);
 
     for (const r of atlas.rois) {
       if (!visibleRoiSet.has(r.roi_id)) continue;
@@ -281,9 +328,9 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
         GLOBE_THEME.categories[r.category] ?? ATLAS_CATEGORY_META[r.category].color,
       );
       let color = isActiveChip
-        ? catColor
+        ? catColor.withAlpha(0.95)
         : catColor.withAlpha(GLOBE_THEME.roi.atlas.alpha);
-      let outlineColor = isActiveChip ? catBaseOutline : atlasOutline;
+      let outlineColor = isActiveChip ? catBaseOutline.withAlpha(0.85) : atlasOutline;
       let outlineWidth: number = isActiveChip
         ? GLOBE_THEME.roi.activeChip.outlineWidth
         : GLOBE_THEME.roi.atlas.outlineWidth;
@@ -299,32 +346,36 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
         color = Cesium.Color.fromCssColorString(GLOBE_THEME.roi.shockSeedColor);
         outlineColor = selectedOutline;
         outlineWidth = GLOBE_THEME.roi.selected.outlineWidth;
-        pixelSize = 10.5;
+        pixelSize = 9.5;
       } else if (isShocked) {
         const sev = Math.min(1, Math.abs(shockDelta) / 40);
         color = Cesium.Color.fromCssColorString(
           sev > 0.45 ? GLOBE_THEME.roi.shockHighColor : GLOBE_THEME.roi.shockMedColor,
         );
         outlineColor = catBaseOutline;
-        outlineWidth = 1.6;
-        pixelSize = 6.2 + sev * 3.8;
+        outlineWidth = 1.2;
+        pixelSize = 5.5 + sev * 3.2;
       } else if (shockActive) {
         color = catColor.withAlpha(GLOBE_THEME.roi.dimmedAlpha);
-        outlineWidth = 0.6;
-        pixelSize = 3.4;
+        outlineWidth = 0.4;
+        pixelSize = 2.6;
       } else if (isAlerted) {
         outlineColor = alertedOutline;
         outlineWidth = GLOBE_THEME.roi.alerted.outlineWidth;
         pixelSize = GLOBE_THEME.roi.alerted.pixelSize;
       } else if (focusActive && !inFocusChain && !isSelected && !isHovered) {
         color = catColor.withAlpha(GLOBE_THEME.roi.dimmedAlpha);
-        outlineWidth = 0.6;
+        outlineWidth = 0.4;
       }
 
-      if (isSelected || isHovered) {
+      if (isHovered || (focusActive && isSelected)) {
         outlineColor = selectedOutline;
         outlineWidth = GLOBE_THEME.roi.selected.outlineWidth;
         pixelSize = Math.max(pixelSize, GLOBE_THEME.roi.selected.minPixelSize);
+      } else if (isSelected) {
+        outlineColor = selectedOutline.withAlpha(0.95);
+        outlineWidth = 1.4;
+        pixelSize = Math.max(pixelSize, 6.2);
       }
 
       const pos = Cesium.Cartesian3.fromDegrees(r.lon, r.lat, 0);
@@ -340,58 +391,10 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
         show: visible,
       });
 
-      const baseName = isSelected ? r.name : compactRoiMapLabel(r.name);
-      const labelText = isShocked
-        ? `${baseName} ${shockDelta > 0 ? "+" : ""}${shockDelta}%`
-        : baseName;
+      pointMetaRef.current.push({ p, pos });
 
-      // Priority: selected > hovered > shockSeed > shocked > alerted > ACTIVE_CHIP > importance desc
-      const priority = isSelected
-        ? 1000
-        : isHovered
-          ? 900
-          : isShockSeed
-            ? 800
-            : isShocked
-              ? 700 + Math.min(50, Math.abs(shockDelta))
-              : isAlerted
-                ? 600
-                : isActiveChip
-                  ? 400 + r.importance * 10
-                  : (focusActive && inFocusChain ? 250 : 100) + r.importance * 10;
-
-      const l = labels.add({
-        position: pos,
-        text: labelText,
-        font:
-          isSelected || isHovered || isShockSeed
-            ? GLOBE_THEME.labels.fontSelected
-            : isActiveChip
-              ? GLOBE_THEME.labels.fontActive
-              : GLOBE_THEME.labels.fontAtlas,
-        fillColor:
-          isSelected || isHovered || isShockSeed
-            ? Cesium.Color.fromCssColorString(GLOBE_THEME.labels.fillPrimary)
-            : isShocked
-              ? Cesium.Color.fromCssColorString(GLOBE_THEME.labels.fillShock)
-              : Cesium.Color.fromCssColorString(GLOBE_THEME.labels.fillDefault).withAlpha(
-                  focusActive && !inFocusChain ? 0.18 : 0.94,
-                ),
-        outlineColor: labelOutline,
-        outlineWidth: GLOBE_THEME.labels.outlineWidth,
-        style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-        pixelOffset: new Cesium.Cartesian2(0, GLOBE_THEME.labels.pixelOffsetY),
-        horizontalOrigin: Cesium.HorizontalOrigin.CENTER,
-        verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
-        id: `roi:${r.roi_id}`,
-        disableDepthTestDistance: depthDist,
-        show: false,
-      });
-
-      pointMetaRef.current.push({ p, l, pos, priority, text: labelText, labelAccepted: false });
-
-      // Selected or hovered bbox frame ONLY (keeps global view ultra crisp)
-      if ((isSelected || isHovered) && r.bbox?.length === 4) {
+      // Crisp dashed bbox frame ONLY when hovered or actively zoomed close onto selected ROI
+      if ((isHovered || (isSelected && camAlt < 4_500_000)) && r.bbox?.length === 4) {
         const [w, s, e, n] = r.bbox;
         bboxDs.entities.add({
           id: `atlas_bbox:${r.roi_id}`,
@@ -403,7 +406,7 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
             material: new Cesium.PolylineDashMaterialProperty({
               color: Cesium.Color.fromCssColorString(
                 isSelected ? GLOBE_THEME.roi.bboxSelectedColor : GLOBE_THEME.roi.bboxHoverColor,
-              ).withAlpha(0.85),
+              ).withAlpha(0.82),
               dashLength: 10,
             }),
             clampToGround: true,
@@ -412,7 +415,6 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
       }
     }
 
-    declutterFnRef.current?.();
     viewer.scene.requestRender();
   }, [
     Cesium,
@@ -428,7 +430,7 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
     viewerReadyTick,
   ]);
 
-  // 2b. Fast EllipsoidalOccluder sync on camera drag + greedy AABB label declutter on moveEnd / morphComplete
+  // 2b. Fast EllipsoidalOccluder sync on camera drag / moveEnd / morphComplete
   useEffect(() => {
     if (!Cesium || !viewer || viewer.isDestroyed()) return;
 
@@ -437,14 +439,12 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
       const items = pointMetaRef.current;
       if (!items.length) return;
       const is3d = viewer.scene.mode === Cesium.SceneMode.SCENE3D;
-      const camAlt = viewer.camera.positionCartographic?.height ?? 15_000_000;
+      const camAlt = viewer.camera.positionCartographic?.height ?? 16_200_000;
       const depthDist = camAlt < 5_000 ? Number.POSITIVE_INFINITY : 0;
       if (!is3d) {
         for (const item of items) {
           item.p.show = true;
-          item.l.show = item.labelAccepted;
           item.p.disableDepthTestDistance = depthDist;
-          item.l.disableDepthTestDistance = depthDist;
         }
         return;
       }
@@ -453,102 +453,25 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
         viewer.camera.positionWC,
       );
       for (const item of items) {
-        const vis = occluder.isPointVisible(item.pos);
-        item.p.show = vis;
-        item.l.show = vis && item.labelAccepted;
+        item.p.show = occluder.isPointVisible(item.pos);
         item.p.disableDepthTestDistance = depthDist;
-        item.l.disableDepthTestDistance = depthDist;
       }
     };
 
-    const declutterLabels = () => {
-      if (viewer.isDestroyed()) return;
-      const items = pointMetaRef.current;
-      if (!items.length) return;
-
-      const is3d = viewer.scene.mode === Cesium.SceneMode.SCENE3D;
-      const camAlt = viewer.camera.positionCartographic?.height ?? 15_000_000;
-      const depthDist = camAlt < 5_000 ? Number.POSITIVE_INFINITY : 0;
-      const occluder = is3d
-        ? new Cesium.EllipsoidalOccluder(viewer.scene.globe.ellipsoid, viewer.camera.positionWC)
-        : null;
-
-      const budget =
-        camAlt > 10_000_000
-          ? GLOBE_THEME.labels.maxGlobal
-          : camAlt > 3_000_000
-            ? GLOBE_THEME.labels.maxRegional
-            : GLOBE_THEME.labels.maxLocal;
-
-      const canvasW = viewer.scene.canvas.clientWidth || 1280;
-      const canvasH = viewer.scene.canvas.clientHeight || 720;
-
-      const candidates: Array<{ item: RoiPointMeta; box: LabelBox }> = [];
-      for (const item of items) {
-        item.labelAccepted = false;
-        const vis = occluder ? occluder.isPointVisible(item.pos) : true;
-        item.p.show = vis;
-        item.p.disableDepthTestDistance = depthDist;
-        item.l.disableDepthTestDistance = depthDist;
-        item.l.show = false;
-        if (!vis) continue;
-
-        const winPos = Cesium.SceneTransforms.worldToWindowCoordinates(viewer.scene, item.pos);
-        if (!winPos || !Number.isFinite(winPos.x) || !Number.isFinite(winPos.y)) continue;
-
-        const w = item.text.length * 7.2 + GLOBE_THEME.labels.padX * 2;
-        const h = 16 + GLOBE_THEME.labels.padY * 2;
-        const left = winPos.x - w / 2;
-        const right = winPos.x + w / 2;
-        const bottom = winPos.y + GLOBE_THEME.labels.pixelOffsetY;
-        const top = bottom - h;
-
-        // Avoid floating toolbar (top < 54), attribution/readout (bottom > canvasH - 76), and side edges
-        if (left < 8 || right > canvasW - 8 || top < 54 || bottom > canvasH - 76) continue;
-
-        candidates.push({ item, box: { left, right, top, bottom } });
-      }
-
-      candidates.sort((a, b) => b.item.priority - a.item.priority);
-
-      const accepted: LabelBox[] = [];
-      for (const cand of candidates) {
-        if (accepted.length >= budget) break;
-        const b = cand.box;
-        let overlaps = false;
-        for (let i = 0; i < accepted.length; i++) {
-          const a = accepted[i];
-          if (!(b.right <= a.left || b.left >= a.right || b.bottom <= a.top || b.top >= a.bottom)) {
-            overlaps = true;
-            break;
-          }
-        }
-        if (overlaps) continue;
-        accepted.push(b);
-        cand.item.labelAccepted = true;
-        cand.item.l.show = true;
-      }
-
-      viewer.scene.requestRender();
-    };
-
-    declutterFnRef.current = declutterLabels;
-    declutterLabels();
-
+    updateOcclusion();
     viewer.camera.changed.addEventListener(updateOcclusion);
-    viewer.camera.moveEnd.addEventListener(declutterLabels);
-    viewer.scene.morphComplete.addEventListener(declutterLabels);
+    viewer.camera.moveEnd.addEventListener(updateOcclusion);
+    viewer.scene.morphComplete.addEventListener(updateOcclusion);
     return () => {
-      declutterFnRef.current = null;
       if (!viewer.isDestroyed()) {
         viewer.camera.changed.removeEventListener(updateOcclusion);
-        viewer.camera.moveEnd.removeEventListener(declutterLabels);
-        viewer.scene.morphComplete.removeEventListener(declutterLabels);
+        viewer.camera.moveEnd.removeEventListener(updateOcclusion);
+        viewer.scene.morphComplete.removeEventListener(updateOcclusion);
       }
     };
   }, [Cesium, viewer, viewerReadyTick]);
 
-  // 3. Render 290+ Typed Physically-Routed Arcs (oceanic waypoints + geodesic curves + 1/2-hop focus)
+  // 3. Render all 294 typed physically-routed arcs with trunk hierarchy & hover/shock cascade
   useEffect(() => {
     const arcDs = atlasArcDsRef.current;
     if (!Cesium || !viewer || viewer.isDestroyed() || !arcDs) return;
@@ -559,9 +482,11 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
       return;
     }
 
-    const focusId = focusGraph.focusId;
     const shockActive = Boolean(atlasShock);
-    const hasFilterFocus = Boolean(focusId) && (arcMode === "focused" || Boolean(hoveredRoiId) || Boolean(selectedRoiId));
+    // Keep ALL 294 arcs glowing harmoniously on initial load (even with selectedRoiId populated for right card);
+    // dim unrelated arcs ONLY when hovering a node, selecting Focused mode, or running a Shock wave.
+    const isFocusDimmingActive =
+      Boolean(hoveredRoiId) || (arcMode === "focused" && Boolean(focusGraph.focusId));
 
     arcDs.entities.suspendEvents();
     try {
@@ -578,14 +503,25 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
         const inFocusedChain = isUp || isDn;
         const shockFlow = atlasShock?.edgeStressById[edge.edge_id] ?? 0;
 
-        if (arcMode === "focused" && focusId && !inFocusedChain && !shockActive) {
+        if (arcMode === "focused" && focusGraph.focusId && !inFocusedChain && !shockActive) {
           continue;
         }
 
-        const chMeta = ATLAS_CHANNEL_META[edge.channel];
-        let hex: string = GLOBE_THEME.channels[edge.channel] ?? chMeta.color;
-        let alpha: number = GLOBE_THEME.arcs.restAlpha;
-        let width: number = GLOBE_THEME.arcs.restWidthBase + edge.weight * GLOBE_THEME.arcs.restWidthScale;
+        const hasMaritimeWaypoints =
+          edge.mode === "maritime" && Array.isArray(edge.waypoints) && edge.waypoints.length >= 2;
+        const distKm = haversineKm(src.lat, src.lon, dst.lat, dst.lon);
+        const isTrunk = hasMaritimeWaypoints || distKm > 3000;
+        const wNorm = Math.max(0, Math.min(1, Number.isFinite(edge.weight) ? edge.weight : 0.5));
+
+        let hex = resolveHarmonicArcColor(edge, src, dst, isTrunk, distKm);
+        let alpha = isTrunk
+          ? GLOBE_THEME.arcs.trunkAlphaMin +
+            wNorm * (GLOBE_THEME.arcs.trunkAlphaMax - GLOBE_THEME.arcs.trunkAlphaMin)
+          : GLOBE_THEME.arcs.regionalAlphaMin +
+            wNorm * (GLOBE_THEME.arcs.regionalAlphaMax - GLOBE_THEME.arcs.regionalAlphaMin);
+        let width = isTrunk
+          ? GLOBE_THEME.arcs.trunkWidthBase + wNorm * GLOBE_THEME.arcs.trunkWidthScale
+          : GLOBE_THEME.arcs.regionalWidthBase + wNorm * GLOBE_THEME.arcs.regionalWidthScale;
 
         if (shockActive) {
           if (shockFlow > 0.01) {
@@ -593,31 +529,30 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
               shockFlow > 0.25
                 ? GLOBE_THEME.arcs.shockHighColor
                 : GLOBE_THEME.arcs.shockMedColor;
-            alpha = Math.min(0.95, 0.55 + shockFlow * 0.45);
+            alpha = Math.min(0.96, 0.55 + shockFlow * 0.45);
             width = GLOBE_THEME.arcs.shockWidthBase + shockFlow * GLOBE_THEME.arcs.shockWidthScale;
           } else {
-            alpha = GLOBE_THEME.arcs.dimmedAlpha;
+            alpha = alpha * GLOBE_THEME.arcs.dimmedMultiplier;
             width = GLOBE_THEME.arcs.dimmedWidth;
           }
-        } else if (hasFilterFocus) {
+        } else if (isFocusDimmingActive) {
           if (isUp) {
             hex = GLOBE_THEME.arcs.upstreamColor;
             alpha = GLOBE_THEME.arcs.focusAlpha;
-            width = GLOBE_THEME.arcs.focusWidthBase + edge.weight * GLOBE_THEME.arcs.focusWidthScale;
+            width = GLOBE_THEME.arcs.focusWidthBase + wNorm * GLOBE_THEME.arcs.focusWidthScale;
           } else if (isDn) {
             hex = GLOBE_THEME.arcs.downstreamColor;
             alpha = GLOBE_THEME.arcs.focusAlpha;
-            width = GLOBE_THEME.arcs.focusWidthBase + edge.weight * GLOBE_THEME.arcs.focusWidthScale;
+            width = GLOBE_THEME.arcs.focusWidthBase + wNorm * GLOBE_THEME.arcs.focusWidthScale;
           } else {
-            alpha = GLOBE_THEME.arcs.dimmedAlpha;
+            alpha = alpha * GLOBE_THEME.arcs.dimmedMultiplier;
             width = GLOBE_THEME.arcs.dimmedWidth;
           }
         }
 
-        const segments =
-          edge.mode === "maritime" && Array.isArray(edge.waypoints) && edge.waypoints.length >= 2
-            ? buildWaypointArc(edge.waypoints, 18_000)
-            : buildGreatCircleArc(src.lat, src.lon, dst.lat, dst.lon, 28);
+        const segments = hasMaritimeWaypoints
+          ? buildWaypointArc(edge.waypoints!, 12_000)
+          : buildGreatCircleArc(src.lat, src.lon, dst.lat, dst.lon, isTrunk ? 48 : 32);
 
         if (segments.length === 0) continue;
         const baseColor = Cesium.Color.fromCssColorString(hex).withAlpha(alpha);
@@ -664,11 +599,79 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
     visibleRoiSet,
     roiById,
     focusGraph,
-    selectedRoiId,
     hoveredRoiId,
     atlasShock,
     viewerReadyTick,
   ]);
+
+  // 3b. Optional visual-only Corridor Mesh (nearest same-sector ROIs < 1,600 km, max 2 links per ROI)
+  // Strictly isolated inside neton-corridor-mesh; NEVER added to atlas.edges or Leontief math.
+  useEffect(() => {
+    const meshDs = corridorMeshDsRef.current;
+    if (!Cesium || !viewer || viewer.isDestroyed() || !meshDs) return;
+
+    meshDs.entities.removeAll();
+    if (!showCorridorMesh || !showAtlas || !atlas) {
+      viewer.scene.requestRender();
+      return;
+    }
+
+    const visibleRois = atlas.rois.filter((r) => visibleRoiSet.has(r.roi_id));
+    const byCategory = new Map<AtlasCategory, AtlasRoi[]>();
+    for (const r of visibleRois) {
+      const list = byCategory.get(r.category) ?? [];
+      list.push(r);
+      byCategory.set(r.category, list);
+    }
+
+    const meshColor = Cesium.Color.fromCssColorString(GLOBE_THEME.arcs.meshColor).withAlpha(
+      GLOBE_THEME.arcs.meshAlpha,
+    );
+    const addedPairs = new Set<string>();
+
+    meshDs.entities.suspendEvents();
+    try {
+      for (const group of byCategory.values()) {
+        for (let i = 0; i < group.length; i++) {
+          const a = group[i];
+          const candidates: Array<{ b: AtlasRoi; d: number }> = [];
+          for (let j = 0; j < group.length; j++) {
+            if (i === j) continue;
+            const b = group[j];
+            if (Math.abs(a.lat - b.lat) > 16) continue;
+            const d = haversineKm(a.lat, a.lon, b.lat, b.lon);
+            if (d > 0 && d < 1_600) {
+              candidates.push({ b, d });
+            }
+          }
+          candidates.sort((x, y) => x.d - y.d);
+          for (const { b } of candidates.slice(0, 2)) {
+            const pairKey = a.roi_id < b.roi_id ? `${a.roi_id}|${b.roi_id}` : `${b.roi_id}|${a.roi_id}`;
+            if (addedPairs.has(pairKey)) continue;
+            addedPairs.add(pairKey);
+
+            const segments = buildGreatCircleArc(a.lat, a.lon, b.lat, b.lon, 14);
+            segments.forEach((seg, si) => {
+              const flat: number[] = [];
+              for (const p of seg) flat.push(p.lon, p.lat, p.altMeters * 0.6);
+              meshDs.entities.add({
+                id: `mesh:${pairKey}:${si}`,
+                polyline: {
+                  positions: Cesium.Cartesian3.fromDegreesArrayHeights(flat),
+                  width: GLOBE_THEME.arcs.meshWidth,
+                  material: meshColor,
+                  arcType: Cesium.ArcType.NONE,
+                },
+              });
+            });
+          }
+        }
+      }
+    } finally {
+      meshDs.entities.resumeEvents();
+    }
+    viewer.scene.requestRender();
+  }, [Cesium, viewer, atlas, showAtlas, showCorridorMesh, visibleRoiSet, viewerReadyTick]);
 
   // 4. What-If Shock wave concentric rings (Hop 1 -> Hop 2 -> Hop 3)
   useEffect(() => {
@@ -685,7 +688,6 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
     try {
       const seed = roiById.get(atlasShock.shockRoiId);
       if (seed) {
-        // Multi-ring epicenter wave
         const seedColor = Cesium.Color.fromCssColorString(GLOBE_THEME.roi.shockSeedColor);
         for (const [mult, alpha] of [
           [1, 0.82],
@@ -739,7 +741,7 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
     viewer.scene.requestRender();
   }, [Cesium, viewer, atlasShock, atlas, roiById, viewerReadyTick]);
 
-  // 5. TeleGeography Submarine Fiber Optic Cables (735 real cables, key `K`)
+  // 5. TeleGeography Submarine Fiber Optic Cables (735 real cables)
   useEffect(() => {
     const subseaDs = subseaDsRef.current;
     if (!Cesium || !viewer || viewer.isDestroyed() || !subseaDs) return;
@@ -765,7 +767,6 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
           const lon = Number(pt[0]);
           const lat = Number(pt[1]);
           if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
-          // Break at antimeridian
           if (prevLon !== null && Math.abs(lon - prevLon) > 180) {
             if (flat.length >= 4) {
               const segId = `${id}:am_${segCounter++}`;
@@ -885,7 +886,6 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
             });
           }
         } else {
-          // NASA EONET natural event
           const isFire = ev.kind === "wildfires";
           const isVolc = ev.kind === "volcanoes";
           const colorHex = isVolc
@@ -953,7 +953,6 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
     const img = ctx.createImageData(width, height);
     const data = img.data;
     for (let y = 0; y < height; y++) {
-      // Top row = +90°N, bottom row = -90°S
       const latDeg = 90 - ((y + 0.5) / height) * 180;
       const latRad = latDeg * DEG2RAD;
       const sinLat = Math.sin(latRad);

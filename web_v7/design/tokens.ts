@@ -1,68 +1,76 @@
 /**
- * Centralized UI design tokens for Neton v7 — "Cartographic Slate Observatory".
- * Single source of truth mirrored by CSS custom properties in app/globals.css
- * and Tailwind colors in tailwind.config.ts.
- *
- * All text tokens verified >= 4.93:1 against sunken (#0A0C0F), canvas (#0E1115),
- * surface (#14181E), and elevated (#1B2028) surfaces (WCAG 1.4.3 AA).
- * Control borders verified >= 3.06:1 against surface/canvas (WCAG 1.4.11).
+ * Centralized design tokens for Neton v7 — Black Smoked Glassmorphism over deep space.
+ * STRICT RULE: Zero blue, cyan, teal, or purple anywhere in UI chrome.
+ * Color lives ONLY on: (1) Earth & real satellite imagery, (2) globe network arcs/nodes,
+ * and (3) minimal semantic KPI/status accents (#4CC38A, #D9A85B, #D66862).
  */
 
 export const NETON_PALETTE = {
-  // Neutral matte graphite-slate surfaces
-  sunken: "#0A0C0F",
-  canvas: "#0E1115",
-  surface: "#14181E",
-  elevated: "#1B2028",
+  // Deep space void
+  void: "#050709",
+  voidHigh: "#0A0D10",
 
-  // Structural & interactive rules
-  borderSubtle: "#1F252E",
-  borderRule: "#2B333F",
-  borderCtrl: "#5B6676",
-  borderCtrlHover: "#6D798B",
+  // Black smoked translucent glass surfaces (never milky gray)
+  glassBg: "rgba(6, 8, 10, 0.78)",
+  glassBgPopover: "rgba(7, 9, 12, 0.88)",
+  innerSurface: "rgba(255, 255, 255, 0.03)",
+  innerSurfaceHover: "rgba(255, 255, 255, 0.06)",
+  searchBg: "rgba(255, 255, 255, 0.035)",
 
-  // Typography inks (all >= 4.93:1 on elevated)
-  inkPrimary: "#E8ECF1",
-  inkSecondary: "#B1BAC6",
-  inkMuted: "#8C96A5",
-  inkSubtle: "#838E9E",
+  // Neutral hairline borders
+  borderOuter: "rgba(255, 255, 255, 0.13)",
+  borderTopHighlight: "rgba(255, 255, 255, 0.24)",
+  borderInner: "rgba(255, 255, 255, 0.08)",
+  borderDivider: "rgba(255, 255, 255, 0.13)",
 
-  // Semantic accents (desaturated, non-neon)
-  accent: "#74A6CF",
-  focusRing: "#7EB2DC",
-  ok: "#74AE82",
-  warn: "#CFA45E",
-  crit: "#D4726A",
+  // Monochrome UI inks
+  inkPrimary: "#F2F4F7",
+  inkSecondary: "#8E949E",
+  inkMuted: "#5F6670",
+
+  // Semantic accents ONLY for metrics, sparkline, and LIVE status
+  ok: "#4CC38A",
+  warn: "#D9A85B",
+  warnSoft: "#E6BE7A",
+  crit: "#D66862",
+
+  // Solid inverted primary button / active rail slot
+  primaryBg: "#FFFFFF",
+  primaryBgHover: "#E8EAED",
+  primaryInk: "#0B0D0F",
+
+  // Active pill (S2/S1/IR sensor selector)
+  sensorActiveBg: "rgba(217, 168, 91, 0.16)",
+  sensorActiveBorder: "rgba(217, 168, 91, 0.55)",
+  sensorActiveInk: "#E6BE7A",
 } as const;
 
+// Data-only globe connection palettes (never used for UI chrome)
 export const NETON_CATEGORY_COLORS = {
-  chokepoint: "#CF7268",
-  port: "#6E9EC4",
-  semiconductor: "#9E8CB0",
-  energy: "#C99D5B",
-  minerals: "#64A19E",
-  ai_power_space: "#73A682",
+  chokepoint: "#E06C5E",
+  port: "#4DA6E8",
+  semiconductor: "#9A7FD1",
+  energy: "#E5B869",
+  minerals: "#49C596",
+  ai_power_space: "#4DA6E8",
 } as const;
 
 export const NETON_CHANNEL_COLORS = {
-  supply_volume: "#6E9EC4",
-  input_cost: "#C99D5B",
-  revenue_demand: "#73A682",
-  regulatory_access: "#CF7268",
-  liquidity_funding: "#9E8CB0",
+  supply_volume: "#4DA6E8",
+  input_cost: "#E5B869",
+  revenue_demand: "#9A7FD1",
+  regulatory_access: "#E06C5E",
+  liquidity_funding: "#9A7FD1",
 } as const;
 
 export const NETON_LAYOUT = {
-  topBarHeightPx: 44,
-  bottomTimelineHeightPx: 48,
-  leftRailWidthPx: 280,
-  rightDrawerWidthPx: 432,
-  rightDrawerWidthWidePx: 460,
-} as const;
-
-export const NETON_TYPE = {
-  titleRem: "1rem", // 16px
-  sectionRem: "0.8125rem", // 13px
-  bodyRem: "0.75rem", // 12px
-  metaRem: "0.6875rem", // 11px — strict readable floor
+  topBarTopPx: 16,
+  topBarInsetPx: 20,
+  topBarHeightPx: 52,
+  leftRailWidthPx: 52,
+  leftRailInsetPx: 20,
+  rightCardWidthPx: 300,
+  rightCardInsetPx: 20,
+  timelineBottomPx: 18,
+  timelineHeightPx: 46,
 } as const;

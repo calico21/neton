@@ -29,6 +29,7 @@ import { GLOBE_THEME } from "./globe_theme";
 import {
   buildGreatCircleArc,
   compileSatRecs,
+  computeFootprintCorners,
   computeOrbitTracks,
   computeSatelliteTelemetry,
   EDGE_CHANNEL_COLORS,
@@ -40,7 +41,6 @@ import {
   LAYER_STYLE,
   normalizePolygonRing,
   propagateGeodetic,
-  SENSOR_COLORS,
   type SatRecEntry,
 } from "./orbital_math";
 import { getSatelliteIconDataUrl } from "./satellite_icons";
@@ -166,6 +166,10 @@ export interface OrbitalGlobeProps {
   showSubsea?: boolean;
   showTerminator?: boolean;
   showHazards?: boolean;
+  showAllSatellites?: boolean;
+  showCorridorMesh?: boolean;
+  hideChromeReadouts?: boolean;
+  onTileStatsChange?: (stats: { loading: number; ok: number; err: number; avgMs: number }) => void;
   subsea?: SubseaCablesPayload | null;
   hazards?: HazardsPayload | null;
   hazardAlerts?: HazardRoiAlert[];
@@ -192,8 +196,9 @@ interface SatDynamicState {
   entry: SatRecEntry;
   prevPos: CesiumTypes.Cartesian3;
   nextPos: CesiumTypes.Cartesian3;
-  prevGround: CesiumTypes.Cartesian3;
-  nextGround: CesiumTypes.Cartesian3;
+  prevCorners: CesiumTypes.Cartesian3[];
+  nextCorners: CesiumTypes.Cartesian3[];
+  halfFootprintM: number;
   prevPerfMs: number;
   nextPerfMs: number;
   altMeters: number;
@@ -205,9 +210,10 @@ interface CameraReadout {
   altMeters: number;
 }
 
-const DEFAULT_CAMERA = { lon: 28, lat: 24, altMeters: 15_800_000 };
+const DEFAULT_CAMERA = { lon: 32, lat: 24, altMeters: 24_800_000 };
 const SAT_TICK_MS = 650;
 const ORBIT_REFRESH_MS = 18_000;
+const MAX_DECLUTTERED_SATS = 8;
 const SUPPORTED_LIVE_LAYERS = ["portwatch", "adsb", "asam", "firms"] as const;
 
 function parseSimBaseMs(simTimeIso?: string | null): number {
@@ -303,6 +309,10 @@ export function OrbitalGlobe({
   showSubsea = false,
   showTerminator = false,
   showHazards = true,
+  showAllSatellites = false,
+  showCorridorMesh = false,
+  hideChromeReadouts = true,
+  onTileStatsChange,
   subsea = null,
   hazards = null,
   hazardAlerts = [],
@@ -482,10 +492,16 @@ export function OrbitalGlobe({
   const onSelectSatRef = useRef(onSelectSatellite);
   const onMosaicStatsRef = useRef(onMosaicStats);
   const onGibsStatusRef = useRef(onGibsStatus);
+  const onTileStatsChangeRef = useRef(onTileStatsChange);
   onSelectRoiRef.current = onSelectRoi;
   onSelectSatRef.current = onSelectSatellite;
   onMosaicStatsRef.current = onMosaicStats;
   onGibsStatusRef.current = onGibsStatus;
+  onTileStatsChangeRef.current = onTileStatsChange;
+
+  useEffect(() => {
+    onTileStatsChangeRef.current?.(tileStats);
+  }, [tileStats]);
 
   const [viewerReadyTick, setViewerReadyTick] = useState(0);
   const [webglError, setWebglError] = useState<string | null>(null);
@@ -496,8 +512,54 @@ export function OrbitalGlobe({
   const [activeLayerTooltip, setActiveLayerTooltip] = useState<ActiveLayerTooltip | null>(null);
 
   const compiledSats = useMemo(() => compileSatRecs(tles), [tles]);
-  const compiledSatsRef = useRef<SatRecEntry[]>(compiledSats);
-  compiledSatsRef.current = compiledSats;
+  const visibleSats = useMemo(() => {
+    if (showAllSatellites || compiledSats.length <= MAX_DECLUTTERED_SATS) {
+      return compiledSats;
+    }
+    const chosen = new Map<number, SatRecEntry>();
+    for (const s of compiledSats) {
+      if (s.record.norad_id === selectedNoradId || s.record.norad_id === trackSatNoradId) {
+        chosen.set(s.record.norad_id, s);
+      }
+    }
+    const isPriorityEo = (s: SatRecEntry) =>
+      /^SENTINEL[- ]?[12]|^LANDSAT/i.test(s.record.name);
+    const primary = compiledSats.filter(
+      (s) => isPriorityEo(s) && !chosen.has(s.record.norad_id),
+    );
+    const secondary = compiledSats.filter(
+      (s) => !isPriorityEo(s) && !chosen.has(s.record.norad_id),
+    );
+
+    // Reserve slots for primary S1/S2/Landsat plus balanced spread across remaining EO missions
+    const pickEvenly = (pool: SatRecEntry[], maxCount: number) => {
+      if (maxCount <= 0 || pool.length === 0) return;
+      if (pool.length <= maxCount) {
+        for (const s of pool) chosen.set(s.record.norad_id, s);
+        return;
+      }
+      const step = pool.length / maxCount;
+      for (let i = 0; i < maxCount; i++) {
+        const s = pool[Math.floor(i * step)];
+        if (s) chosen.set(s.record.norad_id, s);
+      }
+    };
+
+    const remainingSlots = Math.max(0, MAX_DECLUTTERED_SATS - chosen.size);
+    const primaryBudget = Math.min(primary.length, Math.max(1, Math.min(6, remainingSlots)));
+    pickEvenly(primary, primaryBudget);
+    pickEvenly(secondary, Math.max(0, MAX_DECLUTTERED_SATS - chosen.size));
+    if (chosen.size < MAX_DECLUTTERED_SATS) {
+      for (const s of primary) {
+        if (chosen.size >= MAX_DECLUTTERED_SATS) break;
+        chosen.set(s.record.norad_id, s);
+      }
+    }
+    return Array.from(chosen.values()).slice(0, MAX_DECLUTTERED_SATS);
+  }, [compiledSats, showAllSatellites, selectedNoradId, trackSatNoradId]);
+
+  const visibleSatsRef = useRef<SatRecEntry[]>(visibleSats);
+  visibleSatsRef.current = visibleSats;
 
   const selectedNoradRef = useRef<number | null>(selectedNoradId);
   selectedNoradRef.current = selectedNoradId;
@@ -692,6 +754,7 @@ export function OrbitalGlobe({
           brightness: GLOBE_THEME.basemap.esri.brightness,
           contrast: GLOBE_THEME.basemap.esri.contrast,
           saturation: GLOBE_THEME.basemap.esri.saturation,
+          gamma: GLOBE_THEME.basemap.esri.gamma,
         });
         esriLayerRef.current = satelliteImagery;
 
@@ -714,25 +777,18 @@ export function OrbitalGlobe({
           contextOptions: {
             webgl: {
               antialias: true,
-              alpha: false,
+              alpha: true,
               powerPreference: "high-performance",
             },
           },
         });
 
-        // Subtle geographic boundaries & place labels always pinned ABOVE projected chips
-        const labelLayer = viewer.imageryLayers.addImageryProvider(
-          new Cesium.UrlTemplateImageryProvider({
-            url: "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
-            maximumLevel: 16,
-            credit: "Esri Reference",
-          }),
-        );
-        labelLayer.alpha = GLOBE_THEME.basemap.labels.defaultAlpha;
-        labelLayerRef.current = labelLayer;
+        // Esri Reference labels layer DISABLED completely (zero extra requests, zero fixed text on Earth)
+        labelLayerRef.current = null;
 
         const scene = viewer.scene;
-        scene.backgroundColor = Cesium.Color.fromCssColorString(GLOBE_THEME.scene.backgroundColor);
+        scene.skyBox = undefined as unknown as CesiumTypes.SkyBox;
+        scene.backgroundColor = Cesium.Color.TRANSPARENT;
         scene.globe.baseColor = Cesium.Color.fromCssColorString(GLOBE_THEME.scene.globeBaseColor);
         scene.globe.enableLighting = false;
         scene.globe.translucency.enabled = false;
@@ -771,7 +827,7 @@ export function OrbitalGlobe({
         const satDs = new Cesium.CustomDataSource("neton-satellites");
         const measureDs = new Cesium.CustomDataSource("neton-measure");
 
-        coastDs.show = false;
+        coastDs.show = true;
         await viewer.dataSources.add(coastDs);
         await viewer.dataSources.add(arcDs);
         await viewer.dataSources.add(visionDs);
@@ -787,7 +843,9 @@ export function OrbitalGlobe({
           .then((r) => (r.ok ? r.json() : null))
           .then((geojson: { features?: Array<{ geometry?: { type?: string; coordinates?: unknown } }> } | null) => {
             if (disposed || !geojson?.features || !viewer || viewer.isDestroyed()) return;
-            const coastColor = Cesium.Color.fromCssColorString(GLOBE_THEME.basemap.coastlines.color);
+            const coastColor = Cesium.Color.fromCssColorString(
+              GLOBE_THEME.basemap.coastlines.color,
+            ).withAlpha(GLOBE_THEME.basemap.coastlines.alpha);
             coastDs.entities.suspendEvents();
             try {
               const addLine = (coords: unknown, idx: string) => {
@@ -1210,7 +1268,7 @@ export function OrbitalGlobe({
     const gibsSpec = modeSpec.gibs;
     const showGlobal =
       Boolean(gibsSpec) &&
-      (imagerySource === "gibs" || (imagerySource === "auto" && enabledLayers.gibs !== false));
+      (imagerySource === "gibs" || (imagerySource === "auto" && enabledLayers.gibs === true));
 
     const clearGibsLayers = () => {
       for (const layer of gibsLayersRef.current) {
@@ -1712,7 +1770,7 @@ export function OrbitalGlobe({
       }
     }
     if (coastDsRef.current) {
-      coastDsRef.current.show = imagerySource !== "auto" && imagerySource !== "esri";
+      coastDsRef.current.show = true;
     }
     viewer.scene.requestRender();
   }, [imagerySource, globalSwipe, compareSource, viewerReadyTick]);
@@ -2249,54 +2307,104 @@ export function OrbitalGlobe({
 
       const centerDate = new Date(simMs);
       const selectedId = selectedNoradRef.current;
+      const orbitColor = Cesium.Color.fromCssColorString(GLOBE_THEME.orbits.color);
+      const isAllMode = Boolean(showAllSatellites);
+      // Short continuous gradient trails (ZERO barbed-wire dashes!)
+      const pastMin = isAllMode ? 16 : GLOBE_THEME.orbits.pastMinutes;
+      const futMin = isAllMode ? 22 : GLOBE_THEME.orbits.futureMinutes;
+      const stepMin = isAllMode ? 2.5 : 1.5;
+
+      const addFadingTrail = (
+        idPrefix: string,
+        seg: Array<{ lon: number; lat: number; altMeters: number }>,
+        width: number,
+        nearAlpha: number,
+        farAlpha: number,
+        isPast: boolean,
+      ) => {
+        if (seg.length < 2) return;
+        const n = seg.length - 1;
+        // Group into 6 smooth continuous alpha-ramped sub-segments for crisp zero-moiré fade
+        const buckets = Math.min(6, n);
+        for (let b = 0; b < buckets; b++) {
+          const i0 = Math.floor((b * n) / buckets);
+          const i1 = Math.min(n, Math.floor(((b + 1) * n) / buckets));
+          if (i1 <= i0) continue;
+          const mid = (b + 0.5) / buckets; // 0..1 along array
+          // Past runs oldest -> newest (satellite at end); Future runs satellite -> forward
+          const tNear = isPast ? mid : 1 - mid;
+          const a = farAlpha + (nearAlpha - farAlpha) * Math.pow(tNear, 1.35);
+          const flat: number[] = [];
+          for (let i = i0; i <= i1; i++) {
+            const p = seg[i];
+            flat.push(p.lon, p.lat, p.altMeters);
+          }
+          orbitDs.entities.add({
+            id: `${idPrefix}:${b}`,
+            polyline: {
+              positions: Cesium.Cartesian3.fromDegreesArrayHeights(flat),
+              width,
+              material: orbitColor.withAlpha(a),
+              arcType: Cesium.ArcType.NONE,
+            },
+          });
+        }
+      };
+
       orbitDs.entities.suspendEvents();
       try {
-        for (const entry of compiledSats) {
+        for (const entry of visibleSats) {
           const isSelected = selectedId === entry.record.norad_id;
-          const baseColor = Cesium.Color.fromCssColorString(entry.colorHex);
-          const tracks = computeOrbitTracks(entry.satrec, centerDate, 45, 65, 1.5);
+          const tracks = computeOrbitTracks(
+            entry.satrec,
+            centerDate,
+            isSelected ? 35 : pastMin,
+            isSelected ? 45 : futMin,
+            isSelected ? 1.5 : stepMin,
+          );
+
+          const wPast = isSelected
+            ? GLOBE_THEME.orbits.selectedWidthPast
+            : isAllMode
+              ? GLOBE_THEME.orbits.allOrbitsWidth
+              : GLOBE_THEME.orbits.trailWidth;
+          const aPast = isSelected
+            ? GLOBE_THEME.orbits.selectedAlphaPast
+            : isAllMode
+              ? GLOBE_THEME.orbits.allOrbitsAlpha
+              : GLOBE_THEME.orbits.trailPeakAlpha;
+
+          const wFut = isSelected
+            ? GLOBE_THEME.orbits.selectedWidthFuture
+            : isAllMode
+              ? GLOBE_THEME.orbits.allOrbitsWidth
+              : GLOBE_THEME.orbits.trailWidth;
+          const aFut = isSelected
+            ? GLOBE_THEME.orbits.selectedAlphaFuture
+            : isAllMode
+              ? GLOBE_THEME.orbits.allOrbitsAlpha * 0.85
+              : GLOBE_THEME.orbits.trailPeakAlpha * 0.88;
 
           tracks.past.forEach((seg, segIdx) => {
-            const flat: number[] = [];
-            for (const p of seg) flat.push(p.lon, p.lat, p.altMeters);
-            orbitDs.entities.add({
-              id: `orbit_past:${entry.record.norad_id}:${segIdx}`,
-              polyline: {
-                positions: Cesium.Cartesian3.fromDegreesArrayHeights(flat),
-                width: isSelected
-                  ? GLOBE_THEME.orbits.selectedWidthPast
-                  : GLOBE_THEME.orbits.restWidthPast,
-                material: baseColor.withAlpha(
-                  isSelected
-                    ? GLOBE_THEME.orbits.selectedAlphaPast
-                    : GLOBE_THEME.orbits.restAlphaPast,
-                ),
-                arcType: Cesium.ArcType.NONE,
-              },
-            });
+            addFadingTrail(
+              `orbit_past:${entry.record.norad_id}:${segIdx}`,
+              seg,
+              wPast,
+              aPast,
+              0.015,
+              true,
+            );
           });
 
           tracks.future.forEach((seg, segIdx) => {
-            const flat: number[] = [];
-            for (const p of seg) flat.push(p.lon, p.lat, p.altMeters);
-            orbitDs.entities.add({
-              id: `orbit_fut:${entry.record.norad_id}:${segIdx}`,
-              polyline: {
-                positions: Cesium.Cartesian3.fromDegreesArrayHeights(flat),
-                width: isSelected
-                  ? GLOBE_THEME.orbits.selectedWidthFuture
-                  : GLOBE_THEME.orbits.restWidthFuture,
-                material: new Cesium.PolylineDashMaterialProperty({
-                  color: baseColor.withAlpha(
-                    isSelected
-                      ? GLOBE_THEME.orbits.selectedAlphaFuture
-                      : GLOBE_THEME.orbits.restAlphaFuture,
-                  ),
-                  dashLength: GLOBE_THEME.orbits.dashLength,
-                }),
-                arcType: Cesium.ArcType.NONE,
-              },
-            });
+            addFadingTrail(
+              `orbit_fut:${entry.record.norad_id}:${segIdx}`,
+              seg,
+              wFut,
+              aFut,
+              0.015,
+              false,
+            );
           });
         }
       } finally {
@@ -2317,7 +2425,6 @@ export function OrbitalGlobe({
     const initSimMs = getSimNowMs();
     const initDate = new Date(initSimMs);
     const scratchSatPos = new Cesium.Cartesian3();
-    const scratchGroundPos = new Cesium.Cartesian3();
 
     const interpolate = (
       state: SatDynamicState,
@@ -2330,20 +2437,70 @@ export function OrbitalGlobe({
       return Cesium.Cartesian3.lerp(from, to, t, out);
     };
 
+    const buildCornerCartesians = (
+      lat: number,
+      lon: number,
+      halfSizeM: number,
+      headingDeg: number,
+    ): CesiumTypes.Cartesian3[] => {
+      const corners = computeFootprintCorners(lat, lon, halfSizeM, headingDeg);
+      return corners.map((c) => Cesium.Cartesian3.fromDegrees(c.lon, c.lat, 0));
+    };
+
+    // Determine which visible satellites get projected 3D ground squares + 4 pyramid edges
+    const is3dScene = viewer.scene.mode === Cesium.SceneMode.SCENE3D;
+    const occluder = is3dScene
+      ? new Cesium.EllipsoidalOccluder(viewer.scene.globe.ellipsoid, viewer.camera.positionWC)
+      : null;
+
+    const initialGeoByNorad = new Map<
+      number,
+      { geo: NonNullable<ReturnType<typeof propagateGeodetic>>; satPos: CesiumTypes.Cartesian3; headingDeg: number; halfFootprintM: number; corners: CesiumTypes.Cartesian3[]; onFront: boolean }
+    >();
+
+    for (const entry of visibleSats) {
+      const geo = propagateGeodetic(entry.satrec, initDate);
+      if (!geo) continue;
+      const satPos = Cesium.Cartesian3.fromDegrees(geo.lon, geo.lat, geo.altMeters);
+      const tel = computeSatelliteTelemetry(entry.satrec, initDate);
+      const headingDeg = tel ? tel.headingDeg : 0;
+      const halfFootprintM = Math.min(520_000, Math.max(240_000, entry.swathRadiusMeters * 1.4));
+      const corners = buildCornerCartesians(geo.lat, geo.lon, halfFootprintM, headingDeg);
+      const onFront = occluder ? occluder.isPointVisible(satPos) : true;
+      initialGeoByNorad.set(entry.record.norad_id, { geo, satPos, headingDeg, halfFootprintM, corners, onFront });
+    }
+
+    const footprintNorads = new Set<number>();
+    if (selectedNoradId !== null && initialGeoByNorad.has(selectedNoradId)) {
+      footprintNorads.add(selectedNoradId);
+    }
+    const maxFootprints = GLOBE_THEME.footprint.maxHighlightedVisible;
+    for (const entry of visibleSats) {
+      if (footprintNorads.size >= maxFootprints) break;
+      const info = initialGeoByNorad.get(entry.record.norad_id);
+      if (info?.onFront) footprintNorads.add(entry.record.norad_id);
+    }
+    for (const entry of visibleSats) {
+      if (footprintNorads.size >= maxFootprints) break;
+      if (initialGeoByNorad.has(entry.record.norad_id)) {
+        footprintNorads.add(entry.record.norad_id);
+      }
+    }
+
     satDs.entities.suspendEvents();
     try {
-      for (const entry of compiledSats) {
-        const geo = propagateGeodetic(entry.satrec, initDate);
-        if (!geo) continue;
+      for (const entry of visibleSats) {
+        const initInfo = initialGeoByNorad.get(entry.record.norad_id);
+        if (!initInfo) continue;
+        const { geo, satPos, headingDeg, halfFootprintM, corners } = initInfo;
 
-        const satPos = Cesium.Cartesian3.fromDegrees(geo.lon, geo.lat, geo.altMeters);
-        const groundPos = Cesium.Cartesian3.fromDegrees(geo.lon, geo.lat, 500);
         const state: SatDynamicState = {
           entry,
           prevPos: satPos.clone(),
           nextPos: satPos.clone(),
-          prevGround: groundPos.clone(),
-          nextGround: groundPos.clone(),
+          prevCorners: corners.map((c) => c.clone()),
+          nextCorners: corners.map((c) => c.clone()),
+          halfFootprintM,
           prevPerfMs: initPerf,
           nextPerfMs: initPerf + SAT_TICK_MS,
           altMeters: geo.altMeters,
@@ -2351,13 +2508,12 @@ export function OrbitalGlobe({
         states.set(entry.record.norad_id, state);
 
         const isSelected = selectedNoradId === entry.record.norad_id;
-        const baseColor = Cesium.Color.fromCssColorString(entry.colorHex);
 
         hoverLookupRef.current.set(`sat:${entry.record.norad_id}`, {
           kind: "Satellite",
           title: entry.record.name,
           subtitle: `${entry.record.sensor_class} · ${Math.round(geo.altMeters / 1000)} km · ${entry.record.swath_km} km swath`,
-          accent: entry.colorHex,
+          accent: "#E6E9ED",
         });
 
         const satPosProp = new Cesium.CallbackPositionProperty((_time, result) => {
@@ -2366,78 +2522,107 @@ export function OrbitalGlobe({
           return interpolate(s, s.prevPos, s.nextPos, result ?? scratchSatPos);
         }, false);
 
-        const groundPosProp = new Cesium.CallbackPositionProperty((_time, result) => {
-          const s = satStatesRef.current.get(entry.record.norad_id);
-          if (!s) return groundPos;
-          return interpolate(s, s.prevGround, s.nextGround, result ?? scratchGroundPos);
-        }, false);
-
-        const tel = computeSatelliteTelemetry(entry.satrec, initDate);
-        const headingRad = tel ? -((tel.headingDeg * Math.PI) / 180) : 0;
+        const headingRad = -((headingDeg * Math.PI) / 180);
 
         satDs.entities.add({
           id: `sat:${entry.record.norad_id}`,
           position: satPosProp,
           billboard: {
             image: getSatelliteIconDataUrl(entry.record.sensor_class, isSelected),
-            width: isSelected ? 30 : 22,
-            height: isSelected ? 30 : 22,
+            width: isSelected ? 28 : 22,
+            height: isSelected ? 28 : 22,
             rotation: headingRad,
             alignedAxis: Cesium.Cartesian3.UNIT_Z,
             disableDepthTestDistance: 0,
           },
-          label: {
-            text: entry.shortLabel,
-            font: isSelected
-              ? "600 11px 'IBM Plex Mono', ui-monospace, monospace"
-              : "500 11px 'IBM Plex Mono', ui-monospace, monospace",
-            fillColor: isSelected
-              ? Cesium.Color.fromCssColorString("#E8ECF1")
-              : baseColor.withAlpha(0.88),
-            outlineColor: Cesium.Color.fromCssColorString(GLOBE_THEME.scene.backgroundColor),
-            outlineWidth: 2.6,
-            style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-            pixelOffset: new Cesium.Cartesian2(14, -7),
-            horizontalOrigin: Cesium.HorizontalOrigin.LEFT,
-            verticalOrigin: Cesium.VerticalOrigin.CENTER,
-            distanceDisplayCondition: new Cesium.DistanceDisplayCondition(
-              0,
-              isSelected ? 45_000_000 : 28_000_000,
-            ),
-          },
         });
 
-        if (enabledLayersRef.current.swaths !== false) {
+        if (enabledLayersRef.current.swaths !== false && footprintNorads.has(entry.record.norad_id)) {
+          const cornerScratch = [
+            new Cesium.Cartesian3(),
+            new Cesium.Cartesian3(),
+            new Cesium.Cartesian3(),
+            new Cesium.Cartesian3(),
+          ];
+          const satScratch = new Cesium.Cartesian3();
+          const interpCorners = (s: SatDynamicState): CesiumTypes.Cartesian3[] => {
+            const out: CesiumTypes.Cartesian3[] = [];
+            for (let i = 0; i < 4; i++) {
+              out.push(interpolate(s, s.prevCorners[i], s.nextCorners[i], cornerScratch[i]));
+            }
+            return out;
+          };
+
+          const fillAlpha = isSelected
+            ? Math.min(0.28, GLOBE_THEME.footprint.fillAlpha + 0.07)
+            : GLOBE_THEME.footprint.fillAlpha;
+          const outlineAlpha = isSelected
+            ? Math.min(0.95, GLOBE_THEME.footprint.outlineAlpha + 0.14)
+            : GLOBE_THEME.footprint.outlineAlpha;
+          const outlineWidth = isSelected
+            ? GLOBE_THEME.footprint.outlineWidth + 0.3
+            : GLOBE_THEME.footprint.outlineWidth;
+          const edgeAlpha = isSelected
+            ? Math.min(0.52, GLOBE_THEME.footprint.edgeAlpha + 0.16)
+            : GLOBE_THEME.footprint.edgeAlpha;
+          const edgeWidth = isSelected
+            ? GLOBE_THEME.footprint.edgeWidth + 0.25
+            : GLOBE_THEME.footprint.edgeWidth;
+
+          // 1. Draped geodesic ground square polygon
           satDs.entities.add({
             id: `sat_swath:${entry.record.norad_id}`,
-            position: groundPosProp,
-            ellipse: {
-              semiMajorAxis: entry.swathRadiusMeters,
-              semiMinorAxis: entry.swathRadiusMeters,
-              height: 400,
-              fill: true,
-              material: baseColor.withAlpha(isSelected ? 0.14 : 0.05),
-              outline: true,
-              outlineColor: baseColor.withAlpha(isSelected ? 0.72 : 0.22),
-              outlineWidth: isSelected ? 1.4 : 0.85,
+            polygon: {
+              hierarchy: new Cesium.CallbackProperty(() => {
+                const s = satStatesRef.current.get(entry.record.norad_id);
+                const pts = s ? interpCorners(s) : corners;
+                return new Cesium.PolygonHierarchy(pts);
+              }, false),
+              height: 0,
+              material: Cesium.Color.WHITE.withAlpha(fillAlpha),
+              outline: false,
             },
           });
 
+          // 2. Crisp closed 5-point outline polyline clamped to globe
           satDs.entities.add({
-            id: `sat_tether:${entry.record.norad_id}`,
+            id: `sat_swath_outline:${entry.record.norad_id}`,
             polyline: {
               positions: new Cesium.CallbackProperty(() => {
                 const s = satStatesRef.current.get(entry.record.norad_id);
-                if (!s) return [satPos, groundPos];
-                const curSat = interpolate(s, s.prevPos, s.nextPos, new Cesium.Cartesian3());
-                const curGnd = interpolate(s, s.prevGround, s.nextGround, new Cesium.Cartesian3());
-                return [curSat, curGnd];
+                const pts = s ? interpCorners(s) : corners;
+                return [pts[0], pts[1], pts[2], pts[3], pts[0]];
               }, false),
-              width: isSelected ? 1.25 : 0.65,
-              material: baseColor.withAlpha(isSelected ? 0.56 : 0.14),
-              arcType: Cesium.ArcType.NONE,
+              width: outlineWidth,
+              material: Cesium.Color.WHITE.withAlpha(outlineAlpha),
+              clampToGround: true,
             },
           });
+
+          // 3. EXACTLY 4 fine pyramid edge lines connecting 3D satellite to each ground corner
+          for (let ci = 0; ci < 4; ci++) {
+            const cornerIdx = ci;
+            satDs.entities.add({
+              id: `sat_edge:${entry.record.norad_id}:${cornerIdx}`,
+              polyline: {
+                positions: new Cesium.CallbackProperty(() => {
+                  const s = satStatesRef.current.get(entry.record.norad_id);
+                  if (!s) return [satPos, corners[cornerIdx]];
+                  const curSat = interpolate(s, s.prevPos, s.nextPos, satScratch);
+                  const curCorner = interpolate(
+                    s,
+                    s.prevCorners[cornerIdx],
+                    s.nextCorners[cornerIdx],
+                    cornerScratch[cornerIdx],
+                  );
+                  return [curSat, curCorner];
+                }, false),
+                width: edgeWidth,
+                material: Cesium.Color.WHITE.withAlpha(edgeAlpha),
+                arcType: Cesium.ArcType.NONE,
+              },
+            });
+          }
         }
       }
     } finally {
@@ -2453,26 +2638,28 @@ export function OrbitalGlobe({
       const simDate = new Date(simMs);
       viewer.clock.currentTime = Cesium.JulianDate.fromDate(simDate);
 
-      for (const entry of compiledSatsRef.current) {
+      for (const entry of visibleSatsRef.current) {
         const s = satStatesRef.current.get(entry.record.norad_id);
         if (!s) continue;
         const geo = propagateGeodetic(entry.satrec, simDate);
         if (!geo) continue;
 
         const nextPos = Cesium.Cartesian3.fromDegrees(geo.lon, geo.lat, geo.altMeters);
-        const nextGround = Cesium.Cartesian3.fromDegrees(geo.lon, geo.lat, 500);
+        const tel = computeSatelliteTelemetry(entry.satrec, simDate);
+        const headingDeg = tel ? tel.headingDeg : 0;
+        const nextCorners = buildCornerCartesians(geo.lat, geo.lon, s.halfFootprintM, headingDeg);
         const jumpMeters = Cesium.Cartesian3.distance(s.nextPos, nextPos);
 
         if (jumpMeters > 2_000_000 || simClockAnchorRef.current.frozen) {
           s.prevPos = nextPos.clone();
           s.nextPos = nextPos;
-          s.prevGround = nextGround.clone();
-          s.nextGround = nextGround;
+          s.prevCorners = nextCorners.map((c) => c.clone());
+          s.nextCorners = nextCorners;
         } else {
           s.prevPos = s.nextPos;
           s.nextPos = nextPos;
-          s.prevGround = s.nextGround;
-          s.nextGround = nextGround;
+          s.prevCorners = s.nextCorners;
+          s.nextCorners = nextCorners;
         }
         s.prevPerfMs = nowPerf;
         s.nextPerfMs = nowPerf + SAT_TICK_MS;
@@ -2514,12 +2701,13 @@ export function OrbitalGlobe({
     const timer = window.setInterval(tick, SAT_TICK_MS);
     return () => window.clearInterval(timer);
   }, [
-    compiledSats,
+    visibleSats,
     viewerReadyTick,
     selectedNoradId,
     simTimeIso,
     enabledLayers.orbits,
     enabledLayers.swaths,
+    showAllSatellites,
   ]);
 
   // Render ROI boundaries as crisp 1px–1.5px outlines ONLY (zero opaque blue fill covering imagery)
@@ -2638,37 +2826,16 @@ export function OrbitalGlobe({
           isHovered ||
           (roiColorMode === "surprise" && (evt?.max_abs_surprise ?? 0) >= 2.0);
 
-        const labelSuffix = [statusLabel, ageText, fbText].filter(Boolean).join(" · ");
-
-        // When Global Atlas is active, GPU PointPrimitiveCollection/LabelCollection renders all 337 ROI markers & decluttered labels
+        // When Global Atlas is active, GPU PointPrimitiveCollection renders all 337 ROI dots (ZERO permanent labels)
         if (!atlas) {
           roiDs.entities.add({
             id: `roi:${roi.roi_id}`,
             position: Cesium.Cartesian3.fromDegrees(roi.lon, roi.lat, 500),
             point: {
-              pixelSize: isSelected ? 7 : isHighPriority ? 5.5 : 4.5,
-              color: isSelected ? Cesium.Color.fromCssColorString("#E6E9ED") : baseColor,
-              outlineColor: Cesium.Color.fromCssColorString("#0B0D10"),
-              outlineWidth: 1.5,
-            },
-            label: {
-              text: isSelected ? `${roi.name}  ·  ${labelSuffix}` : roi.name,
-              font: isSelected
-                ? GLOBE_THEME.labels.fontSelected
-                : GLOBE_THEME.labels.fontActive,
-              fillColor: isSelected
-                ? Cesium.Color.fromCssColorString(GLOBE_THEME.labels.fillPrimary)
-                : Cesium.Color.fromCssColorString(GLOBE_THEME.labels.fillDefault),
-              outlineColor: Cesium.Color.fromCssColorString(GLOBE_THEME.labels.outlineColor),
-              outlineWidth: GLOBE_THEME.labels.outlineWidth,
-              style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-              pixelOffset: new Cesium.Cartesian2(0, -10),
-              horizontalOrigin: Cesium.HorizontalOrigin.CENTER,
-              verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
-              distanceDisplayCondition: new Cesium.DistanceDisplayCondition(
-                0,
-                isHighPriority ? 26_000_000 : 8_000_000,
-              ),
+              pixelSize: isSelected ? 6.5 : isHighPriority ? 5.0 : 3.8,
+              color: isSelected ? Cesium.Color.fromCssColorString("#F2F4F7") : baseColor,
+              outlineColor: Cesium.Color.fromCssColorString("#050709"),
+              outlineWidth: 0.8,
             },
           });
         }
@@ -2835,6 +3002,7 @@ export function OrbitalGlobe({
     animateFlow,
     showAtlas: enabledLayers.atlas !== false,
     showArcs: enabledLayers.arcs !== false,
+    showCorridorMesh,
     showSubsea,
     showTerminator,
     showHazards,
@@ -3046,17 +3214,17 @@ export function OrbitalGlobe({
                       : "Esri · static ≤1m";
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-canvas select-none">
+    <div className="relative h-full w-full overflow-hidden bg-transparent select-none">
       <div ref={containerRef} className="absolute inset-0 h-full w-full" />
 
       {/* Native Cesium full-screen Swipe hairline divider (T_v-7d/T_v, R2 T_t-1/T_t, or Source A/B) */}
       {swipeBanner && !webglError && (
         <>
           <div
-            className="pointer-events-none absolute inset-y-0 z-10 w-px bg-ink/85"
+            className="pointer-events-none absolute inset-y-0 z-10 w-px bg-white/75"
             style={{ left: `${globalSplitPct}%` }}
           >
-            <div className="absolute left-1/2 top-1/2 h-8 w-3 -translate-x-1/2 -translate-y-1/2 rounded-[1px] border border-ink/80 bg-canvas/90" />
+            <div className="neton-glass-popover absolute left-1/2 top-1/2 h-8 w-3 -translate-x-1/2 -translate-y-1/2 rounded-[2px]" />
           </div>
           <input
             type="range"
@@ -3068,65 +3236,96 @@ export function OrbitalGlobe({
             className="absolute inset-y-0 z-10 w-6 -translate-x-1/2 cursor-ew-resize opacity-0"
             style={{ left: `${globalSplitPct}%` }}
           />
-          <div className="pointer-events-none absolute left-3 top-14 z-10 border border-rule bg-surface px-2 py-0.5 font-mono text-[11px] tabular-nums text-inkMuted">
+          <div className="neton-glass-popover pointer-events-none absolute left-[84px] top-[80px] z-10 rounded-full px-2.5 py-1 font-mono text-[11px] tabular-nums text-[#8E949E]">
             {swipeBanner.left}
           </div>
-          <div className="pointer-events-none absolute right-3 top-14 z-10 border border-rule bg-surface px-2 py-0.5 font-mono text-[11px] tabular-nums text-ink">
+          <div className="neton-glass-popover pointer-events-none absolute right-[336px] top-[80px] z-10 rounded-full px-2.5 py-1 font-mono text-[11px] tabular-nums text-[#F2F4F7]">
             {swipeBanner.right}
           </div>
         </>
       )}
 
       {webglError && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-canvas p-6">
-          <div className="max-w-md border border-rule bg-surface p-5">
-            <div className="mb-1.5 flex items-center gap-2 text-xs font-medium text-warn">
-              <span className="h-1.5 w-1.5 rounded-full bg-warn" />
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#050709]/85 p-6">
+          <div className="neton-glass-popover max-w-md rounded-2xl p-5">
+            <div className="mb-1.5 flex items-center gap-2 text-xs font-medium text-[#E6BE7A]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#D9A85B]" />
               Orbital viewport unavailable
             </div>
-            <p className="mb-4 text-xs leading-relaxed text-inkMuted">{webglError}</p>
-            <div className="grid grid-cols-3 gap-3 border-t border-rule pt-3 font-mono text-[11px] tabular-nums">
+            <p className="mb-4 text-xs leading-relaxed text-[#8E949E]">{webglError}</p>
+            <div className="grid grid-cols-3 gap-3 border-t border-white/10 pt-3 font-mono text-[11px] tabular-nums">
               <div>
-                <div className="text-[11px] text-inkDim">Satellites</div>
-                <div className="text-ink">{compiledSats.length}</div>
+                <div className="text-[11px] text-[#5F6670]">Satellites</div>
+                <div className="text-[#F2F4F7]">{compiledSats.length}</div>
               </div>
               <div>
-                <div className="text-[11px] text-inkDim">ROIs</div>
-                <div className="text-ink">{rois.length}</div>
+                <div className="text-[11px] text-[#5F6670]">ROIs</div>
+                <div className="text-[#F2F4F7]">{rois.length}</div>
               </div>
               <div>
-                <div className="text-[11px] text-inkDim">UTC</div>
-                <div className="text-ink">{formatUtcClock(hudClockMs).slice(11, 19)}</div>
+                <div className="text-[11px] text-[#5F6670]">UTC</div>
+                <div className="text-[#F2F4F7]">{formatUtcClock(hudClockMs).slice(11, 19)}</div>
               </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* Matte bottom-right hover readout (clears top toolbar & Data attribution) */}
-      {hoverReadout && !webglError && (
-        <div className="pointer-events-none absolute bottom-12 right-3 z-20 flex max-w-[340px] items-center gap-2 border border-rule bg-surface px-2.5 py-1.5">
+      {/* Hover-only black smoked glass pill (zero collision with 4 corner capsules) */}
+      {hoverReadout && !webglError && !(measureMode || measureHasPoints) && (
+        <div className="neton-glass-popover pointer-events-none absolute bottom-[78px] left-1/2 z-20 flex max-w-[420px] -translate-x-1/2 items-center gap-2.5 rounded-full px-3.5 py-1.5">
           <span
             className="h-1.5 w-1.5 shrink-0 rounded-full"
             style={{ backgroundColor: hoverReadout.accent }}
           />
-          <div className="min-w-0 leading-tight">
-            <div className="truncate text-[12px] font-medium text-ink">{hoverReadout.title}</div>
-            <div className="truncate font-mono text-[11px] text-inkMuted">
+          <div className="flex min-w-0 items-baseline gap-2 leading-none">
+            <span className="truncate text-[12px] font-medium text-[#F2F4F7]">
+              {hoverReadout.title}
+            </span>
+            <span className="truncate font-mono text-[10px] tabular-nums text-[#8E949E]">
               {hoverReadout.kind} · {hoverReadout.subtitle}
-            </div>
+            </span>
           </div>
+        </div>
+      )}
+
+      {/* Measure readout pill (visible ONLY when measureMode or points exist) */}
+      {(measureMode || measureHasPoints) && !webglError && (
+        <div className="neton-glass-popover absolute bottom-[78px] left-1/2 z-20 flex -translate-x-1/2 items-center gap-2.5 rounded-full px-3.5 py-1.5 font-mono text-[11px] tabular-nums text-[#F2F4F7]">
+          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#D9A85B]" />
+          <span>{measureLabel ? `Dist ${measureLabel}` : "Click 2 pts on globe"}</span>
+          {measureHasPoints && (
+            <button
+              type="button"
+              onClick={clearMeasurement}
+              className="text-[#8E949E] transition-colors hover:text-[#F2F4F7]"
+            >
+              Clear
+            </button>
+          )}
+          {measureMode && onExitMeasure && (
+            <button
+              type="button"
+              onClick={() => {
+                clearMeasurement();
+                onExitMeasure();
+              }}
+              className="text-[#8E949E] transition-colors hover:text-[#F2F4F7]"
+            >
+              Exit
+            </button>
+          )}
         </div>
       )}
 
       {/* Vision Detection Detail Popover */}
       {activeVisionTooltip && (
-        <div className="absolute right-3 top-14 z-30 w-72 border border-rule bg-surface p-3 text-xs text-ink">
+        <div className="neton-glass-popover absolute left-[84px] top-[80px] z-30 w-72 rounded-xl p-3 text-xs text-[#F2F4F7]">
           <div className="mb-1.5 flex items-start justify-between gap-2">
-            <div className="flex items-center gap-1.5 font-mono text-[11px] text-inkMuted">
+            <div className="flex items-center gap-1.5 font-mono text-[11px] text-[#8E949E]">
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
-                  activeVisionTooltip.ais_status === "dark_candidate" ? "bg-crit" : "bg-accent"
+                  activeVisionTooltip.ais_status === "dark_candidate" ? "bg-[#D66862]" : "bg-[#F2F4F7]"
                 }`}
               />
               <span>{activeVisionTooltip.detector_type.replaceAll("_", " ")}</span>
@@ -3134,12 +3333,12 @@ export function OrbitalGlobe({
             <button
               type="button"
               onClick={() => setActiveVisionTooltip(null)}
-              className="font-mono text-[11px] text-inkDim hover:text-ink"
+              className="font-mono text-[11px] text-[#5F6670] hover:text-[#F2F4F7]"
             >
               Close
             </button>
           </div>
-          <div className="mb-2 text-[13px] font-medium text-ink">
+          <div className="mb-2 text-[13px] font-medium text-[#F2F4F7]">
             {activeVisionTooltip.ais_status === "dark_candidate"
               ? "Dark vessel candidate"
               : activeVisionTooltip.ais_status === "unmatched_no_ais_coverage"
@@ -3148,53 +3347,53 @@ export function OrbitalGlobe({
                   ? "Vessel (AIS matched)"
                   : activeVisionTooltip.sensor_source}
           </div>
-          <div className="divide-y divide-ruleSubtle border-t border-rule font-mono text-[11px] tabular-nums text-inkMuted">
+          <div className="divide-y divide-white/[0.06] border-t border-white/10 font-mono text-[11px] tabular-nums text-[#8E949E]">
             <div className="flex justify-between gap-2 py-1">
               <span>Sensor(s)</span>
-              <span className="text-ink">{activeVisionTooltip.sensors.join(", ")}</span>
+              <span className="text-[#F2F4F7]">{activeVisionTooltip.sensors.join(", ")}</span>
             </div>
             <div className="flex justify-between gap-2 py-1">
               <span>Metric</span>
-              <span className="text-ink">
+              <span className="text-[#F2F4F7]">
                 {activeVisionTooltip.metric_value} {activeVisionTooltip.metric_unit}
               </span>
             </div>
             <div className="flex justify-between gap-2 py-1">
               <span>z-score</span>
-              <span className="text-ink">
+              <span className="text-[#F2F4F7]">
                 {activeVisionTooltip.z_score !== null ? activeVisionTooltip.z_score.toFixed(2) : "—"}
               </span>
             </div>
             <div className="flex justify-between gap-2 py-1">
               <span>Corroborated</span>
-              <span className={activeVisionTooltip.corroborated ? "text-ok" : "text-warn"}>
+              <span className={activeVisionTooltip.corroborated ? "text-[#4CC38A]" : "text-[#E6BE7A]"}>
                 {activeVisionTooltip.corroborated ? "true" : "false"}
               </span>
             </div>
             <div className="flex justify-between gap-2 py-1">
               <span>H3 r7</span>
-              <span className="text-ink">{activeVisionTooltip.h3_r7}</span>
+              <span className="text-[#F2F4F7]">{activeVisionTooltip.h3_r7}</span>
             </div>
             <div className="flex justify-between gap-2 py-1">
               <span>SHA-256</span>
-              <span className="truncate text-ink" title={activeVisionTooltip.evidence_sha256}>
+              <span className="truncate text-[#F2F4F7]" title={activeVisionTooltip.evidence_sha256}>
                 {activeVisionTooltip.evidence_sha256.slice(0, 12)}…
               </span>
             </div>
             <div className="flex justify-between gap-2 py-1">
               <span>T_v</span>
-              <span className="text-ink">{activeVisionTooltip.valid_from.replace("T", " ").slice(0, 19)}Z</span>
+              <span className="text-[#F2F4F7]">{activeVisionTooltip.valid_from.replace("T", " ").slice(0, 19)}Z</span>
             </div>
             <div className="flex justify-between gap-2 py-1">
               <span>T_k</span>
-              <span className="text-ink">{activeVisionTooltip.ingested_at.replace("T", " ").slice(0, 19)}Z</span>
+              <span className="text-[#F2F4F7]">{activeVisionTooltip.ingested_at.replace("T", " ").slice(0, 19)}Z</span>
             </div>
           </div>
           {activeVisionTooltip.linked_edge_hint && onOpenCausalGraph && (
             <button
               type="button"
               onClick={onOpenCausalGraph}
-              className="mt-2 w-full border border-rule bg-elevated px-2 py-1 text-left font-mono text-[11px] text-accent transition-colors hover:border-inkDim hover:text-ink"
+              className="mt-2 w-full rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1.5 text-left font-mono text-[11px] text-[#F2F4F7] transition-colors hover:bg-white/[0.08]"
             >
               Causal edge: {activeVisionTooltip.linked_edge_hint} →
             </button>
@@ -3204,9 +3403,9 @@ export function OrbitalGlobe({
 
       {/* Compact live layer marker popover */}
       {activeLayerTooltip && (
-        <div className="absolute right-3 top-14 z-30 w-64 border border-rule bg-surface p-3 text-xs text-ink">
+        <div className="neton-glass-popover absolute left-[84px] top-[80px] z-30 w-64 rounded-xl p-3 text-xs text-[#F2F4F7]">
           <div className="mb-1.5 flex items-start justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-[11px] text-inkMuted">
+            <div className="flex items-center gap-1.5 text-[11px] text-[#8E949E]">
               <span
                 className="h-1.5 w-1.5 rounded-full"
                 style={{ backgroundColor: activeLayerTooltip.color }}
@@ -3216,32 +3415,32 @@ export function OrbitalGlobe({
             <button
               type="button"
               onClick={() => setActiveLayerTooltip(null)}
-              className="font-mono text-[11px] text-inkDim hover:text-ink"
+              className="font-mono text-[11px] text-[#5F6670] hover:text-[#F2F4F7]"
               aria-label="Close marker details"
             >
               Close
             </button>
           </div>
-          <div className="mb-2 text-[13px] font-medium text-ink">
+          <div className="mb-2 text-[13px] font-medium text-[#F2F4F7]">
             {activeLayerTooltip.item.label}
           </div>
-          <div className="divide-y divide-ruleSubtle border-t border-rule font-mono text-[11px] tabular-nums text-inkMuted">
+          <div className="divide-y divide-white/[0.06] border-t border-white/10 font-mono text-[11px] tabular-nums text-[#8E949E]">
             <div className="flex justify-between py-1">
               <span>Position</span>
-              <span className="text-ink">
+              <span className="text-[#F2F4F7]">
                 {formatCoord(activeLayerTooltip.item.lat, "N", "S")},{" "}
                 {formatCoord(activeLayerTooltip.item.lon, "E", "W")}
               </span>
             </div>
             <div className="flex justify-between py-1">
               <span>Severity</span>
-              <span style={{ color: activeLayerTooltip.color }}>
+              <span className="text-[#F2F4F7]">
                 {Number(activeLayerTooltip.item.severity ?? 0).toFixed(2)}
               </span>
             </div>
             <div className="flex justify-between py-1">
               <span>Captured</span>
-              <span className="text-ink">
+              <span className="text-[#F2F4F7]">
                 {activeLayerTooltip.item.timestamp_utc.replace("T", " ").slice(0, 19)}Z
               </span>
             </div>
@@ -3250,141 +3449,83 @@ export function OrbitalGlobe({
               .slice(0, 4)
               .map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-2 py-1">
-                  <span className="truncate text-inkDim">{k}</span>
-                  <span className="truncate text-ink">{String(v)}</span>
+                  <span className="truncate text-[#5F6670]">{k}</span>
+                  <span className="truncate text-[#F2F4F7]">{String(v)}</span>
                 </div>
               ))}
           </div>
         </div>
       )}
 
-      {/* Minimal sensor legend (bottom-right above telemetry strip, hidden when hovering or drawer open) */}
-      {!webglError && !hoverReadout && !selectedRoiId && !selectedNoradId && (
-        <div className="pointer-events-none absolute bottom-12 right-3 z-20 hidden items-center gap-3 border border-rule bg-surface px-2.5 py-1 text-[11px] text-inkMuted 2xl:flex">
-          {(Object.entries(SENSOR_COLORS) as Array<[TleRecord["sensor_class"], string]>).map(
-            ([sensorClass, hex]) => (
-              <span key={sensorClass} className="flex items-center gap-1.5 whitespace-nowrap">
-                <span className="h-[5px] w-[5px] rounded-full" style={{ backgroundColor: hex }} />
-                <span>{sensorClass.replace("_", " ")}</span>
+      {/* Optional legacy bottom-left telemetry strip — hidden by default (Settings popover displays live stats) */}
+      {!hideChromeReadouts && (
+        <div className="neton-glass-popover absolute bottom-3 left-3 z-20 flex min-h-[28px] max-w-[calc(100%-24px)] flex-nowrap items-center gap-x-2.5 overflow-hidden whitespace-nowrap rounded-lg px-2.5 py-1 font-mono text-[11px] tabular-nums text-[#8E949E]">
+          <span className="pointer-events-none flex shrink-0 items-center gap-1.5">
+            <span className={`h-[5px] w-[5px] rounded-full ${simTimeIso ? "bg-[#D9A85B]" : "bg-[#4CC38A]"}`} />
+            <span className={simTimeIso ? "text-[#E6BE7A]" : "text-[#4CC38A]"}>
+              {simTimeIso ? "Replay" : "Live"}
+            </span>
+            <span className="text-[#F2F4F7]">{formatUtcClock(hudClockMs).slice(11, 19)}Z</span>
+          </span>
+          <span className="h-3 w-px shrink-0 bg-white/15" />
+          <span className="pointer-events-none flex shrink-0 items-center gap-1.5">
+            <span className="text-[#F2F4F7]">
+              {formatCoord(cameraReadout.lat, "N", "S")} {formatCoord(cameraReadout.lon, "E", "W")}
+            </span>
+            <span className="text-[#F2F4F7]">{formatAltKm(cameraReadout.altMeters)}</span>
+            <span className="text-[#5F6670]">{mppLabel}</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-1.5">
+            <span className="text-[#5F6670]">·</span>
+            <span className="text-[#8E949E]">{effectiveSourceBadge}</span>
+          </span>
+          {r2FadeNotice && (
+            <>
+              <span className="h-3 w-px shrink-0 bg-white/15" />
+              <span className="pointer-events-none shrink-0 text-[#E6BE7A]">{r2FadeNotice}</span>
+            </>
+          )}
+          {zoomRangePill && (
+            <>
+              <span className="h-3 w-px shrink-0 bg-white/15" />
+              <span className="pointer-events-none shrink-0 text-[#E6BE7A]">{zoomRangePill}</span>
+            </>
+          )}
+          {(tileStats.loading > 0 || tileStats.ok > 0 || tileStats.err > 0) && (
+            <span className="pointer-events-none flex shrink-0 items-center gap-1.5">
+              <span className="h-3 w-px shrink-0 bg-white/15" />
+              <span>{tileStats.ok} ok</span>
+              <span className={tileStats.err > 0 ? "text-[#D66862]" : "text-[#5F6670]"}>
+                {tileStats.err} err
               </span>
-            ),
+              {tileStats.avgMs > 0 && <span className="text-[#5F6670]">{tileStats.avgMs} ms</span>}
+            </span>
+          )}
+          {cursorTelemetry && !webglError && (
+            <span className="pointer-events-none flex min-w-0 shrink items-center gap-1.5 overflow-hidden">
+              <span className="h-3 w-px shrink-0 bg-white/15" />
+              <span className={cursorTelemetry.isDay ? "shrink-0 text-[#E6BE7A]" : "shrink-0 text-[#8E949E]"}>
+                {cursorTelemetry.isDay ? "DAY" : "NIGHT"} {cursorTelemetry.solarTime}
+              </span>
+              {cursorTelemetry.nearestName && cursorTelemetry.nearestKm !== null && (
+                <span className="min-w-0 truncate text-[#8E949E]">
+                  Near <span className="text-[#F2F4F7]">{cursorTelemetry.nearestName}</span>{" "}
+                  <span className="text-[#5F6670]">{cursorTelemetry.nearestKm} km</span>
+                </span>
+              )}
+            </span>
+          )}
+          {activeLayerCount > 0 && (
+            <>
+              <span className="h-3 w-px shrink-0 bg-white/15" />
+              <span className="pointer-events-none shrink-0">
+                <span className="text-[#5F6670]">Events </span>
+                <span className="text-[#F2F4F7]">{activeLayerCount}</span>
+              </span>
+            </>
           )}
         </div>
       )}
-
-      {/* Single bottom-left telemetry strip (clean 8px gap below Data attribution at bottom: 48px) */}
-      <div className="absolute bottom-3 left-3 z-20 flex min-h-[28px] max-w-[calc(100%-24px)] flex-nowrap items-center gap-x-2.5 overflow-hidden whitespace-nowrap border border-rule bg-surface px-2.5 py-1 font-mono text-[11px] tabular-nums text-inkMuted">
-        <span className="pointer-events-none flex shrink-0 items-center gap-1.5">
-          <span className={`h-[5px] w-[5px] rounded-full ${simTimeIso ? "bg-warn" : "bg-ok"}`} />
-          <span className={simTimeIso ? "text-warn" : "text-ok"}>
-            {simTimeIso ? "Replay" : "Live"}
-          </span>
-          <span className="text-ink">{formatUtcClock(hudClockMs).slice(11, 19)}Z</span>
-        </span>
-        <span className="h-3 w-px shrink-0 bg-rule" />
-        <span className="pointer-events-none flex shrink-0 items-center gap-1.5">
-          <span className="neton-tel-coords shrink-0 text-ink">
-            {formatCoord(cameraReadout.lat, "N", "S")} {formatCoord(cameraReadout.lon, "E", "W")}
-          </span>
-          <span className="shrink-0 text-ink">{formatAltKm(cameraReadout.altMeters)}</span>
-          <span className="neton-tel-mpp shrink-0 text-inkDim">{mppLabel}</span>
-        </span>
-        <span className="neton-tel-source flex shrink-0 items-center gap-1.5">
-          <span className="text-inkDim">·</span>
-          <span
-            className={
-              effectiveSourceBadge.startsWith("Esri · static ≤1m") && !changeOverlay
-                ? "text-inkMuted"
-                : "text-accent"
-            }
-          >
-            {effectiveSourceBadge}
-          </span>
-        </span>
-        {r2FadeNotice && (
-          <>
-            <span className="h-3 w-px shrink-0 bg-rule" />
-            <span className="pointer-events-none shrink-0 text-warn">{r2FadeNotice}</span>
-          </>
-        )}
-        {zoomRangePill && (
-          <>
-            <span className="h-3 w-px shrink-0 bg-rule" />
-            <span className="pointer-events-none shrink-0 text-warn">{zoomRangePill}</span>
-          </>
-        )}
-        {(tileStats.loading > 0 || tileStats.ok > 0 || tileStats.err > 0) && (
-          <span className="neton-tel-tiles pointer-events-none flex shrink-0 items-center gap-1.5">
-            <span className="h-3 w-px shrink-0 bg-rule" />
-            {tileStats.loading > 0 ? (
-              <span className="text-accent">Load {tileStats.loading}</span>
-            ) : (
-              <span className="text-inkDim">Tiles</span>
-            )}
-            <span>{tileStats.ok} ok</span>
-            <span className={tileStats.err > 0 ? "text-crit" : "text-inkDim"}>
-              {tileStats.err} err
-            </span>
-            {tileStats.avgMs > 0 && (
-              <span className="hidden text-inkDim 2xl:inline">{tileStats.avgMs} ms</span>
-            )}
-          </span>
-        )}
-        {cursorTelemetry && !webglError && (
-          <span className="neton-tel-cursor pointer-events-none flex min-w-0 shrink items-center gap-1.5 overflow-hidden">
-            <span className="h-3 w-px shrink-0 bg-rule" />
-            <span className={cursorTelemetry.isDay ? "shrink-0 text-warn" : "shrink-0 text-accent"}>
-              {cursorTelemetry.isDay ? "DAY" : "NIGHT"} {cursorTelemetry.solarTime}
-            </span>
-            {cursorTelemetry.nearestName && cursorTelemetry.nearestKm !== null && (
-              <span className="min-w-0 truncate text-inkMuted">
-                Near <span className="text-ink">{cursorTelemetry.nearestName}</span>{" "}
-                <span className="text-inkDim">{cursorTelemetry.nearestKm} km</span>
-              </span>
-            )}
-          </span>
-        )}
-        {(measureMode || measureHasPoints) && (
-          <>
-            <span className="h-3 w-px shrink-0 bg-rule" />
-            <span className="flex shrink-0 items-center gap-2">
-              <span className="text-ink">
-                {measureLabel ? `Dist ${measureLabel}` : "Click 2 pts"}
-              </span>
-              {measureHasPoints && (
-                <button
-                  type="button"
-                  onClick={clearMeasurement}
-                  className="text-inkDim hover:text-ink"
-                >
-                  Clear
-                </button>
-              )}
-              {measureMode && onExitMeasure && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    clearMeasurement();
-                    onExitMeasure();
-                  }}
-                  className="text-inkDim hover:text-ink"
-                >
-                  Exit
-                </button>
-              )}
-            </span>
-          </>
-        )}
-        {activeLayerCount > 0 && (
-          <>
-            <span className="hidden h-3 w-px shrink-0 bg-rule 2xl:inline-block" />
-            <span className="pointer-events-none hidden shrink-0 2xl:inline">
-              <span className="text-inkDim">Events </span>
-              <span className="text-ink">{activeLayerCount}</span>
-            </span>
-          </>
-        )}
-      </div>
     </div>
   );
 }

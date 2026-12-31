@@ -80,7 +80,6 @@ export function CommandPalette({
     const q = query.trim().toLowerCase();
     const out: PaletteItem[] = [];
 
-    // 1. Corridors
     for (const c of CORRIDOR_BOOKMARKS) {
       if (!q || c.label.toLowerCase().includes(q) || c.description.toLowerCase().includes(q)) {
         out.push({
@@ -94,7 +93,6 @@ export function CommandPalette({
       }
     }
 
-    // 2. Atlas ROIs (or legacy ROIs fallback)
     const roiPool = atlasRois.length > 0 ? atlasRois : rois;
     let roiHits = 0;
     for (const r of roiPool) {
@@ -125,7 +123,6 @@ export function CommandPalette({
       }
     }
 
-    // 3. Satellites
     let satHits = 0;
     for (const s of satellites) {
       if (satHits >= (q ? 6 : 3)) break;
@@ -147,7 +144,6 @@ export function CommandPalette({
       }
     }
 
-    // 4. Active Hazards
     if (q || hazards.length > 0) {
       let hazHits = 0;
       for (const h of hazards) {
@@ -166,7 +162,6 @@ export function CommandPalette({
       }
     }
 
-    // 5. Submarine Cables
     if (q) {
       let cabHits = 0;
       for (const cb of subseaCables) {
@@ -205,18 +200,18 @@ export function CommandPalette({
   };
 
   const renderIcon = (kind: PaletteItem["kind"]) => {
-    if (kind === "sat") return <Satellite className="h-3.5 w-3.5 shrink-0 text-accent" strokeWidth={1.5} />;
-    if (kind === "hazard") return <Flame className="h-3.5 w-3.5 shrink-0 text-crit" strokeWidth={1.5} />;
-    if (kind === "corridor") return <Compass className="h-3.5 w-3.5 shrink-0 text-ok" strokeWidth={1.5} />;
-    if (kind === "cable") return <Waves className="h-3.5 w-3.5 shrink-0 text-[#64A19E]" strokeWidth={1.5} />;
-    return <Globe2 className="h-3.5 w-3.5 shrink-0 text-inkMuted" strokeWidth={1.5} />;
+    if (kind === "sat") return <Satellite className="h-3.5 w-3.5 shrink-0 text-[#F2F4F7]" strokeWidth={1.5} />;
+    if (kind === "hazard") return <Flame className="h-3.5 w-3.5 shrink-0 text-[#D66862]" strokeWidth={1.5} />;
+    if (kind === "corridor") return <Compass className="h-3.5 w-3.5 shrink-0 text-[#8E949E]" strokeWidth={1.5} />;
+    if (kind === "cable") return <Waves className="h-3.5 w-3.5 shrink-0 text-[#8E949E]" strokeWidth={1.5} />;
+    return <Globe2 className="h-3.5 w-3.5 shrink-0 text-[#8E949E]" strokeWidth={1.5} />;
   };
 
   return (
     <dialog
       ref={dialogRef}
       aria-label="Global Atlas Command Palette"
-      className="neton-dialog mt-[10vh] mb-auto"
+      className="neton-dialog mt-[12vh] mb-auto"
       onCancel={(e) => {
         e.preventDefault();
         onClose();
@@ -229,9 +224,9 @@ export function CommandPalette({
       }}
     >
       {open && (
-        <div className="w-full rounded-[2px] border border-ruleCtrl bg-surface text-ink">
-          <div className="flex items-center gap-2.5 border-b border-rule px-3.5 py-2.5">
-            <Search className="h-4 w-4 shrink-0 text-inkMuted" strokeWidth={1.5} />
+        <div className="neton-glass-popover w-full overflow-hidden rounded-[14px] text-[#F2F4F7]">
+          <div className="flex items-center gap-2.5 border-b border-[rgba(255,255,255,0.08)] px-4 py-3">
+            <Search className="h-4 w-4 shrink-0 text-[#8E949E]" strokeWidth={1.5} />
             <input
               ref={inputRef}
               type="text"
@@ -253,13 +248,13 @@ export function CommandPalette({
                 }
               }}
               aria-label="Search ROIs, satellites, hazards, subsea cables, and corridors"
-              placeholder={`Search ${atlasRois.length || rois.length} ROIs, ${satellites.length} sats, quakes, cables, corridors…`}
-              className="w-full bg-transparent text-[13px] text-ink placeholder:text-inkSubtle focus:outline-none"
+              placeholder={`Search ${atlasRois.length || rois.length} ROIs, ${satellites.length} sats, quakes, cables…`}
+              className="w-full bg-transparent text-[13px] text-[#F2F4F7] placeholder:text-[#5F6670] focus:outline-none"
             />
             <button
               type="button"
               onClick={onClose}
-              className="shrink-0 rounded-[2px] border border-ruleCtrl px-1.5 py-0.5 font-mono text-[11px] text-inkMuted hover:border-ruleCtrlHover hover:text-ink"
+              className="shrink-0 rounded-[6px] border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.04)] px-2 py-0.5 text-[10.5px] font-medium text-[#8E949E] transition-colors hover:border-[rgba(255,255,255,0.22)] hover:text-[#F2F4F7]"
             >
               Esc
             </button>
@@ -268,10 +263,10 @@ export function CommandPalette({
           <div
             role="listbox"
             aria-label="Search results"
-            className="neton-scroller neton-scroll-shadows max-h-[380px] divide-y divide-ruleSubtle overflow-y-auto"
+            className="neton-scroller max-h-[380px] divide-y divide-[rgba(255,255,255,0.06)] overflow-y-auto"
           >
             {matches.length === 0 ? (
-              <div className="px-4 py-6 text-center text-[12px] text-inkMuted">
+              <div className="px-4 py-8 text-center text-[12px] text-[#8E949E]">
                 No matching ROIs, satellites, hazards, or cables.
               </div>
             ) : (
@@ -285,22 +280,22 @@ export function CommandPalette({
                     aria-selected={active}
                     onMouseEnter={() => setActiveIdx(idx)}
                     onClick={() => commit(idx)}
-                    className={`flex w-full items-center justify-between gap-3 px-3.5 py-2 text-left transition-colors ${
-                      active ? "bg-elevated" : "hover:bg-elevated/60"
+                    className={`flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors ${
+                      active ? "bg-[rgba(255,255,255,0.07)]" : "hover:bg-[rgba(255,255,255,0.04)]"
                     }`}
                   >
-                    <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="flex min-w-0 items-center gap-3">
                       {renderIcon(item.kind)}
                       <div className="min-w-0">
-                        <div className="neton-truncate text-[12px] font-medium text-ink" title={item.title}>
+                        <div className="neton-truncate text-[12.5px] font-medium text-[#F2F4F7]" title={item.title}>
                           {item.title}
                         </div>
-                        <div className="neton-truncate mt-0.5 font-mono text-[11px] text-inkSubtle" title={item.meta}>
+                        <div className="neton-truncate mt-0.5 text-[11px] text-[#8E949E]" title={item.meta}>
                           {item.meta}
                         </div>
                       </div>
                     </div>
-                    <span className="shrink-0 font-mono text-[11px] tabular-nums text-inkSecondary">
+                    <span className="shrink-0 text-[10.5px] font-medium tabular-nums text-[#8E949E]">
                       {item.right}
                     </span>
                   </button>
@@ -309,9 +304,9 @@ export function CommandPalette({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-rule bg-sunken px-3.5 py-1.5 font-mono text-[11px] text-inkMuted">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.02)] px-4 py-2 text-[10.5px] text-[#5F6670]">
             <span>↑↓ navigate · ↵ jump</span>
-            <span>T day/night · K subsea · W shock · R reset</span>
+            <span>T terminator · K subsea · W shock · R reset</span>
           </div>
         </div>
       )}

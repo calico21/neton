@@ -54,9 +54,9 @@ export const CORRIDOR_BOOKMARKS: CorridorBookmark[] = [
   {
     id: "global",
     label: "Global",
-    lat: 22,
-    lon: 28,
-    altMeters: 16_500_000,
+    lat: 24,
+    lon: 32,
+    altMeters: 24_800_000,
     categories: "all",
     description: "Full planetary view of 337 real ROIs and typed physical flows",
   },

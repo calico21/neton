@@ -8,57 +8,44 @@
   :root {
     color-scheme: dark;
 
-    /* Tier 1 — Matte Graphite-Slate Surfaces */
-    --bg-sunken: #0a0c0f;
-    --bg-canvas: #0e1115;
-    --bg-surface: #14181e;
-    --bg-elevated: #1b2028;
+    /* Deep Space Void */
+    --bg-void: #050709;
+    --bg-void-high: #0a0d10;
+    --bg-sunken: rgba(255, 255, 255, 0.025);
+    --bg-surface: rgba(6, 8, 10, 0.82);
+    --bg-elevated: rgba(255, 255, 255, 0.05);
 
-    /* Tier 1 — Rules & Control Boundaries */
-    --border-subtle: #1f252e;
-    --border-rule: #2b333f;
-    --border-ctrl: #5b6676; /* >= 3.06:1 on surface/canvas (WCAG 1.4.11) */
-    --border-ctrl-hover: #6d798b;
+    /* Black Smoked Glass Hairlines (ZERO blue/cyan/purple) */
+    --border-outer: rgba(255, 255, 255, 0.13);
+    --border-top-highlight: rgba(255, 255, 255, 0.24);
+    --border-inner: rgba(255, 255, 255, 0.08);
 
-    /* Tier 1 — Typography Inks (all >= 4.93:1 on elevated) */
-    --ink-primary: #e8ecf1;
-    --ink-secondary: #b1bac6;
-    --ink-muted: #8c96a5;
-    --ink-subtle: #838e9e;
+    /* Monochrome Typography Inks */
+    --ink-primary: #f2f4f7;
+    --ink-secondary: #8e949e;
+    --ink-muted: #5f6670;
 
-    /* Tier 2 — Semantic Accents */
-    --accent: #74a6cf;
-    --focus-ring: #7eb2dc;
-    --signal-ok: #74ae82;
-    --signal-warn: #cfa45e;
-    --signal-crit: #d4726a;
+    /* Semantic Data Accents ONLY */
+    --signal-ok: #4cc38a;
+    --signal-warn: #d9a85b;
+    --signal-warn-soft: #e6be7a;
+    --signal-crit: #d66862;
 
-    /* Scrollbars */
-    --scrollbar-thumb: #4b5563;
-    --scrollbar-track: #11151b;
-
-    /* Layout tokens */
-    --topbar-h: 2.75rem; /* 44px */
-    --timeline-h: 3rem; /* 48px */
-    --rail-w: 17.5rem; /* 280px */
+    /* Scrollbars (neutral dark) */
+    --scrollbar-thumb: rgba(255, 255, 255, 0.22);
+    --scrollbar-track: transparent;
   }
 
   @media (forced-colors: active) {
     :root {
-      --bg-sunken: Canvas;
-      --bg-canvas: Canvas;
+      --bg-void: Canvas;
       --bg-surface: Canvas;
       --bg-elevated: Canvas;
-      --border-subtle: CanvasText;
-      --border-rule: CanvasText;
-      --border-ctrl: ButtonText;
-      --border-ctrl-hover: Highlight;
+      --border-outer: CanvasText;
+      --border-inner: CanvasText;
       --ink-primary: CanvasText;
-      --ink-secondary: CanvasText;
+      --ink-secondary: GrayText;
       --ink-muted: GrayText;
-      --ink-subtle: GrayText;
-      --accent: Highlight;
-      --focus-ring: Highlight;
     }
   }
 }
@@ -66,7 +53,7 @@
 @layer base {
   html,
   body {
-    background-color: var(--bg-canvas);
+    background-color: var(--bg-void);
     color: var(--ink-primary);
     overflow: hidden;
     height: 100dvh;
@@ -74,73 +61,122 @@
     line-height: 1.4;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    accent-color: var(--accent);
+    accent-color: #d9a85b;
   }
 
   ::selection {
-    background-color: color-mix(in oklab, var(--accent) 32%, transparent);
+    background-color: rgba(255, 255, 255, 0.18);
     color: var(--ink-primary);
   }
 
-  /* High-contrast keyboard focus indicator (>= 3:1) */
   :where(a:any-link, button, input, select, summary, [tabindex]):focus-visible {
-    outline: 2px solid var(--focus-ring);
+    outline: 1.5px solid rgba(255, 255, 255, 0.65);
     outline-offset: 2px;
   }
 
-  /* Ensure reduced motion never kills final state */
   @media (prefers-reduced-motion: reduce) {
-    details::details-content,
-    summary::before {
-      transition: none;
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
     }
   }
 }
 
 @layer components {
-  /* Isolated panel containment for INP performance */
-  .neton-panel-contain {
-    contain: layout style paint;
+  /* Black Smoked Glassmorphism — used ONLY on the 4 main floating capsules & open popovers */
+  .neton-glass {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0) 28%),
+      rgba(6, 8, 10, 0.78);
+    -webkit-backdrop-filter: blur(20px) saturate(110%);
+    backdrop-filter: blur(20px) saturate(110%);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    border-top-color: rgba(255, 255, 255, 0.24);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      0 14px 42px rgba(0, 0, 0, 0.65);
   }
 
-  /* Globe stage container queries so toolbar & telemetry adapt to <main> width
-     (including when the docked right Inspector narrows <main>), not outer viewport */
-  .neton-globe-stage {
-    container-type: inline-size;
-    container-name: globe-stage;
+  .neton-glass-popover {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0) 24%),
+      rgba(7, 9, 12, 0.9);
+    -webkit-backdrop-filter: blur(20px) saturate(110%);
+    backdrop-filter: blur(20px) saturate(110%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-top-color: rgba(255, 255, 255, 0.24);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.14),
+      0 18px 48px rgba(0, 0, 0, 0.78);
   }
 
-  @container globe-stage (inline-size < 740px) {
-    .neton-tb-label {
-      display: none;
-    }
-    .neton-tel-source {
-      display: none;
-    }
-    .neton-tel-tiles {
-      display: none;
-    }
-    .neton-tel-cursor {
-      display: none;
-    }
+  /* Subtle dark glass tile inside the right Inspector (no backdrop-filter for WebGL perf) */
+  .neton-kpi-tile {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
   }
 
-  @container globe-stage (inline-size < 900px) {
-    .neton-tel-cursor {
-      display: none;
-    }
-    .neton-tel-mpp {
-      display: none;
-    }
+  /* Solid neutral surface for secondary full-page tabs & long scrollable drawers */
+  .neton-matte-panel {
+    background: rgba(8, 10, 13, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-top-color: rgba(255, 255, 255, 0.2);
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.72);
   }
 
-  @container globe-stage (inline-size < 600px) {
-    .neton-tel-coords {
-      display: none;
-    }
+  /* Deep space starfield backdrop (visible across 3D, 2.5D, 2D behind transparent WebGL) */
+  .neton-starfield {
+    background-color: #050709;
+    background-image:
+      /* Subtle diagonal milky nebula band (bottom-left -> top-right) */
+      linear-gradient(
+        132deg,
+        rgba(5, 7, 9, 0) 18%,
+        rgba(215, 222, 232, 0.055) 44%,
+        rgba(235, 239, 246, 0.095) 52%,
+        rgba(195, 204, 218, 0.042) 61%,
+        rgba(5, 7, 9, 0) 84%
+      ),
+      radial-gradient(ellipse 62% 46% at 16% 84%, rgba(215, 222, 234, 0.085), transparent 72%),
+      radial-gradient(ellipse 56% 42% at 86% 18%, rgba(220, 226, 236, 0.075), transparent 72%),
+      /* Crisp pinpoint stars */
+      radial-gradient(1px 1px at 4% 18%, rgba(255, 255, 255, 0.72), transparent),
+      radial-gradient(1px 1px at 7% 14%, rgba(255, 255, 255, 0.8), transparent),
+      radial-gradient(1px 1px at 10% 31%, rgba(255, 255, 255, 0.45), transparent),
+      radial-gradient(1.5px 1.5px at 14% 42%, rgba(255, 255, 255, 0.65), transparent),
+      radial-gradient(1px 1px at 17% 68%, rgba(255, 255, 255, 0.52), transparent),
+      radial-gradient(1.5px 1.5px at 22% 19%, rgba(255, 255, 255, 0.85), transparent),
+      radial-gradient(1px 1px at 26% 64%, rgba(255, 255, 255, 0.55), transparent),
+      radial-gradient(1px 1px at 31% 76%, rgba(255, 255, 255, 0.62), transparent),
+      radial-gradient(1px 1px at 34% 25%, rgba(255, 255, 255, 0.4), transparent),
+      radial-gradient(1px 1px at 38% 6%, rgba(255, 255, 255, 0.68), transparent),
+      radial-gradient(1px 1px at 44% 11%, rgba(255, 255, 255, 0.48), transparent),
+      radial-gradient(1px 1px at 49% 93%, rgba(255, 255, 255, 0.58), transparent),
+      radial-gradient(1.5px 1.5px at 58% 84%, rgba(255, 255, 255, 0.72), transparent),
+      radial-gradient(1px 1px at 62% 8%, rgba(255, 255, 255, 0.56), transparent),
+      radial-gradient(1px 1px at 67% 28%, rgba(255, 255, 255, 0.62), transparent),
+      radial-gradient(1px 1px at 73% 61%, rgba(255, 255, 255, 0.52), transparent),
+      radial-gradient(1.5px 1.5px at 77% 88%, rgba(255, 255, 255, 0.78), transparent),
+      radial-gradient(1.5px 1.5px at 81% 12%, rgba(255, 255, 255, 0.88), transparent),
+      radial-gradient(1px 1px at 84% 71%, rgba(255, 255, 255, 0.45), transparent),
+      radial-gradient(1px 1px at 89% 47%, rgba(255, 255, 255, 0.65), transparent),
+      radial-gradient(1px 1px at 91% 22%, rgba(255, 255, 255, 0.54), transparent),
+      radial-gradient(1px 1px at 94% 79%, rgba(255, 255, 255, 0.62), transparent),
+      radial-gradient(1px 1px at 97% 36%, rgba(255, 255, 255, 0.48), transparent),
+      radial-gradient(1px 1px at 12% 88%, rgba(255, 255, 255, 0.82), transparent),
+      radial-gradient(1px 1px at 6% 61%, rgba(255, 255, 255, 0.62), transparent),
+      radial-gradient(1px 1px at 19% 92%, rgba(255, 255, 255, 0.42), transparent),
+      radial-gradient(1px 1px at 29% 9%, rgba(255, 255, 255, 0.52), transparent),
+      radial-gradient(1px 1px at 86% 6%, rgba(255, 255, 255, 0.64), transparent),
+      radial-gradient(1px 1px at 92% 91%, rgba(255, 255, 255, 0.5), transparent),
+      radial-gradient(180px 180px at 0% 0%, #050709, #050709);
+    background-repeat: no-repeat;
   }
 
-  /* Single-line text overflow utility preserving full accessible name */
+  /* Compact single-line ellipsis utility */
   .neton-truncate {
     white-space: nowrap;
     overflow: hidden;
@@ -148,247 +184,82 @@
     min-inline-size: 0;
   }
 
-  /* Accessible browser-native scrollbar theming (no inaccessible thin override) */
+  /* Discreet neutral scrollbars */
   .neton-scroller {
     scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
-    container-type: scroll-state;
+    scrollbar-width: thin;
   }
 
-  @supports not (scrollbar-color: auto) {
-    .neton-scroller::-webkit-scrollbar {
-      width: 10px;
-      height: 10px;
-    }
-    .neton-scroller::-webkit-scrollbar-track {
-      background: var(--scrollbar-track);
-    }
-    .neton-scroller::-webkit-scrollbar-thumb {
-      background: var(--scrollbar-thumb);
-      border: 2px solid var(--scrollbar-track);
-    }
-  }
-
-  /* Scrollability affordance shadows (modern scroll-state + safe CSS fallback) */
-  .neton-scroll-shadows {
-    position: relative;
-  }
-
-  @supports (container-type: scroll-state) {
-    .neton-scroll-shadows::before,
-    .neton-scroll-shadows::after {
-      content: "";
-      display: block;
-      position: sticky;
-      block-size: 0.75rem;
-      z-index: 2;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.18s ease;
-    }
-    .neton-scroll-shadows::before {
-      inset-block-start: 0;
-      margin-block-end: -0.75rem;
-      background: radial-gradient(farthest-side at 50% 0, rgb(0 0 0 / 0.35), transparent);
-    }
-    .neton-scroll-shadows::after {
-      inset-block-end: 0;
-      margin-block-start: -0.75rem;
-      background: radial-gradient(farthest-side at 50% 100%, rgb(0 0 0 / 0.35), transparent);
-    }
-    @container scroll-state(scrollable: block-start) {
-      .neton-scroll-shadows::before {
-        opacity: 1;
-      }
-    }
-    @container scroll-state(scrollable: block-end) {
-      .neton-scroll-shadows::after {
-        opacity: 1;
-      }
-    }
-  }
-
-  @supports not (container-type: scroll-state) {
-    .neton-scroll-shadows {
-      background:
-        linear-gradient(var(--bg-surface) 30%, transparent) top / 100% 1.5rem no-repeat local,
-        linear-gradient(transparent, var(--bg-surface) 70%) bottom / 100% 1.5rem no-repeat local,
-        radial-gradient(farthest-side at 50% 0, rgb(0 0 0 / 0.3), transparent) top / 100% 0.6rem no-repeat,
-        radial-gradient(farthest-side at 50% 100%, rgb(0 0 0 / 0.3), transparent) bottom / 100% 0.6rem no-repeat,
-        var(--bg-surface);
-    }
-  }
-
-  /* Native <details> accordion styling with animated chevron marker */
-  .neton-accordion > summary {
-    list-style: none;
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    cursor: pointer;
-    user-select: none;
-    min-block-size: 2rem;
-  }
-  .neton-accordion > summary::-webkit-details-marker {
-    display: none;
-  }
-  .neton-accordion > summary::before {
-    content: "";
-    inline-size: 0.5rem;
-    block-size: 0.5rem;
-    flex-shrink: 0;
-    border-inline-end: 1.5px solid var(--ink-muted);
-    border-block-end: 1.5px solid var(--ink-muted);
-    transform: rotate(-45deg);
-    transition: transform 0.16s ease;
-    margin-inline-start: 0.125rem;
-  }
-  .neton-accordion[open] > summary::before {
-    transform: rotate(45deg);
-    border-color: var(--ink-primary);
-  }
-  .neton-accordion::details-content {
-    interpolate-size: allow-keywords;
-    overflow: clip;
-    contain: layout;
-  }
-  .neton-accordion:not([open])::details-content {
-    block-size: 0;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .neton-accordion::details-content {
-      transition: block-size 0.2s ease-out, content-visibility 0.2s allow-discrete;
-    }
-  }
-
-  /* Native range slider — separated WebKit and Firefox pseudo-elements */
-  input[type="range"].neton-slider {
-    --slider-track-size: 0.25rem;
-    --slider-thumb-size: 0.75rem;
-    --slider-track-color: #2b333f;
-    --slider-fill-color: var(--accent);
-    --slider-thumb-color: var(--ink-primary);
-
+  /* Timeline scrubber with warm amber halo circular knob */
+  input[type="range"].neton-timeline-range {
     -webkit-appearance: none;
     appearance: none;
     background: transparent;
     cursor: pointer;
-    min-block-size: 1.5rem;
+    margin: 0;
+    padding: 0;
+  }
+  input[type="range"].neton-timeline-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: #ffffff;
+    box-shadow: 0 0 10px rgba(217, 168, 91, 0.72), 0 0 2px rgba(255, 255, 255, 0.9);
+    border: 1.5px solid rgba(217, 168, 91, 0.85);
+    cursor: ew-resize;
+  }
+  input[type="range"].neton-timeline-range::-moz-range-thumb {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: #ffffff;
+    box-shadow: 0 0 10px rgba(217, 168, 91, 0.72), 0 0 2px rgba(255, 255, 255, 0.9);
+    border: 1.5px solid rgba(217, 168, 91, 0.85);
+    cursor: ew-resize;
+  }
+
+  /* Standard neutral range slider (opacity, shock severity) */
+  input[type="range"].neton-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+    min-block-size: 1.25rem;
     margin: 0;
     padding: 0;
     border: 0;
   }
   input[type="range"].neton-slider::-webkit-slider-runnable-track {
-    block-size: var(--slider-track-size);
-    background: var(--slider-track-color);
-    border: 1px solid #3c4656;
-    border-radius: 1px;
+    block-size: 2px;
+    background: rgba(255, 255, 255, 0.16);
+    border-radius: 999px;
   }
   input[type="range"].neton-slider::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
-    inline-size: var(--slider-thumb-size);
-    block-size: var(--slider-thumb-size);
-    margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2 - 1px);
-    border-radius: 1px;
-    background: var(--slider-thumb-color);
-    border: 1px solid var(--bg-canvas);
+    inline-size: 10px;
+    block-size: 10px;
+    margin-block-start: -4px;
+    border-radius: 999px;
+    background: #f2f4f7;
+    border: 1px solid #050709;
   }
   input[type="range"].neton-slider::-moz-range-track {
-    block-size: var(--slider-track-size);
-    background: var(--slider-track-color);
-    border: 1px solid #3c4656;
-    border-radius: 1px;
-  }
-  input[type="range"].neton-slider::-moz-range-progress {
-    block-size: var(--slider-track-size);
-    background: var(--slider-fill-color);
-    border-radius: 1px;
+    block-size: 2px;
+    background: rgba(255, 255, 255, 0.16);
+    border-radius: 999px;
   }
   input[type="range"].neton-slider::-moz-range-thumb {
-    inline-size: var(--slider-thumb-size);
-    block-size: var(--slider-thumb-size);
-    border-radius: 1px;
-    background: var(--slider-thumb-color);
-    border: 1px solid var(--bg-canvas);
+    inline-size: 10px;
+    block-size: 10px;
+    border-radius: 999px;
+    background: #f2f4f7;
+    border: 1px solid #050709;
   }
 
-  /* Timeline dual-time ruler thumb */
-  input[type="range"].neton-ruler {
-    -webkit-appearance: none;
-    appearance: none;
-    background: transparent;
-    cursor: ew-resize;
-    margin: 0;
-    padding: 0;
-  }
-  input[type="range"].neton-ruler::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 3px;
-    height: 16px;
-    border-radius: 1px;
-    background: var(--ink-primary);
-    border: 1px solid var(--bg-canvas);
-    cursor: ew-resize;
-  }
-  input[type="range"].neton-ruler::-moz-range-thumb {
-    width: 3px;
-    height: 16px;
-    border-radius: 1px;
-    background: var(--ink-primary);
-    border: 1px solid var(--bg-canvas);
-    cursor: ew-resize;
-  }
-
-  /* Native popover surface (no glassmorphism blur over WebGL) */
-  .neton-popover {
-    background-color: var(--bg-surface);
-    color: var(--ink-primary);
-    border: 1px solid var(--border-ctrl);
-    padding: 0;
-  }
-
-  [popover]:is(:popover-open, .\:popover-open) {
-    display: block;
-  }
-
-  @supports not selector(:popover-open) {
-    [popover]:not(.\:popover-open) {
-      display: none;
-    }
-  }
-
-  @supports (position-area: block-end) {
-    .neton-anchored-popover {
-      inset: auto;
-      margin: 0.25rem 0 0 0;
-      position-area: block-end span-inline-end;
-      position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
-    }
-    .neton-anchored-popover-end {
-      inset: auto;
-      margin: 0.25rem 0 0 0;
-      position-area: block-end span-inline-start;
-      position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
-    }
-  }
-
-  /* Native <dialog> modal scroll containment (Command Palette) */
-  dialog.neton-dialog:modal {
-    overscroll-behavior: contain;
-    background: transparent;
-    border: 0;
-    padding: 0;
-    max-width: min(38rem, calc(100vw - 2rem));
-    width: 100%;
-  }
-  dialog.neton-dialog::backdrop {
-    background: rgb(6 8 11 / 0.72);
-    overflow: hidden;
-    overscroll-behavior: contain;
-  }
-
-  /* Accessible switch styling with graceful checkbox fallback */
+  /* Neutral switch toggle */
   input[type="checkbox"].neton-switch {
     -webkit-appearance: none;
     appearance: none;
@@ -396,8 +267,8 @@
     inline-size: 1.75rem;
     block-size: 1rem;
     border-radius: 999px;
-    background: #232a35;
-    border: 1px solid var(--border-ctrl);
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.18);
     cursor: pointer;
     flex-shrink: 0;
     transition: background-color 0.14s ease, border-color 0.14s ease;
@@ -410,19 +281,33 @@
     inline-size: 0.625rem;
     block-size: 0.625rem;
     border-radius: 999px;
-    background: var(--ink-muted);
+    background: #8e949e;
     transition: transform 0.14s ease, background-color 0.14s ease;
   }
   input[type="checkbox"].neton-switch:checked {
-    background: color-mix(in oklab, var(--accent) 32%, var(--bg-elevated));
-    border-color: var(--accent);
+    background: rgba(255, 255, 255, 0.22);
+    border-color: rgba(255, 255, 255, 0.5);
   }
   input[type="checkbox"].neton-switch:checked::before {
     transform: translateX(0.75rem);
-    background: var(--ink-primary);
+    background: #f2f4f7;
   }
 
-  /* Visually hidden helper for screen readers */
+  /* Native modal <dialog> for Command Palette & detailed Inspect ROI drawer */
+  dialog.neton-dialog:modal {
+    overscroll-behavior: contain;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    max-width: min(38rem, calc(100vw - 2rem));
+    width: 100%;
+  }
+  dialog.neton-dialog::backdrop {
+    background: rgba(3, 5, 7, 0.68);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+
   .visually-hidden:where(:not(:focus-within, :active)) {
     position: absolute !important;
     clip-path: inset(50%) !important;
@@ -436,36 +321,10 @@
   }
 }
 
-/* Keep Cesium Data attribution readable in its own dark scrim pill,
-   cleanly separated above the bottom telemetry strip */
+/* Hide default Cesium credits bar visually from globe chrome (legal attribution is surfaced inside Settings popover) */
 .cesium-viewer-bottom {
-  bottom: 48px !important;
-  left: 12px !important;
-  right: auto !important;
-  opacity: 1 !important;
-  z-index: 15 !important;
-  pointer-events: auto !important;
-}
-.cesium-widget-credits {
-  max-width: 360px !important;
-  padding: 2px 7px !important;
-  background: rgba(20, 24, 30, 0.9) !important;
-  border: 1px solid #2b333f !important;
-  border-radius: 2px !important;
-  font-size: 11px !important;
-  line-height: 1.35 !important;
-  font-family: var(--font-plex-sans), ui-sans-serif, sans-serif !important;
-  color: #8c96a5 !important;
-}
-.cesium-widget-credits a,
-.cesium-credit-expand-link {
-  color: #b1bac6 !important;
-  text-decoration: underline !important;
-  text-underline-offset: 2px !important;
+  display: none !important;
 }
 .cesium-credit-logoContainer {
   display: none !important;
-}
-.cesium-credit-textContainer {
-  display: inline !important;
 }
