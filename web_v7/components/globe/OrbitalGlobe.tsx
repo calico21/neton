@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type * as CesiumTypes from "cesium";
 import { resolveArtifactUrl } from "@/lib/data_client";
 import type {
@@ -25,6 +25,7 @@ import type {
 } from "@/lib/types";
 import type { AtlasShockResult, WhatIfResult } from "@/lib/whatif_math";
 import { formatLocalSolarTime, isDaylightAt } from "@/lib/solar_math";
+import { GLOBE_THEME } from "./globe_theme";
 import {
   buildGreatCircleArc,
   compileSatRecs,
@@ -321,7 +322,10 @@ export function OrbitalGlobe({
   const hiResLayersRef = useRef<CesiumTypes.ImageryLayer[]>([]);
   const compareSourceLayersRef = useRef<CesiumTypes.ImageryLayer[]>([]);
   const chipLayersRef = useRef<CesiumTypes.ImageryLayer[]>([]);
+  const chipLayerMetaRef = useRef<Array<{ layer: CesiumTypes.ImageryLayer; gsdM: number; sensor: string; roiId: string }>>([]);
   const chipCompareLayersRef = useRef<CesiumTypes.ImageryLayer[]>([]);
+  const lastHoverIdRef = useRef<string | null>(null);
+  const [r2FadeNotice, setR2FadeNotice] = useState<string | null>(null);
   const coastDsRef = useRef<CesiumTypes.CustomDataSource | null>(null);
   const visionDsRef = useRef<CesiumTypes.CustomDataSource | null>(null);
   const visionLookupRef = useRef<Map<string, VisionDetectionProperties>>(new Map());
@@ -517,9 +521,9 @@ export function OrbitalGlobe({
   const zoomedInClose = cameraReadout.altMeters < 400_000;
   const gibsLodAlpha =
     imagerySource === "gibs"
-      ? 1.0
+      ? GLOBE_THEME.basemap.gibs.maxAlpha
       : imagerySource === "auto"
-        ? computeGibsLodAlpha(cameraReadout.altMeters)
+        ? Math.min(GLOBE_THEME.basemap.gibs.maxAlpha, computeGibsLodAlpha(cameraReadout.altMeters))
         : 0.0;
   const staticBaseActive =
     imagerySource === "esri" ||
@@ -558,6 +562,44 @@ export function OrbitalGlobe({
     }
     return map;
   }, [allMosaicEntries]);
+
+  const gsdByChipId = useMemo(() => {
+    const map = new Map<string, number>();
+    if (!chips) return map;
+    for (const chip of Object.values(chips.chips_by_id || {})) {
+      if (Number.isFinite(chip.gsd_m) && chip.gsd_m > 0) {
+        map.set(chip.chip_id, chip.gsd_m);
+      }
+    }
+    for (const pairs of Object.values(chips.pairs_by_roi || {})) {
+      for (const pair of pairs) {
+        if (Number.isFinite(pair.latest_chip.gsd_m) && pair.latest_chip.gsd_m > 0) {
+          map.set(pair.latest_chip.chip_id, pair.latest_chip.gsd_m);
+        }
+        if (Number.isFinite(pair.previous_chip.gsd_m) && pair.previous_chip.gsd_m > 0) {
+          map.set(pair.previous_chip.chip_id, pair.previous_chip.gsd_m);
+        }
+      }
+    }
+    return map;
+  }, [chips]);
+
+  const lookupChipGsd = useCallback(
+    (entry: MosaicLayerEntry): number => {
+      // MosaicLayerEntry.id is `chip:<chipId>:<band>` or `diff:<roiId>:<sensor>:<chipId>`
+      const parts = entry.id.split(":");
+      const chipId = parts[0] === "chip" ? parts[1] : parts[3];
+      if (chipId && gsdByChipId.has(chipId)) return gsdByChipId.get(chipId)!;
+      // Fallback: match by roiId + sensor
+      const pairs = chips?.pairs_by_roi?.[entry.roiId];
+      const match = pairs?.find((p) => p.sensor === entry.sensor);
+      if (match && Number.isFinite(match.latest_chip.gsd_m) && match.latest_chip.gsd_m > 0) {
+        return match.latest_chip.gsd_m;
+      }
+      return 0;
+    },
+    [chips, gsdByChipId],
+  );
 
   useEffect(() => {
     onGibsStatusRef.current?.({
@@ -647,9 +689,9 @@ export function OrbitalGlobe({
           err.retry = false;
         });
         const satelliteImagery = new Cesium.ImageryLayer(esriProvider, {
-          brightness: 0.88,
-          contrast: 1.06,
-          saturation: 0.9,
+          brightness: GLOBE_THEME.basemap.esri.brightness,
+          contrast: GLOBE_THEME.basemap.esri.contrast,
+          saturation: GLOBE_THEME.basemap.esri.saturation,
         });
         esriLayerRef.current = satelliteImagery;
 
@@ -686,26 +728,26 @@ export function OrbitalGlobe({
             credit: "Esri Reference",
           }),
         );
-        labelLayer.alpha = 0.42;
+        labelLayer.alpha = GLOBE_THEME.basemap.labels.defaultAlpha;
         labelLayerRef.current = labelLayer;
 
         const scene = viewer.scene;
-        scene.backgroundColor = Cesium.Color.fromCssColorString("#0B0E12");
-        scene.globe.baseColor = Cesium.Color.fromCssColorString("#0B0E12");
+        scene.backgroundColor = Cesium.Color.fromCssColorString(GLOBE_THEME.scene.backgroundColor);
+        scene.globe.baseColor = Cesium.Color.fromCssColorString(GLOBE_THEME.scene.globeBaseColor);
         scene.globe.enableLighting = false;
         scene.globe.translucency.enabled = false;
         scene.globe.showGroundAtmosphere = true;
         scene.globe.dynamicAtmosphereLighting = false;
         scene.globe.depthTestAgainstTerrain = false;
         scene.fog.enabled = true;
-        scene.fog.density = 0.00009;
+        scene.fog.density = GLOBE_THEME.scene.fogDensity;
         if (scene.skyAtmosphere) {
-          scene.skyAtmosphere.saturationShift = -0.55;
-          scene.skyAtmosphere.brightnessShift = -0.32;
+          scene.skyAtmosphere.saturationShift = GLOBE_THEME.scene.skyAtmosphereSaturationShift;
+          scene.skyAtmosphere.brightnessShift = GLOBE_THEME.scene.skyAtmosphereBrightnessShift;
         }
         // Allow very close port/refinery/facility inspection down to 500 m
-        scene.screenSpaceCameraController.minimumZoomDistance = 500;
-        scene.screenSpaceCameraController.maximumZoomDistance = 42_000_000;
+        scene.screenSpaceCameraController.minimumZoomDistance = GLOBE_THEME.scene.minimumZoomDistance;
+        scene.screenSpaceCameraController.maximumZoomDistance = GLOBE_THEME.scene.maximumZoomDistance;
 
         const initialAnchor = simClockAnchorRef.current;
         initialAnchor.perfMs = performance.now();
@@ -745,7 +787,7 @@ export function OrbitalGlobe({
           .then((r) => (r.ok ? r.json() : null))
           .then((geojson: { features?: Array<{ geometry?: { type?: string; coordinates?: unknown } }> } | null) => {
             if (disposed || !geojson?.features || !viewer || viewer.isDestroyed()) return;
-            const coastColor = Cesium.Color.fromCssColorString("#3A4656");
+            const coastColor = Cesium.Color.fromCssColorString(GLOBE_THEME.basemap.coastlines.color);
             coastDs.entities.suspendEvents();
             try {
               const addLine = (coords: unknown, idx: string) => {
@@ -761,7 +803,7 @@ export function OrbitalGlobe({
                     id: `coast:${idx}`,
                     polyline: {
                       positions: Cesium.Cartesian3.fromDegreesArray(flat),
-                      width: 0.9,
+                      width: GLOBE_THEME.basemap.coastlines.width,
                       material: coastColor,
                       clampToGround: true,
                     },
@@ -816,28 +858,54 @@ export function OrbitalGlobe({
           onCameraChangeRef.current?.({ lat, lon, altMeters });
         };
         const onCameraMoveEnd = () => {
-          onCameraChanged();
-          if (moveEndTimer !== null) window.clearTimeout(moveEndTimer);
-          moveEndTimer = window.setTimeout(() => {
-            if (!viewer || viewer.isDestroyed()) return;
-            const carto = viewer.camera.positionCartographic;
-            if (!carto) return;
+          if (!viewer || viewer.isDestroyed()) return;
+          const carto = viewer.camera.positionCartographic;
+          if (carto) {
             const lat = Cesium.Math.toDegrees(carto.latitude);
             const lon = Cesium.Math.toDegrees(carto.longitude);
             const altMeters = carto.height;
+            setCameraReadout({ lat, lon, altMeters });
+            onCameraChangeRef.current?.({ lat, lon, altMeters });
+          }
+          if (moveEndTimer !== null) window.clearTimeout(moveEndTimer);
+          moveEndTimer = window.setTimeout(() => {
+            if (!viewer || viewer.isDestroyed()) return;
+            const c = viewer.camera.positionCartographic;
+            if (!c) return;
+            const lat = Cesium.Math.toDegrees(c.latitude);
+            const lon = Cesium.Math.toDegrees(c.longitude);
+            const altMeters = c.height;
             setHiResViewportCell({
               lat: Math.round(lat * 2) / 2,
               lon: Math.round(lon * 2) / 2,
             });
             setHiResInRange((prev) => (prev ? altMeters <= 260_000 : altMeters < 180_000));
-            onCameraChangeRef.current?.({ lat, lon, altMeters });
           }, 500);
         };
+        const cancelActiveFlight = () => {
+          if (viewer && !viewer.isDestroyed()) {
+            viewer.camera.cancelFlight();
+          }
+        };
+        const onCanvasPointerLeave = () => {
+          lastHoverIdRef.current = null;
+          setHoverReadout(null);
+          setHoveredRoiId(null);
+          setCursorTelemetry(null);
+        };
+        const canvasEl = scene.canvas;
+        canvasEl.addEventListener("wheel", cancelActiveFlight, { passive: true });
+        canvasEl.addEventListener("pointerdown", cancelActiveFlight, { passive: true });
+        canvasEl.addEventListener("pointerleave", onCanvasPointerLeave, { passive: true });
+
         viewer.camera.percentageChanged = 0.01;
         viewer.camera.changed.addEventListener(onCameraChanged);
         viewer.camera.moveEnd.addEventListener(onCameraMoveEnd);
         removeCameraListener = () => {
           if (moveEndTimer !== null) window.clearTimeout(moveEndTimer);
+          canvasEl.removeEventListener("wheel", cancelActiveFlight);
+          canvasEl.removeEventListener("pointerdown", cancelActiveFlight);
+          canvasEl.removeEventListener("pointerleave", onCanvasPointerLeave);
           if (viewer && !viewer.isDestroyed()) {
             viewer.camera.changed.removeEventListener(onCameraChanged);
             viewer.camera.moveEnd.removeEventListener(onCameraMoveEnd);
@@ -887,8 +955,8 @@ export function OrbitalGlobe({
               position: pt,
               point: {
                 pixelSize: 6,
-                color: Cesium.Color.fromCssColorString("#E6E9ED"),
-                outlineColor: Cesium.Color.fromCssColorString("#0B0E12"),
+                color: Cesium.Color.fromCssColorString(GLOBE_THEME.measure.color),
+                outlineColor: Cesium.Color.fromCssColorString(GLOBE_THEME.scene.backgroundColor),
                 outlineWidth: 1.5,
               },
             });
@@ -905,7 +973,7 @@ export function OrbitalGlobe({
                 polyline: {
                   positions: [pts[0], pts[1]],
                   width: 1.6,
-                  material: Cesium.Color.fromCssColorString("#E6E9ED").withAlpha(0.92),
+                  material: Cesium.Color.fromCssColorString(GLOBE_THEME.measure.color).withAlpha(0.92),
                   clampToGround: true,
                 },
               });
@@ -915,8 +983,8 @@ export function OrbitalGlobe({
                 label: {
                   text,
                   font: "600 11px 'IBM Plex Mono', monospace",
-                  fillColor: Cesium.Color.fromCssColorString("#E6E9ED"),
-                  backgroundColor: Cesium.Color.fromCssColorString("#101317").withAlpha(0.92),
+                  fillColor: Cesium.Color.fromCssColorString(GLOBE_THEME.measure.color),
+                  backgroundColor: Cesium.Color.fromCssColorString(GLOBE_THEME.measure.labelBg).withAlpha(0.95),
                   showBackground: true,
                   backgroundPadding: new Cesium.Cartesian2(6, 3),
                   pixelOffset: new Cesium.Cartesian2(0, -10),
@@ -955,7 +1023,10 @@ export function OrbitalGlobe({
               setActiveLayerTooltip({
                 layerId: ev.source,
                 layerLabel: ev.source === "usgs" ? "USGS Earthquake" : `NASA EONET (${ev.kind})`,
-                color: ev.source === "usgs" ? "#FF6B6B" : "#FF9F43",
+                color:
+                  ev.source === "usgs"
+                    ? GLOBE_THEME.hazards.usgsMajor
+                    : GLOBE_THEME.hazards.eonetFire,
                 item: {
                   item_id: ev.event_id,
                   lat: ev.lat,
@@ -990,7 +1061,6 @@ export function OrbitalGlobe({
         }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
 
         let lastHoverMs = 0;
-        let lastHoverId: string | null = null;
         handler.setInputAction((movement: CesiumTypes.ScreenSpaceEventHandler.MotionEvent) => {
           const now = performance.now();
           if (now - lastHoverMs < 65 || !viewer || viewer.isDestroyed()) return;
@@ -1017,8 +1087,8 @@ export function OrbitalGlobe({
           }
 
           const id = resolveEntityId(movement.endPosition);
-          if (id === lastHoverId) return;
-          lastHoverId = id;
+          if (id === lastHoverIdRef.current) return;
+          lastHoverIdRef.current = id;
 
           const canvas = viewer.scene.canvas;
           if (measureModeRef.current) {
@@ -1036,7 +1106,7 @@ export function OrbitalGlobe({
                     positions: [pts[0], cur],
                     width: 1.2,
                     material: new Cesium.PolylineDashMaterialProperty({
-                      color: Cesium.Color.fromCssColorString("#6C9BC2"),
+                      color: Cesium.Color.fromCssColorString(GLOBE_THEME.measure.previewColor),
                       dashLength: 8,
                     }),
                     clampToGround: true,
@@ -1078,7 +1148,7 @@ export function OrbitalGlobe({
                 kind: `${ar.category.replace(/_/g, " ")} · ${ar.monitoring_tier === "ACTIVE_CHIP" ? "ACTIVE" : "ATLAS"}`,
                 title: ar.name,
                 subtitle: `${ar.country_iso} · ${ar.h3_r7}${ar.linked_tickers.length ? ` · ${ar.linked_tickers.slice(0, 2).join("/")}` : ""}`,
-                accent: ar.monitoring_tier === "ACTIVE_CHIP" ? "#E6F1FF" : "#61AFEF",
+                accent: GLOBE_THEME.categories[ar.category] ?? "#6E9EC4",
               });
             } else {
               canvas.style.cursor = "grab";
@@ -1115,6 +1185,7 @@ export function OrbitalGlobe({
       hiResLayersRef.current = [];
       compareSourceLayersRef.current = [];
       chipLayersRef.current = [];
+      chipLayerMetaRef.current = [];
       chipCompareLayersRef.current = [];
       coastDsRef.current = null;
       visionDsRef.current = null;
@@ -1215,14 +1286,19 @@ export function OrbitalGlobe({
           err.retry = false;
         });
 
+        const effGibsAlpha = Math.min(
+          GLOBE_THEME.basemap.gibs.maxAlpha,
+          chipOpacityRef.current * gibsLodAlphaRef.current,
+        );
         const layer = new Cesium.ImageryLayer(provider, {
-          alpha: chipOpacityRef.current * gibsLodAlphaRef.current,
-          brightness: gibsSpec.usesBlackAlphaMask ? 1.02 : 1.0,
-          contrast: 1.04,
+          alpha: effGibsAlpha,
+          brightness: GLOBE_THEME.basemap.gibs.brightness,
+          contrast: GLOBE_THEME.basemap.gibs.contrast,
+          saturation: GLOBE_THEME.basemap.gibs.saturation,
           colorToAlpha: gibsSpec.usesBlackAlphaMask ? Cesium.Color.BLACK : undefined,
           colorToAlphaThreshold: gibsSpec.usesBlackAlphaMask ? 0.025 : undefined,
         });
-        layer.show = chipOpacityRef.current * gibsLodAlphaRef.current > 0.02;
+        layer.show = effGibsAlpha > 0.02;
         layer.splitDirection = splitDirection;
         return layer;
       };
@@ -1304,6 +1380,7 @@ export function OrbitalGlobe({
         }
       }
       chipLayersRef.current = [];
+      chipLayerMetaRef.current = [];
       chipCompareLayersRef.current = [];
     };
 
@@ -1351,7 +1428,7 @@ export function OrbitalGlobe({
             rectangle,
             credit: `${item.entry.sensor} ${item.entry.acquiredAtUtc.slice(0, 10)}`,
           });
-          providers.push({ entry: item.entry, provider });
+      providers.push({ entry: item.entry, provider });
         } catch {
           // Skip failed chip without breaking mosaic composition
         }
@@ -1397,6 +1474,7 @@ export function OrbitalGlobe({
 
       // Insert sequentially ABOVE World_Imagery (0) + GIBS Level 1 + optional MPC layers, BELOW labels
       const added: CesiumTypes.ImageryLayer[] = [];
+      const addedMeta: Array<{ layer: CesiumTypes.ImageryLayer; gsdM: number; sensor: string; roiId: string }> = [];
       const addedPrev: CesiumTypes.ImageryLayer[] = [];
       let insertIndex =
         1 +
@@ -1413,13 +1491,31 @@ export function OrbitalGlobe({
           addedPrev.push(l);
         }
       }
-      for (const { provider } of providers) {
+      const curAlt = viewer.camera.positionCartographic?.height ?? DEFAULT_CAMERA.altMeters;
+      const curH = viewer.canvas.clientHeight || window.innerHeight || 900;
+      const curMpp = (2 * Math.max(100, curAlt) * Math.tan(Math.PI / 6)) / Math.max(300, curH);
+      let nextFadeNotice: string | null = null;
+      for (const { entry, provider } of providers) {
+        const gsdM = lookupChipGsd(entry);
         const layer = viewer.imageryLayers.addImageryProvider(provider, insertIndex);
-        layer.alpha = chipOpacityRef.current;
-        layer.brightness = 1.02;
+        let initAlpha = chipOpacityRef.current;
+        if (imagerySource === "auto" && gsdM > 0) {
+          const fadeThreshold = gsdM / GLOBE_THEME.basemap.chipCloseRangeFade.autoFadeRatio;
+          if (curMpp < fadeThreshold) {
+            const ratio = Math.max(0, Math.min(1, curMpp / fadeThreshold));
+            initAlpha = Math.max(
+              GLOBE_THEME.basemap.chipCloseRangeFade.minFadedAlpha,
+              chipOpacityRef.current * ratio,
+            );
+            nextFadeNotice = `R2 chip faded · ${Math.round(gsdM)}m GSD`;
+          }
+        }
+        layer.alpha = initAlpha;
+        layer.brightness = 1.0;
         layer.contrast = 1.04;
         layer.splitDirection = isR2Swipe ? Cesium.SplitDirection.RIGHT : Cesium.SplitDirection.NONE;
         added.push(layer);
+        addedMeta.push({ layer, gsdM, sensor: entry.sensor, roiId: entry.roiId });
         insertIndex++;
       }
 
@@ -1432,7 +1528,9 @@ export function OrbitalGlobe({
       }
 
       chipLayersRef.current = added;
+      chipLayerMetaRef.current = addedMeta;
       chipCompareLayersRef.current = addedPrev;
+      setR2FadeNotice(nextFadeNotice);
       onMosaicStatsRef.current?.({ rendered: added.length, total: mosaicEntries.length });
       viewer.scene.requestRender();
     })();
@@ -1440,7 +1538,7 @@ export function OrbitalGlobe({
     return () => {
       cancelled = true;
     };
-  }, [mosaicEntries, imagerySource, changeOverlay, globalSwipe, chips, enabledLayers.chips, effectiveChipMode, viewerReadyTick]);
+  }, [mosaicEntries, imagerySource, changeOverlay, globalSwipe, chips, enabledLayers.chips, effectiveChipMode, viewerReadyTick, lookupChipGsd]);
 
   // Render Prior-Guided Vision masks & Tier 1/2 detections (ideal above Esri static)
   useEffect(() => {
@@ -1461,24 +1559,8 @@ export function OrbitalGlobe({
       return;
     }
 
-    const MASK_COLORS: Record<string, { stroke: string; fillAlpha: number; dashed?: boolean }> = {
-      water_navigable: { stroke: "#4A7C9B", fillAlpha: 0.05 },
-      anchorage_zone: { stroke: "#679694", fillAlpha: 0.06, dashed: true },
-      berth_slot: { stroke: "#6B9E78", fillAlpha: 0.14 },
-      industrial_unit: { stroke: "#B89352", fillAlpha: 0.08 },
-      flare_zone: { stroke: "#B57A57", fillAlpha: 0.16 },
-      ref_ring: { stroke: "#5C6572", fillAlpha: 0.0, dashed: true },
-      expansion_buffer: { stroke: "#8E8AA8", fillAlpha: 0.06, dashed: true },
-      pit_active_zone: { stroke: "#B85D56", fillAlpha: 0.08 },
-    };
-
-    const DET_COLORS: Record<string, string> = {
-      berth_occupancy: "#6B9E78",
-      vessel_os_cfar: "#6C9BC2",
-      thermal_flaring: "#B57A57",
-      structural_mining_change: "#8E8AA8",
-      tier2_embedding_drift: "#B89352",
-    };
+    const MASK_COLORS = GLOBE_THEME.vision.masks;
+    const DET_COLORS = GLOBE_THEME.vision.detectors;
 
     const addPolyRing = (ring: unknown, style: { stroke: string; fillAlpha: number; dashed?: boolean }, id: string) => {
       if (!Array.isArray(ring) || ring.length < 3) return;
@@ -1540,10 +1622,10 @@ export function OrbitalGlobe({
         const entityId = `vision:${p.detection_id}`;
         const hex =
           p.detector_type === "vessel_os_cfar" && p.ais_status === "dark_candidate"
-            ? "#B85D56"
+            ? GLOBE_THEME.roi.shockHighColor
             : p.detector_type === "vessel_os_cfar" && p.ais_status === "unmatched_no_ais_coverage"
-              ? "#B89352"
-              : DET_COLORS[p.detector_type] ?? "#6C9BC2";
+              ? GLOBE_THEME.roi.shockMedColor
+              : DET_COLORS[p.detector_type] ?? GLOBE_THEME.sensors.SAR_C;
         const shape =
           p.detector_type === "vessel_os_cfar"
             ? "diamond"
@@ -1696,7 +1778,12 @@ export function OrbitalGlobe({
         p.errorEvent.addEventListener((err) => {
           err.retry = false;
         });
-        const l = new Cesium.ImageryLayer(p, { alpha: 1.0 });
+        const l = new Cesium.ImageryLayer(p, {
+          alpha: GLOBE_THEME.basemap.gibs.maxAlpha,
+          brightness: GLOBE_THEME.basemap.gibs.brightness,
+          contrast: GLOBE_THEME.basemap.gibs.contrast,
+          saturation: GLOBE_THEME.basemap.gibs.saturation,
+        });
         l.splitDirection = Cesium.SplitDirection.LEFT;
         viewer.imageryLayers.add(l, 1);
         added.push(l);
@@ -2053,9 +2140,9 @@ export function OrbitalGlobe({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [imagerySource, hiResEnabled, spectralMode, isFixedMpc, hiResInRange, hiResViewportCell.lat, hiResViewportCell.lon, cameraReadout.altMeters, liveMode, tVCutoff, viewerReadyTick, hideMpcClouds, layerPriority, mpcLodAlpha]);
 
-  // Instant in-place opacity + LOD alpha + label fade (<5km) + show=false culling
+  // Instant in-place opacity + LOD alpha + close-range GSD auto-fade + label fade + show=false culling
   useEffect(() => {
-    const gibsAlpha = chipOpacity * gibsLodAlpha;
+    const gibsAlpha = Math.min(GLOBE_THEME.basemap.gibs.maxAlpha, chipOpacity * gibsLodAlpha);
     const gibsVisible = gibsAlpha > 0.02;
     for (const layer of gibsLayersRef.current) {
       layer.alpha = gibsAlpha;
@@ -2084,15 +2171,58 @@ export function OrbitalGlobe({
             : Cesium.SplitDirection.NONE;
       }
     }
-    for (const layer of chipLayersRef.current) {
-      layer.alpha = chipOpacity;
+
+    const viewer = viewerRef.current;
+    const viewH =
+      (viewer && !viewer.isDestroyed() ? viewer.canvas.clientHeight : 0) ||
+      (typeof window !== "undefined" ? window.innerHeight : 900) ||
+      900;
+    const currentMpp =
+      (2 * Math.max(100, cameraReadout.altMeters) * Math.tan(Math.PI / 6)) /
+      Math.max(300, viewH);
+
+    // Close-range GSD auto-fade in Smart LOD ("auto") mode so coarse S1/S2 chips never blur Esri ≤1m
+    let nextFadeNotice: string | null = null;
+    if (chipLayerMetaRef.current.length > 0) {
+      for (const meta of chipLayerMetaRef.current) {
+        if (imagerySource === "auto" && meta.gsdM > 0) {
+          const fadeThreshold =
+            meta.gsdM / GLOBE_THEME.basemap.chipCloseRangeFade.autoFadeRatio;
+          if (currentMpp < fadeThreshold) {
+            const ratio = Math.max(0, Math.min(1, currentMpp / fadeThreshold));
+            meta.layer.alpha = Math.max(
+              GLOBE_THEME.basemap.chipCloseRangeFade.minFadedAlpha,
+              chipOpacity * ratio,
+            );
+            nextFadeNotice = `R2 chip faded · ${Math.round(meta.gsdM)}m GSD`;
+          } else {
+            meta.layer.alpha = chipOpacity;
+          }
+        } else {
+          // Explicit imagerySource === "r2" or Esri Change overlay honors full chipOpacity
+          meta.layer.alpha = chipOpacity;
+        }
+      }
+    } else {
+      for (const layer of chipLayersRef.current) {
+        layer.alpha = chipOpacity;
+      }
     }
+    setR2FadeNotice((prev) => (prev === nextFadeNotice ? prev : nextFadeNotice));
+
     if (labelLayerRef.current) {
       const alt = cameraReadout.altMeters;
+      const hasActiveChip = chipLayersRef.current.length > 0 && alt < 250_000;
+      const baseLabelAlpha = hasActiveChip
+        ? GLOBE_THEME.basemap.labels.chipZoomAlpha
+        : GLOBE_THEME.basemap.labels.defaultAlpha;
       labelLayerRef.current.alpha =
-        alt >= 5_000 ? 0.42 : alt <= 1_500 ? 0.1 : 0.1 + ((alt - 1_500) / 3_500) * 0.32;
+        alt >= 5_000
+          ? baseLabelAlpha
+          : alt <= 1_500
+            ? 0.08
+            : 0.08 + ((alt - 1_500) / 3_500) * Math.max(0, baseLabelAlpha - 0.08);
     }
-    const viewer = viewerRef.current;
     if (viewer && !viewer.isDestroyed()) {
       viewer.scene.requestRender();
     }
@@ -2133,8 +2263,14 @@ export function OrbitalGlobe({
               id: `orbit_past:${entry.record.norad_id}:${segIdx}`,
               polyline: {
                 positions: Cesium.Cartesian3.fromDegreesArrayHeights(flat),
-                width: isSelected ? 1.8 : 0.95,
-                material: baseColor.withAlpha(isSelected ? 0.78 : 0.34),
+                width: isSelected
+                  ? GLOBE_THEME.orbits.selectedWidthPast
+                  : GLOBE_THEME.orbits.restWidthPast,
+                material: baseColor.withAlpha(
+                  isSelected
+                    ? GLOBE_THEME.orbits.selectedAlphaPast
+                    : GLOBE_THEME.orbits.restAlphaPast,
+                ),
                 arcType: Cesium.ArcType.NONE,
               },
             });
@@ -2147,10 +2283,16 @@ export function OrbitalGlobe({
               id: `orbit_fut:${entry.record.norad_id}:${segIdx}`,
               polyline: {
                 positions: Cesium.Cartesian3.fromDegreesArrayHeights(flat),
-                width: isSelected ? 1.5 : 0.85,
+                width: isSelected
+                  ? GLOBE_THEME.orbits.selectedWidthFuture
+                  : GLOBE_THEME.orbits.restWidthFuture,
                 material: new Cesium.PolylineDashMaterialProperty({
-                  color: baseColor.withAlpha(isSelected ? 0.6 : 0.24),
-                  dashLength: 12,
+                  color: baseColor.withAlpha(
+                    isSelected
+                      ? GLOBE_THEME.orbits.selectedAlphaFuture
+                      : GLOBE_THEME.orbits.restAlphaFuture,
+                  ),
+                  dashLength: GLOBE_THEME.orbits.dashLength,
                 }),
                 arcType: Cesium.ArcType.NONE,
               },
@@ -2247,20 +2389,20 @@ export function OrbitalGlobe({
           label: {
             text: entry.shortLabel,
             font: isSelected
-              ? "600 10.5px 'IBM Plex Mono', ui-monospace, monospace"
-              : "500 9.5px 'IBM Plex Mono', ui-monospace, monospace",
+              ? "600 11px 'IBM Plex Mono', ui-monospace, monospace"
+              : "500 11px 'IBM Plex Mono', ui-monospace, monospace",
             fillColor: isSelected
-              ? Cesium.Color.fromCssColorString("#E6E9ED")
-              : baseColor.withAlpha(0.92),
-            outlineColor: Cesium.Color.fromCssColorString("#0B0D10"),
-            outlineWidth: 3,
+              ? Cesium.Color.fromCssColorString("#E8ECF1")
+              : baseColor.withAlpha(0.88),
+            outlineColor: Cesium.Color.fromCssColorString(GLOBE_THEME.scene.backgroundColor),
+            outlineWidth: 2.6,
             style: Cesium.LabelStyle.FILL_AND_OUTLINE,
             pixelOffset: new Cesium.Cartesian2(14, -7),
             horizontalOrigin: Cesium.HorizontalOrigin.LEFT,
             verticalOrigin: Cesium.VerticalOrigin.CENTER,
             distanceDisplayCondition: new Cesium.DistanceDisplayCondition(
               0,
-              isSelected ? 45_000_000 : 32_000_000,
+              isSelected ? 45_000_000 : 28_000_000,
             ),
           },
         });
@@ -2276,8 +2418,8 @@ export function OrbitalGlobe({
               fill: true,
               material: baseColor.withAlpha(isSelected ? 0.14 : 0.05),
               outline: true,
-              outlineColor: baseColor.withAlpha(isSelected ? 0.85 : 0.36),
-              outlineWidth: isSelected ? 1.6 : 1.0,
+              outlineColor: baseColor.withAlpha(isSelected ? 0.72 : 0.22),
+              outlineWidth: isSelected ? 1.4 : 0.85,
             },
           });
 
@@ -2291,8 +2433,8 @@ export function OrbitalGlobe({
                 const curGnd = interpolate(s, s.prevGround, s.nextGround, new Cesium.Cartesian3());
                 return [curSat, curGnd];
               }, false),
-              width: isSelected ? 1.5 : 0.85,
-              material: baseColor.withAlpha(isSelected ? 0.65 : 0.28),
+              width: isSelected ? 1.25 : 0.65,
+              material: baseColor.withAlpha(isSelected ? 0.56 : 0.14),
               arcType: Cesium.ArcType.NONE,
             },
           });
@@ -2512,13 +2654,13 @@ export function OrbitalGlobe({
             label: {
               text: isSelected ? `${roi.name}  ·  ${labelSuffix}` : roi.name,
               font: isSelected
-                ? "600 11px 'IBM Plex Sans', ui-sans-serif, sans-serif"
-                : "500 10px 'IBM Plex Sans', ui-sans-serif, sans-serif",
+                ? GLOBE_THEME.labels.fontSelected
+                : GLOBE_THEME.labels.fontActive,
               fillColor: isSelected
-                ? Cesium.Color.fromCssColorString("#E6E9ED")
-                : Cesium.Color.fromCssColorString("#D3D8DF"),
-              outlineColor: Cesium.Color.fromCssColorString("#0B0D10"),
-              outlineWidth: 3,
+                ? Cesium.Color.fromCssColorString(GLOBE_THEME.labels.fillPrimary)
+                : Cesium.Color.fromCssColorString(GLOBE_THEME.labels.fillDefault),
+              outlineColor: Cesium.Color.fromCssColorString(GLOBE_THEME.labels.outlineColor),
+              outlineWidth: GLOBE_THEME.labels.outlineWidth,
               style: Cesium.LabelStyle.FILL_AND_OUTLINE,
               pixelOffset: new Cesium.Cartesian2(0, -10),
               horizontalOrigin: Cesium.HorizontalOrigin.CENTER,
@@ -2781,8 +2923,10 @@ export function OrbitalGlobe({
     if (!Cesium || !viewer || !focusTarget || viewer.isDestroyed()) return;
     if (lastFocusNonceRef.current === focusTarget.nonce) return;
     lastFocusNonceRef.current = focusTarget.nonce;
+    lastHoverIdRef.current = null;
     setHoverReadout(null);
     setHoveredRoiId(null);
+    setCursorTelemetry(null);
 
     let destLon = focusTarget.lon;
     let destLat = focusTarget.lat;
@@ -2924,13 +3068,10 @@ export function OrbitalGlobe({
             className="absolute inset-y-0 z-10 w-6 -translate-x-1/2 cursor-ew-resize opacity-0"
             style={{ left: `${globalSplitPct}%` }}
           />
-          <div className="pointer-events-none absolute left-3 top-14 z-10 border border-rule bg-surface/90 px-2 py-0.5 font-mono text-[10px] tabular-nums text-inkMuted">
+          <div className="pointer-events-none absolute left-3 top-14 z-10 border border-rule bg-surface px-2 py-0.5 font-mono text-[11px] tabular-nums text-inkMuted">
             {swipeBanner.left}
           </div>
-          <div
-            className="pointer-events-none absolute top-14 z-10 border border-rule bg-surface/90 px-2 py-0.5 font-mono text-[10px] tabular-nums text-ink"
-            style={{ right: selectedRoiId || selectedNoradId ? "492px" : "12px" }}
-          >
+          <div className="pointer-events-none absolute right-3 top-14 z-10 border border-rule bg-surface px-2 py-0.5 font-mono text-[11px] tabular-nums text-ink">
             {swipeBanner.right}
           </div>
         </>
@@ -2946,15 +3087,15 @@ export function OrbitalGlobe({
             <p className="mb-4 text-xs leading-relaxed text-inkMuted">{webglError}</p>
             <div className="grid grid-cols-3 gap-3 border-t border-rule pt-3 font-mono text-[11px] tabular-nums">
               <div>
-                <div className="text-[10px] text-inkDim">Satellites</div>
+                <div className="text-[11px] text-inkDim">Satellites</div>
                 <div className="text-ink">{compiledSats.length}</div>
               </div>
               <div>
-                <div className="text-[10px] text-inkDim">ROIs</div>
+                <div className="text-[11px] text-inkDim">ROIs</div>
                 <div className="text-ink">{rois.length}</div>
               </div>
               <div>
-                <div className="text-[10px] text-inkDim">UTC</div>
+                <div className="text-[11px] text-inkDim">UTC</div>
                 <div className="text-ink">{formatUtcClock(hudClockMs).slice(11, 19)}</div>
               </div>
             </div>
@@ -2962,16 +3103,16 @@ export function OrbitalGlobe({
         </div>
       )}
 
-      {/* Flat top-left hover readout */}
+      {/* Matte bottom-right hover readout (clears top toolbar & Data attribution) */}
       {hoverReadout && !webglError && (
-        <div className="pointer-events-none absolute left-3 top-3 z-20 flex items-center gap-2 border border-rule bg-surface/95 px-2.5 py-1.5">
+        <div className="pointer-events-none absolute bottom-12 right-3 z-20 flex max-w-[340px] items-center gap-2 border border-rule bg-surface px-2.5 py-1.5">
           <span
             className="h-1.5 w-1.5 shrink-0 rounded-full"
             style={{ backgroundColor: hoverReadout.accent }}
           />
-          <div className="leading-tight">
-            <div className="text-xs font-medium text-ink">{hoverReadout.title}</div>
-            <div className="font-mono text-[10px] text-inkMuted">
+          <div className="min-w-0 leading-tight">
+            <div className="truncate text-[12px] font-medium text-ink">{hoverReadout.title}</div>
+            <div className="truncate font-mono text-[11px] text-inkMuted">
               {hoverReadout.kind} · {hoverReadout.subtitle}
             </div>
           </div>
@@ -2980,12 +3121,9 @@ export function OrbitalGlobe({
 
       {/* Vision Detection Detail Popover */}
       {activeVisionTooltip && (
-        <div
-          className="absolute top-3 z-30 w-72 border border-rule bg-surface/95 p-3 text-xs text-ink"
-          style={{ right: selectedRoiId || selectedNoradId ? "492px" : "12px" }}
-        >
+        <div className="absolute right-3 top-14 z-30 w-72 border border-rule bg-surface p-3 text-xs text-ink">
           <div className="mb-1.5 flex items-start justify-between gap-2">
-            <div className="flex items-center gap-1.5 font-mono text-[10px] text-inkMuted">
+            <div className="flex items-center gap-1.5 font-mono text-[11px] text-inkMuted">
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
                   activeVisionTooltip.ais_status === "dark_candidate" ? "bg-crit" : "bg-accent"
@@ -2996,7 +3134,7 @@ export function OrbitalGlobe({
             <button
               type="button"
               onClick={() => setActiveVisionTooltip(null)}
-              className="font-mono text-[10px] text-inkDim hover:text-ink"
+              className="font-mono text-[11px] text-inkDim hover:text-ink"
             >
               Close
             </button>
@@ -3010,7 +3148,7 @@ export function OrbitalGlobe({
                   ? "Vessel (AIS matched)"
                   : activeVisionTooltip.sensor_source}
           </div>
-          <div className="divide-y divide-ruleSubtle border-t border-rule font-mono text-[10px] tabular-nums text-inkMuted">
+          <div className="divide-y divide-ruleSubtle border-t border-rule font-mono text-[11px] tabular-nums text-inkMuted">
             <div className="flex justify-between gap-2 py-1">
               <span>Sensor(s)</span>
               <span className="text-ink">{activeVisionTooltip.sensors.join(", ")}</span>
@@ -3056,7 +3194,7 @@ export function OrbitalGlobe({
             <button
               type="button"
               onClick={onOpenCausalGraph}
-              className="mt-2 w-full border border-rule bg-elevated px-2 py-1 text-left font-mono text-[10px] text-accent transition-colors hover:border-inkDim hover:text-ink"
+              className="mt-2 w-full border border-rule bg-elevated px-2 py-1 text-left font-mono text-[11px] text-accent transition-colors hover:border-inkDim hover:text-ink"
             >
               Causal edge: {activeVisionTooltip.linked_edge_hint} →
             </button>
@@ -3066,7 +3204,7 @@ export function OrbitalGlobe({
 
       {/* Compact live layer marker popover */}
       {activeLayerTooltip && (
-        <div className="absolute right-3 top-3 z-30 w-64 border border-rule bg-surface/95 p-3 text-xs text-ink">
+        <div className="absolute right-3 top-14 z-30 w-64 border border-rule bg-surface p-3 text-xs text-ink">
           <div className="mb-1.5 flex items-start justify-between gap-2">
             <div className="flex items-center gap-1.5 text-[11px] text-inkMuted">
               <span
@@ -3078,7 +3216,7 @@ export function OrbitalGlobe({
             <button
               type="button"
               onClick={() => setActiveLayerTooltip(null)}
-              className="font-mono text-[10px] text-inkDim hover:text-ink"
+              className="font-mono text-[11px] text-inkDim hover:text-ink"
               aria-label="Close marker details"
             >
               Close
@@ -3087,7 +3225,7 @@ export function OrbitalGlobe({
           <div className="mb-2 text-[13px] font-medium text-ink">
             {activeLayerTooltip.item.label}
           </div>
-          <div className="divide-y divide-ruleSubtle border-t border-rule font-mono text-[10px] tabular-nums text-inkMuted">
+          <div className="divide-y divide-ruleSubtle border-t border-rule font-mono text-[11px] tabular-nums text-inkMuted">
             <div className="flex justify-between py-1">
               <span>Position</span>
               <span className="text-ink">
@@ -3120,12 +3258,12 @@ export function OrbitalGlobe({
         </div>
       )}
 
-      {/* Minimal sensor legend (bottom-right, hidden when right inspector is open or narrow viewport) */}
-      {!webglError && !selectedRoiId && !selectedNoradId && (
-        <div className="pointer-events-none absolute bottom-3 right-3 z-20 hidden items-center gap-3 border border-rule bg-surface/90 px-2.5 py-1 text-[10px] text-inkMuted 2xl:flex">
+      {/* Minimal sensor legend (bottom-right above telemetry strip, hidden when hovering or drawer open) */}
+      {!webglError && !hoverReadout && !selectedRoiId && !selectedNoradId && (
+        <div className="pointer-events-none absolute bottom-12 right-3 z-20 hidden items-center gap-3 border border-rule bg-surface px-2.5 py-1 text-[11px] text-inkMuted 2xl:flex">
           {(Object.entries(SENSOR_COLORS) as Array<[TleRecord["sensor_class"], string]>).map(
             ([sensorClass, hex]) => (
-              <span key={sensorClass} className="flex items-center gap-1.5">
+              <span key={sensorClass} className="flex items-center gap-1.5 whitespace-nowrap">
                 <span className="h-[5px] w-[5px] rounded-full" style={{ backgroundColor: hex }} />
                 <span>{sensorClass.replace("_", " ")}</span>
               </span>
@@ -3134,78 +3272,82 @@ export function OrbitalGlobe({
         </div>
       )}
 
-      {/* Crosshair Cursor Telemetry (lat/lon, DAY/NIGHT solar, nearest ROI) */}
-      {cursorTelemetry && !webglError && (
-        <div className="pointer-events-none absolute bottom-11 left-3 z-20 hidden items-center gap-2.5 border border-rule bg-canvas/85 px-2.5 py-1 font-mono text-[9.5px] tabular-nums text-inkMuted md:flex">
-          <span className="text-ink">
-            {formatCoord(cursorTelemetry.lat, "N", "S")} {formatCoord(cursorTelemetry.lon, "E", "W")}
-          </span>
-          <span className="h-2.5 w-px bg-rule" />
-          <span className={cursorTelemetry.isDay ? "text-warn" : "text-accent"}>
-            {cursorTelemetry.isDay ? "DAY" : "NIGHT"} {cursorTelemetry.solarTime}
-          </span>
-          {cursorTelemetry.nearestName && cursorTelemetry.nearestKm !== null && (
-            <>
-              <span className="h-2.5 w-px bg-rule" />
-              <span className="truncate max-w-[200px]">
-                Near <span className="text-ink">{cursorTelemetry.nearestName}</span>{" "}
-                <span className="text-inkDim">{cursorTelemetry.nearestKm} km</span>
-              </span>
-            </>
-          )}
-        </div>
-      )}
-
-      {/* Minimal coordinate, telemetry, zoom-range & measure readout (bottom-left) */}
-      <div className="absolute bottom-3 left-3 z-20 flex flex-wrap items-center gap-x-3 gap-y-1 border border-rule bg-surface/90 px-2.5 py-1 font-mono text-[10px] tabular-nums text-inkMuted">
-        <span className="pointer-events-none flex items-center gap-1.5">
+      {/* Single bottom-left telemetry strip (clean 8px gap below Data attribution at bottom: 48px) */}
+      <div className="absolute bottom-3 left-3 z-20 flex min-h-[28px] max-w-[calc(100%-24px)] flex-nowrap items-center gap-x-2.5 overflow-hidden whitespace-nowrap border border-rule bg-surface px-2.5 py-1 font-mono text-[11px] tabular-nums text-inkMuted">
+        <span className="pointer-events-none flex shrink-0 items-center gap-1.5">
           <span className={`h-[5px] w-[5px] rounded-full ${simTimeIso ? "bg-warn" : "bg-ok"}`} />
           <span className={simTimeIso ? "text-warn" : "text-ok"}>
             {simTimeIso ? "Replay" : "Live"}
           </span>
-          <span className="text-ink">{formatUtcClock(hudClockMs)}</span>
+          <span className="text-ink">{formatUtcClock(hudClockMs).slice(11, 19)}Z</span>
         </span>
-        <span className="h-3 w-px bg-rule" />
-        <span className="pointer-events-none hidden items-center gap-2 sm:flex">
-          <span className="text-ink">{formatCoord(cameraReadout.lat, "N", "S")}</span>
-          <span className="text-ink">{formatCoord(cameraReadout.lon, "E", "W")}</span>
-          <span className="text-inkDim">Alt</span>
-          <span className="text-ink">{formatAltKm(cameraReadout.altMeters)}</span>
-          <span className="text-inkDim">{mppLabel}</span>
+        <span className="h-3 w-px shrink-0 bg-rule" />
+        <span className="pointer-events-none flex shrink-0 items-center gap-1.5">
+          <span className="neton-tel-coords shrink-0 text-ink">
+            {formatCoord(cameraReadout.lat, "N", "S")} {formatCoord(cameraReadout.lon, "E", "W")}
+          </span>
+          <span className="shrink-0 text-ink">{formatAltKm(cameraReadout.altMeters)}</span>
+          <span className="neton-tel-mpp shrink-0 text-inkDim">{mppLabel}</span>
+        </span>
+        <span className="neton-tel-source flex shrink-0 items-center gap-1.5">
           <span className="text-inkDim">·</span>
-          <span className={effectiveSourceBadge.startsWith("Esri · static ≤1m") && !changeOverlay ? "text-inkMuted" : "text-accent"}>
+          <span
+            className={
+              effectiveSourceBadge.startsWith("Esri · static ≤1m") && !changeOverlay
+                ? "text-inkMuted"
+                : "text-accent"
+            }
+          >
             {effectiveSourceBadge}
           </span>
         </span>
+        {r2FadeNotice && (
+          <>
+            <span className="h-3 w-px shrink-0 bg-rule" />
+            <span className="pointer-events-none shrink-0 text-warn">{r2FadeNotice}</span>
+          </>
+        )}
         {zoomRangePill && (
           <>
-            <span className="h-3 w-px bg-rule" />
-            <span className="pointer-events-none text-warn">{zoomRangePill}</span>
+            <span className="h-3 w-px shrink-0 bg-rule" />
+            <span className="pointer-events-none shrink-0 text-warn">{zoomRangePill}</span>
           </>
         )}
         {(tileStats.loading > 0 || tileStats.ok > 0 || tileStats.err > 0) && (
-          <>
-            <span className="h-3 w-px bg-rule" />
-            <span className="pointer-events-none flex items-center gap-1.5">
-              {tileStats.loading > 0 ? (
-                <span className="text-accent">Loading {tileStats.loading} tiles</span>
-              ) : (
-                <span className="text-inkDim">Tiles</span>
-              )}
-              <span>· {tileStats.ok} ok</span>
-              <span className={tileStats.err > 0 ? "text-crit" : "text-inkDim"}>
-                · {tileStats.err} err
-              </span>
-              {tileStats.avgMs > 0 && (
-                <span className="text-inkDim">· {tileStats.avgMs} ms</span>
-              )}
+          <span className="neton-tel-tiles pointer-events-none flex shrink-0 items-center gap-1.5">
+            <span className="h-3 w-px shrink-0 bg-rule" />
+            {tileStats.loading > 0 ? (
+              <span className="text-accent">Load {tileStats.loading}</span>
+            ) : (
+              <span className="text-inkDim">Tiles</span>
+            )}
+            <span>{tileStats.ok} ok</span>
+            <span className={tileStats.err > 0 ? "text-crit" : "text-inkDim"}>
+              {tileStats.err} err
             </span>
-          </>
+            {tileStats.avgMs > 0 && (
+              <span className="hidden text-inkDim 2xl:inline">{tileStats.avgMs} ms</span>
+            )}
+          </span>
+        )}
+        {cursorTelemetry && !webglError && (
+          <span className="neton-tel-cursor pointer-events-none flex min-w-0 shrink items-center gap-1.5 overflow-hidden">
+            <span className="h-3 w-px shrink-0 bg-rule" />
+            <span className={cursorTelemetry.isDay ? "shrink-0 text-warn" : "shrink-0 text-accent"}>
+              {cursorTelemetry.isDay ? "DAY" : "NIGHT"} {cursorTelemetry.solarTime}
+            </span>
+            {cursorTelemetry.nearestName && cursorTelemetry.nearestKm !== null && (
+              <span className="min-w-0 truncate text-inkMuted">
+                Near <span className="text-ink">{cursorTelemetry.nearestName}</span>{" "}
+                <span className="text-inkDim">{cursorTelemetry.nearestKm} km</span>
+              </span>
+            )}
+          </span>
         )}
         {(measureMode || measureHasPoints) && (
           <>
-            <span className="h-3 w-px bg-rule" />
-            <span className="flex items-center gap-2">
+            <span className="h-3 w-px shrink-0 bg-rule" />
+            <span className="flex shrink-0 items-center gap-2">
               <span className="text-ink">
                 {measureLabel ? `Dist ${measureLabel}` : "Click 2 pts"}
               </span>
@@ -3235,8 +3377,8 @@ export function OrbitalGlobe({
         )}
         {activeLayerCount > 0 && (
           <>
-            <span className="hidden h-3 w-px bg-rule sm:inline-block" />
-            <span className="pointer-events-none">
+            <span className="hidden h-3 w-px shrink-0 bg-rule 2xl:inline-block" />
+            <span className="pointer-events-none hidden shrink-0 2xl:inline">
               <span className="text-inkDim">Events </span>
               <span className="text-ink">{activeLayerCount}</span>
             </span>

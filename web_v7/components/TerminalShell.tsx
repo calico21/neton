@@ -3,15 +3,17 @@
 import dynamic from "next/dynamic";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Activity,
+  ChevronDown,
+  Compass,
+  Filter,
+  Layers,
   PanelLeftClose,
   PanelLeftOpen,
   Radio,
   RefreshCw,
   Ruler,
   Search,
-  Sun,
-  Waves,
+  SlidersHorizontal,
   Zap,
 } from "lucide-react";
 import {
@@ -84,7 +86,7 @@ const OrbitalGlobe = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-full w-full items-center justify-center bg-canvas font-mono text-[11px] text-inkDim">
+      <div className="flex h-full w-full items-center justify-center bg-canvas font-mono text-[11px] text-inkSubtle">
         Loading orbital engine…
       </div>
     ),
@@ -109,24 +111,35 @@ const DEFAULT_LAYERS: Record<string, boolean> = {
 };
 
 const LAYER_META: Array<{ key: string; label: string; dot: string }> = [
-  { key: "vision", label: "AI Detections & Masks", dot: "#B85D56" },
-  { key: "gibs", label: "Global rolling (GIBS)", dot: "#6C9BC2" },
-  { key: "chips", label: "Satellite chips (R2)", dot: "#E6E9ED" },
-  { key: "h3", label: "ROI boundaries", dot: "#6C9BC2" },
-  { key: "arcs", label: "Supply arcs", dot: "#5B7E9D" },
-  { key: "orbits", label: "Orbit tracks", dot: "#6B9E78" },
-  { key: "portwatch", label: "PortWatch chokepoints", dot: "#6B9E78" },
-  { key: "ais", label: "Digitraffic AIS", dot: "#679694" },
-  { key: "adsb", label: "ADS-B aircraft", dot: "#B89352" },
-  { key: "asam", label: "ASAM maritime alerts", dot: "#B85D56" },
-  { key: "firms", label: "FIRMS thermal", dot: "#B57A57" },
+  { key: "vision", label: "AI Detections & Masks", dot: "#D4726A" },
+  { key: "gibs", label: "Global rolling (GIBS)", dot: "#74A6CF" },
+  { key: "chips", label: "Satellite chips (R2)", dot: "#E8ECF1" },
+  { key: "h3", label: "ROI boundaries", dot: "#6E9EC4" },
+  { key: "arcs", label: "Supply arcs", dot: "#74A6CF" },
+  { key: "orbits", label: "Orbit tracks", dot: "#74AE82" },
+  { key: "portwatch", label: "PortWatch chokepoints", dot: "#73A682" },
+  { key: "ais", label: "Digitraffic AIS", dot: "#64A19E" },
+  { key: "adsb", label: "ADS-B aircraft", dot: "#C99D5B" },
+  { key: "asam", label: "ASAM maritime alerts", dot: "#CF7268" },
+  { key: "firms", label: "FIRMS thermal", dot: "#C99D5B" },
 ];
 
 type AutoRefreshMinutes = 0 | 15 | 30;
 type WatchlistFilter = "all" | "pairs" | "clouded" | "alerts";
 
-const RIGHT_DRAWER_WIDTH_PX = 480;
 const GLOBAL_RESET_VIEW = { lat: 24, lon: 28, altMeters: 15_800_000 };
+
+function sourceDisplayLabel(id: ImagerySource): string {
+  return id === "auto" ? "Smart LOD" : IMAGERY_SOURCE_MAP[id].label;
+}
+
+function sourceResolutionLabel(id: ImagerySource): string {
+  return id === "auto" ? "LOD cascade" : IMAGERY_SOURCE_MAP[id].resolutionLabel;
+}
+
+function modeDisplayLabel(id: UnifiedSpectralMode): string {
+  return id === "auto" ? "Best" : SPECTRAL_MODE_MAP[id].shortLabel;
+}
 
 function computeAdaptiveRoiAltMeters(roi: {
   roi_id: string;
@@ -169,6 +182,28 @@ function computeAdaptiveRoiAltMeters(roi: {
     return 3_500;
   }
   return 25_000;
+}
+
+function positionPopoverFallback(
+  popoverEl: HTMLDivElement | null,
+  triggerEl: HTMLButtonElement | null,
+  align: "start" | "end",
+) {
+  if (!popoverEl || !triggerEl || typeof window === "undefined") return;
+  if (typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("position-area", "block-end")) {
+    return;
+  }
+  const rect = triggerEl.getBoundingClientRect();
+  popoverEl.style.position = "fixed";
+  popoverEl.style.margin = "0";
+  popoverEl.style.top = `${Math.round(rect.bottom + 4)}px`;
+  if (align === "end") {
+    popoverEl.style.left = "auto";
+    popoverEl.style.right = `${Math.max(8, Math.round(window.innerWidth - rect.right))}px`;
+  } else {
+    popoverEl.style.right = "auto";
+    popoverEl.style.left = `${Math.max(8, Math.round(rect.left))}px`;
+  }
 }
 
 export function TerminalShell() {
@@ -224,6 +259,16 @@ export function TerminalShell() {
   const [detections, setDetections] = useState<RoiDetectionsPayload | null>(null);
   const [whatIfResult, setWhatIfResult] = useState<WhatIfResult | null>(null);
   const [focusTarget, setFocusTarget] = useState<OrbitalGlobeFocusTarget | null>(null);
+
+  // Popover refs for native Popover API + safe fallback positioning
+  const statusBtnRef = useRef<HTMLButtonElement | null>(null);
+  const statusPopoverRef = useRef<HTMLDivElement | null>(null);
+  const corridorsBtnRef = useRef<HTMLButtonElement | null>(null);
+  const corridorsPopoverRef = useRef<HTMLDivElement | null>(null);
+  const filterBtnRef = useRef<HTMLButtonElement | null>(null);
+  const filterPopoverRef = useRef<HTMLDivElement | null>(null);
+  const overlaysBtnRef = useRef<HTMLButtonElement | null>(null);
+  const overlaysPopoverRef = useRef<HTMLDivElement | null>(null);
 
   // Global Atlas (337 ROIs, 294 arcs), Subsea Cables, Hazards, Terminator, Shock Sim & Sitrep state
   const [atlas, setAtlas] = useState<GlobalAtlasPayload | null>(null);
@@ -442,7 +487,7 @@ export function TerminalShell() {
     [rois, selectedRoiId],
   );
   const selectedAtlasRoi = useMemo(
-    () => (atlas?.rois.find((r) => r.roi_id === selectedRoiId) ?? null),
+    () => atlas?.rois.find((r) => r.roi_id === selectedRoiId) ?? null,
     [atlas, selectedRoiId],
   );
   const selectedSat = useMemo(
@@ -450,12 +495,16 @@ export function TerminalShell() {
     [tles, selectedNoradId],
   );
 
-  // Automatic spatial proximity cross-match: USGS M>=4.5 or EONET within < 250 km of Semis / Energy / Minerals ROIs
+  // Automatic spatial proximity cross-match: USGS M>=4.5 or EONET within < 250 km
   const hazardAlerts = useMemo<HazardRoiAlert[]>(() => {
     if (!atlas || !hazards?.events?.length) return [];
     const alerts: HazardRoiAlert[] = [];
     const watchRois = atlas.rois.filter(
-      (r) => r.category === "semiconductor" || r.category === "energy" || r.category === "minerals" || r.category === "chokepoint",
+      (r) =>
+        r.category === "semiconductor" ||
+        r.category === "energy" ||
+        r.category === "minerals" ||
+        r.category === "chokepoint",
     );
     for (const ev of hazards.events) {
       if (ev.source === "usgs" && (ev.magnitude ?? 0) < 4.5) continue;
@@ -481,7 +530,13 @@ export function TerminalShell() {
     if (!tles.length || !atlas) return [];
     const compiled = compileSatRecs(tles);
     const refDate = liveMode || !tVCutoff ? new Date() : new Date(tVCutoff);
-    const targets = ["roi_hormuz", "roi_suez", "roi_tsmc_tainan", "roi_malacca", "roi_escondida_mine"];
+    const targets = [
+      "roi_hormuz",
+      "roi_suez",
+      "roi_tsmc_tainan",
+      "roi_malacca",
+      "roi_escondida_mine",
+    ];
     return targets
       .map((id) => atlas.rois.find((r) => r.roi_id === id))
       .filter((r): r is NonNullable<typeof r> => Boolean(r))
@@ -519,6 +574,7 @@ export function TerminalShell() {
       const atlasMatch = atlas?.rois.find((x) => x.roi_id === roiId);
       const target = activeMatch ?? atlasMatch;
       if (target) {
+        // Right drawer is now a docked flex sibling, so <main> resizes cleanly; rightInsetPx = 0.
         setFocusTarget({
           lat: target.lat,
           lon: target.lon,
@@ -527,7 +583,7 @@ export function TerminalShell() {
             ? computeAdaptiveRoiAltMeters(activeMatch)
             : atlasMatch?.default_alt_m ?? 20_000,
           leftInsetPx: 0,
-          rightInsetPx: RIGHT_DRAWER_WIDTH_PX,
+          rightInsetPx: 0,
           nonce: Date.now(),
         });
       }
@@ -548,6 +604,7 @@ export function TerminalShell() {
       altMeters: corridor.altMeters,
       nonce: Date.now(),
     });
+    corridorsPopoverRef.current?.hidePopover?.();
   }, []);
 
   const handleRunAtlasShock = useCallback(
@@ -583,9 +640,10 @@ export function TerminalShell() {
   const handleSelectCable = useCallback((cable: SubseaCableFeature) => {
     setActiveTab("globe");
     setShowSubsea(true);
-    const coords = cable.geometry.type === "LineString"
-      ? (cable.geometry.coordinates as number[][])
-      : ((cable.geometry.coordinates as number[][][])[0] ?? []);
+    const coords =
+      cable.geometry.type === "LineString"
+        ? (cable.geometry.coordinates as number[][])
+        : ((cable.geometry.coordinates as number[][][])[0] ?? []);
     if (coords.length > 0) {
       const mid = coords[Math.floor(coords.length / 2)];
       if (mid && mid.length >= 2) {
@@ -676,7 +734,7 @@ export function TerminalShell() {
         lon: Number.isFinite(lon) && sp.has("lon") ? lon : r.lon,
         altMeters: Number.isFinite(alt) && alt >= 500 ? alt : computeAdaptiveRoiAltMeters(r),
         leftInsetPx: 0,
-        rightInsetPx: RIGHT_DRAWER_WIDTH_PX,
+        rightInsetPx: 0,
         nonce: Date.now(),
       });
     } else if (sp.has("lat") && sp.has("lon") && Number.isFinite(lat) && Number.isFinite(lon)) {
@@ -689,7 +747,7 @@ export function TerminalShell() {
     }
   }, [loading, rois]);
 
-  // Debounced URL permalink sync via history.replaceState (zero pushState spam)
+  // Debounced URL permalink sync via history.replaceState
   useEffect(() => {
     if (loading || typeof window === "undefined") return;
     const id = window.setTimeout(() => {
@@ -711,7 +769,7 @@ export function TerminalShell() {
     return () => window.clearTimeout(id);
   }, [loading, selectedRoiId, imagerySource, spectralMode, hiResEnabled, liveMode, tVCutoff]);
 
-  // Global keyboard shortcuts (Cmd/Ctrl+K palette, 1-5 bands, M 10m, C clouds, S swipe, R reset)
+  // Global keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -740,13 +798,11 @@ export function TerminalShell() {
         setShockSimOpen((v) => !v);
         setSelectedRoiId(null);
         setSelectedNoradId(null);
-      }
-      else if (k === "escape") {
+      } else if (k === "escape") {
         setMeasureMode(false);
         setShockSimOpen(false);
         setSitrepOpen(false);
-      }
-      else if (k === "s") setGlobalSwipe((v) => !v);
+      } else if (k === "s") setGlobalSwipe((v) => !v);
       else if (k === "r") {
         setTrackSatNoradId(null);
         handleResetCamera();
@@ -754,7 +810,7 @@ export function TerminalShell() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [imagerySource, spectralMode, handleResetCamera]);
+  }, [imagerySource, handleResetCamera]);
 
   const toggleLayer = (key: string) => {
     setEnabledLayers((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -762,20 +818,55 @@ export function TerminalShell() {
 
   const chipCount = bundle?.chips?.total_chips ?? 0;
   const occludedCount = bundle?.chips?.optical_occluded_count ?? 0;
+  const activeLayerCount = LAYER_META.filter((l) => enabledLayers[l.key] !== false).length;
+  const totalRoiCount = atlas?.count_total ?? rois.length;
+  const arcCount = atlas?.edge_count ?? 0;
+  const hazardCount = hazards?.count ?? 0;
+  const filterSummary =
+    activeCategories === "all" ? "All" : `${activeCategories.length} cat`;
+  const hasRightInspector = Boolean(selectedRoi || selectedAtlasRoi || selectedSat);
+
+  const filteredWatchlist = useMemo(
+    () =>
+      [...rois]
+        .filter((roi) => {
+          const pairs = bundle?.chips?.pairs_by_roi?.[roi.roi_id] ?? [];
+          const hasPair = pairs.some((p) => p.pair_valid);
+          const isClouded = pairs.some(
+            (p) => p.sensor !== "SAR_C" && p.optical_occluded,
+          );
+          const nu = filteredSurpriseByRoi[roi.roi_id]?.max_abs_surprise ?? 0;
+          if (watchlistFilter === "pairs") return hasPair;
+          if (watchlistFilter === "clouded") return isClouded;
+          if (watchlistFilter === "alerts") return nu >= 1.0;
+          return true;
+        })
+        .sort((a, b) => {
+          const sa = filteredSurpriseByRoi[a.roi_id]?.max_abs_surprise ?? -1;
+          const sb = filteredSurpriseByRoi[b.roi_id]?.max_abs_surprise ?? -1;
+          if (sb !== sa) return sb - sa;
+          return a.name.localeCompare(b.name);
+        }),
+    [rois, bundle, filteredSurpriseByRoi, watchlistFilter],
+  );
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-canvas text-ink">
-      {/* Thin Top Bar (42px) */}
-      <header className="flex h-[42px] shrink-0 items-center justify-between border-b border-rule bg-surface px-3.5">
-        <div className="flex h-full items-center gap-6">
-          <div className="flex items-baseline gap-2">
+    <div className="flex h-[100dvh] w-screen flex-col overflow-hidden bg-canvas text-ink">
+      {/* Top Header Bar (44px, single row) */}
+      <header className="flex h-[44px] shrink-0 items-center justify-between gap-4 border-b border-rule bg-surface px-3.5">
+        <div className="flex min-w-0 items-center gap-6">
+          <div className="flex shrink-0 items-baseline gap-1.5">
             <span className="text-[13px] font-semibold tracking-[-0.01em] text-ink">
               Neton
             </span>
-            <span className="font-mono text-[11px] text-inkDim">v7</span>
+            <span className="font-mono text-[11px] text-inkSubtle">v7</span>
           </div>
 
-          <nav className="flex h-full items-center gap-5">
+          <nav
+            aria-label="Primary views"
+            role="tablist"
+            className="flex items-center gap-5 overflow-x-auto"
+          >
             {(
               [
                 { id: "globe", label: "Orbital Globe" },
@@ -789,17 +880,22 @@ export function TerminalShell() {
                 <button
                   key={tab.id}
                   type="button"
+                  role="tab"
+                  aria-selected={active}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`relative flex h-full items-center gap-1.5 text-[12px] font-medium transition-colors ${
+                  className={`relative flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap px-0.5 text-[12px] font-medium transition-colors ${
                     active ? "text-ink" : "text-inkMuted hover:text-ink"
                   }`}
                 >
                   <span>{tab.label}</span>
                   {tab.id === "market" && (
-                    <span className="font-mono text-[10px] text-inkDim">RO</span>
+                    <span className="font-mono text-[11px] text-inkSubtle">RO</span>
                   )}
                   {active && (
-                    <span className="absolute inset-x-0 bottom-0 h-[2px] bg-accent" />
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 bottom-0 h-[2px] bg-accent"
+                    />
                   )}
                 </button>
               );
@@ -807,486 +903,589 @@ export function TerminalShell() {
           </nav>
         </div>
 
-        <div className="hidden items-center gap-4 font-mono text-[11px] tabular-nums text-inkMuted lg:flex">
+        <div className="flex shrink-0 items-center gap-2 font-mono text-[11px] tabular-nums">
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
-            className="flex items-center gap-1.5 border border-rule bg-elevated px-2 py-0.5 text-[10px] text-inkMuted transition-colors hover:border-inkDim hover:text-ink"
-            title="Jump to ROI or ticker (Cmd/Ctrl+K)"
+            className="flex min-h-[28px] items-center gap-1.5 rounded-[2px] border border-ruleCtrl bg-elevated px-2.5 py-1 text-[11px] text-inkSecondary transition-colors hover:border-ruleCtrlHover hover:text-ink"
+            title="Jump to ROI, satellite, hazard, or corridor (Cmd/Ctrl+K)"
           >
-            <Search className="h-3 w-3" strokeWidth={1.5} />
+            <Search className="h-3.5 w-3.5" strokeWidth={1.5} />
             <span>Jump</span>
-            <span className="text-inkDim">⌘K</span>
+            <span className="text-inkSubtle">⌘K</span>
           </button>
-          <span>
-            <span className="text-ink">{tles.length}</span>{" "}
-            <span className="text-inkDim">sats</span>
-          </span>
-          <span>
-            <span className="text-ink">{atlas?.count_total ?? rois.length}</span>{" "}
-            <span className="text-inkDim">ROIs</span>
-          </span>
-          <span>
-            <span className="text-ink">{atlas?.edge_count ?? 0}</span>{" "}
-            <span className="text-inkDim">arcs</span>
-          </span>
-          <span>
-            <span className={hazardAlerts.length > 0 ? "text-crit" : "text-ink"}>
-              {hazards?.count ?? 0}
-            </span>{" "}
-            <span className="text-inkDim">hazards</span>
-          </span>
-          {occludedCount > 0 && (
-            <span className="text-warn">
-              {occludedCount} cloud fb
+
+          <button
+            ref={statusBtnRef}
+            type="button"
+            popoverTarget="neton-status-popover"
+            onClick={() =>
+              positionPopoverFallback(statusPopoverRef.current, statusBtnRef.current, "end")
+            }
+            className="flex min-h-[28px] items-center gap-2 rounded-[2px] border border-ruleCtrl bg-elevated px-2.5 py-1 text-[11px] text-inkSecondary transition-colors hover:border-ruleCtrlHover hover:text-ink"
+            aria-label="Open telemetry status summary"
+          >
+            <span
+              aria-hidden="true"
+              className={`h-[6px] w-[6px] rounded-full ${
+                hazardAlerts.length > 0
+                  ? "bg-crit"
+                  : occludedCount > 0
+                    ? "bg-warn"
+                    : "bg-ok"
+              }`}
+            />
+            <span className="hidden sm:inline">
+              {tles.length}s · {totalRoiCount}R · {arcCount}A
             </span>
-          )}
-          <span className="border-l border-rule pl-4 text-inkDim">
-            {bundle?.manifest
-              ? `Updated ${formatRelativeAge(bundle.manifest.generated_at_utc)} ago`
-              : "Loading"}
-          </span>
+            <span className="sm:hidden">Status</span>
+            <ChevronDown className="h-3 w-3 text-inkMuted" strokeWidth={1.6} />
+          </button>
+
+          {/* Native Popover — full telemetry counts */}
+          <div
+            ref={statusPopoverRef}
+            id="neton-status-popover"
+            {...({ popover: "auto" } as React.HTMLAttributes<HTMLDivElement>)}
+            className="neton-popover neton-anchored-popover-end w-[240px] rounded-[2px] p-3 font-mono text-[11px]"
+          >
+            <div className="mb-2 border-b border-rule pb-1.5 font-sans text-[12px] font-medium text-ink">
+              Telemetry Status
+            </div>
+            <dl className="space-y-1.5 tabular-nums">
+              <div className="flex items-center justify-between">
+                <dt className="text-inkMuted">Satellites</dt>
+                <dd className="text-ink">{tles.length} sats</dd>
+              </div>
+              <div className="flex items-center justify-between">
+                <dt className="text-inkMuted">Atlas ROIs</dt>
+                <dd className="text-ink">{totalRoiCount} ROIs</dd>
+              </div>
+              <div className="flex items-center justify-between">
+                <dt className="text-inkMuted">Supply arcs</dt>
+                <dd className="text-ink">{arcCount} arcs</dd>
+              </div>
+              <div className="flex items-center justify-between">
+                <dt className="text-inkMuted">Active hazards</dt>
+                <dd className={hazardAlerts.length > 0 ? "text-crit" : "text-ink"}>
+                  {hazardCount} hazards
+                </dd>
+              </div>
+              <div className="flex items-center justify-between">
+                <dt className="text-inkMuted">Proximity alerts</dt>
+                <dd className={hazardAlerts.length > 0 ? "text-crit" : "text-ok"}>
+                  {hazardAlerts.length} (&lt;250 km)
+                </dd>
+              </div>
+              <div className="flex items-center justify-between">
+                <dt className="text-inkMuted">Cloud fallbacks</dt>
+                <dd className={occludedCount > 0 ? "text-warn" : "text-ok"}>
+                  {occludedCount} cloud fb
+                </dd>
+              </div>
+            </dl>
+            <div className="mt-2.5 border-t border-rule pt-2 text-[11px] text-inkSubtle">
+              {bundle?.manifest
+                ? `Updated ${formatRelativeAge(bundle.manifest.generated_at_utc)} ago`
+                : "Loading bundle…"}
+            </div>
+          </div>
         </div>
       </header>
 
-      {/* Main Workspace */}
-      <div className="relative flex flex-1 overflow-hidden">
+      {/* Main Workspace Row: [Left Rail | Globe Main | Docked Right Inspector] */}
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
         {loading && (
-          <div className="flex h-full w-full items-center justify-center font-mono text-[11px] text-inkDim">
+          <div className="flex h-full w-full items-center justify-center font-mono text-[11px] text-inkSubtle">
             Loading Neton v7 bundle…
           </div>
         )}
 
         {!loading && activeTab === "globe" && (
           <>
-            {/* Collapsible Docked Left Rail (268px) */}
+            {/* Collapsible Docked Left Rail (280px) */}
             {leftRailOpen ? (
-              <aside className="z-10 flex w-[268px] shrink-0 flex-col border-r border-rule bg-surface">
-                {/* Unified Spectral Mode & Opacity */}
-                <div className="border-b border-rule px-3.5 py-2.5">
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-[11px] font-medium text-inkMuted">
-                        Imagery
-                      </span>
-                      <span
-                        className={`font-mono text-[10px] ${
-                          activeModeSpec.scope === "global"
-                            ? "text-accent"
-                            : activeModeSpec.scope === "rois"
-                              ? "text-warn"
-                              : "text-inkDim"
-                        }`}
-                      >
-                        {activeModeSpec.scopeLabel}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setRefreshNonce((n) => n + 1)}
-                        aria-label="Refresh global layers"
-                        title="Refresh global rolling imagery"
-                        className="text-inkDim transition-colors hover:text-ink"
-                      >
-                        <RefreshCw
-                          className={`h-3 w-3 ${gibsStatus.loading ? "text-accent" : ""}`}
-                          strokeWidth={1.5}
-                        />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setLeftRailOpen(false)}
-                        aria-label="Collapse sidebar"
-                        className="text-inkDim transition-colors hover:text-ink"
-                      >
-                        <PanelLeftClose className="h-3.5 w-3.5" strokeWidth={1.5} />
-                      </button>
-                    </div>
+              <aside
+                aria-label="Imagery, layers, and watchlist"
+                className="neton-panel-contain z-10 flex w-[280px] shrink-0 flex-col overflow-hidden border-r border-rule bg-surface"
+              >
+                {/* Compact rail header with refresh & collapse outside <summary> */}
+                <div className="flex min-h-[36px] shrink-0 items-center justify-between border-b border-rule px-3.5 py-1">
+                  <span className="text-[11px] font-medium uppercase tracking-wide text-inkMuted">
+                    Controls
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setRefreshNonce((n) => n + 1)}
+                      aria-label="Refresh global layers"
+                      title="Refresh global rolling imagery"
+                      className="rounded-[2px] border border-transparent p-1 text-inkMuted transition-colors hover:border-ruleCtrl hover:text-ink"
+                    >
+                      <RefreshCw
+                        className={`h-3.5 w-3.5 ${gibsStatus.loading ? "text-accent" : ""}`}
+                        strokeWidth={1.5}
+                      />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLeftRailOpen(false)}
+                      aria-label="Collapse sidebar"
+                      title="Collapse sidebar"
+                      className="rounded-[2px] border border-transparent p-1 text-inkMuted transition-colors hover:border-ruleCtrl hover:text-ink"
+                    >
+                      <PanelLeftClose className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </button>
                   </div>
+                </div>
 
-                  {/* Explicit Source selector */}
-                  <div className="mb-2 border-b border-ruleSubtle pb-1.5">
-                    <div className="mb-1 flex items-center justify-between">
-                      <span className="text-[10px] text-inkDim">Source</span>
-                      <span className="font-mono text-[9.5px] text-inkMuted">
-                        {IMAGERY_SOURCE_MAP[imagerySource].resolutionLabel}
+                {/* Section 1: Imagery & Bands (default CLOSED) */}
+                <details className="neton-accordion shrink-0 border-b border-rule px-3.5">
+                  <summary className="py-1.5 text-[12px] font-medium text-ink">
+                    <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                      <span>Imagery</span>
+                      <span className="neton-truncate font-mono text-[11px] font-normal text-inkMuted">
+                        {sourceDisplayLabel(imagerySource)} / {modeDisplayLabel(spectralMode)}
                       </span>
-                    </div>
-                    <div className="flex flex-nowrap items-center justify-between gap-x-1.5 font-mono text-[10px]">
-                      {IMAGERY_SOURCES.map((src) => {
-                        const active = imagerySource === src.id;
-                        return (
+                    </span>
+                  </summary>
+
+                  <div className="space-y-2.5 pb-3 pt-1">
+                    {/* Feed selector */}
+                    <div>
+                      <div className="mb-1 flex items-center justify-between">
+                        <span className="text-[11px] font-medium text-inkMuted">Feed</span>
+                        <span className="font-mono text-[11px] text-inkSecondary">
+                          {sourceResolutionLabel(imagerySource)}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1 font-mono text-[11px]">
+                        {IMAGERY_SOURCES.map((src) => {
+                          const active = imagerySource === src.id;
+                          return (
+                            <button
+                              key={src.id}
+                              type="button"
+                              aria-pressed={active}
+                              title={src.description}
+                              onClick={() => {
+                                setImagerySource(src.id);
+                                if (!isModeSupportedBySource(src.id, spectralMode)) {
+                                  setSpectralMode(getDefaultModeForSource(src.id));
+                                }
+                                if (compareSource === src.id) {
+                                  setCompareSource(src.id === "esri" ? "gibs" : "esri");
+                                }
+                              }}
+                              className={`min-h-[26px] rounded-[2px] border px-1.5 py-0.5 transition-colors ${
+                                active
+                                  ? "border-accent bg-accent/20 text-ink"
+                                  : "border-rule bg-canvas text-inkMuted hover:border-ruleCtrl hover:text-ink"
+                              }`}
+                            >
+                              {sourceDisplayLabel(src.id)}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {imagerySource === "esri" && (
+                        <div className="mt-2 flex items-center justify-between font-mono text-[11px]">
+                          <span className="text-inkMuted">Anomaly layer</span>
                           <button
-                            key={src.id}
                             type="button"
-                            title={src.description}
-                            onClick={() => {
-                              setImagerySource(src.id);
-                              if (!isModeSupportedBySource(src.id, spectralMode)) {
-                                setSpectralMode(getDefaultModeForSource(src.id));
-                              }
-                              if (compareSource === src.id) {
-                                setCompareSource(src.id === "esri" ? "gibs" : "esri");
-                              }
-                            }}
-                            className={`relative pb-0.5 transition-colors ${
-                              active
-                                ? "text-ink"
-                                : "text-inkDim hover:text-inkMuted"
+                            aria-pressed={changeOverlay}
+                            onClick={() => setChangeOverlay((v) => !v)}
+                            title="Overlay only anomalous R2 DIFF pixels and FIRMS detections over Esri World Imagery"
+                            className={`rounded-[2px] border px-2 py-0.5 transition-colors ${
+                              changeOverlay
+                                ? "border-accent bg-accent/20 text-ink"
+                                : "border-ruleCtrl text-inkSecondary hover:border-ruleCtrlHover hover:text-ink"
                             }`}
                           >
-                            {src.label}
-                            {active && (
-                              <span className="absolute inset-x-0 bottom-[-1px] h-[1.5px] bg-accent" />
-                            )}
+                            {changeOverlay ? "Change: on" : "Change overlay"}
                           </button>
-                        );
-                      })}
+                        </div>
+                      )}
                     </div>
-                    {imagerySource === "esri" && (
-                      <div className="mt-1.5 flex items-center justify-between font-mono text-[10px]">
-                        <span className="text-inkDim">Anomaly layer</span>
-                        <button
-                          type="button"
-                          onClick={() => setChangeOverlay((v) => !v)}
-                          title="Overlay only anomalous R2 DIFF pixels and FIRMS detections over Esri World Imagery"
-                          className={`transition-colors ${
-                            changeOverlay
-                              ? "text-accent underline underline-offset-4"
-                              : "text-inkMuted hover:text-ink"
+
+                    {/* Band selector */}
+                    <div>
+                      <div className="mb-1 flex items-center justify-between">
+                        <span className="text-[11px] font-medium text-inkMuted">Band</span>
+                        <span
+                          className={`font-mono text-[11px] ${
+                            activeModeSpec.scope === "global"
+                              ? "text-accent"
+                              : activeModeSpec.scope === "rois"
+                                ? "text-warn"
+                                : "text-inkSubtle"
                           }`}
                         >
-                          {changeOverlay ? "Change overlay: on" : "Change overlay"}
-                        </button>
+                          {activeModeSpec.scopeLabel}
+                        </span>
                       </div>
-                    )}
-                  </div>
-
-                  {/* Clean 3-row underlined mode selector (11 modes; unsupported dimmed with tooltip) */}
-                  {[SPECTRAL_MODES.slice(0, 4), SPECTRAL_MODES.slice(4, 8), SPECTRAL_MODES.slice(8)].map(
-                    (row, rowIdx) => (
-                      <div
-                        key={rowIdx}
-                        className={`grid grid-cols-4 gap-x-2 border-b border-ruleSubtle ${
-                          rowIdx > 0 ? "pt-1.5" : ""
-                        }`}
-                      >
-                        {row.map((m) => {
+                      <div className="grid grid-cols-4 gap-1 font-mono text-[11px]">
+                        {SPECTRAL_MODES.filter((m) => m.id !== "base").map((m) => {
                           const supported = isModeSupportedBySource(imagerySource, m.id);
                           const active = spectralMode === m.id && supported;
                           return (
                             <button
                               key={m.id}
                               type="button"
+                              aria-pressed={active}
                               disabled={!supported}
                               title={
                                 supported
                                   ? m.availableHint
-                                  : `${m.label} unavailable on ${IMAGERY_SOURCE_MAP[imagerySource].label}. ${m.availableHint}`
+                                  : `${m.label} unavailable on ${sourceDisplayLabel(imagerySource)}. ${m.availableHint}`
                               }
                               onClick={() => {
                                 setSpectralMode(m.id);
                                 if (!m.gibs) setGlobalSwipe(false);
                               }}
-                              className={`relative pb-1.5 pt-0.5 text-left font-mono text-[10.5px] transition-colors ${
+                              className={`min-h-[26px] rounded-[2px] border px-1 py-0.5 text-center transition-colors ${
                                 !supported
-                                  ? "cursor-not-allowed text-inkDim/45"
+                                  ? "cursor-not-allowed border-ruleSubtle text-inkSubtle/45"
                                   : active
-                                    ? "text-ink"
-                                    : "text-inkDim hover:text-inkMuted"
+                                    ? "border-accent bg-accent/20 text-ink"
+                                    : "border-rule bg-canvas text-inkMuted hover:border-ruleCtrl hover:text-ink"
                               }`}
                             >
-                              {m.shortLabel}
-                              {active && (
-                                <span className="absolute inset-x-0 bottom-[-1px] h-[1.5px] bg-accent" />
-                              )}
+                              {modeDisplayLabel(m.id)}
                             </button>
                           );
                         })}
                       </div>
-                    ),
-                  )}
-
-                  <div className="mt-2.5 flex items-center gap-2.5">
-                    <span className="text-[11px] text-inkDim">Opacity</span>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      value={Math.round(chipOpacity * 100)}
-                      onChange={(e) => setChipOpacity(Number(e.target.value) / 100)}
-                      aria-label="Imagery overlay opacity"
-                      className="neton-slider h-1 flex-1 cursor-pointer bg-rule"
-                    />
-                    <span className="w-8 text-right font-mono text-[10px] tabular-nums text-inkMuted">
-                      {Math.round(chipOpacity * 100)}%
-                    </span>
-                  </div>
-
-                  {/* Priority Policy (Newest first vs Detail first) */}
-                  <div className="mt-2 flex items-center justify-between gap-2 font-mono text-[10px]">
-                    <span className="text-inkDim">Priority</span>
-                    <div className="flex items-center gap-3">
-                      <button
-                        type="button"
-                        onClick={() => setLayerPriority("newest")}
-                        className={`transition-colors ${
-                          layerPriority === "newest" ? "text-accent underline underline-offset-4" : "text-inkDim hover:text-inkMuted"
-                        }`}
-                      >
-                        Newest
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setLayerPriority("detail")}
-                        className={`transition-colors ${
-                          layerPriority === "detail" ? "text-accent underline underline-offset-4" : "text-inkDim hover:text-inkMuted"
-                        }`}
-                      >
-                        Detail
-                      </button>
                     </div>
-                  </div>
 
-                  {/* Global swipe, Measure, MPC 10m & auto-refresh micro-row */}
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 font-mono text-[10px]">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setGlobalSwipe((v) => {
-                          const next = !v;
-                          if (next && (!compareSource || compareSource === imagerySource)) {
-                            setCompareSource(imagerySource === "esri" ? "gibs" : "esri");
-                          }
-                          return next;
-                        });
-                      }}
-                      title="Full-screen split comparison (shortcut S)"
-                      className={`transition-colors ${
-                        globalSwipe ? "text-accent" : "text-inkMuted hover:text-ink"
-                      }`}
-                    >
-                      {globalSwipe
-                        ? imagerySource === "auto" || imagerySource === "gibs"
-                          ? "Swipe: 7d"
-                          : imagerySource === "r2"
-                            ? "Swipe: T_t−1"
-                            : "Swipe: on"
-                        : "Swipe"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setMeasureMode((v) => !v)}
-                      title="Measure geodesic distance between 2 clicks (shortcut D)"
-                      className={`flex items-center gap-1 transition-colors ${
-                        measureMode ? "text-accent" : "text-inkMuted hover:text-ink"
-                      }`}
-                    >
-                      <Ruler className="h-3 w-3" strokeWidth={1.5} />
-                      <span>{measureMode ? "Measuring" : "Measure"}</span>
-                    </button>
-                    {imagerySource === "auto" && (
-                      <button
-                        type="button"
-                        onClick={() => setHiResEnabled((v) => !v)}
-                        title="Stream 10m–30m Sentinel-2 / Sentinel-1 / Landsat from Microsoft Planetary Computer when zoomed < 220 km"
-                        className={`transition-colors ${
-                          hiResEnabled ? "text-accent" : "text-inkMuted hover:text-ink"
-                        }`}
-                      >
-                        {hiResEnabled ? "10m: on" : "10m zoom"}
-                      </button>
-                    )}
-                    {(hiResEnabled || imagerySource === "s2" || imagerySource === "landsat") && (
-                      <button
-                        type="button"
-                        onClick={() => setHideMpcClouds((v) => !v)}
-                        title="Hide cloudy MPC scenes (>25% cloud) and show Esri base instead"
-                        className={`transition-colors ${
-                          hideMpcClouds ? "text-warn" : "text-inkDim hover:text-inkMuted"
-                        }`}
-                      >
-                        {hideMpcClouds ? "Esri base" : "Hide clouds"}
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setShowAllChips((v) => !v)}
-                      title="Show all R2 raster chips simultaneously instead of selected ROI only"
-                      className={`transition-colors ${
-                        showAllChips ? "text-accent" : "text-inkDim hover:text-inkMuted"
-                      }`}
-                    >
-                      {showAllChips ? "All chips: on" : "All chips"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setAutoRefreshMin((m) => (m === 30 ? 15 : m === 15 ? 0 : 30))
-                      }
-                      title="Cycle auto-refresh interval for live GIBS layers"
-                      className="text-inkDim transition-colors hover:text-inkMuted"
-                    >
-                      {autoRefreshMin === 0 ? "Auto: off" : `Auto: ${autoRefreshMin}m`}
-                    </button>
-                  </div>
+                    {/* Opacity slider */}
+                    <div className="flex items-center gap-2.5">
+                      <label htmlFor="neton-opacity-slider" className="text-[11px] text-inkMuted">
+                        Opacity
+                      </label>
+                      <input
+                        id="neton-opacity-slider"
+                        type="range"
+                        min={0}
+                        max={100}
+                        value={Math.round(chipOpacity * 100)}
+                        onChange={(e) => setChipOpacity(Number(e.target.value) / 100)}
+                        aria-label="Imagery overlay opacity"
+                        className="neton-slider flex-1"
+                      />
+                      <span className="w-9 text-right font-mono text-[11px] tabular-nums text-inkSecondary">
+                        {Math.round(chipOpacity * 100)}%
+                      </span>
+                    </div>
 
-                  {/* Cross-source Swipe picker when Swipe is active on a fixed source */}
-                  {globalSwipe &&
-                    imagerySource !== "auto" &&
-                    imagerySource !== "gibs" &&
-                    imagerySource !== "r2" && (
-                      <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-ruleSubtle pt-1.5 font-mono text-[10px]">
-                        <span className="text-inkDim">Compare</span>
-                        <div className="flex items-center gap-2">
-                          {(["esri", "gibs", "s2", "s1", "landsat"] as ImagerySource[])
-                            .filter((s) => s !== imagerySource)
-                            .map((s) => (
-                              <button
-                                key={s}
-                                type="button"
-                                onClick={() => setCompareSource(s)}
-                                className={
-                                  compareSource === s
-                                    ? "text-accent underline underline-offset-4"
-                                    : "text-inkDim hover:text-inkMuted"
-                                }
-                              >
-                                {IMAGERY_SOURCE_MAP[s].label}
-                              </button>
-                            ))}
-                        </div>
-                      </div>
-                    )}
-
-                  {/* Explicit bitemporal provenance line */}
-                  <div className="mt-2 space-y-0.5 border-t border-ruleSubtle pt-1.5 font-mono text-[9.5px] tabular-nums text-inkDim">
-                    {imagerySource === "esri" ? (
-                      <div className="truncate">
-                        {changeOverlay
-                          ? "Esri static ≤1m · DIFF + FIRMS anomalies"
-                          : "Esri World Imagery (static ≤1m)"}
-                      </div>
-                    ) : imagerySource === "s2" ||
-                      imagerySource === "s1" ||
-                      imagerySource === "landsat" ? (
-                      <div className="truncate text-accent">
-                        {gibsStatus.hiResInfo ??
-                          `${IMAGERY_SOURCE_MAP[imagerySource].label} (${IMAGERY_SOURCE_MAP[imagerySource].resolutionLabel})`}
-                      </div>
-                    ) : imagerySource === "gibs" ? (
-                      <div className="truncate">
-                        Global rolling (NRT, GIBS · {gibsStatus.effectiveDate ?? "…"})
-                      </div>
-                    ) : imagerySource === "r2" ? (
-                      <div className="truncate text-accent">
-                        Verified R2 chips (SHA-256 · {mosaicStats.rendered}/{mosaicStats.total})
-                      </div>
-                    ) : activeModeSpec.gibs ? (
-                      <div className="truncate">
-                        {gibsStatus.staticBaseActive
-                          ? "Static base (Esri · GIBS faded at zoom)"
-                          : `Global rolling (NRT, GIBS · ${gibsStatus.effectiveDate ?? "…"})`}
-                      </div>
-                    ) : (
-                      <div className="truncate text-warn">
-                        {activeModeSpec.scope === "hires"
-                          ? "Enable 10m zoom or pin S2/S1/Landsat"
-                          : "No public global feed · ROIs only"}
-                      </div>
-                    )}
-                    {imagerySource === "auto" && gibsStatus.hiResInfo && (
-                      <div className="truncate text-accent">{gibsStatus.hiResInfo}</div>
-                    )}
-                    {(imagerySource === "auto" || (imagerySource === "esri" && changeOverlay)) && (
-                      <div className="truncate">
-                        Verified R2 (SHA-256 · {mosaicStats.rendered}/{mosaicStats.total} chips)
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Layer Toggles (flat, divider-free rows) */}
-                <div className="border-b border-rule px-3.5 py-2.5">
-                  <div className="mb-1.5 flex items-center justify-between">
-                    <span className="text-[11px] font-medium text-inkMuted">Layers</span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setRoiColorMode((m) => (m === "surprise" ? "countdown" : "surprise"))
-                      }
-                      className="font-mono text-[10px] text-accent transition-colors hover:text-ink"
-                    >
-                      {roiColorMode === "surprise" ? "By surprise" : "By overpass"}
-                    </button>
-                  </div>
-                  <div className="space-y-0.5">
-                    {LAYER_META.map((layer) => {
-                      const snap = bundle?.layers?.layers?.[layer.key];
-                      const on = enabledLayers[layer.key] !== false;
-                      return (
+                    {/* Priority Policy */}
+                    <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
+                      <span className="text-inkMuted">Priority</span>
+                      <div className="flex items-center gap-1.5" role="group" aria-label="Layer priority">
                         <button
-                          key={layer.key}
                           type="button"
-                          onClick={() => toggleLayer(layer.key)}
-                          className={`flex w-full items-center justify-between rounded-[2px] px-1.5 py-1 text-left text-[12px] transition-colors ${
-                            on
-                              ? "text-ink hover:bg-elevated"
-                              : "text-inkDim hover:bg-elevated/60 hover:text-inkMuted"
+                          aria-pressed={layerPriority === "newest"}
+                          onClick={() => setLayerPriority("newest")}
+                          className={`rounded-[2px] border px-2 py-0.5 transition-colors ${
+                            layerPriority === "newest"
+                              ? "border-accent bg-accent/20 text-ink"
+                              : "border-rule text-inkMuted hover:border-ruleCtrl hover:text-ink"
                           }`}
                         >
-                          <span className="flex items-center gap-2 truncate">
-                            <span
-                              className="h-[5px] w-[5px] shrink-0 rounded-full transition-opacity"
-                              style={{
-                                backgroundColor: on ? layer.dot : "#3D4552",
-                                opacity: on ? 1 : 0.7,
-                              }}
-                            />
-                            <span className="truncate">{layer.label}</span>
-                          </span>
-                          {snap && (
-                            <span
-                              className={`ml-2 shrink-0 font-mono text-[10px] tabular-nums ${
-                                snap.status === "OK"
-                                  ? "text-inkMuted"
-                                  : snap.status === "AUTH_REQUIRED"
-                                    ? "text-warn"
-                                    : "text-crit"
-                              }`}
-                            >
-                              {snap.status === "OK" ? snap.item_count : snap.status === "AUTH_REQUIRED" ? "key" : "off"}
-                            </span>
-                          )}
-                          {!snap && layer.key === "chips" && (
-                            <span className="ml-2 shrink-0 font-mono text-[10px] tabular-nums text-inkMuted">
-                              {chipCount}
-                            </span>
-                          )}
-                          {!snap && layer.key === "vision" && bundle?.visionSummary && (
-                            <span className="ml-2 shrink-0 font-mono text-[10px] tabular-nums text-inkMuted">
-                              {bundle.visionSummary.detections_count}
-                            </span>
-                          )}
+                          Newest
                         </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                        <button
+                          type="button"
+                          aria-pressed={layerPriority === "detail"}
+                          onClick={() => setLayerPriority("detail")}
+                          className={`rounded-[2px] border px-2 py-0.5 transition-colors ${
+                            layerPriority === "detail"
+                              ? "border-accent bg-accent/20 text-ink"
+                              : "border-rule text-inkMuted hover:border-ruleCtrl hover:text-ink"
+                          }`}
+                        >
+                          Detail
+                        </button>
+                      </div>
+                    </div>
 
-                {/* ROI Watchlist (1px horizontal dividers, quick filters & status tags) */}
-                <div className="flex flex-1 flex-col overflow-hidden">
-                  <div className="border-b border-rule px-3.5 py-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-medium text-inkMuted">
-                        Watchlist
+                    {/* Display options row */}
+                    <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+                      <button
+                        type="button"
+                        aria-pressed={globalSwipe}
+                        onClick={() => {
+                          setGlobalSwipe((v) => {
+                            const next = !v;
+                            if (next && (!compareSource || compareSource === imagerySource)) {
+                              setCompareSource(imagerySource === "esri" ? "gibs" : "esri");
+                            }
+                            return next;
+                          });
+                        }}
+                        title="Full-screen split comparison (shortcut S)"
+                        className={`min-h-[26px] rounded-[2px] border px-2 py-0.5 transition-colors ${
+                          globalSwipe
+                            ? "border-accent bg-accent/20 text-ink"
+                            : "border-ruleCtrl bg-canvas text-inkSecondary hover:border-ruleCtrlHover hover:text-ink"
+                        }`}
+                      >
+                        {globalSwipe
+                          ? imagerySource === "auto" || imagerySource === "gibs"
+                            ? "Swipe: 7d"
+                            : imagerySource === "r2"
+                              ? "Swipe: T_t−1"
+                              : "Swipe: on"
+                          : "Swipe"}
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={measureMode}
+                        onClick={() => setMeasureMode((v) => !v)}
+                        title="Measure geodesic distance between 2 clicks (shortcut D)"
+                        className={`flex min-h-[26px] items-center gap-1 rounded-[2px] border px-2 py-0.5 transition-colors ${
+                          measureMode
+                            ? "border-accent bg-accent/20 text-ink"
+                            : "border-ruleCtrl bg-canvas text-inkSecondary hover:border-ruleCtrlHover hover:text-ink"
+                        }`}
+                      >
+                        <Ruler className="h-3 w-3" strokeWidth={1.5} />
+                        <span>{measureMode ? "Measuring" : "Measure"}</span>
+                      </button>
+                      {imagerySource === "auto" && (
+                        <button
+                          type="button"
+                          aria-pressed={hiResEnabled}
+                          onClick={() => setHiResEnabled((v) => !v)}
+                          title="Stream 10m–30m Sentinel-2 / Sentinel-1 / Landsat from Microsoft Planetary Computer when zoomed < 220 km"
+                          className={`min-h-[26px] rounded-[2px] border px-2 py-0.5 transition-colors ${
+                            hiResEnabled
+                              ? "border-accent bg-accent/20 text-ink"
+                              : "border-ruleCtrl bg-canvas text-inkSecondary hover:border-ruleCtrlHover hover:text-ink"
+                          }`}
+                        >
+                          {hiResEnabled ? "10m: on" : "10m zoom"}
+                        </button>
+                      )}
+                      {(hiResEnabled || imagerySource === "s2" || imagerySource === "landsat") && (
+                        <button
+                          type="button"
+                          aria-pressed={hideMpcClouds}
+                          onClick={() => setHideMpcClouds((v) => !v)}
+                          title="Hide cloudy MPC scenes (>25% cloud) and show Esri base instead"
+                          className={`min-h-[26px] rounded-[2px] border px-2 py-0.5 transition-colors ${
+                            hideMpcClouds
+                              ? "border-warn bg-elevated text-warn"
+                              : "border-ruleCtrl bg-canvas text-inkSecondary hover:border-ruleCtrlHover hover:text-ink"
+                          }`}
+                        >
+                          {hideMpcClouds ? "Esri base" : "Hide clouds"}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        aria-pressed={showAllChips}
+                        onClick={() => setShowAllChips((v) => !v)}
+                        title="Show all R2 raster chips simultaneously instead of selected ROI only"
+                        className={`min-h-[26px] rounded-[2px] border px-2 py-0.5 transition-colors ${
+                          showAllChips
+                            ? "border-accent bg-accent/20 text-ink"
+                            : "border-ruleCtrl bg-canvas text-inkSecondary hover:border-ruleCtrlHover hover:text-ink"
+                        }`}
+                      >
+                        {showAllChips ? "All chips: on" : "All chips"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setAutoRefreshMin((m) => (m === 30 ? 15 : m === 15 ? 0 : 30))
+                        }
+                        title="Cycle background sync interval for live GIBS layers"
+                        className="min-h-[26px] rounded-[2px] border border-ruleCtrl bg-canvas px-2 py-0.5 text-inkSecondary transition-colors hover:border-ruleCtrlHover hover:text-ink"
+                      >
+                        {autoRefreshMin === 0 ? "Sync: off" : `Sync: ${autoRefreshMin}m`}
+                      </button>
+                    </div>
+
+                    {/* Cross-source Swipe picker when active */}
+                    {globalSwipe &&
+                      imagerySource !== "auto" &&
+                      imagerySource !== "gibs" &&
+                      imagerySource !== "r2" && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ruleSubtle pt-2 font-mono text-[11px]">
+                          <span className="text-inkMuted">Compare</span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {(["esri", "gibs", "s2", "s1", "landsat"] as ImagerySource[])
+                              .filter((s) => s !== imagerySource)
+                              .map((s) => (
+                                <button
+                                  key={s}
+                                  type="button"
+                                  aria-pressed={compareSource === s}
+                                  onClick={() => setCompareSource(s)}
+                                  className={`rounded-[2px] border px-1.5 py-0.5 ${
+                                    compareSource === s
+                                      ? "border-accent bg-accent/20 text-ink"
+                                      : "border-rule text-inkMuted hover:text-ink"
+                                  }`}
+                                >
+                                  {sourceDisplayLabel(s)}
+                                </button>
+                              ))}
+                          </div>
+                        </div>
+                      )}
+
+                    {/* Concise provenance lines */}
+                    <div className="space-y-0.5 border-t border-ruleSubtle pt-2 font-mono text-[11px] tabular-nums text-inkSubtle">
+                      {imagerySource === "esri" ? (
+                        <div className="neton-truncate">
+                          {changeOverlay
+                            ? "Esri static ≤1m · DIFF + FIRMS"
+                            : "Esri World Imagery (≤1m)"}
+                        </div>
+                      ) : imagerySource === "s2" ||
+                        imagerySource === "s1" ||
+                        imagerySource === "landsat" ? (
+                        <div className="neton-truncate text-accent">
+                          {gibsStatus.hiResInfo ??
+                            `${sourceDisplayLabel(imagerySource)} (${sourceResolutionLabel(imagerySource)})`}
+                        </div>
+                      ) : imagerySource === "gibs" ? (
+                        <div className="neton-truncate">
+                          GIBS NRT · {gibsStatus.effectiveDate ?? "…"}
+                        </div>
+                      ) : imagerySource === "r2" ? (
+                        <div className="neton-truncate text-accent">
+                          R2 SHA-256 · {mosaicStats.rendered}/{mosaicStats.total} chips
+                        </div>
+                      ) : activeModeSpec.gibs ? (
+                        <div className="neton-truncate">
+                          {gibsStatus.staticBaseActive
+                            ? "Static base (Esri · GIBS faded)"
+                            : `GIBS NRT · ${gibsStatus.effectiveDate ?? "…"}`}
+                        </div>
+                      ) : (
+                        <div className="neton-truncate text-warn">
+                          {activeModeSpec.scope === "hires"
+                            ? "Enable 10m zoom or pin S2/S1/Landsat"
+                            : "No global feed · ROIs only"}
+                        </div>
+                      )}
+                      {imagerySource === "auto" && gibsStatus.hiResInfo && (
+                        <div className="neton-truncate text-accent">{gibsStatus.hiResInfo}</div>
+                      )}
+                      {(imagerySource === "auto" || (imagerySource === "esri" && changeOverlay)) && (
+                        <div className="neton-truncate">
+                          R2 SHA-256 · {mosaicStats.rendered}/{mosaicStats.total} chips
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </details>
+
+                {/* Section 2: Map Layers (default CLOSED) */}
+                <details className="neton-accordion shrink-0 border-b border-rule px-3.5">
+                  <summary className="py-1.5 text-[12px] font-medium text-ink">
+                    <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                      <span>Map Layers</span>
+                      <span className="font-mono text-[11px] font-normal tabular-nums text-inkMuted">
+                        {activeLayerCount}/{LAYER_META.length}
                       </span>
-                      <span className="font-mono text-[10px] tabular-nums text-inkDim">
-                        {rois.length} ROIs
+                    </span>
+                  </summary>
+
+                  <div className="pb-3 pt-1">
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="text-[11px] text-inkMuted">Node coloring</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRoiColorMode((m) => (m === "surprise" ? "countdown" : "surprise"))
+                        }
+                        className="rounded-[2px] border border-ruleCtrl bg-canvas px-2 py-0.5 font-mono text-[11px] text-accent transition-colors hover:border-ruleCtrlHover hover:text-ink"
+                      >
+                        {roiColorMode === "surprise" ? "By surprise" : "By overpass"}
+                      </button>
+                    </div>
+                    <div className="space-y-1">
+                      {LAYER_META.map((layer) => {
+                        const snap = bundle?.layers?.layers?.[layer.key];
+                        const on = enabledLayers[layer.key] !== false;
+                        const statusText = snap
+                          ? snap.status === "OK"
+                            ? `${snap.item_count} OK`
+                            : snap.status === "AUTH_REQUIRED"
+                              ? "key"
+                              : "off"
+                          : layer.key === "chips"
+                            ? `${chipCount}`
+                            : layer.key === "vision" && bundle?.visionSummary
+                              ? `${bundle.visionSummary.detections_count}`
+                              : on
+                                ? "on"
+                                : "off";
+                        const statusCls = snap
+                          ? snap.status === "OK"
+                            ? "text-inkMuted"
+                            : snap.status === "AUTH_REQUIRED"
+                              ? "text-warn"
+                              : "text-crit"
+                          : "text-inkMuted";
+
+                        return (
+                          <label
+                            key={layer.key}
+                            className="flex cursor-pointer items-center justify-between gap-2 rounded-[2px] px-1.5 py-1 transition-colors hover:bg-elevated"
+                          >
+                            <span className="flex min-w-0 items-center gap-2">
+                              <input
+                                type="checkbox"
+                                checked={on}
+                                onChange={() => toggleLayer(layer.key)}
+                                className="neton-switch"
+                              />
+                              <span
+                                aria-hidden="true"
+                                className="h-[6px] w-[6px] shrink-0 rounded-full"
+                                style={{
+                                  backgroundColor: on ? layer.dot : "#4B5563",
+                                }}
+                              />
+                              <span
+                                className={`neton-truncate text-[12px] ${
+                                  on ? "text-ink" : "text-inkSubtle"
+                                }`}
+                              >
+                                {layer.label}
+                              </span>
+                            </span>
+                            <span
+                              className={`shrink-0 font-mono text-[11px] tabular-nums ${statusCls}`}
+                            >
+                              {statusText}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </details>
+
+                {/* Hero Section: Watchlist (flex-1, >= 400px vertical space at 1440x900) */}
+                <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                  <div className="shrink-0 border-b border-rule px-3.5 pb-0 pt-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[12px] font-semibold text-ink">Watchlist</span>
+                      <span className="font-mono text-[11px] tabular-nums text-inkMuted">
+                        {filteredWatchlist.length}/{rois.length}
                       </span>
                     </div>
-                    <div className="mt-1.5 flex items-center gap-3 font-mono text-[10px]">
+                    <div
+                      role="tablist"
+                      aria-label="Watchlist filter"
+                      className="mt-2 flex items-center gap-3.5 font-mono text-[11px]"
+                    >
                       {(
                         [
                           { id: "all", label: "All" },
@@ -1300,139 +1499,137 @@ export function TerminalShell() {
                           <button
                             key={f.id}
                             type="button"
+                            role="tab"
+                            aria-selected={active}
                             onClick={() => setWatchlistFilter(f.id)}
-                            className={`transition-colors ${
-                              active
-                                ? "text-ink underline decoration-accent underline-offset-4"
-                                : "text-inkDim hover:text-inkMuted"
+                            className={`relative pb-2 transition-colors ${
+                              active ? "text-ink" : "text-inkMuted hover:text-ink"
                             }`}
                           >
                             {f.label}
+                            {active && (
+                              <span
+                                aria-hidden="true"
+                                className="absolute inset-x-0 bottom-0 h-[2px] bg-accent"
+                              />
+                            )}
                           </button>
                         );
                       })}
                     </div>
                   </div>
-                  <div className="flex-1 overflow-y-auto">
-                    <div className="divide-y divide-ruleSubtle">
-                      {[...rois]
-                        .filter((roi) => {
-                          const pairs = bundle?.chips?.pairs_by_roi?.[roi.roi_id] ?? [];
-                          const hasPair = pairs.some((p) => p.pair_valid);
-                          const isClouded = pairs.some(
-                            (p) => p.sensor !== "SAR_C" && p.optical_occluded,
-                          );
-                          const nu = filteredSurpriseByRoi[roi.roi_id]?.max_abs_surprise ?? 0;
-                          if (watchlistFilter === "pairs") return hasPair;
-                          if (watchlistFilter === "clouded") return isClouded;
-                          if (watchlistFilter === "alerts") return nu >= 1.0;
-                          return true;
-                        })
-                        .sort((a, b) => {
-                          const sa = filteredSurpriseByRoi[a.roi_id]?.max_abs_surprise ?? -1;
-                          const sb = filteredSurpriseByRoi[b.roi_id]?.max_abs_surprise ?? -1;
-                          if (sb !== sa) return sb - sa;
-                          return a.name.localeCompare(b.name);
-                        })
-                        .map((roi) => {
-                          const ev = filteredSurpriseByRoi[roi.roi_id];
-                          const pairs = bundle?.chips?.pairs_by_roi?.[roi.roi_id] ?? [];
-                          const hasPair = pairs.some((p) => p.pair_valid);
-                          const hasSar = pairs.some((p) => p.sensor === "SAR_C");
-                          const isOccluded = pairs.some(
-                            (p) => p.sensor !== "SAR_C" && p.optical_occluded,
-                          );
-                          const isSel = selectedRoiId === roi.roi_id;
-                          const nu = ev?.max_abs_surprise ?? null;
-                          const tag = hasSar
-                            ? "SAR"
-                            : isOccluded
-                              ? "CLD"
-                              : hasPair
-                                ? "PAIR"
-                                : "—";
-                          const tagColor = hasSar
-                            ? isOccluded
-                              ? "text-warn"
-                              : "text-accent"
-                            : isOccluded
-                              ? "text-warn"
-                              : hasPair
-                                ? "text-ok"
-                                : "text-inkDim";
-                          const dotColor =
-                            nu !== null && nu >= 2
-                              ? "#B85D56"
-                              : nu !== null && nu >= 1
-                                ? "#B89352"
-                                : hasPair
-                                  ? isOccluded
-                                    ? "#B89352"
-                                    : "#6B9E78"
-                                  : "#3D4552";
 
-                          return (
-                            <button
-                              key={roi.roi_id}
-                              type="button"
-                              onClick={() => handleSelectRoi(roi.roi_id)}
-                              className={`relative flex w-full items-center justify-between gap-2 px-3.5 py-2 text-left transition-colors ${
-                                isSel ? "bg-elevated" : "hover:bg-elevated/60"
-                              }`}
-                            >
-                              {isSel && (
-                                <span className="absolute inset-y-0 left-0 w-[2px] bg-accent" />
-                              )}
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-1.5">
-                                  <span
-                                    className="h-[5px] w-[5px] shrink-0 rounded-full"
-                                    style={{ backgroundColor: dotColor }}
-                                  />
-                                  <span className="truncate text-[12px] font-medium text-ink">
-                                    {roi.name}
-                                  </span>
-                                </div>
-                                <div className="mt-0.5 pl-[11px] font-mono text-[10px] text-inkDim">
-                                  {roi.country} · {roi.category.replace("_", " ")}
-                                </div>
-                              </div>
-                              <div className="flex shrink-0 items-center gap-2 font-mono text-[10px] tabular-nums">
-                                <span className={tagColor}>{tag}</span>
+                  <div className="neton-scroller neton-scroll-shadows min-h-0 flex-1 overflow-y-auto">
+                    <div className="divide-y divide-ruleSubtle">
+                      {filteredWatchlist.map((roi) => {
+                        const ev = filteredSurpriseByRoi[roi.roi_id];
+                        const pairs = bundle?.chips?.pairs_by_roi?.[roi.roi_id] ?? [];
+                        const hasPair = pairs.some((p) => p.pair_valid);
+                        const hasSar = pairs.some((p) => p.sensor === "SAR_C");
+                        const isOccluded = pairs.some(
+                          (p) => p.sensor !== "SAR_C" && p.optical_occluded,
+                        );
+                        const isSel = selectedRoiId === roi.roi_id;
+                        const nu = ev?.max_abs_surprise ?? null;
+                        const tag = hasSar
+                          ? "SAR"
+                          : isOccluded
+                            ? "CLD"
+                            : hasPair
+                              ? "PAIR"
+                              : "—";
+                        const tagColor = hasSar
+                          ? isOccluded
+                            ? "text-warn"
+                            : "text-accent"
+                          : isOccluded
+                            ? "text-warn"
+                            : hasPair
+                              ? "text-ok"
+                              : "text-inkSubtle";
+                        const dotColor =
+                          nu !== null && nu >= 2
+                            ? "#D4726A"
+                            : nu !== null && nu >= 1
+                              ? "#CFA45E"
+                              : hasPair
+                                ? isOccluded
+                                  ? "#CFA45E"
+                                  : "#74AE82"
+                                : "#4B5563";
+
+                        return (
+                          <button
+                            key={roi.roi_id}
+                            type="button"
+                            onClick={() => handleSelectRoi(roi.roi_id)}
+                            title={roi.name}
+                            className={`relative flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left transition-colors ${
+                              isSel ? "bg-elevated" : "hover:bg-elevated/60"
+                            }`}
+                          >
+                            {isSel && (
+                              <span
+                                aria-hidden="true"
+                                className="absolute inset-y-0 left-0 w-[2px] bg-accent"
+                              />
+                            )}
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
                                 <span
-                                  className={`w-6 text-right text-[11px] ${
-                                    nu !== null && nu >= 2
-                                      ? "text-crit"
-                                      : nu !== null && nu >= 1
-                                        ? "text-warn"
-                                        : nu !== null
-                                          ? "text-ink"
-                                          : "text-inkDim"
-                                  }`}
-                                >
-                                  {nu !== null ? nu.toFixed(1) : "—"}
+                                  aria-hidden="true"
+                                  className="h-[6px] w-[6px] shrink-0 rounded-full"
+                                  style={{ backgroundColor: dotColor }}
+                                />
+                                <span className="neton-truncate text-[12px] font-medium text-ink">
+                                  {roi.name}
                                 </span>
                               </div>
-                            </button>
-                          );
-                        })}
+                              <div className="neton-truncate mt-0.5 pl-[14px] font-mono text-[11px] text-inkSubtle">
+                                {roi.country} · {roi.category.replace("_", " ")}
+                              </div>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-2 font-mono text-[11px] tabular-nums">
+                              <span className={tagColor}>{tag}</span>
+                              <span
+                                className={`w-7 text-right ${
+                                  nu !== null && nu >= 2
+                                    ? "text-crit"
+                                    : nu !== null && nu >= 1
+                                      ? "text-warn"
+                                      : nu !== null
+                                        ? "text-ink"
+                                        : "text-inkSubtle"
+                                }`}
+                              >
+                                {nu !== null ? nu.toFixed(1) : "—"}
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                      {filteredWatchlist.length === 0 && (
+                        <div className="px-4 py-6 text-center text-[12px] text-inkSubtle">
+                          No ROIs match the current filter.
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
 
                 {whatIfResult && (
-                  <div className="border-t border-rule bg-elevated px-3.5 py-2 text-[11px]">
+                  <div className="shrink-0 border-t border-rule bg-elevated px-3.5 py-2 text-[11px]">
                     <div className="flex items-center justify-between">
                       <span className="font-medium text-crit">Shock simulation active</span>
                       <button
                         type="button"
                         onClick={() => setWhatIfResult(null)}
-                        className="font-mono text-[10px] text-inkMuted hover:text-ink"
+                        className="font-mono text-[11px] text-inkSecondary hover:text-ink"
                       >
                         Clear
                       </button>
                     </div>
-                    <div className="mt-0.5 truncate font-mono text-[10px] tabular-nums text-inkMuted">
+                    <div className="neton-truncate mt-0.5 font-mono text-[11px] tabular-nums text-inkMuted">
                       {whatIfResult.shockNodeId} · {Math.round(whatIfResult.shockMagnitude * 100)}%
                     </div>
                   </div>
@@ -1443,190 +1640,356 @@ export function TerminalShell() {
                 type="button"
                 onClick={() => setLeftRailOpen(true)}
                 aria-label="Expand sidebar"
-                className="absolute left-3 top-3 z-20 flex items-center gap-1.5 border border-rule bg-surface px-2.5 py-1.5 text-[11px] text-inkMuted transition-colors hover:text-ink"
+                className="absolute left-3 top-14 z-20 flex min-h-[30px] items-center gap-1.5 rounded-[2px] border border-ruleCtrl bg-surface px-2.5 py-1 text-[11px] text-inkSecondary transition-colors hover:border-ruleCtrlHover hover:text-ink"
               >
                 <PanelLeftOpen className="h-3.5 w-3.5" strokeWidth={1.5} />
-                <span>Layers</span>
+                <span>Controls</span>
               </button>
             )}
 
-            {/* Full-Bleed 3D Orbital Globe */}
-            <main className="relative flex-1 overflow-hidden">
-              {/* Compact Tactical Command Strip (Corridors, Categories, Projection, Arcs, Overlays) */}
-              <div className="pointer-events-auto absolute left-3 right-3 top-2.5 z-20 flex flex-wrap items-center justify-between gap-2">
-                {/* Corridors & Categories */}
-                <div className="flex flex-wrap items-center gap-1 border border-rule bg-surface/90 px-1.5 py-1 backdrop-blur-sm">
-                  {CORRIDOR_BOOKMARKS.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => handleSelectCorridor(c)}
-                      title={c.description}
-                      className="px-1.5 py-0.5 font-mono text-[10px] text-inkMuted transition-colors hover:bg-elevated hover:text-ink"
-                    >
-                      {c.label}
-                    </button>
-                  ))}
-                  <span className="mx-1 h-3 w-px bg-rule" />
+            {/* Center Full-Bleed 3D Orbital Globe */}
+            <main className="neton-globe-stage relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+              {/* Single-row compact floating Map Toolbar */}
+              <div
+                role="toolbar"
+                aria-label="Map controls"
+                className="pointer-events-none absolute left-3 right-3 top-2.5 z-20 flex flex-nowrap items-center justify-between gap-2"
+              >
+                {/* Left toolbar group: Corridors & Category Filter popovers */}
+                <div className="pointer-events-auto flex shrink-0 items-center gap-1 rounded-[2px] border border-rule bg-surface px-1.5 py-1">
                   <button
+                    ref={corridorsBtnRef}
                     type="button"
-                    onClick={() => setActiveCategories("all")}
-                    className={`px-1.5 py-0.5 font-mono text-[10px] transition-colors ${
-                      activeCategories === "all"
+                    popoverTarget="neton-corridors-popover"
+                    onClick={() =>
+                      positionPopoverFallback(
+                        corridorsPopoverRef.current,
+                        corridorsBtnRef.current,
+                        "start",
+                      )
+                    }
+                    aria-label="Strategic corridors"
+                    title="Jump to strategic corridor"
+                    className="flex min-h-[26px] items-center gap-1.5 whitespace-nowrap rounded-[2px] px-2 py-0.5 font-mono text-[11px] text-inkSecondary transition-colors hover:bg-elevated hover:text-ink"
+                  >
+                    <Compass className="h-3.5 w-3.5 text-inkMuted" strokeWidth={1.5} />
+                    <span className="neton-tb-label">Corridors</span>
+                    <ChevronDown className="h-3 w-3 text-inkMuted" strokeWidth={1.6} />
+                  </button>
+
+                  <span aria-hidden="true" className="h-4 w-px bg-rule" />
+
+                  <button
+                    ref={filterBtnRef}
+                    type="button"
+                    popoverTarget="neton-filter-popover"
+                    onClick={() =>
+                      positionPopoverFallback(
+                        filterPopoverRef.current,
+                        filterBtnRef.current,
+                        "start",
+                      )
+                    }
+                    aria-label={`Filter categories (${filterSummary})`}
+                    title={`Filter categories: ${filterSummary}`}
+                    className={`flex min-h-[26px] items-center gap-1.5 whitespace-nowrap rounded-[2px] px-2 py-0.5 font-mono text-[11px] transition-colors hover:bg-elevated ${
+                      activeCategories !== "all"
                         ? "bg-accent/20 text-ink"
-                        : "text-inkDim hover:text-inkMuted"
+                        : "text-inkSecondary hover:text-ink"
                     }`}
                   >
-                    All
+                    <Filter className="h-3.5 w-3.5 text-inkMuted" strokeWidth={1.5} />
+                    <span className="neton-tb-label">Filter: {filterSummary}</span>
+                    <ChevronDown className="h-3 w-3 text-inkMuted" strokeWidth={1.6} />
                   </button>
-                  {ATLAS_CATEGORY_ORDER.map((cat) => {
-                    const meta = ATLAS_CATEGORY_META[cat];
-                    const active = activeCategories !== "all" && activeCategories.includes(cat);
-                    return (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() =>
-                          setActiveCategories((prev) => {
-                            if (prev === "all") return [cat];
-                            if (prev.includes(cat)) {
-                              const next = prev.filter((x) => x !== cat);
-                              return next.length === 0 ? "all" : next;
-                            }
-                            return [...prev, cat];
-                          })
-                        }
-                        className={`flex items-center gap-1 px-1.5 py-0.5 font-mono text-[10px] transition-colors ${
-                          active
-                            ? "bg-elevated text-ink"
-                            : "text-inkDim hover:text-inkMuted"
-                        }`}
-                      >
-                        <span
-                          className="h-[5px] w-[5px] rounded-full"
-                          style={{ backgroundColor: meta.color }}
-                        />
-                        <span>{meta.short}</span>
-                      </button>
-                    );
-                  })}
                 </div>
 
-                {/* Projection, Arcs & Tactical Overlays */}
-                <div className="flex flex-wrap items-center gap-1 border border-rule bg-surface/90 px-1.5 py-1 font-mono text-[10px] backdrop-blur-sm">
-                  {(["3d", "columbus", "2d"] as GlobeProjectionMode[]).map((mode) => (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() => setProjectionMode(mode)}
-                      className={`px-1.5 py-0.5 transition-colors ${
-                        projectionMode === mode
-                          ? "bg-accent/20 text-ink"
-                          : "text-inkDim hover:text-inkMuted"
-                      }`}
-                    >
-                      {mode === "3d" ? "3D" : mode === "columbus" ? "2.5D" : "2D"}
-                    </button>
-                  ))}
-                  <span className="mx-1 h-3 w-px bg-rule" />
-                  <button
-                    type="button"
-                    onClick={() => setArcMode((m) => (m === "global" ? "focused" : "global"))}
-                    className={`px-1.5 py-0.5 transition-colors ${
-                      arcMode === "focused" ? "text-accent" : "text-inkDim hover:text-inkMuted"
-                    }`}
-                    title="Switch between Global Network and Focused Chain"
+                {/* Right toolbar group: Projection + Overlays popover + Shock + Sitrep */}
+                <div className="pointer-events-auto flex shrink-0 items-center gap-1 rounded-[2px] border border-rule bg-surface px-1.5 py-1 font-mono text-[11px]">
+                  <div
+                    role="group"
+                    aria-label="Map projection"
+                    className="flex items-center gap-0.5"
                   >
-                    {arcMode === "focused" ? "Focused" : "Global Net"}
-                  </button>
+                    {(["3d", "columbus", "2d"] as GlobeProjectionMode[]).map((mode) => {
+                      const active = projectionMode === mode;
+                      return (
+                        <button
+                          key={mode}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setProjectionMode(mode)}
+                          className={`min-h-[26px] whitespace-nowrap rounded-[2px] px-2 py-0.5 transition-colors ${
+                            active
+                              ? "bg-accent/20 text-ink"
+                              : "text-inkMuted hover:bg-elevated hover:text-ink"
+                          }`}
+                        >
+                          {mode === "3d" ? "3D" : mode === "columbus" ? "2.5D" : "2D"}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <span aria-hidden="true" className="h-4 w-px bg-rule" />
+
                   <button
+                    ref={overlaysBtnRef}
                     type="button"
-                    onClick={() => setAnimateFlow((v) => !v)}
-                    className={`px-1.5 py-0.5 transition-colors ${
-                      animateFlow ? "text-accent" : "text-inkDim hover:text-inkMuted"
-                    }`}
-                    title="Toggle dashed flow visualization on arcs"
+                    popoverTarget="neton-overlays-popover"
+                    onClick={() =>
+                      positionPopoverFallback(
+                        overlaysPopoverRef.current,
+                        overlaysBtnRef.current,
+                        "end",
+                      )
+                    }
+                    aria-label="Map overlays"
+                    title="Overlays, arcs, terminator, cables & hazards"
+                    className="flex min-h-[26px] items-center gap-1.5 whitespace-nowrap rounded-[2px] px-2 py-0.5 text-inkSecondary transition-colors hover:bg-elevated hover:text-ink"
                   >
-                    Flow
+                    <SlidersHorizontal className="h-3.5 w-3.5 text-inkMuted" strokeWidth={1.5} />
+                    <span className="neton-tb-label">Overlays</span>
+                    <ChevronDown className="h-3 w-3 text-inkMuted" strokeWidth={1.6} />
                   </button>
-                  <span className="mx-1 h-3 w-px bg-rule" />
+
+                  <span aria-hidden="true" className="h-4 w-px bg-rule" />
+
                   <button
                     type="button"
-                    onClick={() => setShowTerminator((v) => !v)}
-                    className={`flex items-center gap-1 px-1.5 py-0.5 transition-colors ${
-                      showTerminator ? "text-warn" : "text-inkDim hover:text-inkMuted"
-                    }`}
-                    title="Toggle solar terminator Day/Night line (T)"
-                  >
-                    <Sun className="h-3 w-3" />
-                    <span>T</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowSubsea((v) => !v)}
-                    className={`flex items-center gap-1 px-1.5 py-0.5 transition-colors ${
-                      showSubsea ? "text-[#3EC6DE]" : "text-inkDim hover:text-inkMuted"
-                    }`}
-                    title="Toggle TeleGeography subsea fiber cables (K)"
-                  >
-                    <Waves className="h-3 w-3" />
-                    <span>K</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowHazards((v) => !v)}
-                    className={`flex items-center gap-1 px-1.5 py-0.5 transition-colors ${
-                      showHazards ? "text-crit" : "text-inkDim hover:text-inkMuted"
-                    }`}
-                    title="Toggle USGS M>=4.0 & NASA EONET hazards"
-                  >
-                    <Activity className="h-3 w-3" />
-                    <span>{hazards?.count ?? 0}</span>
-                  </button>
-                  <span className="mx-1 h-3 w-px bg-rule" />
-                  <button
-                    type="button"
+                    aria-pressed={shockSimOpen}
                     onClick={() => {
                       setShockSimOpen((v) => !v);
                       setSelectedRoiId(null);
                       setSelectedNoradId(null);
                     }}
-                    className={`flex items-center gap-1 px-1.5 py-0.5 transition-colors ${
-                      shockSimOpen || atlasShock ? "bg-crit/20 text-crit" : "text-inkMuted hover:text-ink"
+                    className={`flex min-h-[26px] items-center gap-1 whitespace-nowrap rounded-[2px] px-2 py-0.5 transition-colors ${
+                      shockSimOpen || atlasShock
+                        ? "bg-crit/20 text-crit"
+                        : "text-inkSecondary hover:bg-elevated hover:text-ink"
                     }`}
+                    aria-label="What-If Shock Simulator"
                     title="Interactive What-If Shock Simulator (W)"
                   >
-                    <Zap className="h-3 w-3" />
-                    <span>Shock</span>
+                    <Zap className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    <span className="neton-tb-label">Shock</span>
                   </button>
+
                   <button
                     type="button"
+                    aria-pressed={sitrepOpen}
                     onClick={() => setSitrepOpen((v) => !v)}
-                    className={`flex items-center gap-1 px-1.5 py-0.5 transition-colors ${
-                      sitrepOpen ? "bg-ok/20 text-ok" : "text-inkMuted hover:text-ink"
+                    className={`flex min-h-[26px] items-center gap-1.5 whitespace-nowrap rounded-[2px] px-2 py-0.5 transition-colors ${
+                      sitrepOpen
+                        ? "bg-ok/20 text-ok"
+                        : "text-inkSecondary hover:bg-elevated hover:text-ink"
                     }`}
+                    aria-label={`Live Sitrep (${hazardAlerts.length} proximity alerts)`}
                     title="Live Sitrep Feed & Proximity Alerts"
                   >
-                    <Radio className="h-3 w-3" />
-                    <span>Sitrep</span>
+                    <Radio className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    <span className="neton-tb-label">Sitrep</span>
                     {hazardAlerts.length > 0 && (
-                      <span className="rounded bg-crit px-1 text-[8.5px] text-white">
+                      <span className="rounded-[2px] bg-crit px-1.5 py-0 font-mono text-[11px] font-semibold tabular-nums text-canvas">
                         {hazardAlerts.length}
                       </span>
                     )}
                   </button>
+                </div>
+              </div>
+
+              {/* Popover: Corridors */}
+              <div
+                ref={corridorsPopoverRef}
+                id="neton-corridors-popover"
+                {...({ popover: "auto" } as React.HTMLAttributes<HTMLDivElement>)}
+                className="neton-popover neton-anchored-popover w-[264px] rounded-[2px] p-1.5"
+              >
+                <div className="px-2 py-1 text-[11px] font-medium uppercase tracking-wide text-inkMuted">
+                  Strategic Corridors
+                </div>
+                <div className="space-y-0.5">
+                  {CORRIDOR_BOOKMARKS.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => handleSelectCorridor(c)}
+                      className="block w-full rounded-[2px] px-2 py-1.5 text-left transition-colors hover:bg-elevated"
+                    >
+                      <div className="text-[12px] font-medium text-ink">{c.label}</div>
+                      <div className="mt-0.5 text-[11px] text-inkSubtle">{c.description}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Popover: Category Filter */}
+              <div
+                ref={filterPopoverRef}
+                id="neton-filter-popover"
+                {...({ popover: "auto" } as React.HTMLAttributes<HTMLDivElement>)}
+                className="neton-popover neton-anchored-popover w-[248px] rounded-[2px] p-2"
+              >
+                <div className="mb-1.5 flex items-center justify-between px-1">
+                  <span className="text-[11px] font-medium uppercase tracking-wide text-inkMuted">
+                    Atlas Categories
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveCategories("all")}
+                    className={`rounded-[2px] border px-1.5 py-0.5 font-mono text-[11px] ${
+                      activeCategories === "all"
+                        ? "border-accent bg-accent/20 text-ink"
+                        : "border-ruleCtrl text-inkSecondary hover:text-ink"
+                    }`}
+                  >
+                    All
+                  </button>
+                </div>
+                <div className="space-y-0.5">
+                  {ATLAS_CATEGORY_ORDER.map((cat) => {
+                    const meta = ATLAS_CATEGORY_META[cat];
+                    const checked =
+                      activeCategories === "all" ? false : activeCategories.includes(cat);
+                    return (
+                      <label
+                        key={cat}
+                        className="flex cursor-pointer items-center gap-2 rounded-[2px] px-1.5 py-1.5 transition-colors hover:bg-elevated"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() =>
+                            setActiveCategories((prev) => {
+                              if (prev === "all") return [cat];
+                              if (prev.includes(cat)) {
+                                const next = prev.filter((x) => x !== cat);
+                                return next.length === 0 ? "all" : next;
+                              }
+                              return [...prev, cat];
+                            })
+                          }
+                          className="h-3.5 w-3.5 rounded-[2px] border border-ruleCtrl bg-canvas accent-[#74A6CF]"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="h-2 w-2 shrink-0 rounded-full"
+                          style={{ backgroundColor: meta.color }}
+                        />
+                        <span className="text-[12px] text-ink">{meta.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Popover: Overlays & Arcs */}
+              <div
+                ref={overlaysPopoverRef}
+                id="neton-overlays-popover"
+                {...({ popover: "auto" } as React.HTMLAttributes<HTMLDivElement>)}
+                className="neton-popover neton-anchored-popover-end w-[264px] space-y-2.5 rounded-[2px] p-3"
+              >
+                <div className="flex items-center justify-between gap-2 border-b border-rule pb-2">
+                  <span className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-inkMuted">
+                    <Layers className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    <span>Map Overlays</span>
+                  </span>
+                  <div className="flex items-center gap-1 font-mono text-[11px]">
+                    <button
+                      type="button"
+                      aria-pressed={arcMode === "global"}
+                      onClick={() => setArcMode("global")}
+                      className={`rounded-[2px] border px-1.5 py-0.5 ${
+                        arcMode === "global"
+                          ? "border-accent bg-accent/20 text-ink"
+                          : "border-rule text-inkMuted hover:text-ink"
+                      }`}
+                    >
+                      Global Net
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={arcMode === "focused"}
+                      onClick={() => setArcMode("focused")}
+                      className={`rounded-[2px] border px-1.5 py-0.5 ${
+                        arcMode === "focused"
+                          ? "border-accent bg-accent/20 text-ink"
+                          : "border-rule text-inkMuted hover:text-ink"
+                      }`}
+                    >
+                      Focused
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="flex cursor-pointer items-center justify-between gap-2 rounded-[2px] px-1 py-1 hover:bg-elevated">
+                    <span className="text-[12px] text-ink">Flow dashes on arcs</span>
+                    <input
+                      type="checkbox"
+                      checked={animateFlow}
+                      onChange={() => setAnimateFlow((v) => !v)}
+                      className="neton-switch"
+                    />
+                  </label>
+                  <label className="flex cursor-pointer items-center justify-between gap-2 rounded-[2px] px-1 py-1 hover:bg-elevated">
+                    <span className="text-[12px] text-ink">
+                      Terminator <span className="font-mono text-[11px] text-inkSubtle">(T)</span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={showTerminator}
+                      onChange={() => setShowTerminator((v) => !v)}
+                      className="neton-switch"
+                    />
+                  </label>
+                  <label className="flex cursor-pointer items-center justify-between gap-2 rounded-[2px] px-1 py-1 hover:bg-elevated">
+                    <span className="text-[12px] text-ink">
+                      Subsea Cables <span className="font-mono text-[11px] text-inkSubtle">(K)</span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={showSubsea}
+                      onChange={() => setShowSubsea((v) => !v)}
+                      className="neton-switch"
+                    />
+                  </label>
+                  <label className="flex cursor-pointer items-center justify-between gap-2 rounded-[2px] px-1 py-1 hover:bg-elevated">
+                    <span className="text-[12px] text-ink">
+                      Hazards{" "}
+                      <span className="font-mono text-[11px] tabular-nums text-inkMuted">
+                        ({hazardCount})
+                      </span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={showHazards}
+                      onChange={() => setShowHazards((v) => !v)}
+                      className="neton-switch"
+                    />
+                  </label>
+                </div>
+
+                <div className="border-t border-rule pt-2">
+                  <label
+                    htmlFor="neton-arc-channel-select"
+                    className="mb-1 block text-[11px] font-medium text-inkMuted"
+                  >
+                    Arc channel
+                  </label>
                   <select
+                    id="neton-arc-channel-select"
                     value={activeChannel}
                     onChange={(e) => setActiveChannel(e.target.value as AtlasChannel | "all")}
-                    aria-label="Filter arc channel"
-                    className="ml-1 border border-rule bg-canvas px-1 py-0.5 font-mono text-[9.5px] text-inkMuted focus:outline-none"
+                    className="w-full rounded-[2px] border border-ruleCtrl bg-canvas px-2 py-1.5 font-mono text-[11px] text-ink focus:border-accent focus:outline-none"
                   >
-                    <option value="all">All ch</option>
-                    <option value="supply_volume">Supply</option>
-                    <option value="input_cost">Cost</option>
-                    <option value="revenue_demand">Demand</option>
-                    <option value="regulatory_access">Reg</option>
-                    <option value="liquidity_funding">Fund</option>
+                    <option value="all">All channels</option>
+                    <option value="supply_volume">Supply volume</option>
+                    <option value="input_cost">Input cost</option>
+                    <option value="revenue_demand">Revenue / demand</option>
+                    <option value="regulatory_access">Regulatory access</option>
+                    <option value="liquidity_funding">Liquidity / funding</option>
                   </select>
                 </div>
               </div>
@@ -1686,62 +2049,6 @@ export function TerminalShell() {
                 trackSatNoradId={trackSatNoradId}
               />
 
-              {/* Right Contextual Dossier Inspector (ACTIVE_CHIP or STRATEGIC_ATLAS) */}
-              {selectedRoi && (
-                <div className="absolute right-0 top-0 z-20 h-full w-full max-w-[480px] border-l border-rule bg-surface">
-                  <RoiDrawer
-                    roi={selectedRoi}
-                    chipPairs={bundle?.chips?.pairs_by_roi?.[selectedRoi.roi_id] ?? []}
-                    detections={detections}
-                    surpriseEvent={filteredSurpriseByRoi[selectedRoi.roi_id] ?? null}
-                    nextPass={bundle?.passes?.next_pass_by_roi?.[selectedRoi.roi_id] ?? null}
-                    onSelectSatellite={handleSelectSatellite}
-                    onInjectShock={handleInjectShockFromRoi}
-                    onClose={() => setSelectedRoiId(null)}
-                  />
-                </div>
-              )}
-
-              {!selectedRoi && selectedAtlasRoi && atlas && (
-                <div className="absolute right-0 top-0 z-20 h-full w-full max-w-[440px] border-l border-rule bg-surface">
-                  <AtlasRoiDrawer
-                    roi={selectedAtlasRoi}
-                    atlas={atlas}
-                    tles={tles}
-                    hazardAlerts={hazardAlerts}
-                    simTimeMs={liveMode || !tVCutoff ? Date.now() : Date.parse(tVCutoff)}
-                    onSelectRoi={handleSelectRoi}
-                    onSimulateShock={(roiId) => {
-                      setSelectedRoiId(null);
-                      handleRunAtlasShock(roiId, -0.6, "supply_volume");
-                    }}
-                    onClose={() => setSelectedRoiId(null)}
-                  />
-                </div>
-              )}
-
-              {selectedSat && (
-                <div className="absolute right-0 top-0 z-20 h-full w-full max-w-[400px] border-l border-rule bg-surface">
-                  <SatellitePanel
-                    satellite={selectedSat}
-                    passes={selectedSatPasses}
-                    chips={selectedSatChips}
-                    atlasRois={atlas?.rois ?? []}
-                    tracking={trackSatNoradId === selectedSat.norad_id}
-                    onToggleTrack={() =>
-                      setTrackSatNoradId((cur) =>
-                        cur === selectedSat.norad_id ? null : selectedSat.norad_id,
-                      )
-                    }
-                    onSelectRoi={handleSelectRoi}
-                    onClose={() => {
-                      setTrackSatNoradId(null);
-                      setSelectedNoradId(null);
-                    }}
-                  />
-                </div>
-              )}
-
               <ShockSimPanel
                 open={shockSimOpen}
                 atlas={atlas}
@@ -1769,6 +2076,63 @@ export function TerminalShell() {
                 onClose={() => setSitrepOpen(false)}
               />
             </main>
+
+            {/* Right Contextual Inspector Drawer — DOCKED flex sibling (never overlaps <main> or telemetry) */}
+            {hasRightInspector && (
+              <aside
+                aria-label="Contextual inspector"
+                className="neton-panel-contain flex h-full w-[388px] shrink-0 flex-col overflow-hidden border-l border-rule bg-surface xl:w-[440px]"
+              >
+                {selectedRoi && (
+                  <RoiDrawer
+                    roi={selectedRoi}
+                    chipPairs={bundle?.chips?.pairs_by_roi?.[selectedRoi.roi_id] ?? []}
+                    detections={detections}
+                    surpriseEvent={filteredSurpriseByRoi[selectedRoi.roi_id] ?? null}
+                    nextPass={bundle?.passes?.next_pass_by_roi?.[selectedRoi.roi_id] ?? null}
+                    onSelectSatellite={handleSelectSatellite}
+                    onInjectShock={handleInjectShockFromRoi}
+                    onClose={() => setSelectedRoiId(null)}
+                  />
+                )}
+
+                {!selectedRoi && selectedAtlasRoi && atlas && (
+                  <AtlasRoiDrawer
+                    roi={selectedAtlasRoi}
+                    atlas={atlas}
+                    tles={tles}
+                    hazardAlerts={hazardAlerts}
+                    simTimeMs={liveMode || !tVCutoff ? Date.now() : Date.parse(tVCutoff)}
+                    onSelectRoi={handleSelectRoi}
+                    onSimulateShock={(roiId) => {
+                      setSelectedRoiId(null);
+                      handleRunAtlasShock(roiId, -0.6, "supply_volume");
+                    }}
+                    onClose={() => setSelectedRoiId(null)}
+                  />
+                )}
+
+                {!selectedRoi && !selectedAtlasRoi && selectedSat && (
+                  <SatellitePanel
+                    satellite={selectedSat}
+                    passes={selectedSatPasses}
+                    chips={selectedSatChips}
+                    atlasRois={atlas?.rois ?? []}
+                    tracking={trackSatNoradId === selectedSat.norad_id}
+                    onToggleTrack={() =>
+                      setTrackSatNoradId((cur) =>
+                        cur === selectedSat.norad_id ? null : selectedSat.norad_id,
+                      )
+                    }
+                    onSelectRoi={handleSelectRoi}
+                    onClose={() => {
+                      setTrackSatNoradId(null);
+                      setSelectedNoradId(null);
+                    }}
+                  />
+                )}
+              </aside>
+            )}
           </>
         )}
 
@@ -1787,13 +2151,13 @@ export function TerminalShell() {
         )}
 
         {!loading && activeTab === "graph" && !bundle?.graph && (
-          <div className="flex h-full w-full items-center justify-center font-mono text-[11px] text-inkDim">
+          <div className="flex h-full w-full items-center justify-center font-mono text-[11px] text-inkSubtle">
             Causal graph unavailable ({formatUtcShort(bundle?.manifest?.generated_at_utc)}).
           </div>
         )}
 
         {!loading && activeTab === "health" && (
-          <div className="h-full w-full overflow-y-auto">
+          <div className="neton-scroller h-full w-full overflow-y-auto">
             <SensorHealthPanel
               health={bundle?.health ?? null}
               surprise={bundle?.surprise ?? null}
@@ -1803,7 +2167,7 @@ export function TerminalShell() {
         )}
 
         {!loading && activeTab === "market" && (
-          <div className="h-full w-full overflow-y-auto">
+          <div className="neton-scroller h-full w-full overflow-y-auto">
             <MarketShadowTab market={bundle?.market ?? null} />
           </div>
         )}

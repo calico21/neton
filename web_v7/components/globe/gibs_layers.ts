@@ -50,8 +50,8 @@ export interface ImagerySourceSpec {
 export const IMAGERY_SOURCES: ImagerySourceSpec[] = [
   {
     id: "auto",
-    label: "Auto",
-    resolutionLabel: "Auto",
+    label: "Smart LOD",
+    resolutionLabel: "Auto-LOD",
     supportedModes: ["auto", "rgb", "swir", "ir", "mndwi", "ndvi", "ndwi", "thermal", "sar", "night", "diff"],
     defaultMode: "auto",
     description: "Automatic LOD cascade: GIBS -> MPC 10m -> Esri static",
@@ -175,14 +175,14 @@ const GIBS_NIGHT: GibsLayerSpec = {
 export const SPECTRAL_MODES: SpectralModeSpec[] = [
   {
     id: "auto",
-    label: "Auto",
-    shortLabel: "Auto",
+    label: "Best",
+    shortLabel: "Best",
     scope: "global",
     scopeLabel: "Global",
     gibs: GIBS_TRUE_COLOR,
     chipMode: "auto",
     mpcCollectionHint: "sentinel-2-l2a",
-    availableHint: "Available in Auto and R2",
+    availableHint: "Available in Smart LOD and R2",
   },
   {
     id: "rgb",

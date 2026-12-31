@@ -15,7 +15,24 @@ import type {
   SubseaCablesPayload,
 } from "@/lib/types";
 import type { AtlasShockResult } from "@/lib/whatif_math";
+import { compactRoiMapLabel, GLOBE_THEME } from "./globe_theme";
 import { buildGreatCircleArc, buildWaypointArc } from "./orbital_math";
+
+interface RoiPointMeta {
+  p: CesiumTypes.PointPrimitive;
+  l: CesiumTypes.Label;
+  pos: CesiumTypes.Cartesian3;
+  priority: number;
+  text: string;
+  labelAccepted: boolean;
+}
+
+interface LabelBox {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
 
 export interface UseGlobalAtlasLayersParams {
   Cesium: typeof CesiumTypes | null;
@@ -89,7 +106,8 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
   const hazardDsRef = useRef<CesiumTypes.CustomDataSource | null>(null);
   const localTermLayerRef = useRef<CesiumTypes.ImageryLayer | null>(null);
   const termBucketRef = useRef<number | null>(null);
-  const pointMetaRef = useRef<Array<{ p: CesiumTypes.PointPrimitive; l: CesiumTypes.Label; pos: CesiumTypes.Cartesian3 }>>([]);
+  const pointMetaRef = useRef<RoiPointMeta[]>([]);
+  const declutterFnRef = useRef<(() => void) | null>(null);
 
   const visibleRoiSet = useMemo(() => {
     if (!atlas) return new Set<string>();
@@ -236,6 +254,12 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
     // Allow tiny relief tolerance only when zoomed very close (< 5 km); enforce real occlusion at orbital altitudes
     const depthDist = camAlt < 5_000 ? Number.POSITIVE_INFINITY : 0;
 
+    const catBaseOutline = Cesium.Color.fromCssColorString(GLOBE_THEME.roi.activeChip.outlineColor);
+    const atlasOutline = Cesium.Color.fromCssColorString(GLOBE_THEME.roi.atlas.outlineColor);
+    const selectedOutline = Cesium.Color.fromCssColorString(GLOBE_THEME.roi.selected.outlineColor);
+    const alertedOutline = Cesium.Color.fromCssColorString(GLOBE_THEME.roi.alerted.outlineColor);
+    const labelOutline = Cesium.Color.fromCssColorString(GLOBE_THEME.labels.outlineColor);
+
     for (const r of atlas.rois) {
       if (!visibleRoiSet.has(r.roi_id)) continue;
       const isSelected = r.roi_id === selectedRoiId;
@@ -253,42 +277,54 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
         focusGraph.dn1.has(r.roi_id) ||
         focusGraph.dn2.has(r.roi_id);
 
-      const catColor = Cesium.Color.fromCssColorString(ATLAS_CATEGORY_META[r.category].color);
-      let color = catColor;
-      let outlineColor = Cesium.Color.fromCssColorString("#06090F").withAlpha(0.95);
-      let outlineWidth = 1.9;
-      let pixelSize = isActiveChip ? 8.2 : r.importance >= 5 ? 6.6 : r.importance >= 4 ? 5.4 : 4.6;
+      const catColor = Cesium.Color.fromCssColorString(
+        GLOBE_THEME.categories[r.category] ?? ATLAS_CATEGORY_META[r.category].color,
+      );
+      let color = isActiveChip
+        ? catColor
+        : catColor.withAlpha(GLOBE_THEME.roi.atlas.alpha);
+      let outlineColor = isActiveChip ? catBaseOutline : atlasOutline;
+      let outlineWidth: number = isActiveChip
+        ? GLOBE_THEME.roi.activeChip.outlineWidth
+        : GLOBE_THEME.roi.atlas.outlineWidth;
+      let pixelSize: number = isActiveChip
+        ? GLOBE_THEME.roi.activeChip.pixelSize
+        : r.importance >= 5
+          ? GLOBE_THEME.roi.atlas.sizeImp5
+          : r.importance >= 4
+            ? GLOBE_THEME.roi.atlas.sizeImp4
+            : GLOBE_THEME.roi.atlas.sizeDefault;
 
       if (isShockSeed) {
-        color = Cesium.Color.fromCssColorString("#FF4D4F");
-        outlineColor = Cesium.Color.WHITE;
-        outlineWidth = 2.4;
-        pixelSize = 11.5;
+        color = Cesium.Color.fromCssColorString(GLOBE_THEME.roi.shockSeedColor);
+        outlineColor = selectedOutline;
+        outlineWidth = GLOBE_THEME.roi.selected.outlineWidth;
+        pixelSize = 10.5;
       } else if (isShocked) {
         const sev = Math.min(1, Math.abs(shockDelta) / 40);
-        color = Cesium.Color.fromCssColorString(sev > 0.45 ? "#E06C75" : "#E5A04B");
-        outlineColor = Cesium.Color.fromCssColorString("#06090F");
-        outlineWidth = 2.0;
-        pixelSize = 6.8 + sev * 4.5;
+        color = Cesium.Color.fromCssColorString(
+          sev > 0.45 ? GLOBE_THEME.roi.shockHighColor : GLOBE_THEME.roi.shockMedColor,
+        );
+        outlineColor = catBaseOutline;
+        outlineWidth = 1.6;
+        pixelSize = 6.2 + sev * 3.8;
       } else if (shockActive) {
-        color = catColor.withAlpha(0.24);
-        pixelSize = 3.8;
+        color = catColor.withAlpha(GLOBE_THEME.roi.dimmedAlpha);
+        outlineWidth = 0.6;
+        pixelSize = 3.4;
       } else if (isAlerted) {
-        outlineColor = Cesium.Color.fromCssColorString("#FF7B72");
-        outlineWidth = 2.2;
-        pixelSize = 8.4;
-      } else if (isActiveChip) {
-        outlineColor = Cesium.Color.fromCssColorString("#06090F");
-        outlineWidth = 2.2;
+        outlineColor = alertedOutline;
+        outlineWidth = GLOBE_THEME.roi.alerted.outlineWidth;
+        pixelSize = GLOBE_THEME.roi.alerted.pixelSize;
       } else if (focusActive && !inFocusChain && !isSelected && !isHovered) {
-        color = catColor.withAlpha(0.26);
-        outlineWidth = 1.0;
+        color = catColor.withAlpha(GLOBE_THEME.roi.dimmedAlpha);
+        outlineWidth = 0.6;
       }
 
       if (isSelected || isHovered) {
-        outlineColor = Cesium.Color.WHITE;
-        outlineWidth = 2.4;
-        pixelSize = Math.max(pixelSize, 9.5);
+        outlineColor = selectedOutline;
+        outlineWidth = GLOBE_THEME.roi.selected.outlineWidth;
+        pixelSize = Math.max(pixelSize, GLOBE_THEME.roi.selected.minPixelSize);
       }
 
       const pos = Cesium.Cartesian3.fromDegrees(r.lon, r.lat, 0);
@@ -304,58 +340,55 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
         show: visible,
       });
 
-      // Decluttered distance-conditioned labels: selected/hovered/shocked always visible
-      const maxLabelDist =
-        isSelected || isHovered || isShockSeed
-          ? 45_000_000
-          : isShocked || isAlerted
-            ? 20_000_000
-            : focusActive && inFocusChain
-              ? 18_000_000
-              : isActiveChip
-                ? 11_000_000
-                : r.importance >= 5
-                  ? 7_500_000
-                  : r.importance >= 4
-                    ? 3_200_000
-                    : 1_500_000;
+      const baseName = isSelected ? r.name : compactRoiMapLabel(r.name);
+      const labelText = isShocked
+        ? `${baseName} ${shockDelta > 0 ? "+" : ""}${shockDelta}%`
+        : baseName;
 
-      const labelText = isSelected
-        ? `${r.name}${isShocked ? ` (${shockDelta > 0 ? "+" : ""}${shockDelta}%)` : ""}`
-        : isShocked
-          ? `${r.name.split(" (")[0]} ${shockDelta > 0 ? "+" : ""}${shockDelta}%`
-          : r.name.split(" (")[0];
+      // Priority: selected > hovered > shockSeed > shocked > alerted > ACTIVE_CHIP > importance desc
+      const priority = isSelected
+        ? 1000
+        : isHovered
+          ? 900
+          : isShockSeed
+            ? 800
+            : isShocked
+              ? 700 + Math.min(50, Math.abs(shockDelta))
+              : isAlerted
+                ? 600
+                : isActiveChip
+                  ? 400 + r.importance * 10
+                  : (focusActive && inFocusChain ? 250 : 100) + r.importance * 10;
 
       const l = labels.add({
         position: pos,
         text: labelText,
         font:
           isSelected || isHovered || isShockSeed
-            ? "600 11px 'IBM Plex Sans', ui-sans-serif, sans-serif"
+            ? GLOBE_THEME.labels.fontSelected
             : isActiveChip
-              ? "500 10px 'IBM Plex Sans', ui-sans-serif, sans-serif"
-              : "400 9.5px 'IBM Plex Sans', ui-sans-serif, sans-serif",
+              ? GLOBE_THEME.labels.fontActive
+              : GLOBE_THEME.labels.fontAtlas,
         fillColor:
           isSelected || isHovered || isShockSeed
-            ? Cesium.Color.WHITE
+            ? Cesium.Color.fromCssColorString(GLOBE_THEME.labels.fillPrimary)
             : isShocked
-              ? Cesium.Color.fromCssColorString("#FFD8A8")
-              : Cesium.Color.fromCssColorString("#DCE5F2").withAlpha(
+              ? Cesium.Color.fromCssColorString(GLOBE_THEME.labels.fillShock)
+              : Cesium.Color.fromCssColorString(GLOBE_THEME.labels.fillDefault).withAlpha(
                   focusActive && !inFocusChain ? 0.18 : 0.94,
                 ),
-        outlineColor: Cesium.Color.fromCssColorString("#06090F"),
-        outlineWidth: 3.2,
+        outlineColor: labelOutline,
+        outlineWidth: GLOBE_THEME.labels.outlineWidth,
         style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-        pixelOffset: new Cesium.Cartesian2(0, -10),
+        pixelOffset: new Cesium.Cartesian2(0, GLOBE_THEME.labels.pixelOffsetY),
         horizontalOrigin: Cesium.HorizontalOrigin.CENTER,
         verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
-        distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, maxLabelDist),
         id: `roi:${r.roi_id}`,
         disableDepthTestDistance: depthDist,
-        show: visible,
+        show: false,
       });
 
-      pointMetaRef.current.push({ p, l, pos });
+      pointMetaRef.current.push({ p, l, pos, priority, text: labelText, labelAccepted: false });
 
       // Selected or hovered bbox frame ONLY (keeps global view ultra crisp)
       if ((isSelected || isHovered) && r.bbox?.length === 4) {
@@ -364,9 +397,13 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
           id: `atlas_bbox:${r.roi_id}`,
           polyline: {
             positions: Cesium.Cartesian3.fromDegreesArray([w, s, e, s, e, n, w, n, w, s]),
-            width: isSelected ? 1.6 : 1.1,
+            width: isSelected
+              ? GLOBE_THEME.roi.bboxSelectedWidth
+              : GLOBE_THEME.roi.bboxHoverWidth,
             material: new Cesium.PolylineDashMaterialProperty({
-              color: Cesium.Color.fromCssColorString(isSelected ? "#FFFFFF" : "#A0B0C4").withAlpha(0.85),
+              color: Cesium.Color.fromCssColorString(
+                isSelected ? GLOBE_THEME.roi.bboxSelectedColor : GLOBE_THEME.roi.bboxHoverColor,
+              ).withAlpha(0.85),
               dashLength: 10,
             }),
             clampToGround: true,
@@ -375,6 +412,7 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
       }
     }
 
+    declutterFnRef.current?.();
     viewer.scene.requestRender();
   }, [
     Cesium,
@@ -390,9 +428,10 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
     viewerReadyTick,
   ]);
 
-  // 2b. EllipsoidalOccluder visibility sync on camera rotation/zoom & scene morph (3D only)
+  // 2b. Fast EllipsoidalOccluder sync on camera drag + greedy AABB label declutter on moveEnd / morphComplete
   useEffect(() => {
     if (!Cesium || !viewer || viewer.isDestroyed()) return;
+
     const updateOcclusion = () => {
       if (viewer.isDestroyed()) return;
       const items = pointMetaRef.current;
@@ -403,7 +442,7 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
       if (!is3d) {
         for (const item of items) {
           item.p.show = true;
-          item.l.show = true;
+          item.l.show = item.labelAccepted;
           item.p.disableDepthTestDistance = depthDist;
           item.l.disableDepthTestDistance = depthDist;
         }
@@ -416,20 +455,95 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
       for (const item of items) {
         const vis = occluder.isPointVisible(item.pos);
         item.p.show = vis;
-        item.l.show = vis;
+        item.l.show = vis && item.labelAccepted;
         item.p.disableDepthTestDistance = depthDist;
         item.l.disableDepthTestDistance = depthDist;
       }
     };
-    updateOcclusion();
+
+    const declutterLabels = () => {
+      if (viewer.isDestroyed()) return;
+      const items = pointMetaRef.current;
+      if (!items.length) return;
+
+      const is3d = viewer.scene.mode === Cesium.SceneMode.SCENE3D;
+      const camAlt = viewer.camera.positionCartographic?.height ?? 15_000_000;
+      const depthDist = camAlt < 5_000 ? Number.POSITIVE_INFINITY : 0;
+      const occluder = is3d
+        ? new Cesium.EllipsoidalOccluder(viewer.scene.globe.ellipsoid, viewer.camera.positionWC)
+        : null;
+
+      const budget =
+        camAlt > 10_000_000
+          ? GLOBE_THEME.labels.maxGlobal
+          : camAlt > 3_000_000
+            ? GLOBE_THEME.labels.maxRegional
+            : GLOBE_THEME.labels.maxLocal;
+
+      const canvasW = viewer.scene.canvas.clientWidth || 1280;
+      const canvasH = viewer.scene.canvas.clientHeight || 720;
+
+      const candidates: Array<{ item: RoiPointMeta; box: LabelBox }> = [];
+      for (const item of items) {
+        item.labelAccepted = false;
+        const vis = occluder ? occluder.isPointVisible(item.pos) : true;
+        item.p.show = vis;
+        item.p.disableDepthTestDistance = depthDist;
+        item.l.disableDepthTestDistance = depthDist;
+        item.l.show = false;
+        if (!vis) continue;
+
+        const winPos = Cesium.SceneTransforms.worldToWindowCoordinates(viewer.scene, item.pos);
+        if (!winPos || !Number.isFinite(winPos.x) || !Number.isFinite(winPos.y)) continue;
+
+        const w = item.text.length * 7.2 + GLOBE_THEME.labels.padX * 2;
+        const h = 16 + GLOBE_THEME.labels.padY * 2;
+        const left = winPos.x - w / 2;
+        const right = winPos.x + w / 2;
+        const bottom = winPos.y + GLOBE_THEME.labels.pixelOffsetY;
+        const top = bottom - h;
+
+        // Avoid floating toolbar (top < 54), attribution/readout (bottom > canvasH - 76), and side edges
+        if (left < 8 || right > canvasW - 8 || top < 54 || bottom > canvasH - 76) continue;
+
+        candidates.push({ item, box: { left, right, top, bottom } });
+      }
+
+      candidates.sort((a, b) => b.item.priority - a.item.priority);
+
+      const accepted: LabelBox[] = [];
+      for (const cand of candidates) {
+        if (accepted.length >= budget) break;
+        const b = cand.box;
+        let overlaps = false;
+        for (let i = 0; i < accepted.length; i++) {
+          const a = accepted[i];
+          if (!(b.right <= a.left || b.left >= a.right || b.bottom <= a.top || b.top >= a.bottom)) {
+            overlaps = true;
+            break;
+          }
+        }
+        if (overlaps) continue;
+        accepted.push(b);
+        cand.item.labelAccepted = true;
+        cand.item.l.show = true;
+      }
+
+      viewer.scene.requestRender();
+    };
+
+    declutterFnRef.current = declutterLabels;
+    declutterLabels();
+
     viewer.camera.changed.addEventListener(updateOcclusion);
-    viewer.camera.moveEnd.addEventListener(updateOcclusion);
-    viewer.scene.morphComplete.addEventListener(updateOcclusion);
+    viewer.camera.moveEnd.addEventListener(declutterLabels);
+    viewer.scene.morphComplete.addEventListener(declutterLabels);
     return () => {
+      declutterFnRef.current = null;
       if (!viewer.isDestroyed()) {
         viewer.camera.changed.removeEventListener(updateOcclusion);
-        viewer.camera.moveEnd.removeEventListener(updateOcclusion);
-        viewer.scene.morphComplete.removeEventListener(updateOcclusion);
+        viewer.camera.moveEnd.removeEventListener(declutterLabels);
+        viewer.scene.morphComplete.removeEventListener(declutterLabels);
       }
     };
   }, [Cesium, viewer, viewerReadyTick]);
@@ -469,31 +583,34 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
         }
 
         const chMeta = ATLAS_CHANNEL_META[edge.channel];
-        let hex = chMeta.color;
-        let alpha = 0.42;
-        let width = 1.15 + edge.weight * 1.4;
+        let hex: string = GLOBE_THEME.channels[edge.channel] ?? chMeta.color;
+        let alpha: number = GLOBE_THEME.arcs.restAlpha;
+        let width: number = GLOBE_THEME.arcs.restWidthBase + edge.weight * GLOBE_THEME.arcs.restWidthScale;
 
         if (shockActive) {
           if (shockFlow > 0.01) {
-            hex = shockFlow > 0.25 ? "#FF5D5D" : "#F5A623";
+            hex =
+              shockFlow > 0.25
+                ? GLOBE_THEME.arcs.shockHighColor
+                : GLOBE_THEME.arcs.shockMedColor;
             alpha = Math.min(0.95, 0.55 + shockFlow * 0.45);
-            width = 1.8 + shockFlow * 2.8;
+            width = GLOBE_THEME.arcs.shockWidthBase + shockFlow * GLOBE_THEME.arcs.shockWidthScale;
           } else {
-            alpha = 0.06;
-            width = 0.8;
+            alpha = GLOBE_THEME.arcs.dimmedAlpha;
+            width = GLOBE_THEME.arcs.dimmedWidth;
           }
         } else if (hasFilterFocus) {
           if (isUp) {
-            hex = "#E5A04B"; // upstream suppliers = warm amber
-            alpha = 0.92;
-            width = 1.8 + edge.weight * 1.9;
+            hex = GLOBE_THEME.arcs.upstreamColor;
+            alpha = GLOBE_THEME.arcs.focusAlpha;
+            width = GLOBE_THEME.arcs.focusWidthBase + edge.weight * GLOBE_THEME.arcs.focusWidthScale;
           } else if (isDn) {
-            hex = "#5BB98C"; // downstream customers = vivid emerald
-            alpha = 0.92;
-            width = 1.8 + edge.weight * 1.9;
+            hex = GLOBE_THEME.arcs.downstreamColor;
+            alpha = GLOBE_THEME.arcs.focusAlpha;
+            width = GLOBE_THEME.arcs.focusWidthBase + edge.weight * GLOBE_THEME.arcs.focusWidthScale;
           } else {
-            alpha = 0.07;
-            width = 0.75;
+            alpha = GLOBE_THEME.arcs.dimmedAlpha;
+            width = GLOBE_THEME.arcs.dimmedWidth;
           }
         }
 
@@ -505,19 +622,18 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
         if (segments.length === 0) continue;
         const baseColor = Cesium.Color.fromCssColorString(hex).withAlpha(alpha);
 
-        const useDash = (animateFlow || shockFlow > 0.05) && (alpha > 0.2);
+        const useDash = (animateFlow || shockFlow > 0.05) && alpha > 0.15;
         const material = useDash
           ? new Cesium.PolylineDashMaterialProperty({
               color: baseColor,
-              gapColor: baseColor.withAlpha(alpha * 0.22),
-              dashLength: edge.mode === "maritime" ? 18 : 22,
+              gapColor: baseColor.withAlpha(alpha * 0.2),
+              dashLength:
+                edge.mode === "maritime"
+                  ? GLOBE_THEME.arcs.dashLengthMaritime
+                  : GLOBE_THEME.arcs.dashLengthAir,
               dashPattern: 255,
             })
-          : new Cesium.PolylineGlowMaterialProperty({
-              glowPower: shockFlow > 0.05 || isUp || isDn ? 0.16 : 0.06,
-              taperPower: 1.0,
-              color: baseColor,
-            });
+          : baseColor;
 
         segments.forEach((seg, si) => {
           const flat: number[] = [];
@@ -570,10 +686,11 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
       const seed = roiById.get(atlasShock.shockRoiId);
       if (seed) {
         // Multi-ring epicenter wave
+        const seedColor = Cesium.Color.fromCssColorString(GLOBE_THEME.roi.shockSeedColor);
         for (const [mult, alpha] of [
-          [1, 0.9],
-          [2.1, 0.52],
-          [3.4, 0.25],
+          [1, 0.82],
+          [2.1, 0.45],
+          [3.4, 0.22],
         ] as const) {
           shockDs.entities.add({
             id: `atlas_shock_wave:${seed.roi_id}:${mult}`,
@@ -583,10 +700,10 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
               semiMinorAxis: 220_000 * mult,
               height: 1200,
               fill: mult === 1,
-              material: Cesium.Color.fromCssColorString("#FF4D4F").withAlpha(0.14),
+              material: seedColor.withAlpha(0.11),
               outline: true,
-              outlineColor: Cesium.Color.fromCssColorString("#FF4D4F").withAlpha(alpha),
-              outlineWidth: mult === 1 ? 2.2 : 1.3,
+              outlineColor: seedColor.withAlpha(alpha),
+              outlineWidth: mult === 1 ? 1.9 : 1.1,
             },
           });
         }
@@ -598,7 +715,10 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
         if (!r) continue;
         const mag = Math.min(1, Math.abs(hit.deltaSupplyPct) / 40);
         const radius = 90_000 + mag * 260_000;
-        const ringHex = hit.hop === 1 ? "#FF6B6B" : hit.hop === 2 ? "#F5A623" : "#D19A66";
+        const ringHex =
+          hit.hop === 1
+            ? GLOBE_THEME.roi.shockHighColor
+            : GLOBE_THEME.roi.shockMedColor;
         shockDs.entities.add({
           id: `atlas_shock_hit:${hit.roiId}`,
           position: Cesium.Cartesian3.fromDegrees(r.lon, r.lat, 1100),
@@ -606,10 +726,10 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
             semiMajorAxis: radius,
             semiMinorAxis: radius,
             height: 1100,
-            material: Cesium.Color.fromCssColorString(ringHex).withAlpha(0.08 + mag * 0.14),
+            material: Cesium.Color.fromCssColorString(ringHex).withAlpha(0.06 + mag * 0.1),
             outline: true,
-            outlineColor: Cesium.Color.fromCssColorString(ringHex).withAlpha(0.82),
-            outlineWidth: hit.hop === 1 ? 1.8 : 1.1,
+            outlineColor: Cesium.Color.fromCssColorString(ringHex).withAlpha(0.72),
+            outlineWidth: hit.hop === 1 ? 1.5 : 1.0,
           },
         });
       }
@@ -630,7 +750,9 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
       return;
     }
 
-    const cableColor = Cesium.Color.fromCssColorString("#3EC6DE").withAlpha(0.42);
+    const cableColor = Cesium.Color.fromCssColorString(GLOBE_THEME.subsea.color).withAlpha(
+      GLOBE_THEME.subsea.alpha,
+    );
     let segCounter = 0;
     subseaDs.entities.suspendEvents();
     try {
@@ -652,7 +774,7 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
                   id: segId,
                   polyline: {
                     positions: Cesium.Cartesian3.fromDegreesArray(flat),
-                    width: 1.0,
+                    width: GLOBE_THEME.subsea.width,
                     material: cableColor,
                     clampToGround: true,
                   },
@@ -669,7 +791,7 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
             id,
             polyline: {
               positions: Cesium.Cartesian3.fromDegreesArray(flat),
-              width: 1.0,
+              width: GLOBE_THEME.subsea.width,
               material: cableColor,
               clampToGround: true,
             },
@@ -704,13 +826,18 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
       return;
     }
 
+    const hazardOutline = Cesium.Color.fromCssColorString(GLOBE_THEME.hazards.outlineColor);
     hazardDs.entities.suspendEvents();
     try {
       for (const ev of hazards.events) {
         if (ev.source === "usgs") {
           const mag = ev.magnitude ?? 4.0;
           const isMajor = mag >= 5.5;
-          const colorHex = isMajor ? "#FF4D4F" : mag >= 4.8 ? "#FA8C16" : "#F5C451";
+          const colorHex = isMajor
+            ? GLOBE_THEME.hazards.usgsMajor
+            : mag >= 4.8
+              ? GLOBE_THEME.hazards.usgsMid
+              : GLOBE_THEME.hazards.usgsMinor;
           const c = Cesium.Color.fromCssColorString(colorHex);
           const radiusM = Math.max(45_000, Math.pow(1.85, mag - 3.0) * 58_000);
 
@@ -718,20 +845,28 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
             id: `hazard:${ev.event_id}`,
             position: Cesium.Cartesian3.fromDegrees(ev.lon, ev.lat, 0),
             point: {
-              pixelSize: isMajor ? 7.5 : 5,
+              pixelSize: isMajor
+                ? GLOBE_THEME.hazards.majorPixelSize
+                : GLOBE_THEME.hazards.minorPixelSize,
               color: c,
-              outlineColor: Cesium.Color.fromCssColorString("#06090F"),
-              outlineWidth: 1.5,
+              outlineColor: hazardOutline,
+              outlineWidth: 1.0,
               disableDepthTestDistance: 0,
             },
             ellipse: {
               semiMajorAxis: radiusM,
               semiMinorAxis: radiusM,
               height: 0,
-              material: c.withAlpha(isMajor ? 0.14 : 0.08),
+              material: c.withAlpha(
+                isMajor ? GLOBE_THEME.hazards.majorFillAlpha : GLOBE_THEME.hazards.minorFillAlpha,
+              ),
               outline: true,
-              outlineColor: c.withAlpha(isMajor ? 0.8 : 0.55),
-              outlineWidth: isMajor ? 1.6 : 1.0,
+              outlineColor: c.withAlpha(
+                isMajor
+                  ? GLOBE_THEME.hazards.majorOutlineAlpha
+                  : GLOBE_THEME.hazards.minorOutlineAlpha,
+              ),
+              outlineWidth: isMajor ? 1.2 : 0.85,
             },
           });
           if (isMajor) {
@@ -744,8 +879,8 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
                 height: 0,
                 fill: false,
                 outline: true,
-                outlineColor: c.withAlpha(0.35),
-                outlineWidth: 1.0,
+                outlineColor: c.withAlpha(GLOBE_THEME.hazards.outerRingAlpha),
+                outlineWidth: 0.85,
               },
             });
           }
@@ -753,16 +888,20 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
           // NASA EONET natural event
           const isFire = ev.kind === "wildfires";
           const isVolc = ev.kind === "volcanoes";
-          const colorHex = isVolc ? "#FF6B6B" : isFire ? "#FF9F43" : "#64B5F6";
+          const colorHex = isVolc
+            ? GLOBE_THEME.hazards.eonetVolcano
+            : isFire
+              ? GLOBE_THEME.hazards.eonetFire
+              : GLOBE_THEME.hazards.eonetOther;
           const c = Cesium.Color.fromCssColorString(colorHex);
           hazardDs.entities.add({
             id: `hazard:${ev.event_id}`,
             position: Cesium.Cartesian3.fromDegrees(ev.lon, ev.lat, 0),
             point: {
-              pixelSize: 6.2,
+              pixelSize: GLOBE_THEME.hazards.minorPixelSize + 0.6,
               color: c,
-              outlineColor: Cesium.Color.fromCssColorString("#06090F"),
-              outlineWidth: 1.6,
+              outlineColor: hazardOutline,
+              outlineWidth: 1.0,
               disableDepthTestDistance: 0,
             },
           });
@@ -829,9 +968,9 @@ export function useGlobalAtlasLayers(params: UseGlobalAtlasLayersParams) {
         const elevDeg = 90 - Math.acos(cosZ) * RAD2DEG;
         const alpha = computeTerminatorAlpha(elevDeg);
         const idx = (y * width + x) * 4;
-        data[idx] = 4;
-        data[idx + 1] = 8;
-        data[idx + 2] = 16;
+        data[idx] = 5;
+        data[idx + 1] = 9;
+        data[idx + 2] = 17;
         data[idx + 3] = Math.round(alpha * 255);
       }
     }

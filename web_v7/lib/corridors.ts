@@ -1,20 +1,22 @@
 /**
  * Tactical corridor bookmarks, category display metadata, and typed channel palette
- * for the Neton v7 Global Orbital Atlas (`320+` ROIs, `200+` arcs).
+ * for the Neton v7 Global Orbital Atlas (`337` ROIs, `294` arcs).
+ * Colors sourced directly from centralized design tokens (zero chromatic confetti).
  */
 
+import { NETON_CATEGORY_COLORS, NETON_CHANNEL_COLORS } from "@/design/tokens";
 import type { AtlasCategory, AtlasChannel } from "./types";
 
 export const ATLAS_CATEGORY_META: Record<
   AtlasCategory,
   { label: string; short: string; color: string }
 > = {
-  chokepoint: { label: "Chokepoints", short: "Choke", color: "#E06C75" },
-  port: { label: "Megaports", short: "Ports", color: "#61AFEF" },
-  semiconductor: { label: "Semiconductors", short: "Semis", color: "#C678DD" },
-  energy: { label: "Energy & LNG", short: "Energy", color: "#E5A04B" },
-  minerals: { label: "Critical Minerals", short: "Minerals", color: "#56B6C2" },
-  ai_power_space: { label: "AI, Power & Space", short: "AI/Power", color: "#7EC699" },
+  chokepoint: { label: "Chokepoints", short: "Choke", color: NETON_CATEGORY_COLORS.chokepoint },
+  port: { label: "Megaports", short: "Ports", color: NETON_CATEGORY_COLORS.port },
+  semiconductor: { label: "Semiconductors", short: "Semis", color: NETON_CATEGORY_COLORS.semiconductor },
+  energy: { label: "Energy & LNG", short: "Energy", color: NETON_CATEGORY_COLORS.energy },
+  minerals: { label: "Critical Minerals", short: "Minerals", color: NETON_CATEGORY_COLORS.minerals },
+  ai_power_space: { label: "AI, Power & Space", short: "AI/Power", color: NETON_CATEGORY_COLORS.ai_power_space },
 };
 
 export const ATLAS_CATEGORY_ORDER: AtlasCategory[] = [
@@ -30,11 +32,11 @@ export const ATLAS_CHANNEL_META: Record<
   AtlasChannel,
   { label: string; color: string; short: string }
 > = {
-  supply_volume: { label: "Supply Volume", color: "#58A6FF", short: "Supply" },
-  input_cost: { label: "Input Cost", color: "#E5A04B", short: "Cost" },
-  revenue_demand: { label: "Revenue / Demand", color: "#5BB98C", short: "Demand" },
-  regulatory_access: { label: "Regulatory Access", color: "#E06C75", short: "Reg" },
-  liquidity_funding: { label: "Liquidity / Funding", color: "#B28AE8", short: "Fund" },
+  supply_volume: { label: "Supply Volume", color: NETON_CHANNEL_COLORS.supply_volume, short: "Supply" },
+  input_cost: { label: "Input Cost", color: NETON_CHANNEL_COLORS.input_cost, short: "Cost" },
+  revenue_demand: { label: "Revenue / Demand", color: NETON_CHANNEL_COLORS.revenue_demand, short: "Demand" },
+  regulatory_access: { label: "Regulatory Access", color: NETON_CHANNEL_COLORS.regulatory_access, short: "Reg" },
+  liquidity_funding: { label: "Liquidity / Funding", color: NETON_CHANNEL_COLORS.liquidity_funding, short: "Fund" },
 };
 
 export interface CorridorBookmark {

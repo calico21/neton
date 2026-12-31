@@ -7,7 +7,16 @@ import type { AtlasRoi, HazardEvent, SubseaCableFeature, TleRecord } from "@/lib
 
 export interface CommandPaletteProps {
   open: boolean;
-  rois: Array<{ roi_id: string; name: string; country: string; region: string; category: string; lat: number; lon: number; linked_node_ids?: string[] }>;
+  rois: Array<{
+    roi_id: string;
+    name: string;
+    country: string;
+    region: string;
+    category: string;
+    lat: number;
+    lon: number;
+    linked_node_ids?: string[];
+  }>;
   atlasRois?: AtlasRoi[];
   satellites?: TleRecord[];
   hazards?: HazardEvent[];
@@ -43,17 +52,31 @@ export function CommandPalette({
 }: CommandPaletteProps) {
   const [query, setQuery] = useState("");
   const [activeIdx, setActiveIdx] = useState(0);
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
     if (open) {
       setQuery("");
       setActiveIdx(0);
+      if (!dialog.open) {
+        try {
+          dialog.showModal();
+        } catch {
+          // Ignore if already open or unsupported
+        }
+      }
       window.setTimeout(() => inputRef.current?.focus(), 0);
+    } else if (dialog.open) {
+      dialog.close();
     }
   }, [open]);
 
   const matches = useMemo<PaletteItem[]>(() => {
+    if (!open) return [];
     const q = query.trim().toLowerCase();
     const out: PaletteItem[] = [];
 
@@ -164,13 +187,11 @@ export function CommandPalette({
     }
 
     return out.slice(0, 20);
-  }, [atlasRois, rois, satellites, hazards, subseaCables, query]);
+  }, [open, atlasRois, rois, satellites, hazards, subseaCables, query]);
 
   useEffect(() => {
     setActiveIdx(0);
   }, [query]);
-
-  if (!open) return null;
 
   const commit = (idx: number) => {
     const chosen = matches[idx];
@@ -187,94 +208,113 @@ export function CommandPalette({
     if (kind === "sat") return <Satellite className="h-3.5 w-3.5 shrink-0 text-accent" strokeWidth={1.5} />;
     if (kind === "hazard") return <Flame className="h-3.5 w-3.5 shrink-0 text-crit" strokeWidth={1.5} />;
     if (kind === "corridor") return <Compass className="h-3.5 w-3.5 shrink-0 text-ok" strokeWidth={1.5} />;
-    if (kind === "cable") return <Waves className="h-3.5 w-3.5 shrink-0 text-[#3EC6DE]" strokeWidth={1.5} />;
+    if (kind === "cable") return <Waves className="h-3.5 w-3.5 shrink-0 text-[#64A19E]" strokeWidth={1.5} />;
     return <Globe2 className="h-3.5 w-3.5 shrink-0 text-inkMuted" strokeWidth={1.5} />;
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-canvas/70 pt-[12vh]"
+    <dialog
+      ref={dialogRef}
+      aria-label="Global Atlas Command Palette"
+      className="neton-dialog mt-[10vh] mb-auto"
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onClose={() => {
+        if (open) onClose();
+      }}
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === dialogRef.current) onClose();
       }}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Global Atlas Command Palette"
-        className="w-full max-w-[580px] border border-rule bg-surface text-ink shadow-2xl"
-      >
-        <div className="flex items-center gap-2.5 border-b border-rule px-3.5 py-2.5">
-          <Search className="h-3.5 w-3.5 shrink-0 text-inkDim" strokeWidth={1.5} />
-          <input
-            ref={inputRef}
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") {
-                e.preventDefault();
-                onClose();
-              } else if (e.key === "ArrowDown") {
-                e.preventDefault();
-                setActiveIdx((i) => Math.min(Math.max(0, matches.length - 1), i + 1));
-              } else if (e.key === "ArrowUp") {
-                e.preventDefault();
-                setActiveIdx((i) => Math.max(0, i - 1));
-              } else if (e.key === "Enter") {
-                e.preventDefault();
-                commit(activeIdx);
-              }
-            }}
-            placeholder={`Search ${atlasRois.length || rois.length} ROIs, ${satellites.length} satellites, quakes, subsea cables, corridors…`}
-            className="w-full bg-transparent text-[13px] text-ink placeholder:text-inkDim focus:outline-none"
-          />
-          <span className="shrink-0 font-mono text-[10px] text-inkDim">ESC</span>
-        </div>
+      {open && (
+        <div className="w-full rounded-[2px] border border-ruleCtrl bg-surface text-ink">
+          <div className="flex items-center gap-2.5 border-b border-rule px-3.5 py-2.5">
+            <Search className="h-4 w-4 shrink-0 text-inkMuted" strokeWidth={1.5} />
+            <input
+              ref={inputRef}
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  e.preventDefault();
+                  onClose();
+                } else if (e.key === "ArrowDown") {
+                  e.preventDefault();
+                  setActiveIdx((i) => Math.min(Math.max(0, matches.length - 1), i + 1));
+                } else if (e.key === "ArrowUp") {
+                  e.preventDefault();
+                  setActiveIdx((i) => Math.max(0, i - 1));
+                } else if (e.key === "Enter") {
+                  e.preventDefault();
+                  commit(activeIdx);
+                }
+              }}
+              aria-label="Search ROIs, satellites, hazards, subsea cables, and corridors"
+              placeholder={`Search ${atlasRois.length || rois.length} ROIs, ${satellites.length} sats, quakes, cables, corridors…`}
+              className="w-full bg-transparent text-[13px] text-ink placeholder:text-inkSubtle focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={onClose}
+              className="shrink-0 rounded-[2px] border border-ruleCtrl px-1.5 py-0.5 font-mono text-[11px] text-inkMuted hover:border-ruleCtrlHover hover:text-ink"
+            >
+              Esc
+            </button>
+          </div>
 
-        <div className="max-h-[380px] divide-y divide-ruleSubtle overflow-y-auto">
-          {matches.length === 0 ? (
-            <div className="px-4 py-6 text-center text-[12px] text-inkDim">
-              No matching ROIs, satellites, hazards, or cables.
-            </div>
-          ) : (
-            matches.map((item, idx) => {
-              const active = idx === activeIdx;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onMouseEnter={() => setActiveIdx(idx)}
-                  onClick={() => commit(idx)}
-                  className={`flex w-full items-center justify-between gap-3 px-3.5 py-2 text-left transition-colors ${
-                    active ? "bg-elevated" : ""
-                  }`}
-                >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    {renderIcon(item.kind)}
-                    <div className="min-w-0">
-                      <div className="truncate text-[12px] font-medium text-ink">
-                        {item.title}
-                      </div>
-                      <div className="mt-0.5 truncate font-mono text-[10px] text-inkDim">
-                        {item.meta}
+          <div
+            role="listbox"
+            aria-label="Search results"
+            className="neton-scroller neton-scroll-shadows max-h-[380px] divide-y divide-ruleSubtle overflow-y-auto"
+          >
+            {matches.length === 0 ? (
+              <div className="px-4 py-6 text-center text-[12px] text-inkMuted">
+                No matching ROIs, satellites, hazards, or cables.
+              </div>
+            ) : (
+              matches.map((item, idx) => {
+                const active = idx === activeIdx;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="option"
+                    aria-selected={active}
+                    onMouseEnter={() => setActiveIdx(idx)}
+                    onClick={() => commit(idx)}
+                    className={`flex w-full items-center justify-between gap-3 px-3.5 py-2 text-left transition-colors ${
+                      active ? "bg-elevated" : "hover:bg-elevated/60"
+                    }`}
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      {renderIcon(item.kind)}
+                      <div className="min-w-0">
+                        <div className="neton-truncate text-[12px] font-medium text-ink" title={item.title}>
+                          {item.title}
+                        </div>
+                        <div className="neton-truncate mt-0.5 font-mono text-[11px] text-inkSubtle" title={item.meta}>
+                          {item.meta}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <span className="shrink-0 font-mono text-[9.5px] tabular-nums text-inkMuted">
-                    {item.right}
-                  </span>
-                </button>
-              );
-            })
-          )}
-        </div>
+                    <span className="shrink-0 font-mono text-[11px] tabular-nums text-inkSecondary">
+                      {item.right}
+                    </span>
+                  </button>
+                );
+              })
+            )}
+          </div>
 
-        <div className="flex items-center justify-between border-t border-rule px-3.5 py-1.5 font-mono text-[10px] text-inkDim">
-          <span>↑↓ navigate · ↵ jump</span>
-          <span>T day/night · K subsea · W shock · R reset</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-rule bg-sunken px-3.5 py-1.5 font-mono text-[11px] text-inkMuted">
+            <span>↑↓ navigate · ↵ jump</span>
+            <span>T day/night · K subsea · W shock · R reset</span>
+          </div>
         </div>
-      </div>
-    </div>
+      )}
+    </dialog>
   );
 }

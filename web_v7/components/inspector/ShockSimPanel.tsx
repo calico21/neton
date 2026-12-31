@@ -17,7 +17,7 @@ export interface ShockSimPanelProps {
 }
 
 const SHOCK_CHANNELS: Array<{ id: AtlasChannel; label: string }> = [
-  { id: "supply_volume", label: "Supply Volume" },
+  { id: "supply_volume", label: "Supply" },
   { id: "input_cost", label: "Input Cost" },
   { id: "regulatory_access", label: "Regulatory" },
 ];
@@ -62,40 +62,50 @@ export function ShockSimPanel({
     : options[0]?.roi_id ?? selectedRoiId;
 
   return (
-    <aside className="absolute right-3 top-12 z-30 flex max-h-[calc(100%-64px)] w-[350px] flex-col border border-rule bg-surface/95 text-ink backdrop-blur-sm">
+    <aside
+      aria-label="What-If Shock Simulator"
+      className="neton-panel-contain absolute right-3 top-14 z-30 flex max-h-[calc(100%-7.5rem)] w-[356px] max-w-[calc(100%-1.5rem)] flex-col rounded-[2px] border border-ruleCtrl bg-surface text-ink"
+    >
       <header className="flex items-center justify-between border-b border-rule px-3.5 py-2.5">
         <div className="flex items-center gap-2">
           <Zap className="h-3.5 w-3.5 text-crit" strokeWidth={1.6} />
-          <span className="text-[12px] font-medium">What-If Shock Simulator</span>
-          <span className="font-mono text-[9.5px] text-inkDim">W</span>
+          <span className="text-[12px] font-medium text-ink">What-If Shock Simulator</span>
+          <span className="rounded-[2px] border border-rule px-1 font-mono text-[11px] text-inkSubtle">
+            W
+          </span>
         </div>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close Shock Simulator"
-          className="text-inkDim hover:text-ink"
+          className="rounded-[2px] border border-transparent p-0.5 text-inkMuted transition-colors hover:border-ruleCtrl hover:text-ink"
         >
           <X className="h-3.5 w-3.5" strokeWidth={1.5} />
         </button>
       </header>
 
-      <div className="flex-1 overflow-y-auto px-3.5 py-3 space-y-3">
+      <div className="neton-scroller neton-scroll-shadows flex-1 space-y-3 overflow-y-auto px-3.5 py-3">
         {/* Epicenter selector */}
         <div>
-          <label className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-inkDim">
+          <label
+            htmlFor="shock-filter-input"
+            className="mb-1 block font-mono text-[11px] uppercase tracking-wide text-inkMuted"
+          >
             Shock Epicenter
           </label>
           <input
+            id="shock-filter-input"
             type="text"
             value={filterQuery}
             onChange={(e) => setFilterQuery(e.target.value)}
             placeholder="Filter 337 ROIs (Hormuz, TSMC, Suez…)"
-            className="mb-1.5 w-full border border-rule bg-canvas px-2 py-1 text-[11px] text-ink placeholder:text-inkDim focus:border-accent focus:outline-none"
+            className="mb-1.5 w-full rounded-[2px] border border-ruleCtrl bg-canvas px-2.5 py-1.5 text-[11px] text-ink placeholder:text-inkSubtle focus:border-accent focus:outline-none"
           />
           <select
+            aria-label="Select shock epicenter ROI"
             value={activeId}
             onChange={(e) => setSelectedRoiId(e.target.value)}
-            className="w-full border border-rule bg-canvas px-2 py-1.5 text-[11px] text-ink focus:border-accent focus:outline-none"
+            className="w-full rounded-[2px] border border-ruleCtrl bg-canvas px-2 py-1.5 text-[11px] text-ink focus:border-accent focus:outline-none"
           >
             {options.map((r) => (
               <option key={r.roi_id} value={r.roi_id}>
@@ -107,41 +117,48 @@ export function ShockSimPanel({
 
         {/* Channel */}
         <div>
-          <div className="mb-1 font-mono text-[10px] uppercase tracking-wider text-inkDim">
+          <div className="mb-1 font-mono text-[11px] uppercase tracking-wide text-inkMuted">
             Shock Channel
           </div>
-          <div className="grid grid-cols-3 gap-1">
-            {SHOCK_CHANNELS.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => setChannel(c.id)}
-                className={`border px-2 py-1 text-[10.5px] transition-colors ${
-                  channel === c.id
-                    ? "border-accent bg-accent/15 text-ink"
-                    : "border-rule bg-canvas text-inkDim hover:text-inkMuted"
-                }`}
-              >
-                {c.label}
-              </button>
-            ))}
+          <div role="group" aria-label="Shock channel" className="grid grid-cols-3 gap-1.5">
+            {SHOCK_CHANNELS.map((c) => {
+              const active = channel === c.id;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setChannel(c.id)}
+                  className={`min-h-[28px] rounded-[2px] border px-2 py-1 text-[11px] transition-colors ${
+                    active
+                      ? "border-accent bg-accent/20 text-ink"
+                      : "border-ruleCtrl bg-canvas text-inkSecondary hover:border-ruleCtrlHover hover:text-ink"
+                  }`}
+                >
+                  {c.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
         {/* Severity slider */}
         <div>
-          <div className="mb-1 flex items-center justify-between font-mono text-[10px]">
-            <span className="uppercase tracking-wider text-inkDim">Disruption Severity</span>
-            <span className="text-crit tabular-nums">−{severityPct}%</span>
+          <div className="mb-1 flex items-center justify-between font-mono text-[11px]">
+            <label htmlFor="shock-severity-slider" className="uppercase tracking-wide text-inkMuted">
+              Disruption Severity
+            </label>
+            <span className="tabular-nums text-crit">−{severityPct}%</span>
           </div>
           <input
+            id="shock-severity-slider"
             type="range"
             min={10}
             max={100}
             step={5}
             value={severityPct}
             onChange={(e) => setSeverityPct(Number(e.target.value))}
-            className="w-full accent-[#E06C75]"
+            className="neton-slider w-full"
           />
         </div>
 
@@ -151,16 +168,16 @@ export function ShockSimPanel({
             type="button"
             disabled={!atlas || !activeId}
             onClick={() => onRunShock(activeId, -severityPct / 100, channel)}
-            className="flex flex-1 items-center justify-center gap-1.5 bg-crit/90 px-3 py-1.5 text-[11px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+            className="flex min-h-[32px] flex-1 items-center justify-center gap-1.5 rounded-[2px] bg-crit px-3 py-1.5 text-[11px] font-semibold text-canvas transition-opacity hover:opacity-90 disabled:opacity-40"
           >
-            <Zap className="h-3.5 w-3.5" strokeWidth={1.6} />
+            <Zap className="h-3.5 w-3.5" strokeWidth={1.8} />
             <span>Run Leontief Shock</span>
           </button>
           {shockResult && (
             <button
               type="button"
               onClick={onResetShock}
-              className="flex items-center gap-1 border border-rule bg-canvas px-2.5 py-1.5 text-[11px] text-inkMuted hover:text-ink"
+              className="flex min-h-[32px] items-center gap-1 rounded-[2px] border border-ruleCtrl bg-canvas px-2.5 py-1.5 text-[11px] text-inkSecondary transition-colors hover:border-ruleCtrlHover hover:text-ink"
               title="Reset Scenario"
             >
               <RotateCcw className="h-3 w-3" strokeWidth={1.5} />
@@ -171,30 +188,30 @@ export function ShockSimPanel({
 
         {/* Results */}
         {shockResult && (
-          <div className="border-t border-rule pt-3 space-y-3">
-            <div className="grid grid-cols-2 gap-2 font-mono text-[10px]">
-              <div className="border border-rule bg-canvas px-2 py-1.5">
-                <div className="text-inkDim">Affected ROIs</div>
-                <div className="text-[13px] text-ink tabular-nums">
+          <div className="space-y-3 border-t border-rule pt-3">
+            <div className="grid grid-cols-2 gap-2 font-mono text-[11px]">
+              <div className="rounded-[2px] border border-rule bg-canvas px-2.5 py-1.5">
+                <div className="text-inkSubtle">Affected ROIs</div>
+                <div className="text-[13px] tabular-nums text-ink">
                   {shockResult.totalAffectedCount}
                 </div>
               </div>
-              <div className="border border-rule bg-canvas px-2 py-1.5">
-                <div className="text-inkDim">Effective ρ</div>
-                <div className="text-[13px] text-ok tabular-nums">
+              <div className="rounded-[2px] border border-rule bg-canvas px-2.5 py-1.5">
+                <div className="text-inkSubtle">Effective ρ</div>
+                <div className="text-[13px] tabular-nums text-ok">
                   {shockResult.effectiveRho.toFixed(3)}{" "}
-                  <span className="text-[9px] text-inkDim">≤0.90</span>
+                  <span className="text-[11px] text-inkSubtle">≤0.90</span>
                 </div>
               </div>
-              <div className="border border-rule bg-canvas px-2 py-1.5">
-                <div className="text-inkDim">Avg ΔSupply</div>
-                <div className="text-[13px] text-crit tabular-nums">
+              <div className="rounded-[2px] border border-rule bg-canvas px-2.5 py-1.5">
+                <div className="text-inkSubtle">Avg ΔSupply</div>
+                <div className="text-[13px] tabular-nums text-crit">
                   {shockResult.avgDeltaSupplyPct}%
                 </div>
               </div>
-              <div className="border border-rule bg-canvas px-2 py-1.5">
-                <div className="text-inkDim">Avg ΔCost Idx</div>
-                <div className="text-[13px] text-warn tabular-nums">
+              <div className="rounded-[2px] border border-rule bg-canvas px-2.5 py-1.5">
+                <div className="text-inkSubtle">Avg ΔCost Idx</div>
+                <div className="text-[13px] tabular-nums text-warn">
                   +{shockResult.avgDeltaCostIndex}
                 </div>
               </div>
@@ -202,17 +219,17 @@ export function ShockSimPanel({
 
             {shockResult.exposedTickers.length > 0 && (
               <div>
-                <div className="mb-1 font-mono text-[10px] uppercase tracking-wider text-inkDim">
+                <div className="mb-1.5 font-mono text-[11px] uppercase tracking-wide text-inkMuted">
                   Exposed Tickers
                 </div>
-                <div className="flex flex-wrap gap-1">
+                <div className="flex flex-wrap gap-1.5">
                   {shockResult.exposedTickers.slice(0, 10).map((t) => (
                     <span
                       key={t.ticker}
-                      className="border border-rule bg-canvas px-1.5 py-0.5 font-mono text-[9.5px] text-inkMuted"
+                      className="rounded-[2px] border border-rule bg-canvas px-1.5 py-0.5 font-mono text-[11px] text-inkSecondary"
                     >
                       {t.ticker}{" "}
-                      <span className="text-warn">{t.exposure.toFixed(2)}</span>
+                      <span className="tabular-nums text-warn">{t.exposure.toFixed(2)}</span>
                     </span>
                   ))}
                 </div>
@@ -220,25 +237,27 @@ export function ShockSimPanel({
             )}
 
             <div>
-              <div className="mb-1 font-mono text-[10px] uppercase tracking-wider text-inkDim">
-                Propagation Ranking (ephemeral branch)
+              <div className="mb-1.5 font-mono text-[11px] uppercase tracking-wide text-inkMuted">
+                Propagation Ranking (ephemeral)
               </div>
-              <div className="max-h-[190px] divide-y divide-ruleSubtle overflow-y-auto border border-rule bg-canvas">
+              <div className="neton-scroller max-h-[190px] divide-y divide-ruleSubtle overflow-y-auto rounded-[2px] border border-rule bg-canvas">
                 {shockResult.affectedRois.slice(0, 16).map((hit) => (
                   <button
                     key={hit.roiId}
                     type="button"
                     onClick={() => onJumpToRoi(hit.roiId)}
-                    className="flex w-full items-center justify-between gap-2 px-2 py-1.5 text-left hover:bg-elevated"
+                    className="flex w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left transition-colors hover:bg-elevated"
                   >
                     <div className="min-w-0">
-                      <div className="truncate text-[11px] text-ink">{hit.name}</div>
-                      <div className="font-mono text-[9px] text-inkDim">
+                      <div className="neton-truncate text-[12px] text-ink" title={hit.name}>
+                        {hit.name}
+                      </div>
+                      <div className="font-mono text-[11px] text-inkSubtle">
                         Hop {hit.hop} · {hit.category}
                       </div>
                     </div>
                     <span
-                      className={`shrink-0 font-mono text-[10.5px] tabular-nums ${
+                      className={`shrink-0 font-mono text-[11px] tabular-nums ${
                         Math.abs(hit.deltaSupplyPct) >= 25 ? "text-crit" : "text-warn"
                       }`}
                     >

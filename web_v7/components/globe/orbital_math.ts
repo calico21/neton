@@ -6,35 +6,36 @@
 import * as satellite from "satellite.js";
 import type { SatRec } from "satellite.js";
 import type { EdgeChannel, OverpassEvent, SurpriseEvent, TleRecord } from "@/lib/types";
+import { GLOBE_THEME } from "./globe_theme";
 
-// Muted, disciplined industrial palette (zero neon glow)
+// Muted cartographic palette sourced from GLOBE_THEME (zero neon glow)
 export const SENSOR_COLORS: Record<TleRecord["sensor_class"], string> = {
-  SAR_C: "#6C9BC2", // desaturated steel blue
-  OPTICAL_MSI: "#6B9E78", // muted sage
-  THERMAL_TIRS: "#B89352", // matte amber
-  ATMOS_TROPOMI: "#8E8AA8", // muted slate-violet
-  VIIRS_THERMAL: "#B57A57", // muted rust
+  SAR_C: GLOBE_THEME.sensors.SAR_C,
+  OPTICAL_MSI: GLOBE_THEME.sensors.OPTICAL_MSI,
+  THERMAL_TIRS: GLOBE_THEME.sensors.THERMAL_TIRS,
+  ATMOS_TROPOMI: GLOBE_THEME.sensors.ATMOS_TROPOMI,
+  VIIRS_THERMAL: GLOBE_THEME.sensors.VIIRS_THERMAL,
 };
 
 export const EDGE_CHANNEL_COLORS: Record<EdgeChannel, string> = {
-  supply_volume: "#6C9BC2",
-  input_cost: "#B89352",
-  freight_rate: "#B57A57",
-  regulatory_access: "#B85D56",
-  revenue_demand: "#6B9E78",
-  substitutability: "#6A7380",
-  epistemic: "#8E8AA8",
+  supply_volume: GLOBE_THEME.categories.port,
+  input_cost: GLOBE_THEME.categories.energy,
+  freight_rate: GLOBE_THEME.sensors.VIIRS_THERMAL,
+  regulatory_access: GLOBE_THEME.categories.chokepoint,
+  revenue_demand: GLOBE_THEME.categories.ai_power_space,
+  substitutability: "#838E9E",
+  epistemic: GLOBE_THEME.categories.semiconductor,
 };
 
 export const LAYER_STYLE: Record<
   string,
   { color: string; label: string; pixelSize: number; shape: "circle" | "diamond" | "triangle" | "square" }
 > = {
-  portwatch: { color: "#6B9E78", label: "PortWatch", pixelSize: 6, shape: "diamond" },
-  ais: { color: "#679694", label: "AIS", pixelSize: 4, shape: "circle" },
-  adsb: { color: "#B89352", label: "ADS-B", pixelSize: 4, shape: "triangle" },
-  asam: { color: "#B85D56", label: "ASAM", pixelSize: 7, shape: "square" },
-  firms: { color: "#B57A57", label: "FIRMS", pixelSize: 5, shape: "circle" },
+  portwatch: { color: GLOBE_THEME.sensors.OPTICAL_MSI, label: "PortWatch", pixelSize: 6, shape: "diamond" },
+  ais: { color: GLOBE_THEME.categories.minerals, label: "AIS", pixelSize: 4, shape: "circle" },
+  adsb: { color: GLOBE_THEME.sensors.THERMAL_TIRS, label: "ADS-B", pixelSize: 4, shape: "triangle" },
+  asam: { color: GLOBE_THEME.hazards.usgsMajor, label: "ASAM", pixelSize: 7, shape: "square" },
+  firms: { color: GLOBE_THEME.sensors.VIIRS_THERMAL, label: "FIRMS", pixelSize: 5, shape: "circle" },
 };
 
 export interface GeodeticPoint {
@@ -109,7 +110,7 @@ export function compileSatRecs(tles: TleRecord[]): SatRecEntry[] {
         record,
         satrec,
         shortLabel: computeShortCallsign(record.name),
-        colorHex: SENSOR_COLORS[record.sensor_class] ?? "#6C9BC2",
+        colorHex: SENSOR_COLORS[record.sensor_class] ?? GLOBE_THEME.sensors.SAR_C,
         swathRadiusMeters: Math.max(25_000, (swathKm / 2) * 1000),
       });
     } catch {
@@ -269,24 +270,24 @@ export function getRoiColorHex(params: {
 }): { hex: string; label: string } {
   const { mode, event, nextPass, refMs } = params;
   if (mode === "surprise") {
-    if (!event) return { hex: "#76808C", label: "No event" };
+    if (!event) return { hex: "#838E9E", label: "No event" };
     const score = event.max_abs_surprise;
-    if (score >= 2.0) return { hex: "#B85D56", label: `ν ${score.toFixed(1)}` };
-    if (score >= 1.0) return { hex: "#B89352", label: `ν ${score.toFixed(1)}` };
-    return { hex: "#6C9BC2", label: `ν ${score.toFixed(1)}` };
+    if (score >= 2.0) return { hex: GLOBE_THEME.roi.shockHighColor, label: `ν ${score.toFixed(1)}` };
+    if (score >= 1.0) return { hex: GLOBE_THEME.roi.shockMedColor, label: `ν ${score.toFixed(1)}` };
+    return { hex: GLOBE_THEME.sensors.SAR_C, label: `ν ${score.toFixed(1)}` };
   }
 
   const mins = computeMinutesUntilPass(nextPass, refMs);
-  if (mins === null) return { hex: "#76808C", label: "No pass" };
-  if (mins < 0) return { hex: "#6B9E78", label: "In pass" };
-  if (mins < 60) return { hex: "#6B9E78", label: `T-${Math.round(mins)}m` };
+  if (mins === null) return { hex: "#838E9E", label: "No pass" };
+  if (mins < 0) return { hex: GLOBE_THEME.sensors.OPTICAL_MSI, label: "In pass" };
+  if (mins < 60) return { hex: GLOBE_THEME.sensors.OPTICAL_MSI, label: `T-${Math.round(mins)}m` };
   if (mins < 360) {
     const h = Math.floor(mins / 60);
     const m = Math.round(mins % 60);
-    return { hex: "#6C9BC2", label: `T-${h}h${String(m).padStart(2, "0")}m` };
+    return { hex: GLOBE_THEME.sensors.SAR_C, label: `T-${h}h${String(m).padStart(2, "0")}m` };
   }
   const h = Math.round(mins / 60);
-  return { hex: "#76808C", label: `T-${h}h` };
+  return { hex: "#838E9E", label: `T-${h}h` };
 }
 
 export function formatUtcClock(ms: number): string {
